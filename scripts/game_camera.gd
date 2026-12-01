@@ -40,9 +40,6 @@ var override: Node3D
 var override_offset := Vector3(26.0, 10.0, 26.0)
 var override_look := Vector3(0, 4, 0)
 var chase_dist := 0.7 # jet lengths (1 length = 64 units incl. trail)
-## Map framing: the art maps bring the chase camera closer (the plane big
-## on screen, as in the concept art).
-var chase_k := 1.0
 var chase_height := 25.0
 var transition := 1.4 # seconds for a view change
 var shake_mult := 1.0
@@ -97,7 +94,7 @@ func _target(m: int, jet: Node3D) -> Transform3D:
 			var f: Vector3 = jet.forward()
 			var f3: Vector3 = jet.forward3()
 			# 0.7 jet lengths: close behind, the plane big on screen
-			var dist := chase_dist * 64.0 * chase_k
+			var dist := chase_dist * 64.0
 			var el := deg_to_rad(chase_height)
 			var p := jp - f * dist * cos(el) + Vector3.UP * (dist * sin(el) - sin(jet.pitch) * dist * 0.5)
 			var t := jp + f3 * dist * 0.6

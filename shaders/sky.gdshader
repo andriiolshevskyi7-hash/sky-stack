@@ -16,16 +16,6 @@ uniform float haze = 1.0; // Mie amount (weather)
 uniform vec3 ground_albedo = vec3(0.05, 0.16, 0.3); // far sea / land below the horizon
 uniform float overcast = 0.0; // weather: greys the sky
 uniform vec3 sun_ground = vec3(1.0); // sunlight colour at the surface (CPU, Atmo)
-// Painted sky (art-directed maps, DayNight.painted): a hand-picked gradient
-// instead of the physical model, with high cirrus streaks; the same
-// gradient (DayNight.painted_col) colours the haze and the reflections.
-uniform bool painted = false;
-uniform vec3 p_zenith = vec3(0.12, 0.3, 0.66);
-uniform vec3 p_mid = vec3(0.34, 0.55, 0.86);
-uniform vec3 p_horizon = vec3(0.8, 0.86, 0.92);
-uniform vec3 p_low = vec3(0.62, 0.7, 0.8);
-uniform vec3 p_glow = vec3(1.0, 0.93, 0.8);
-uniform float cirrus = 0.5;
 
 const float RE = 600000.0;      // planet radius (game scale)
 const float RA = RE + 60000.0;  // top of the atmosphere
@@ -102,42 +92,9 @@ float n3(vec3 x) {
 		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
-vec3 painted_sky(vec3 d, vec3 sd) {
-	float y = d.y;
-	vec3 c;
-	if (y >= 0.0) {
-		float t = pow(y, 0.55);
-		c = mix(p_horizon, p_mid, smoothstep(0.0, 0.45, t));
-		c = mix(c, p_zenith, smoothstep(0.35, 1.0, t));
-	} else {
-		c = mix(p_horizon, p_low, smoothstep(0.0, 0.12, -y));
-	}
-	// warm glow around the sun, wider near the horizon
-	float s = max(dot(d, sd), 0.0);
-	float hz = 1.0 - smoothstep(0.0, 0.5, abs(y));
-	c = mix(c, p_glow, pow(s, 10.0) * 0.45 + pow(s, 3.0) * 0.22 * hz);
-	if (y > 0.0) {
-		// cirrus: long thin streaks on a high layer, dense near the horizon
-		vec2 p = d.xz / (y + 0.06) * 1.7;
-		vec2 q = vec2(p.x * 0.82 + p.y * 0.57, -p.x * 0.57 + p.y * 0.82);
-		q *= vec2(0.6, 4.5);
-		q.x += n3(vec3(q * 0.35, 1.0)) * 2.2;
-		float st = n3(vec3(q, 0.0)) * 0.6 + n3(vec3(q * 2.3, 3.0)) * 0.3 + n3(vec3(q * 5.1, 7.0)) * 0.1;
-		float m = smoothstep(0.56, 0.8, st) * smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.35, 0.9, y));
-		m *= smoothstep(0.3, 0.65, n3(vec3(p * 0.22, 11.0)));
-		c = mix(c, mix(vec3(1.0, 0.98, 0.95), p_glow, 0.3), m * cirrus);
-		// the sun disc
-		c += vec3(1.0, 0.95, 0.85) * smoothstep(0.99955, 0.9998, s) * 3.0;
-	}
-	return c;
-}
-
 void sky() {
 	vec3 d = EYEDIR;
 	vec3 sd = normalize(sun_dir);
-	if (painted) {
-		COLOR = painted_sky(d, sd);
-	} else {
 	vec3 ro = vec3(0.0, RE + max(POSITION.y, 2.0), 0.0);
 	vec3 trans;
 	bool ground;
@@ -197,5 +154,4 @@ void sky() {
 		c = max(c, c0);
 	}
 	COLOR = c;
-	}
 }

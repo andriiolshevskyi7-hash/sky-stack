@@ -2,8 +2,6 @@
 .godot/
 *.import
 !assets/stacks/*.import
-!assets/maps/**/*.import
-!assets/planes/**/*.import
 export_credentials.cfg
 build/
 # generated from locale/strings.csv by the importer
@@ -15,4 +13,3 @@ locale/*.translation
 *.jks
 *.p12
 .env
-__pycache__/

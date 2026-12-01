@@ -55,14 +55,6 @@ var _lut_t := -1.0
 var _lut_oc := 0.0
 var _fog := [Color(0.62, 0.8, 0.95), Color(0.35, 0.5, 0.7), Color(0.9, 0.85, 0.8)]
 
-## Painted sky (per map, Maps "sky"): zenith, mid, horizon, below-horizon
-## haze and sun glow colours; empty = the physical sky.
-var painted := {}
-const PAINTED := {
-	"winter": {"zenith": Color(0.11, 0.27, 0.62), "mid": Color(0.3, 0.5, 0.82), "horizon": Color(0.78, 0.84, 0.91),
-		"low": Color(0.58, 0.67, 0.79), "glow": Color(1.0, 0.92, 0.78), "cirrus": 0.55},
-}
-
 var beams: Array[MeshInstance3D] = []
 var _bt := 0.0
 var beam_count := 3 # Night City sweeps 4 searchlights
@@ -131,11 +123,6 @@ func _update_atmo() -> void:
 	var low := Atmo.sky(dn, cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
 	var tow := Atmo.sky((Vector3(flat.x, el, flat.y)).normalized(), cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
 	_fog = [hz, low, tow]
-	if not painted.is_empty():
-		# the haze takes the painted sky's colours: horizon, the haze seen
-		# looking down, and towards the sun
-		_fog = [painted_col(away + Vector3(0, el, 0)), painted["low"].lerp(painted["horizon"], 0.35),
-			painted_col(Vector3(flat.x, el, flat.y).normalized())]
 	_sun_ground = Atmo.sun_transmittance(sd, 10.0, haze)
 	var tr := Atmo.sun_transmittance(sd, cam_alt, haze)
 	var m := maxf(0.001, maxf(tr.x, maxf(tr.y, tr.z)))
@@ -175,12 +162,6 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("exposure", EXPOSURE)
 		sky_mat.set_shader_parameter("ground_albedo", ground_albedo)
 		sky_mat.set_shader_parameter("sun_ground", _sun_ground)
-		sky_mat.set_shader_parameter("painted", not painted.is_empty())
-		if not painted.is_empty():
-			for k in ["zenith", "mid", "horizon", "low", "glow"]:
-				var pc: Color = painted[k]
-				sky_mat.set_shader_parameter("p_" + k, Vector3(pc.r, pc.g, pc.b))
-			sky_mat.set_shader_parameter("cirrus", float(painted["cirrus"]))
 	# haze colours: the atmosphere's, deepened into the night palette
 	var nt := HORIZON_NIGHT
 	var hz: Color = (_fog[0] as Color).lerp(nt, night)
@@ -224,7 +205,7 @@ func _update_lut(sd: Vector3, n: int) -> void:
 		var f := sf.rotated(az)
 		var h := sqrt(maxf(1.0 - el * el, 0.0))
 		var dir := Vector3(f.x * h, el, f.y * h)
-		var c := painted_col(dir) if not painted.is_empty() else Atmo.sky(dir, cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
+		var c := Atmo.sky(dir, cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
 		# night: the sky shader's deep-blue floor, lighter towards the horizon
 		var nf := HORIZON_NIGHT.darkened(0.35).lerp(TOP_NIGHT.lightened(0.1), clampf(el * 1.6, 0.0, 1.0))
 		c = Color(maxf(c.r, nf.r * night), maxf(c.g, nf.g * night), maxf(c.b, nf.b * night))
@@ -236,23 +217,6 @@ func _update_lut(sd: Vector3, n: int) -> void:
 			for j in LUT_W * LUT_H:
 				_lut_img.set_pixel(j % LUT_W, j / LUT_W, _lut_raw[j])
 			sky_lut.update(_lut_img)
-
-
-## The painted sky's colour in a direction (sky.gdshader painted_sky,
-## without the cirrus).
-func painted_col(d: Vector3) -> Color:
-	var sd := sun_dir()
-	var y := d.y
-	var c: Color
-	if y >= 0.0:
-		var t := pow(y, 0.55)
-		c = (painted["horizon"] as Color).lerp(painted["mid"], smoothstep(0.0, 0.45, t))
-		c = c.lerp(painted["zenith"], smoothstep(0.35, 1.0, t))
-	else:
-		c = (painted["horizon"] as Color).lerp(painted["low"], smoothstep(0.0, 0.12, -y))
-	var s := maxf(d.normalized().dot(sd), 0.0)
-	var hz := 1.0 - smoothstep(0.0, 0.5, absf(y))
-	return c.lerp(painted["glow"], pow(s, 10.0) * 0.45 + pow(s, 3.0) * 0.22 * hz)
 
 
 func sun_shift() -> Vector2:

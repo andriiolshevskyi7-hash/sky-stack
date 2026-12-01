@@ -410,8 +410,6 @@ func _parse_args() -> void:
 		elif a.begins_with("--look="):
 			var lv := a.substr(7).split(",")
 			controls.debug_look = Vector2(float(lv[0]), float(lv[1]) if lv.size() > 1 else 0.0)
-		elif a.begins_with("--model="):
-			Jet.debug_model = a.substr(8)
 		elif a == "--nofog":
 			cam.fog_enabled = false
 		elif a == "--nodebug":
@@ -487,7 +485,7 @@ func set_world_style(def: Dictionary) -> void:
 		mountains.name = "Mountains"
 		world.add_child(mountains)
 	if mt:
-		mountains.build(int(def["seed"]), str(def.get("bake", "")))
+		mountains.build(int(def["seed"]))
 		VoxelPlane.prepare() # start voxelising the fighter in the background
 	if mountains != null:
 		mountains.visible = mt
@@ -498,12 +496,6 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
-	daynight.painted = DayNight.PAINTED.get(str(def.get("sky", "")), {})
-	daynight._atmo_t = 0.0
-	daynight._lut_t = -1.0
-	# the mountains run on to the horizon (mirrored tiles), far ranges in haze
-	cam.far = 80000.0 if mt else 16000.0
-	cam.chase_k = float(def.get("chase_k", 1.0))
 	pv.set_style(int(def.get("pixel_h", 0)))
 	pv.set_post("tone_levels", 15.0 if mt else 0.0)
 	# fly over the peaks: start / cruise at the map's altitude

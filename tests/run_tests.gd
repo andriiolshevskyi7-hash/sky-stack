@@ -56,42 +56,6 @@ func test_winter() -> void:
 	var g := mw.valley_point(0.0, mw.river_c(0.0))
 	check(mw.height(g.x, g.y) < 400.0, "the river valley is low (%.0f)" % mw.height(g.x, g.y))
 	mw.free()
-	# the baked map (tools/bake): loads instantly, real relief, LOD terrain
-	var bw := MountainWorld.new()
-	var t0 := Time.get_ticks_msec()
-	bw.build(3, "winter")
-	check(bw.baked and bw.hn == 2048, "baked winter heightmap loaded (%d ms)" % (Time.get_ticks_msec() - t0))
-	var bhi := 0.0
-	for k in 600:
-		bhi = maxf(bhi, bw.height(randf_range(-17000, 17000), randf_range(-17000, 17000)))
-	check(bhi > 2200.0 and bhi < 5000.0, "baked peaks reach %.0f m" % bhi)
-	var bg := bw.valley_point(0.0, bw.river_c(0.0))
-	check(bw.height(bg.x, bg.y) < 300.0, "baked river valley is low (%.0f)" % bw.height(bg.x, bg.y))
-	check(absf(bw.height(17990.0, 500.0) - bw.height(18010.0, 500.0)) < 30.0, "terrain continues mirrored past the edge")
-	var tc := Camera3D.new()
-	add_child(tc)
-	tc.far = 80000.0
-	tc.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 3900, 0)).looking_at(Vector3(4000, 1500, -9000))
-	bw.lod.update(tc)
-	check(bw.lod.drawn > 20 and bw.lod.drawn < TerrainLOD.MAX, "LOD terrain picks %d nodes" % bw.lod.drawn)
-	tc.free()
-	bw.free()
-	# the baked Bf 109: all parts, hinges, moving surfaces
-	check(BakedPlane.exists("bf109"), "baked Bf 109 present")
-	var bp := BakedPlane.new().setup(0)
-	check(bp.parts.size() == BakedPlane.PARTS.size(), "Bf 109 has %d parts" % bp.parts.size())
-	var btris := 0
-	for k: String in bp.parts:
-		btris += ((bp.parts[k] as MeshInstance3D).mesh as Mesh).get_faces().size() / 3
-	check(btris > 20000 and btris < 120000, "Bf 109: %d triangles" % btris)
-	bp.animate(Basis.IDENTITY, 0.016)
-	bp.animate(Basis(Vector3.FORWARD, 0.05), 0.016)
-	check((bp.parts["ail_l"] as Node3D).transform != Transform3D.IDENTITY, "Bf 109 ailerons move when it rolls")
-	bp.free()
-	check(BakedPlane.id_for_team(0) == "bf109" and BakedPlane.id_for_team(1) == "yak9", "Luftwaffe flies the Bf 109, the VVS the Yak-9")
-	var yk := BakedPlane.new().setup(1)
-	check(yk.parts.size() == BakedPlane.PARTS.size() and yk._hinges.size() == 4, "Yak-9 parts and hinges")
-	yk.free()
 	var ms: Array = VoxelPlane.meshes()
 	check(ms.size() == VoxelPlane.PARTS, "voxel fighter has %d parts" % ms.size())
 	var tris := 0
