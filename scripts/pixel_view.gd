@@ -113,7 +113,8 @@ func set_style(h: int) -> void:
 
 
 func _apply_h() -> void:
-	var h := style_h if style_h > 0 else _quality_h
+	# the map's pixel height, never above what the graphics quality allows
+	var h := mini(style_h, _quality_h) if style_h > 0 else _quality_h
 	if h != max_h:
 		max_h = h
 		_relayout()
