@@ -38,16 +38,36 @@ var _far := false
 const LOD_FAR := 260.0
 
 
-static func _palette_mat(scheme: String) -> ShaderMaterial:
-	if not _mats.has(scheme):
+## Each type's own greys and blacks: [CAMO_A, CAMO_B, UNDER, BAND, SPINNER,
+## SPIN_TIP] over the shared palette.
+const TONES := {
+	"bf109": [Color(0.13, 0.14, 0.15), Color(0.3, 0.31, 0.34), Color(0.44, 0.48, 0.53), Color(0.34, 0.35, 0.37), Color(0.13, 0.13, 0.14), Color(0.36, 0.37, 0.39)],
+	"fw190": [Color(0.05, 0.05, 0.06), Color(0.42, 0.43, 0.45), Color(0.5, 0.52, 0.55), Color(0.09, 0.09, 0.1), Color(0.08, 0.08, 0.09), Color(0.45, 0.46, 0.48)],
+	"yak9": [Color(0.09, 0.09, 0.1), Color(0.4, 0.41, 0.44), Color(0.52, 0.54, 0.58), Color(0.13, 0.13, 0.14), Color(0.3, 0.31, 0.33), Color(0.15, 0.15, 0.16)],
+	"il2": [Color(0.05, 0.05, 0.06), Color(0.36, 0.37, 0.39), Color(0.45, 0.47, 0.5), Color(0.14, 0.14, 0.15), Color(0.11, 0.11, 0.12), Color(0.11, 0.11, 0.12)],
+	"pe8": [Color(0.19, 0.2, 0.22), Color(0.29, 0.3, 0.32), Color(0.06, 0.06, 0.07), Color(0.12, 0.12, 0.13), Color(0.08, 0.08, 0.09), Color(0.08, 0.08, 0.09)],
+}
+
+
+static func _palette_mat(k: String) -> ShaderMaterial:
+	if not _mats.has(k):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/voxel_plane.gdshader")
+		var pal: Array = PAL_LW.duplicate()
+		var tn: Array = TONES.get(k, [])
+		if tn.size() == 6:
+			pal[0] = tn[0]
+			pal[1] = tn[1]
+			pal[2] = tn[2]
+			pal[15] = tn[3]
+			pal[7] = tn[4]
+			pal[10] = tn[5]
 		var pv := PackedVector3Array()
-		for c: Color in (PAL_VVS if scheme == "vvs" else PAL_LW):
+		for c: Color in pal:
 			pv.append(Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("pal", pv)
-		_mats[scheme] = m
-	return _mats[scheme]
+		_mats[k] = m
+	return _mats[k]
 
 
 ## k: the type (VoxelPlane.KINDS); empty = by team.
@@ -57,7 +77,7 @@ func setup(team: int, k: String = "") -> VoxelModel:
 	_hi = ms
 	_lo = VoxelPlane.meshes(kind, true)
 	scale = Vector3.ONE * VoxelPlane.SCALE
-	_mat = _palette_mat(str(VoxelPlane.CFG[kind]["scheme"])).duplicate()
+	_mat = _palette_mat(kind).duplicate()
 	var glass := ShaderMaterial.new()
 	glass.shader = preload("res://shaders/voxel_glass.gdshader")
 	var ol := ShaderMaterial.new()

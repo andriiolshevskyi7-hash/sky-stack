@@ -17,7 +17,7 @@ class_name VoxelPlane
 ## Vertex data: COLOR.rgb = shade (panel lines, soot, wear), COLOR.a = AO,
 ## UV.x = face direction index, UV.y = material id.
 
-const VERSION := 11
+const VERSION := 12
 ## Defaults (fighters): wing dihedral bent into the mesh outboard of BEND_X.
 const DIHEDRAL := 0.105
 const BEND_X := 0.55
@@ -39,7 +39,10 @@ const FIGHTERS := ["bf109", "fw190", "yak9"]
 
 ## Per type (metres, plane space: x right, y up, -z forward):
 ## grid [width, height, length] + bottom gy; v voxel size; len real length;
-## scheme "lw" (splinter + mottle) or "vvs" (two-grey waves);
+## scheme: each type its own grey / black camouflage - "splinter" (Bf 109),
+## "squiggle" (Fw 190: black wavy lines on grey), "bands" (Yak-9: broad
+## diagonal bands), "dapple" (Il-2: big black blotches), "night" (Pe-8:
+## grey upper, black sides and undersides); nose_paint: a dark nose up to z;
 ## fus stations [z, half width, half height, centre y]; canopy [z, height];
 ## wing / stab / fin: span, leading edge z and chord at root and tip, tip
 ## rounding, height, thickness, hinge; props [x, y, z, radius] (x mirrored
@@ -48,7 +51,7 @@ const FIGHTERS := ["bf109", "fw190", "yak9"]
 ## [x, y, z0, z1, r, prop?], stores [type, x, y, z, length, r].
 const CFG := {
 	"bf109": {
-		"grid": [10.5, 3.15, 9.52], "gy": -1.1, "v": 0.035, "len": 9.0, "scheme": "lw", "bend_x": 0.55, "dihedral": 0.105,
+		"grid": [10.5, 3.15, 9.52], "gy": -1.1, "v": 0.035, "len": 9.0, "scheme": "splinter", "bend_x": 0.55, "dihedral": 0.105,
 		"nose": -4.55, "spin": -3.93, "spin_r": 0.385, "spin_k": 0.55, "spin_y": 0.1, "tail": 4.4,
 		"fus": [[-3.93, 0.4, 0.41, 0.09], [-3.55, 0.46, 0.49, 0.07], [-2.95, 0.47, 0.535, 0.085], [-2.15, 0.47, 0.58, 0.1],
 			[-1.9, 0.46, 0.6, 0.1], [-1.35, 0.44, 0.59, 0.07], [-0.65, 0.42, 0.585, 0.065], [0.05, 0.37, 0.525, 0.105],
@@ -65,7 +68,7 @@ const CFG := {
 		"props": [[0.0, 0.1, -4.05, 1.5]],
 	},
 	"fw190": {
-		"grid": [11.0, 3.4, 9.2], "gy": -1.15, "v": 0.035, "len": 9.0, "scheme": "lw", "bend_x": 0.6, "dihedral": 0.1,
+		"grid": [11.0, 3.4, 9.2], "gy": -1.15, "v": 0.035, "len": 9.0, "scheme": "squiggle", "nose_paint": -2.75, "bend_x": 0.6, "dihedral": 0.1,
 		"nose": -4.35, "spin": -3.86, "spin_r": 0.42, "spin_k": 0.38, "spin_y": 0.05, "tail": 4.25, "radial": true,
 		"fus": [[-3.86, 0.6, 0.61, 0.05], [-3.45, 0.64, 0.66, 0.05], [-2.65, 0.6, 0.64, 0.06], [-1.95, 0.5, 0.62, 0.08],
 			[-1.2, 0.45, 0.6, 0.08], [-0.4, 0.41, 0.56, 0.09], [0.5, 0.34, 0.48, 0.14], [1.5, 0.26, 0.4, 0.2],
@@ -81,7 +84,7 @@ const CFG := {
 		"props": [[0.0, 0.05, -3.95, 1.65]],
 	},
 	"yak9": {
-		"grid": [10.5, 3.15, 9.52], "gy": -1.1, "v": 0.035, "len": 8.55, "scheme": "vvs", "bend_x": 0.55, "dihedral": 0.105,
+		"grid": [10.5, 3.15, 9.52], "gy": -1.1, "v": 0.035, "len": 8.55, "scheme": "bands", "bend_x": 0.55, "dihedral": 0.105,
 		"nose": -4.4, "spin": -3.8, "spin_r": 0.36, "spin_k": 0.8, "spin_y": 0.1, "tail": 4.15,
 		"fus": [[-3.8, 0.36, 0.37, 0.09], [-3.2, 0.42, 0.45, 0.07], [-2.4, 0.44, 0.48, 0.08], [-1.8, 0.45, 0.52, 0.08],
 			[-1.1, 0.44, 0.55, 0.07], [-0.4, 0.4, 0.54, 0.06], [0.4, 0.34, 0.47, 0.14], [1.4, 0.26, 0.38, 0.22],
@@ -97,7 +100,7 @@ const CFG := {
 		"props": [[0.0, 0.1, -3.92, 1.5]],
 	},
 	"il2": {
-		"grid": [15.0, 4.0, 12.2], "gy": -1.45, "v": 0.045, "len": 11.6, "scheme": "vvs", "bend_x": 1.85, "dihedral": 0.12,
+		"grid": [15.0, 4.0, 12.2], "gy": -1.45, "v": 0.045, "len": 11.6, "scheme": "dapple", "nose_paint": -3.3, "bend_x": 1.85, "dihedral": 0.12,
 		"nose": -5.75, "spin": -5.25, "spin_r": 0.37, "spin_k": 0.7, "spin_y": 0.05, "tail": 5.75,
 		"fus": [[-5.25, 0.38, 0.42, 0.05], [-4.6, 0.46, 0.55, 0.0], [-3.6, 0.52, 0.66, 0.0], [-2.6, 0.55, 0.72, 0.02],
 			[-1.8, 0.55, 0.74, 0.04], [-0.8, 0.53, 0.72, 0.06], [0.2, 0.48, 0.66, 0.1], [1.4, 0.38, 0.55, 0.18],
@@ -118,7 +121,7 @@ const CFG := {
 			["r", 3.65, -0.84, -1.6, 0.86, 0.05], ["b", 0.9, -0.9, -1.45, 0.96, 0.14]],
 	},
 	"pe8": {
-		"grid": [40.0, 7.6, 24.6], "gy": -2.6, "v": 0.09, "len": 23.6, "scheme": "vvs", "bend_x": 1.3, "dihedral": 0.07,
+		"grid": [40.0, 7.6, 24.6], "gy": -2.6, "v": 0.09, "len": 23.6, "scheme": "night", "bend_x": 1.3, "dihedral": 0.07,
 		"nose": -11.8, "spin": -11.8, "spin_r": 0.0, "spin_k": 1.0, "spin_y": 0.0, "tail": 11.8, "glass_nose": -9.7,
 		"fus": [[-11.8, 0.25, 0.3, -0.1], [-11.4, 0.75, 0.8, -0.05], [-10.6, 1.05, 1.15, 0.0], [-9.4, 1.2, 1.35, 0.05],
 			[-8.0, 1.25, 1.45, 0.1], [-5.0, 1.25, 1.45, 0.1], [-1.0, 1.2, 1.4, 0.1], [3.0, 1.0, 1.2, 0.2],
@@ -389,22 +392,48 @@ func _blot(x: float, y: float, z: float, f: float) -> float:
 
 
 ## Camouflage of the upper / side / lower surfaces. region: 0 top, 1 high
-## side, 2 low side, 3 under.
+## side, 2 low side, 3 under. CAMO_A / CAMO_B / UNDER / BAND are each
+## type's own greys and blacks (VoxelModel palettes).
 func _camo(x: float, y: float, z: float, region: int) -> int:
-	if region >= 3:
-		return UNDER
-	if cfg["scheme"] == "lw":
+	var sc: String = cfg["scheme"]
+	if sc == "night":
+		# night bomber: grey splinter on top, black everywhere else
 		if region == 0:
 			return CAMO_A if _splinter(x * 0.5, z) else CAMO_B
 		if region == 1:
-			var m := _blot(x, y, z, 7.1)
-			return CAMO_A if m > 0.3 else (BAND if m < -0.5 else CAMO_B)
-		var m2 := _blot(x, y, z + 3.0, 8.3)
-		return CAMO_B if m2 > 0.35 else (BAND if m2 < -0.55 else UNDER)
-	# VVS 1944 greys: dark grey waves over blue-grey, light underneath
-	if region == 2:
-		return CAMO_B if _blot(x * 0.4, y * 0.3, z, 2.2) > 0.55 else UNDER
-	return CAMO_A if _blot(x * 0.4, y * 0.3, z + x * 0.3, 2.2) > 0.35 else CAMO_B
+			return CAMO_B if _blot(x, y, z, 3.0) > 0.45 else UNDER
+		return UNDER
+	if region >= 3:
+		return UNDER
+	match sc:
+		"squiggle":
+			# thin black wavy lines over light grey
+			var m := _blot(x * 0.7, y, z + x * 0.4, 3.2)
+			if region == 2:
+				return CAMO_A if absf(m) < 0.12 else UNDER
+			return CAMO_A if absf(m) < 0.19 else CAMO_B
+		"bands":
+			# broad diagonal bands of two greys, wavy edges
+			var bnd := sin((z * 1.15 + x * 0.55 + y * 0.4) / _ck + 0.6 * sin(z * 2.3 / _ck + x))
+			if region == 2:
+				return CAMO_A if bnd > 0.55 else UNDER
+			return CAMO_A if bnd > 0.1 else CAMO_B
+		"dapple":
+			# big black blotches over grey, a few small dark dots
+			var m2 := _blot(x * 0.5, y * 0.6, z, 3.1)
+			if m2 > 0.25:
+				return CAMO_A
+			if region == 2:
+				return UNDER
+			return BAND if _hash(int(floor(x / 0.35)), int(floor(z / 0.35)) + int(floor(y / 0.35)) * 7) > 0.93 else CAMO_B
+	# splinter + mottled sides
+	if region == 0:
+		return CAMO_A if _splinter(x * 0.5, z) else CAMO_B
+	if region == 1:
+		var m3 := _blot(x, y, z, 7.1)
+		return CAMO_A if m3 > 0.3 else (BAND if m3 < -0.5 else CAMO_B)
+	var m4 := _blot(x, y, z + 3.0, 8.3)
+	return CAMO_B if m4 > 0.35 else (BAND if m4 < -0.55 else UNDER)
 
 
 ## Material at a point (metres, plane space: x right, y up, -z forward),
@@ -530,6 +559,8 @@ func _solid(x: float, y: float, z: float, out: Array) -> int:
 			var ex: Array = cfg["exhaust"]
 			if z > ex[1] - 0.1 and z < ex[1] + 2.2 and absf(rel - 0.15 - (z - ex[1]) * 0.05) < 0.18 + (z - ex[1]) * 0.08 and ax > f.x * 0.7:
 				out[0] *= lerpf(0.45, 1.0, smoothstep(ex[1], ex[1] + 2.2, z))
+		if cfg.has("nose_paint") and z < float(cfg["nose_paint"]):
+			return BAND
 		if rel > 0.62:
 			return _camo(x, y, z, 0)
 		if rel > -0.1:
