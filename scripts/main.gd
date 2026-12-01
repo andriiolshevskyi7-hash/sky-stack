@@ -579,8 +579,8 @@ func _gview_cam() -> void:
 	var at := Vector3.ZERO
 	var n := 0
 	var yaw0 := 0.0
-	for u in bases.ground.units:
-		if u.team == team and (u.uk == k or (k == "front" and u.front) or (k == "convoy" and u.convoy)):
+	for u in bases.ground.units + bases.ground.scenery:
+		if (u.team == team or u.team < 0) and (u.uk == k or (k == "front" and u.front) or (k == "convoy" and u.convoy)):
 			at += u.xf.origin
 			yaw0 = u.yaw
 			n += 1

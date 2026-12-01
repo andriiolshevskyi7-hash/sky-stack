@@ -25,6 +25,9 @@ const PARTS := 3
 const AIR := -1
 
 const KINDS := ["tank_m", "tank_h", "truck", "jeep", "aa", "pillbox", "howitzer"]
+## Village scenery (not targets): log house, barn, church, burnt-out house.
+const SCENERY := ["house", "barn", "church", "ruin"]
+const ALL := ["tank_m", "tank_h", "truck", "jeep", "aa", "pillbox", "howitzer", "house", "barn", "church", "ruin"]
 
 ## Per type: grid extents in metres [min, max], turret pivot t, gun pivot g,
 ## the gun's muzzle (in the gun part's frame), the hit radius (m).
@@ -36,6 +39,10 @@ const CFG := {
 	"aa": {"lo": Vector3(-4.4, 0, -4.4), "hi": Vector3(4.4, 2.0, 8.3), "t": Vector3(0, 0.85, 0.1), "g": Vector3(0, 1.2, 0.0), "muzzle": Vector3(0, 1.2, -2.95), "r": 4.2},
 	"pillbox": {"lo": Vector3(-3.6, 0, -3.0), "hi": Vector3(3.6, 2.1, 3.1), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3(0, 1.18, -2.5), "r": 3.4},
 	"howitzer": {"lo": Vector3(-1.5, 0, -5.2), "hi": Vector3(1.5, 2.0, 4.9), "t": Vector3.ZERO, "g": Vector3(0, 1.15, 0.2), "muzzle": Vector3(0, 1.15, -5.0), "r": 2.8},
+	"house": {"lo": Vector3(-3.4, 0, -4.0), "hi": Vector3(3.4, 5.6, 4.0), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 4.0},
+	"barn": {"lo": Vector3(-4.2, 0, -7.0), "hi": Vector3(4.2, 5.6, 7.0), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 6.5},
+	"church": {"lo": Vector3(-3.6, 0, -5.6), "hi": Vector3(3.6, 14.8, 7.7), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 6.5},
+	"ruin": {"lo": Vector3(-3.0, 0, -3.8), "hi": Vector3(3.0, 4.5, 3.8), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 4.0},
 }
 
 static var _cache := {} # "kind:lo" -> [ArrayMesh body, turret, gun]
@@ -71,7 +78,9 @@ static func meshes(k: String, lo := false) -> Array:
 ## All parts in one ArrayMesh (surface i = part i), tagged with VERSION.
 static func build_pack(k: String, lo := false) -> ArrayMesh:
 	var u := VoxelUnit.new()
-	var parts := u.build(k, V_LO if lo else V)
+	# buildings are big plain blocks: coarser voxels keep them cheap
+	var big := SCENERY.has(k)
+	var parts := u.build(k, (0.5 if big else V_LO) if lo else (0.2 if big else V))
 	var pack := ArrayMesh.new()
 	for arr: Array in parts:
 		pack.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -323,6 +332,64 @@ static func shapes(k: String) -> Array:
 			s.append(_box(Vector3(-0.19, 0.96, -5.05), Vector3(0.19, 1.34, -4.6), STEEL, GUN)) # muzzle brake
 			s.append(_box(Vector3(-0.25, 1.06, -4.95), Vector3(0.25, 1.24, -4.85), AIR, GUN))
 			s.append(_box(Vector3(-0.25, 1.06, -4.78), Vector3(0.25, 1.24, -4.68), AIR, GUN))
+		"house":
+			# log house: dark timber walls, gabled roof under deep snow,
+			# brick chimney, small framed windows
+			s.append(_box(Vector3(-2.8, 0, -3.6), Vector3(2.8, 2.5, 3.6), WOOD))
+			for sx in [-1.0, 1.0]:
+				for z in [-2.1, 0.0, 2.1]:
+					s.append(_box(Vector3(2.72 * sx - 0.12, 0.95, z - 0.5), Vector3(2.72 * sx + 0.12, 1.75, z + 0.5), CANVAS))
+					s.append(_box(Vector3(2.75 * sx - 0.12, 1.05, z - 0.36), Vector3(2.75 * sx + 0.12, 1.65, z + 0.36), GLASS))
+			for z in [-3.62, 3.62]:
+				for x in [-1.2, 1.2]:
+					s.append(_box(Vector3(x - 0.5, 0.95, z - 0.12), Vector3(x + 0.5, 1.75, z + 0.12), CANVAS))
+					s.append(_box(Vector3(x - 0.36, 1.05, z - 0.14), Vector3(x + 0.36, 1.65, z + 0.14), GLASS))
+			s.append(_box(Vector3(-3.25, 2.35, -3.8), Vector3(3.25, 4.9, 3.8), DARK, BODY, [Vector4(0.72, 1, 0, 4.75), Vector4(-0.72, 1, 0, 4.75)]))
+			s.append(_box(Vector3(-3.3, 2.5, -3.85), Vector3(3.3, 5.0, 3.85), SNOW, BODY, [Vector4(0.72, 1, 0, 4.88), Vector4(-0.72, 1, 0, 4.88)]))
+			s.append(_box(Vector3(-2.8, 2.45, -3.66), Vector3(2.8, 4.6, 3.66), WOOD, BODY, [Vector4(0.72, 1, 0, 4.55), Vector4(-0.72, 1, 0, 4.55)])) # gables
+			s.append(_box(Vector3(0.7, 3.4, 0.8), Vector3(1.25, 5.4, 1.35), CONCRETE))
+			s.append(_box(Vector3(0.65, 5.4, 0.75), Vector3(1.3, 5.52, 1.4), SNOW))
+			s.append(_box(Vector3(-0.45, 0.0, 3.55), Vector3(0.45, 1.9, 3.75), DARK)) # door
+		"barn":
+			s.append(_box(Vector3(-3.5, 0, -6.5), Vector3(3.5, 3.0, 6.5), WOOD))
+			s.append(_box(Vector3(-4.0, 2.8, -6.8), Vector3(4.0, 5.4, 6.8), DARK, BODY, [Vector4(0.55, 1, 0, 5.15), Vector4(-0.55, 1, 0, 5.15)]))
+			s.append(_box(Vector3(-4.05, 2.95, -6.85), Vector3(4.05, 5.5, 6.85), SNOW, BODY, [Vector4(0.55, 1, 0, 5.27), Vector4(-0.55, 1, 0, 5.27)]))
+			s.append(_box(Vector3(-3.5, 2.9, -6.55), Vector3(3.5, 5.0, 6.55), WOOD, BODY, [Vector4(0.55, 1, 0, 4.95), Vector4(-0.55, 1, 0, 4.95)]))
+			s.append(_box(Vector3(-1.5, 0.0, -6.62), Vector3(1.5, 2.7, -6.45), DARK)) # big doors
+			s.append(_box(Vector3(-0.06, 0.0, -6.66), Vector3(0.06, 2.7, -6.45), WOOD))
+			for z in [-3.0, 0.0, 3.0]:
+				s.append(_box(Vector3(-3.62, 0.0, z - 0.1), Vector3(3.62, 3.0, z + 0.1), DARK)) # posts
+		"church":
+			# village church: whitewashed nave and bell tower, dark roofs,
+			# an onion dome with a spire
+			s.append(_box(Vector3(-3.0, 0, -1.8), Vector3(3.0, 4.6, 7.2), CONCRETE))
+			s.append(_box(Vector3(-3.4, 4.4, -1.9), Vector3(3.4, 7.6, 7.5), DARK, BODY, [Vector4(0.95, 1, 0, 7.5), Vector4(-0.95, 1, 0, 7.5)]))
+			s.append(_box(Vector3(-3.45, 4.55, -1.95), Vector3(3.45, 7.7, 7.55), SNOW, BODY, [Vector4(0.95, 1, 0, 7.62), Vector4(-0.95, 1, 0, 7.62)]))
+			for z in [0.5, 2.7, 4.9]:
+				for sx in [-1.0, 1.0]:
+					s.append(_box(Vector3(3.0 * sx - 0.12, 1.6, z - 0.3), Vector3(3.0 * sx + 0.12, 3.4, z + 0.3), GLASS))
+			s.append(_box(Vector3(-1.8, 0, -5.2), Vector3(1.8, 9.6, -1.6), CONCRETE)) # tower
+			s.append(_box(Vector3(-0.35, 7.6, -5.25), Vector3(0.35, 8.8, -5.1), DARK)) # belfry openings
+			s.append(_box(Vector3(-1.85, 7.6, -3.75), Vector3(-1.7, 8.8, -3.05), DARK))
+			s.append(_box(Vector3(1.7, 7.6, -3.75), Vector3(1.85, 8.8, -3.05), DARK))
+			s.append(_box(Vector3(-2.0, 9.5, -5.4), Vector3(2.0, 10.4, -1.4), DARK, BODY, [Vector4(1, 0.9, 0, 10.9), Vector4(-1, 0.9, 0, 10.9), Vector4(0, 0.9, 1, 7.48), Vector4(0, 0.9, -1, 12.28)]))
+			s.append(_cyl(1, Vector3(0, 10.7, -3.4), 0.55, 0.45, CONCRETE)) # drum
+			s.append(_sph(Vector3(0, 11.9, -3.4), 1.05, DARK)) # onion dome
+			s.append(_seg(Vector3(0, 12.7, -3.4), Vector3(0, 13.4, -3.4), 0.28, DARK))
+			s.append(_seg(Vector3(0, 13.4, -3.4), Vector3(0, 14.6, -3.4), 0.07, STEEL)) # spire
+			s.append(_box(Vector3(-0.6, 0, -5.3), Vector3(0.6, 2.4, -5.15), DARK)) # door
+		"ruin":
+			# burnt-out house: broken log walls, no roof, the stove chimney
+			# still standing, charred beams, snow inside
+			s.append(_box(Vector3(-2.8, 0, -3.6), Vector3(2.8, 2.5, 3.6), WOOD))
+			s.append(_box(Vector3(-2.55, 0.12, -3.35), Vector3(2.55, 3.0, 3.35), AIR))
+			s.append(_box(Vector3(-3.0, 0.9, -4.0), Vector3(3.0, 3.0, 0.5), AIR, BODY, [Vector4(-0.45, 1, 0.25, 1.2)]))
+			s.append(_box(Vector3(-3.0, 1.4, 1.0), Vector3(3.0, 3.0, 4.0), AIR, BODY, [Vector4(0.5, 1, -0.3, 1.5)]))
+			s.append(_box(Vector3(-2.55, 0.0, -3.35), Vector3(2.55, 0.25, 3.35), SNOW))
+			s.append(_box(Vector3(0.3, 0.0, 0.4), Vector3(1.15, 4.3, 1.25), CONCRETE)) # stove chimney
+			s.append(_box(Vector3(-0.4, 0.0, -0.2), Vector3(1.4, 1.3, 1.5), CONCRETE)) # stove
+			s.append(_seg(Vector3(-2.2, 0.3, -2.5), Vector3(1.8, 1.9, 2.6), 0.14, DARK)) # fallen beams
+			s.append(_seg(Vector3(2.4, 0.25, -1.5), Vector3(-1.2, 0.4, 3.0), 0.13, DARK))
 	return s
 
 

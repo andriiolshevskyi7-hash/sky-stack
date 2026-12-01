@@ -23,7 +23,7 @@ func _init() -> void:
 			var err := ResourceSaver.save(pack, path, ResourceSaver.FLAG_COMPRESS)
 			print("%s: %d triangles, %d ms, save %d" % [path, tris, Time.get_ticks_msec() - t0, err])
 	DirAccess.make_dir_recursive_absolute("res://assets/units")
-	for k: String in VoxelUnit.KINDS:
+	for k: String in VoxelUnit.ALL:
 		if not only.is_empty() and not only.has(k) and not only.has("units"):
 			continue
 		for lo in [false, true]:

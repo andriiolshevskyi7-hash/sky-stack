@@ -88,6 +88,15 @@ func test_winter() -> void:
 	check(bs.structures.size() == gf.units.size() and bs.has_ground(), "ground units are base structures (targets, minimap, score)")
 	check(bs.centers[0].z > 0.0 and bs.centers[1].z < 0.0, "each side's depot is on its own half")
 	check(bs.radar_up(0) and bs.radar_up(1), "no radar on the winter front: the minimap is not RADAR DOWN")
+	var sk := {}
+	var burnt := 0
+	for v in gf.scenery:
+		sk[v.uk] = true
+		if v.wreck > 0.0:
+			burnt += 1
+	check(gf.scenery.size() > 30 and sk.has("house") and sk.has("church") and sk.has("barn") and sk.has("ruin"), "villages along the road (%d buildings)" % gf.scenery.size())
+	check(burnt > 5 and burnt < gf.scenery.size() / 2, "the front-line village is burnt out, the others stand (%d burnt)" % burnt)
+	check(not bs.structures.any(func(st) -> bool: return gf.scenery.has(st)), "village buildings are scenery, not targets")
 	var cv: GroundForces.Unit = null
 	var jp: GroundForces.Unit = null
 	for u in gf.units:

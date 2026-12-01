@@ -7,7 +7,7 @@ extends Node3D
 ## puffs (shaders/cloud_puff.gdshader). height() is the ground under a point
 ## for collisions and the AI. The heightmap is cached in user://cache.
 
-const VERSION := 2
+const VERSION := 3
 const SIZE := 36000.0
 const HN := 512
 const WATER_Y := 60.0
@@ -63,6 +63,10 @@ func build(p_seed: int) -> void:
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(water)
 	tmat.set_shader_parameter("hmap", ht)
+	var wm: ShaderMaterial = water.material_override
+	wm.set_shader_parameter("hmap", ht)
+	wm.set_shader_parameter("size", SIZE)
+	wm.set_shader_parameter("water_y", WATER_Y)
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
 
@@ -112,10 +116,11 @@ func _load_or_make_heightmap() -> void:
 			var c := -wx * AX.y + wz * AX.x
 			var d := absf(c - river_c(a))
 			var valley := smoothstep(200.0, 3800.0, d)
-			h = lerpf(140.0 + 90.0 * m, h, valley * valley)
+			h = lerpf(105.0 + 50.0 * m, h, valley * valley)
+			# the river: a shallow bed with gently sloping banks
 			var rw := 150.0 + 80.0 * sin(a / 1700.0)
-			if d < rw:
-				h = lerpf(20.0, h, smoothstep(rw * 0.6, rw, d))
+			if d < rw * 1.6:
+				h = lerpf(44.0, h, smoothstep(rw * 0.45, rw * 1.6, d))
 			hmap[y * HN + x] = h
 	DirAccess.make_dir_recursive_absolute("user://cache")
 	var f := FileAccess.open(path, FileAccess.WRITE)
