@@ -46,7 +46,7 @@ func test_winter() -> void:
 	mw._load_or_make_heightmap()
 	var hi := 0.0
 	var lo := 1e9
-	for k in 400:
+	for k in 3000:
 		var p := Vector2(randf_range(-9000, 9000), randf_range(-9000, 9000))
 		var h := mw.height(p.x, p.y)
 		hi = maxf(hi, h)
@@ -56,13 +56,16 @@ func test_winter() -> void:
 	var g := mw.valley_point(0.0, mw.river_c(0.0))
 	check(mw.height(g.x, g.y) < 400.0, "the river valley is low (%.0f)" % mw.height(g.x, g.y))
 	mw.free()
-	var ms: Array = VoxelPlane.meshes()
-	check(ms.size() == VoxelPlane.PARTS, "voxel fighter has %d parts" % ms.size())
+	var ms: Array = VoxelPlane.meshes("bf109")
+	check(ms.size() == VoxelPlane.PARTS, "voxel Bf 109 has %d parts" % ms.size())
+	var ys: Array = VoxelPlane.meshes("yak9")
+	check(ys.size() == VoxelPlane.PARTS, "voxel Yak-9 has %d parts" % ys.size())
 	var tris := 0
 	for m: ArrayMesh in ms:
 		tris += m.surface_get_array_len(0) / 3
 	check(tris > 10000 and tris < 200000, "voxel fighter: %d triangles" % tris)
-	check(VoxelPlane.hinges.size() == 4, "ailerons, elevators and rudder have hinges")
+	check(VoxelPlane.hinges["bf109"].size() == 4 and VoxelPlane.hinges["yak9"].size() == 4, "ailerons, elevators and rudder have hinges")
+	check(VoxelPlane.kind_for_team(0) == "bf109" and VoxelPlane.kind_for_team(1) == "yak9", "Luftwaffe flies the Bf 109, the VVS the Yak-9")
 	var vm := VoxelModel.new().setup(1)
 	vm.animate(Basis.IDENTITY, 0.016)
 	vm.animate(Basis(Vector3.FORWARD, 0.05), 0.016)

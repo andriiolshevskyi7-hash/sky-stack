@@ -153,6 +153,8 @@ static var ground: MountainWorld
 static var voxel_style := false
 static var ceiling_min := 0.0
 var model: VoxelModel
+## Debug (--vteam=1): the player flies the other side's plane (screenshots).
+static var debug_team := -1
 var _tip := Vector3(17.0, 3.0, 9.0)
 static var _force_vapor := OS.get_cmdline_user_args().has("--vapor")
 
@@ -633,9 +635,10 @@ func _guns_and_effects(delta: float) -> void:
 	# ---- visual
 	stack.basis = visual_basis()
 	stack.bank = 0.0
-	if voxel_style and (model != null or VoxelPlane.prepare()):
+	var vteam := debug_team if is_player and debug_team >= 0 else team
+	if voxel_style and (model != null or VoxelPlane.prepare(VoxelPlane.kind_for_team(vteam))):
 		if model == null:
-			model = VoxelModel.new().setup(team)
+			model = VoxelModel.new().setup(vteam)
 			add_child(model)
 			stack.visible = false
 		model.animate(visual_basis(), delta, 1.0 if (invuln > 0.0 and int(_t * 20.0) % 2 == 0 and invuln < 0.8) else 0.0)

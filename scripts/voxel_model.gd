@@ -1,19 +1,26 @@
 class_name VoxelModel
 extends Node3D
-## One voxel propeller fighter in the world (VoxelPlane meshes): airframe,
+## One voxel propeller fighter in the world (VoxelPlane meshes: the Bf 109
+## for team 0, the Yak-9 for team 1): airframe,
 ## see-through canopy, a dark outline, the spinning propeller disc, and the
 ## control surfaces deflecting with the plane's own rotation (ailerons with
 ## the roll rate, elevators with the pitch rate, rudder with the yaw rate),
-## so player and bots both look alive. Team colours by palette.
+## so player and bots both look alive. Each type has its own palette.
 
-const PAL_BLUE := [Color(0.34, 0.4, 0.29), Color(0.23, 0.29, 0.21), Color(0.6, 0.68, 0.76), Color(0.86, 0.7, 0.2),
-	Color(0.1, 0.15, 0.17), Color(0.17, 0.19, 0.16), Color(0.22, 0.18, 0.16), Color(0.18, 0.22, 0.16),
-	Color(0.92, 0.92, 0.9), Color(0.13, 0.25, 0.6), Color(0.92, 0.92, 0.9), Color(0.08, 0.08, 0.08),
-	Color(0.33, 0.25, 0.17), Color(0.9, 0.15, 0.1), Color(0.15, 0.85, 0.3), Color(0.88, 0.72, 0.2)]
-const PAL_RED := [Color(0.46, 0.39, 0.27), Color(0.3, 0.32, 0.23), Color(0.64, 0.64, 0.62), Color(0.7, 0.17, 0.13),
-	Color(0.1, 0.15, 0.17), Color(0.17, 0.17, 0.16), Color(0.22, 0.18, 0.16), Color(0.62, 0.15, 0.12),
-	Color(0.92, 0.92, 0.9), Color(0.7, 0.12, 0.1), Color(0.92, 0.92, 0.9), Color(0.08, 0.08, 0.08),
-	Color(0.33, 0.25, 0.17), Color(0.9, 0.15, 0.1), Color(0.15, 0.85, 0.3), Color(0.92, 0.92, 0.9)]
+## Materials: CAMO_A, CAMO_B, UNDER, ACCENT, GLASS, FRAME, EXHAUST, SPINNER,
+## INS_OUT, INS_IN, SPIN_TIP, DARK, PILOT, NAV_R, NAV_G, BAND.
+## Bf 109 G-6: RLM 74 / 75 over 76, RLM 04 yellow, RLM 66 frames, RLM 70
+## spinner with the white spiral, black / white crosses, RLM 02 mottles.
+const PAL_BF109 := [Color(0.22, 0.25, 0.25), Color(0.33, 0.33, 0.37), Color(0.5, 0.56, 0.62), Color(0.85, 0.64, 0.13),
+	Color(0.1, 0.15, 0.17), Color(0.16, 0.16, 0.17), Color(0.2, 0.14, 0.11), Color(0.13, 0.16, 0.12),
+	Color(0.9, 0.9, 0.88), Color(0.07, 0.07, 0.08), Color(0.9, 0.9, 0.88), Color(0.08, 0.08, 0.08),
+	Color(0.3, 0.22, 0.15), Color(0.9, 0.15, 0.1), Color(0.15, 0.85, 0.3), Color(0.4, 0.41, 0.35)]
+## Yak-9: AMT-4 green / AMT-6 black over AMT-7 blue, red stars with white
+## rims, red spinner.
+const PAL_YAK9 := [Color(0.28, 0.35, 0.2), Color(0.11, 0.12, 0.1), Color(0.54, 0.64, 0.74), Color(0.72, 0.13, 0.1),
+	Color(0.1, 0.15, 0.17), Color(0.2, 0.24, 0.16), Color(0.2, 0.14, 0.11), Color(0.74, 0.15, 0.11),
+	Color(0.92, 0.92, 0.9), Color(0.76, 0.12, 0.1), Color(0.74, 0.15, 0.11), Color(0.08, 0.08, 0.08),
+	Color(0.3, 0.22, 0.15), Color(0.9, 0.15, 0.1), Color(0.15, 0.85, 0.3), Color(0.34, 0.41, 0.23)]
 
 static var _mats := {}
 
@@ -23,6 +30,7 @@ var prop: MeshInstance3D
 var _prev := Basis.IDENTITY
 var _defl := Vector3.ZERO # roll, pitch, yaw deflection (radians)
 var _mat: ShaderMaterial
+var kind := "bf109"
 
 
 static func _palette_mat(team: int) -> ShaderMaterial:
@@ -30,7 +38,7 @@ static func _palette_mat(team: int) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/voxel_plane.gdshader")
 		var pv := PackedVector3Array()
-		for c: Color in (PAL_RED if team == 1 else PAL_BLUE):
+		for c: Color in (PAL_YAK9 if team == 1 else PAL_BF109):
 			pv.append(Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("pal", pv)
 		_mats[team] = m
@@ -38,7 +46,8 @@ static func _palette_mat(team: int) -> ShaderMaterial:
 
 
 func setup(team: int) -> VoxelModel:
-	var ms := VoxelPlane.meshes()
+	kind = VoxelPlane.kind_for_team(team)
+	var ms := VoxelPlane.meshes(kind)
 	scale = Vector3.ONE * VoxelPlane.SCALE
 	_mat = _palette_mat(team).duplicate()
 	var glass := ShaderMaterial.new()
@@ -93,7 +102,7 @@ func animate(b: Basis, delta: float, flash: float = 0.0) -> void:
 
 
 func _hinge(i: int, ang: float) -> void:
-	var h: Array = VoxelPlane.hinges[i]
+	var h: Array = VoxelPlane.hinges[kind][i]
 	var p: Vector3 = h[0]
 	var rb := Basis(h[1], ang)
 	parts[i].transform = Transform3D(rb, p - rb * p)

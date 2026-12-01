@@ -1,5 +1,8 @@
 class_name VoxelPlane
-## The propeller fighter as a real voxel model (10 cm voxels, ~9.3 m long),
+## The propeller fighters as real voxel models (7 cm voxels): the Bf 109 G-6
+## (Luftwaffe, the player's side) and the Yak-9 (VVS), shaped from their
+## three-view drawings and painted voxel by voxel (camouflage, insignia,
+## panel lines, soot, wear) - the pixel-art look stays crisp,
 ## meshed into cube faces with smooth normals taken from the voxel volume
 ## (curved panels shade smoothly, the silhouette stays voxel-crisp) and
 ## per-vertex voxel AO. Five parts: the airframe plus ailerons, elevators and
@@ -10,7 +13,7 @@ class_name VoxelPlane
 ## Vertex data: COLOR.rgb = shade (panel lines, soot, wear), COLOR.a = AO,
 ## UV.x = face direction index, UV.y = material id.
 
-const VERSION := 7
+const VERSION := 8
 ## Wing dihedral is applied to the mesh after voxelising (no voxel steps).
 const DIHEDRAL := 0.105
 const BEND_X := 0.55
@@ -26,81 +29,151 @@ const SCALE := GAME_LEN / LENGTH
 enum { CAMO_A, CAMO_B, UNDER, ACCENT, GLASS, FRAME, EXHAUST, SPINNER, INS_OUT, INS_IN, SPIN_TIP, DARK, PILOT, NAV_R, NAV_G, BAND }
 enum { BODY, AIL_L, AIL_R, ELEV, RUDDER, CANOPY }
 const PARTS := 6
+const KINDS := ["bf109", "yak9"]
 
-## Hinge lines (plane space, metres): [point, axis] per moving part.
+## The two types, from their three-view drawings (metres, plane space: x
+## right, y up, -z forward). fus: stations [z, half width, half height,
+## centre y]; canopy: [z, height above the sill]; wing / stab / fin: span,
+## leading edge z at root and tip, chord at root and tip, where the tip
+## starts rounding, height, thickness, hinge (chord fraction) and the
+## moving part's span range.
+const CFG := {
+	"bf109": {
+		"nose": -4.55, "spin": -3.93, "spin_r": 0.385, "spin_k": 0.55, "tail": 4.4,
+		"fus": [[-3.93, 0.4, 0.41, 0.09], [-3.55, 0.46, 0.49, 0.07], [-2.95, 0.47, 0.535, 0.085], [-2.15, 0.47, 0.58, 0.1],
+			[-1.9, 0.46, 0.6, 0.1], [-1.35, 0.44, 0.59, 0.07], [-0.65, 0.42, 0.585, 0.065], [0.05, 0.37, 0.525, 0.105],
+			[0.95, 0.31, 0.45, 0.17], [1.95, 0.24, 0.37, 0.25], [2.95, 0.17, 0.3, 0.34], [3.75, 0.11, 0.24, 0.43],
+			[4.25, 0.05, 0.14, 0.46], [4.4, 0.01, 0.02, 0.42]],
+		"canopy": [[-1.95, 0.0], [-1.8, 0.2], [-1.58, 0.37], [-1.05, 0.4], [-0.75, 0.36], [-0.6, 0.12], [-0.55, 0.0]],
+		"frames": [-1.92, -1.57, -0.97, -0.6], "head_z": -1.12,
+		"panels": [-3.91, -3.17, -2.13, -1.91, -0.57, 0.07, 0.81, 1.55, 2.31, 3.01, 3.67],
+		"exhaust": [-3.65, -2.87, 0.12],
+		"wing": {"semi": 4.96, "le0": -2.1, "le1": -1.93, "c0": 1.97, "c1": 0.98, "round": 0.86, "y": -0.38, "t0": 0.28, "t1": 0.11,
+			"ail": [0.56, 0.86, 0.72]},
+		"stab": {"semi": 1.52, "le0": 3.05, "le1": 3.31, "c0": 0.98, "c1": 0.58, "round": 0.72, "y": 0.66, "t": 0.09, "hinge": 0.6},
+		"fin": {"le0": 2.97, "le1": 3.4, "c0": 1.2, "c1": 0.62, "h": 1.0, "y": 0.6, "round": 0.62, "t": 0.07, "hinge": 0.56},
+		"radiators": true, "belly": false,
+	},
+	"yak9": {
+		"nose": -4.4, "spin": -3.8, "spin_r": 0.36, "spin_k": 0.8, "tail": 4.15,
+		"fus": [[-3.8, 0.36, 0.37, 0.09], [-3.2, 0.42, 0.45, 0.07], [-2.4, 0.44, 0.48, 0.08], [-1.8, 0.45, 0.52, 0.08],
+			[-1.1, 0.44, 0.55, 0.07], [-0.4, 0.4, 0.54, 0.06], [0.4, 0.34, 0.47, 0.14], [1.4, 0.26, 0.38, 0.22],
+			[2.4, 0.19, 0.295, 0.305], [3.3, 0.12, 0.22, 0.38], [3.9, 0.06, 0.14, 0.42], [4.15, 0.01, 0.02, 0.38]],
+		"canopy": [[-1.65, 0.0], [-1.5, 0.2], [-1.3, 0.36], [-0.7, 0.38], [-0.4, 0.3], [-0.25, 0.0]],
+		"frames": [-1.63, -1.3, -0.7], "head_z": -0.95,
+		"panels": [-3.78, -2.9, -2.1, -1.63, -0.3, 0.5, 1.5, 2.5, 3.3],
+		"exhaust": [-3.5, -2.5, 0.2],
+		"wing": {"semi": 4.87, "le0": -2.1, "le1": -1.62, "c0": 2.3, "c1": 0.95, "round": 0.84, "y": -0.36, "t0": 0.3, "t1": 0.1,
+			"ail": [0.5, 0.84, 0.74]},
+		"stab": {"semi": 1.6, "le0": 2.85, "le1": 3.08, "c0": 1.0, "c1": 0.6, "round": 0.6, "y": 0.38, "t": 0.09, "hinge": 0.6},
+		"fin": {"le0": 2.75, "le1": 3.35, "c0": 1.32, "c1": 0.55, "h": 1.15, "y": 0.55, "round": 0.5, "t": 0.07, "hinge": 0.55},
+		"radiators": false, "belly": true,
+	},
+}
+
+## Hinge lines per kind (plane space, metres): {part: [point, axis]}.
 static var hinges := {}
 
-static var _meshes: Array = []
-static var _task := -1
-static var _arrays: Array = []
+static var _meshes := {}
+static var _task := {}
+static var _arrays := {}
 
+var kind := "bf109"
+var cfg: Dictionary
 var grid := PackedByteArray()
 var part := PackedByteArray()
 var shade := PackedFloat32Array()
 
 
-static func _cache_path() -> String:
-	return "user://cache/voxel_plane_v%d_%d.res" % [VERSION, PARTS]
+static func _cache_path(k: String) -> String:
+	return "user://cache/voxel_%s_v%d_%d.res" % [k, VERSION, PARTS]
 
 
-## Start loading / building the meshes; true once they are ready. The
-## voxelising runs on a worker thread the first time (then it's cached), so
-## the game keeps running (planes show their sprite stacks meanwhile).
-static func prepare() -> bool:
-	if not _meshes.is_empty():
+static func kind_for_team(team: int) -> String:
+	return "yak9" if team == 1 else "bf109"
+
+
+## Start loading / building the meshes of a type; true once they are ready.
+## The voxelising runs on a worker thread the first time (then it's cached),
+## so the game keeps running (planes show their sprite stacks meanwhile).
+static func prepare(k: String = "bf109") -> bool:
+	if _meshes.has(k):
 		return true
-	if hinges.is_empty():
-		_define_hinges()
-	if _task < 0:
-		if FileAccess.file_exists(_cache_path()):
-			var m := load(_cache_path()) as ArrayMesh
+	if not hinges.has(k):
+		hinges[k] = _define_hinges(k)
+	if not _task.has(k):
+		if FileAccess.file_exists(_cache_path(k)):
+			var m := load(_cache_path(k)) as ArrayMesh
 			if m != null and m.get_surface_count() == PARTS:
+				var list: Array = []
 				for i in PARTS:
 					var am := ArrayMesh.new()
 					am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(i))
-					_meshes.append(am)
+					list.append(am)
+				_meshes[k] = list
 				return true
-		_task = WorkerThreadPool.add_task(_build_arrays)
+		_task[k] = WorkerThreadPool.add_task(_build_arrays.bind(k))
 		return false
-	if not WorkerThreadPool.is_task_completed(_task):
+	if not WorkerThreadPool.is_task_completed(_task[k]):
 		return false
-	WorkerThreadPool.wait_for_task_completion(_task)
+	WorkerThreadPool.wait_for_task_completion(_task[k])
 	var pack := ArrayMesh.new()
+	var list2: Array = []
 	for i in PARTS:
 		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays[i])
-		_meshes.append(am)
-		pack.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays[i])
-	_arrays.clear()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays[k][i])
+		list2.append(am)
+		pack.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays[k][i])
+	_arrays.erase(k)
+	_meshes[k] = list2
 	DirAccess.make_dir_recursive_absolute("user://cache")
-	ResourceSaver.save(pack, _cache_path())
+	ResourceSaver.save(pack, _cache_path(k))
 	return true
 
 
-static func _build_arrays() -> void:
+## Both types (the game needs friend and foe).
+static func prepare_all() -> bool:
+	var ok := true
+	for k: String in KINDS:
+		ok = prepare(k) and ok
+	return ok
+
+
+static func _build_arrays(k: String) -> void:
 	var t0 := Time.get_ticks_msec()
-	_arrays = VoxelPlane.new().build()
-	print("VoxelPlane: built in %d ms" % (Time.get_ticks_msec() - t0))
+	var vp := VoxelPlane.new()
+	vp.kind = k
+	var a := vp.build()
+	_arrays[k] = a
+	print("VoxelPlane: %s built in %d ms" % [k, Time.get_ticks_msec() - t0])
 
 
 ## The part meshes (blocks until they are ready: tests, tools).
-static func meshes() -> Array:
-	while not prepare():
+static func meshes(k: String = "bf109") -> Array:
+	while not prepare(k):
 		OS.delay_msec(20)
-	return _meshes
+	return _meshes[k]
 
 
-static func _define_hinges() -> void:
-	var vp := VoxelPlane.new()
-	# ailerons: along the 74 % chord line between 2.55 m and 4.55 m span
+static func _define_hinges(k: String) -> Dictionary:
+	var c: Dictionary = CFG[k]
+	var h := {}
+	var w: Dictionary = c["wing"]
+	var ail: Array = w["ail"]
 	for side in [-1.0, 1.0]:
-		var a0 := 2.55
-		var a1 := 4.55
-		var p0 := bend(Vector3(a0 * side, -0.42, vp._wing_le(a0 / 5.0) + 0.74 * vp._wing_chord(a0 / 5.0)))
-		var p1 := bend(Vector3(a1 * side, -0.42, vp._wing_le(a1 / 5.0) + 0.74 * vp._wing_chord(a1 / 5.0)))
-		hinges[AIL_R if side > 0 else AIL_L] = [p0, (p1 - p0).normalized() * side]
-	hinges[ELEV] = [Vector3(0, 0.42, 4.08), Vector3(1, 0, 0)]
-	hinges[RUDDER] = [Vector3(0, 0.4, 4.02), Vector3(0, 1, 0)]
+		var pts: Array[Vector3] = []
+		for e: float in [ail[0], ail[1]]:
+			var lc := _wing_lc(w, e)
+			pts.append(bend(Vector3(e * w["semi"] * side, w["y"], lc.x + ail[2] * lc.y)))
+		h[AIL_R if side > 0 else AIL_L] = [pts[0], (pts[1] - pts[0]).normalized() * side]
+	var st: Dictionary = c["stab"]
+	var sz: float = st["le0"] + st["hinge"] * st["c0"]
+	h[ELEV] = [Vector3(0, st["y"], sz), Vector3(1, 0, 0)]
+	var fn: Dictionary = c["fin"]
+	var b0 := Vector3(0, fn["y"], fn["le0"] + fn["hinge"] * fn["c0"])
+	var b1 := Vector3(0, fn["y"] + fn["h"], fn["le1"] + fn["hinge"] * fn["c1"])
+	h[RUDDER] = [b0, (b1 - b0).normalized()]
+	return h
 
 
 ## Mesh-space dihedral: everything outboard of the fuselage tilts up.
@@ -124,31 +197,25 @@ static func _lerp_station(st: Array, z: float) -> Vector3:
 	return Vector3(l[1], l[2], l[3])
 
 
-const FUS := [
-	[-4.66, 0.03, 0.03, 0.08], [-4.5, 0.2, 0.2, 0.08], [-4.25, 0.36, 0.36, 0.08], [-4.12, 0.41, 0.41, 0.08],
-	[-4.05, 0.43, 0.47, 0.09], [-3.5, 0.5, 0.58, 0.11], [-2.6, 0.53, 0.63, 0.12], [-1.8, 0.53, 0.63, 0.12],
-	[-1.0, 0.5, 0.6, 0.1], [0.0, 0.44, 0.54, 0.06], [1.5, 0.31, 0.41, 0.07],
-	[3.0, 0.17, 0.27, 0.13], [4.15, 0.07, 0.16, 0.2], [4.45, 0.03, 0.07, 0.22],
-]
-const PANEL_Z := [-3.95, -3.15, -2.25, -1.85, 0.15, 1.0, 2.2, 3.25]
-const FRAMES_Z := [-1.74, -1.36, -0.95, -0.55, -0.2]
-const WING_LINES := [1.25, 2.45, 3.65]
+static func _lerp_table(t: Array, z: float) -> float:
+	if z <= t[0][0]:
+		return t[0][1]
+	for i in t.size() - 1:
+		if z <= t[i + 1][0]:
+			var f: float = (z - t[i][0]) / (t[i + 1][0] - t[i][0])
+			f = f * f * (3.0 - 2.0 * f)
+			return lerpf(t[i][1], t[i + 1][1], f)
+	return t[t.size() - 1][1]
 
 
-func _wing_le(s: float) -> float:
-	return -1.95 + 0.42 * s
-
-
-func _wing_chord(s: float) -> float:
-	var c := lerpf(2.15, 1.05, s)
-	if s > 0.88:
-		c *= sqrt(maxf(1.0 - pow((s - 0.88) / 0.12, 2.0), 0.0))
-	return c
-
-
-func _camo(x: float, z: float) -> bool:
-	var f := sin(0.9 * x + 1.7 * z) + sin(-1.3 * x + 0.8 * z + 1.0) + 0.6 * sin(2.3 * z + 0.5 * x + 2.0)
-	return f > 0.15
+## Leading edge z and chord of a tapered surface at span fraction e, the
+## tip rounded about ~45 % chord.
+static func _wing_lc(w: Dictionary, e: float) -> Vector2:
+	var c: float = lerpf(w["c0"], w["c1"], e)
+	var le: float = lerpf(w["le0"], w["le1"], e)
+	var g := clampf((e - float(w["round"])) / (1.0 - float(w["round"])), 0.0, 1.0)
+	var cr := c * sqrt(maxf(1.0 - g * g, 0.0))
+	return Vector2(le + (c - cr) * 0.45, cr)
 
 
 static func _hash(a: int, b: int) -> float:
@@ -157,153 +224,286 @@ static func _hash(a: int, b: int) -> float:
 	return float(h % 10000) / 10000.0
 
 
+## Splinter camouflage (Luftwaffe upper surfaces): straight-edged areas.
+func _splinter(x: float, z: float) -> bool:
+	var q := x * 0.83 + z * 0.56
+	var r := -x * 0.56 + z * 0.83
+	var a := int(floor(q / 1.15 + 0.3 * floor(r / 1.6))) + int(floor(r / 1.6))
+	return posmod(a, 2) == 0
+
+
+## Soft blotches (fuselage-side mottling, the Yak's wavy green / black).
+func _blot(x: float, y: float, z: float, f: float) -> float:
+	return sin(z * f * 1.0 + y * 3.3) * sin(z * f * 0.6 - y * 6.7 + 1.3) + 0.5 * sin(z * f * 1.5 + y * 9.0 + x)
+
+
+## Balkenkreuz in a local frame (a, b metres): 0 none, 1 white, 2 black.
+## outline: the wing-top style (white corners, black edge only).
+func _cross(a: float, b: float, size: float, outline := false) -> int:
+	var arm := size * 0.5
+	var bar := size * 0.12
+	var wb := size * 0.075
+	var aa := absf(a)
+	var bb := absf(b)
+	if aa > arm or bb > arm:
+		return 0
+	var black := (bb < bar) or (aa < bar)
+	if black:
+		if outline and bb < bar - 0.07 and aa >= bar:
+			return 0
+		if outline and aa < bar - 0.07 and bb >= bar:
+			return 0
+		if outline and aa < bar - 0.07 and bb < bar - 0.07:
+			return 0
+		return 2
+	if bb < bar + wb or aa < bar + wb:
+		return 1
+	return 0
+
+
+## Red star (point up = +b) of outer radius R: 0 none, 1 white rim, 2 red.
+func _star(a: float, b: float, rad: float) -> int:
+	for k in 2:
+		var rr := rad * (1.16 if k == 0 else 1.0)
+		var ang := atan2(a, b)
+		var r := Vector2(a, b).length()
+		if r > rr:
+			return 0 if k == 0 else 1
+		var kk := absf(fposmod(ang + PI / 5.0, TAU / 5.0) - PI / 5.0)
+		var p1 := Vector2(rr, 0.0)
+		var p2 := Vector2(rr * 0.382 * cos(PI / 5.0), rr * 0.382 * sin(PI / 5.0))
+		var q := Vector2(r * cos(kk), r * sin(kk))
+		var cr := (p2.x - p1.x) * (q.y - p1.y) - (p2.y - p1.y) * (q.x - p1.x)
+		if cr < 0.0:
+			return 0 if k == 0 else 1
+	return 2
+
+
 ## Material at a point (metres, plane space: x right, y up, -z forward),
 ## or -1 for empty; out[0] = shade, out[1] = part.
 func _solid(x: float, y: float, z: float, out: Array) -> int:
+	if cfg.is_empty():
+		cfg = CFG[kind]
+	var bf := kind == "bf109"
 	out[0] = 1.0
 	out[1] = BODY
 	var ax := absf(x)
-	var f := _lerp_station(FUS, z)
-	var in_fus := z > -4.62 and z < 4.45 and pow(x / f.x, 2.0) + pow((y - f.z) / f.y, 2.0) <= 1.0
-	if in_fus and z < -4.1:
-		return SPIN_TIP if z < -4.55 else SPINNER
-	# canopy greenhouse, pilot, head armour, gunsight
-	if z > -1.78 and z < -0.15:
-		var rise := smoothstep(-1.78, -1.38, z) * (1.0 - smoothstep(-0.65, -0.15, z))
-		var ybase := f.z + f.y * 0.45
-		var htop := f.y * 0.55 + 0.40 * rise
-		if y >= ybase and y <= ybase + htop:
-			var wc := 0.36 * sqrt(maxf(1.0 - pow((y - ybase) / htop, 2.0), 0.0))
+	var nose: float = cfg["nose"]
+	var spin: float = cfg["spin"]
+	var tail: float = cfg["tail"]
+	# ---- spinner
+	if z >= nose and z < spin:
+		var t := (z - nose) / (spin - nose)
+		var r: float = cfg["spin_r"] * pow(clampf(1.0 - (1.0 - t) * (1.0 - t), 0.0, 1.0), cfg["spin_k"])
+		var d := Vector2(x, y - 0.1)
+		if d.length() <= r:
+			if bf:
+				# black-green with the white spiral
+				var th := atan2(x, y - 0.1) / TAU
+				return SPIN_TIP if fposmod(th + t * 0.8, 1.0) < 0.2 and t > 0.12 else SPINNER
+			return SPINNER
+		return -1
+	var f := _lerp_station(cfg["fus"], z)
+	var dy := y - f.z
+	var in_fus := z >= spin and z < tail and pow(ax / f.x, 2.4) + pow(absf(dy) / f.y, 2.4) <= 1.0
+	var rel := dy / f.y
+	# G-6 gun bulges on the cowling shoulders
+	if bf and not in_fus and z > -3.1 and z < -2.1:
+		if Vector2(ax - 0.24, dy - f.y * 0.82).length() < 0.11 * smoothstep(-3.1, -2.85, z) * (1.0 - smoothstep(-2.35, -2.1, z)) + 0.001:
+			return CAMO_A
+	# ---- canopy
+	var cz0: float = cfg["canopy"][0][0]
+	var cz1: float = cfg["canopy"][cfg["canopy"].size() - 1][0]
+	if z > cz0 and z < cz1:
+		var hc := _lerp_table(cfg["canopy"], z)
+		var ybase := f.z + f.y * 0.9
+		if y >= ybase and y <= ybase + hc and hc > 0.02:
+			var t2 := (y - ybase) / maxf(hc, 0.01)
+			var wc := lerpf(f.x * 0.9, f.x * 0.62, t2) if bf else (f.x * 0.88) * sqrt(maxf(1.0 - t2 * t2, 0.0))
 			if ax <= wc:
-				var inner := ax < wc - 0.07 and y < ybase + htop - 0.07
+				var inner := ax < wc - 0.07 and y < ybase + hc - 0.07
 				if inner:
-					if Vector3(x, y - (ybase + 0.3), z + 0.95).length() < 0.17:
+					var hz: float = cfg["head_z"]
+					if Vector3(x, (y - (ybase + 0.2)) * 0.9, z - hz).length() < 0.15:
 						return PILOT
-					if absf(z + 0.6) < 0.04 and ax < 0.17 and y < ybase + 0.36:
+					# head armour behind the pilot
+					if absf(z - (hz + 0.22)) < 0.04 and ax < 0.2 and y < ybase + 0.34:
 						return FRAME
-					if absf(z + 1.32) < 0.05 and ax < 0.05 and absf(y - (ybase + 0.2)) < 0.05:
-						return DARK
 					if not in_fus:
 						return -1
-				for zf in FRAMES_Z:
-					if absf(z - zf) < 0.055:
+				for zf: float in cfg["frames"]:
+					if absf(z - zf) < 0.05:
 						return FRAME
-				if z < -1.36 and ax < 0.045 and y > ybase + htop * 0.5:
+				if bf and absf(t2 - 0.55) < 0.12 and z > cfg["frames"][1]:
 					return FRAME
-				if y < ybase + 0.07:
+				if y < ybase + 0.06:
 					return FRAME
 				out[1] = CANOPY
 				return GLASS
-	if in_fus and z > -1.55 and z < -0.62 and ax < f.x - 0.09 and y > f.z + f.y * 0.15:
-		if Vector2(x, (y - (f.z + f.y * 0.45)) * 0.8).length() < 0.24 and z > -1.12 and z < -0.75:
+	# cockpit tub under the glass
+	if in_fus and z > cz0 + 0.15 and z < cz1 - 0.1 and ax < f.x - 0.09 and y > f.z + f.y * 0.25:
+		var hz2: float = cfg["head_z"]
+		if Vector2(x, (y - (f.z + f.y * 0.55)) * 0.8).length() < 0.24 and absf(z - hz2) < 0.2:
 			return PILOT
-		if absf(z + 0.66) < 0.05:
-			return FRAME
 		return -1
+	# ---- fuselage
 	if in_fus:
-		for zl in PANEL_Z:
-			if absf(z - zl) < 0.05:
+		for zl: float in cfg["panels"]:
+			if absf(z - zl) < 0.04:
 				out[0] = 0.72
-		var rel := (y - f.z) / f.y
-		out[0] *= 0.97 + 0.04 * _hash(int(floor(z / 0.8)), int(floor(y / 0.4)) + 7)
-		# MG troughs on the cowling
-		if z < -2.85 and z > -3.95 and rel > 0.55 and absf(ax - 0.17) < 0.05:
-			out[0] *= 0.55
+		if z < cfg["panels"][2] and absf(rel - 0.15) < 0.06 and ax > f.x * 0.6:
+			out[0] = 0.75     # cowling split line
+		out[0] *= 0.97 + 0.04 * _hash(int(floor(z / 0.6)), int(floor(y / 0.35)) + 7)
 		# exhaust soot streaking back along the sides
-		if z > -2.7 and z < -0.9 and rel > -0.05 and rel < 0.45 and ax > f.x * 0.75:
-			out[0] *= lerpf(0.5, 1.0, smoothstep(-2.7, -0.9, z))
-		# fuselage band (side marking)
-		if z > 2.45 and z < 2.75:
-			return BAND
-		var r := Vector2(z - 1.75, y - f.z).length()
-		if ax > f.x * 0.55 and r < 0.34:
-			return INS_IN if r < 0.22 else INS_OUT
-		if z < -3.1 and rel < -0.2:
-			return ACCENT
-		if rel > 0.25:
-			return CAMO_A if _camo(x, z) else CAMO_B
-		if rel > -0.35:
-			# soft mottling: round blotches of both greens over the light side
-			var m := sin(z * 7.1 + y * 3.3) * sin(z * 4.3 - y * 6.7 + 1.3) + 0.5 * sin(z * 11.0 + y * 9.0 + x)
-			return CAMO_B if m > 0.38 else (CAMO_A if m > -0.3 else UNDER)
+		var ex: Array = cfg["exhaust"]
+		if z > ex[1] - 0.1 and z < ex[1] + 2.2 and absf(rel - 0.15 - (z - ex[1]) * 0.05) < 0.18 + (z - ex[1]) * 0.08 and ax > f.x * 0.7:
+			out[0] *= lerpf(0.45, 1.0, smoothstep(ex[1], ex[1] + 2.2, z))
+		if bf:
+			# yellow lower cowling and the aft band (Eastern Front)
+			if z < -2.13 and rel < -0.4:
+				return ACCENT
+			if z > 2.0 and z < 2.35:
+				return ACCENT
+			var cr := _cross(z - 1.0, dy - 0.02, 0.84)
+			if cr > 0 and ax > f.x * 0.5:
+				return INS_IN if cr == 2 else INS_OUT
+			# a black chevron ahead of the cross
+			if ax > f.x * 0.5 and z > 0.07 and z < 0.43 and absf(absf(dy - 0.02) - (z - 0.07) * 0.6) < 0.05 and absf(dy - 0.02) < 0.22:
+				return INS_IN
+			if rel > 0.62:
+				return CAMO_A if _splinter(x * 0.5, z) else CAMO_B
+			if rel > -0.45:
+				var m := _blot(x, y, z, 7.1)
+				return CAMO_B if m > 0.25 else (BAND if m < -0.45 else UNDER)
+			return UNDER
+		# Yak
+		if ax > f.x * 0.5:
+			var st := _star(z - 1.3, dy - 0.0, 0.34)
+			if st > 0:
+				return INS_IN if st == 2 else INS_OUT
+		if rel > -0.4:
+			return CAMO_B if _blot(x * 0.4, y * 0.3, z, 2.2) > 0.35 else CAMO_A
 		return UNDER
-	# exhaust stubs along the cowling
-	if z > -3.75 and z < -2.6 and y > 0.2 and y < 0.34:
-		var fz := fmod(z + 3.75, 0.2)
-		if fz < 0.12 and ax > f.x - 0.05 and ax < f.x + 0.08:
+	# ---- belly radiator (Yak) / oil cooler (Bf)
+	if cfg["belly"] and z > -0.75 and z < 0.8 and ax < 0.28:
+		var dep := 0.17 * smoothstep(-0.75, -0.45, z) * (1.0 - smoothstep(0.4, 0.8, z))
+		if y < f.z - f.y + 0.1 and y > f.z - f.y - dep:
+			out[0] = 0.85 if absf(z + 0.6) > 0.05 else 0.5
+			return UNDER
+	if bf and z > -3.55 and z < -2.65 and ax < 0.2:
+		if y < f.z - f.y + 0.1 and y > f.z - f.y - 0.11:
+			return ACCENT
+	# ---- exhaust stacks
+	var ex2: Array = cfg["exhaust"]
+	if z > ex2[0] and z < ex2[1] and absf(y - (f.z + ex2[2])) < 0.07:
+		var fz := fmod(z - ex2[0], (ex2[1] - ex2[0]) / 6.0)
+		if fz < (ex2[1] - ex2[0]) / 6.0 * 0.6 and ax > f.x - 0.06 and ax < f.x + 0.07:
 			return EXHAUST
-	# wings (low wing, 6 deg dihedral)
-	var b := 5.0
-	var s := ax / b
-	if s < 1.0:
-		var le := _wing_le(s)
-		var c := _wing_chord(s)
-		var yc := -0.42
-		# wing cannon barrels ahead of the leading edge
-		if absf(ax - 2.0) < 0.06 and z < le and z > le - 0.42 and absf(y - yc) < 0.06:
-			return DARK
+	# ---- wings (low wing; the dihedral is bent into the mesh)
+	var w: Dictionary = cfg["wing"]
+	var e := ax / float(w["semi"])
+	if e < 1.0:
+		var lc := _wing_lc(w, e)
+		var le := lc.x
+		var c := lc.y
+		var yc: float = w["y"]
 		# pitot tube on the left wing
-		if x < 0.0 and absf(ax - 4.1) < 0.04 and z < le and z > le - 0.35 and absf(y - yc + 0.05) < 0.04:
+		if x < 0.0 and absf(e - 0.82) < 0.01 and z < le and z > le - 0.3 and absf(y - yc) < 0.04:
 			return DARK
 		if c > 0.05 and z >= le and z <= le + c:
 			var u := (z - le) / c
-			var tmax := lerpf(0.30, 0.11, s)
+			var tmax: float = lerpf(w["t0"], w["t1"], e)
 			var th := tmax * 1.4 * sqrt(u) * (1.0 - u) + 0.04
 			var top := yc + th * 0.62
 			var bot := yc - th * 0.38
 			if y >= bot and y <= top:
-				if ax > 2.55 and ax < 4.55 and u > 0.74:
+				var ail: Array = w["ail"]
+				if e > ail[0] and e < ail[1] and u > ail[2]:
 					out[1] = AIL_R if x > 0.0 else AIL_L
-				for xl in WING_LINES:
-					if absf(ax - xl) < 0.05:
-						out[0] = 0.8
-				if ax > 0.6 and absf(u - 0.74) < 0.035:
+				# ribs, spar, flap / aileron and slat lines
+				if fposmod(ax, 0.42) < 0.035 and u > 0.05 and u < 0.7 and e > 0.12:
+					out[0] = 0.86
+				if e > 0.1 and absf(u - float(ail[2])) < 0.03:
 					out[0] = 0.68
+				if absf(e - float(ail[0])) < 0.008 and u > ail[2]:
+					out[0] = 0.68
+				if bf and e > 0.5 and e < 0.86 and absf(u - 0.12) < 0.025:
+					out[0] = 0.75
 				out[0] *= 0.97 + 0.04 * _hash(int(floor(ax / 1.2)), int(floor(u * 3.0)))
-				if s > 0.96 and u < 0.35:
+				if e > 0.97 and u < 0.35:
 					return NAV_G if x > 0.0 else NAV_R
-				var ri := Vector2(ax - 3.45, (u - 0.45) * c).length()
-				if ri < 0.42:
-					return INS_IN if ri < 0.28 else INS_OUT
+				var wa := ax - float(w["semi"]) * 0.62
+				var wb := (u - 0.45) * c
 				if y > yc:
+					if bf:
+						var cr2 := _cross(wa, wb, 0.85, true)
+						if cr2 > 0:
+							return INS_IN if cr2 == 2 else INS_OUT
 					# worn paint by the wing root (walkway)
-					if ax < 1.3 and u > 0.2 and u < 0.7 and _hash(int(floor(x / 0.12)), int(floor(z / 0.12))) > 0.86:
-						out[0] *= 1.35
-					return CAMO_A if _camo(x, z) else CAMO_B
-				if s > 0.86:
-					return ACCENT
+					if e < 0.24 and u > 0.15 and u < 0.6 and _hash(int(floor(x / 0.1)), int(floor(z / 0.1))) > 0.84:
+						out[0] *= 1.4
+					if bf:
+						return CAMO_A if _splinter(x, z) else CAMO_B
+					return CAMO_B if _blot(x * 0.5, 0.0, z * 0.8 + x * 0.3, 2.2) > 0.35 else CAMO_A
+				if bf:
+					var cr3 := _cross(wa, wb, 0.95)
+					if cr3 > 0:
+						return INS_IN if cr3 == 2 else INS_OUT
+					if e > 0.86:
+						return ACCENT
+				else:
+					var st2 := _star(wa, -wb, 0.42)
+					if st2 > 0:
+						return INS_IN if st2 == 2 else INS_OUT
 				return UNDER
-			if ax > 1.15 and ax < 1.85 and z > -1.25 and z < -0.35 and y < bot and y > bot - 0.2:
-				out[0] = 0.78
+			# underwing radiators (Bf 109)
+			if cfg["radiators"] and absf(ax - 1.07) < 0.33 and z > -1.6 and z < -0.35 and y < bot and y > bot - 0.2 * smoothstep(-1.6, -1.35, z):
+				out[0] = 0.8 if fposmod(ax, 0.1) > 0.03 else 0.55
 				return UNDER
-	# horizontal stabilisers + elevators
-	var hs := ax / 1.75
+	# ---- horizontal stabilisers + elevators
+	var sb: Dictionary = cfg["stab"]
+	var hs := ax / float(sb["semi"])
 	if hs < 1.0:
-		var hle := 3.5 + 0.25 * hs
-		var hc := 0.85 * sqrt(maxf(1.0 - hs * hs, 0.0))
-		if z >= hle and z <= hle + hc and absf(y - 0.42) < 0.06 + 0.03 * (1.0 - hs):
-			if z > 4.08:
+		var slc := _wing_lc(sb, hs)
+		var su := (z - slc.x) / maxf(slc.y, 0.01)
+		var sy: float = sb["y"]
+		var sth: float = float(sb["t"]) * (1.0 - 0.4 * hs) * (1.4 * sqrt(maxf(su, 0.0)) * (1.0 - su)) + 0.035
+		if slc.y > 0.04 and su >= 0.0 and su <= 1.0 and absf(y - sy) < sth:
+			var hz3: float = sb["le0"] + float(sb["hinge"]) * float(sb["c0"])
+			if z > hz3 and ax > 0.07:
 				out[1] = ELEV
-			if absf(z - 4.08) < 0.04:
+			if absf(z - hz3) < 0.035:
 				out[0] = 0.7
-			return CAMO_A if (y > 0.42 and _camo(x, z)) else (CAMO_B if y > 0.42 else UNDER)
-	# fin + rudder
-	if ax < 0.06 + 0.04 * (1.0 - smoothstep(3.0, 3.6, z)) and z > 2.9 and z < 4.5:
-		var ft := f.z + f.y * 0.55
-		# leading edge sweeps up from a fillet; top is an ellipse
-		var le_h := clampf((z - 2.9) / 0.8, 0.0, 1.0)
-		var top := 1.05 * sqrt(maxf(1.0 - pow((z - 4.0) / 0.55, 2.0), 0.0))
-		var fh := minf(le_h * 1.05, top) + 0.05
-		if y >= ft - 0.05 and y <= ft + fh:
-			if z > 4.02:
+			if y < sy:
+				return UNDER
+			if bf:
+				return CAMO_A if _splinter(x, z) else CAMO_B
+			return CAMO_B if _blot(x * 0.5, 0.0, z, 2.2) > 0.35 else CAMO_A
+	# ---- fin + rudder
+	var fn: Dictionary = cfg["fin"]
+	var fy0: float = fn["y"]
+	var fe := (y - fy0) / float(fn["h"])
+	if fe >= -0.15 and fe < 1.0:
+		var flc := _wing_lc(fn, maxf(fe, 0.0))
+		var fu := (z - flc.x) / maxf(flc.y, 0.01)
+		var fth: float = float(fn["t"]) * (1.4 * sqrt(maxf(fu, 0.0)) * (1.0 - fu)) + 0.03
+		if flc.y > 0.04 and fu >= 0.0 and fu <= 1.0 and ax < fth and (fe >= 0.0 or z > 2.6):
+			var hz4: float = lerpf(fn["le0"] + float(fn["hinge"]) * float(fn["c0"]), fn["le1"] + float(fn["hinge"]) * float(fn["c1"]), clampf(fe, 0.0, 1.0))
+			if z > hz4 and fe > 0.02:
 				out[1] = RUDDER
-			if absf(z - 4.02) < 0.04:
+			if absf(z - hz4) < 0.035:
 				out[0] = 0.7
-			return CAMO_B if _camo(y * 2.0, z) else CAMO_A
-	# antenna mast
-	if ax < 0.04 and absf(z - 0.35) < 0.05:
-		var f2 := _lerp_station(FUS, 0.35)
-		if y > f2.z + f2.y * 0.8 and y < f2.z + f2.y + 0.32:
+			if not bf:
+				var st3 := _star(z - (fn["le0"] + 0.45), y - (fy0 + 0.48), 0.3)
+				if st3 > 0:
+					return INS_IN if st3 == 2 else INS_OUT
+				return CAMO_B if _blot(0.0, y * 0.5, z, 2.2) > 0.35 else CAMO_A
+			var m2 := _blot(x, y * 1.5, z, 7.1)
+			return CAMO_B if m2 > 0.42 else (BAND if m2 < -0.62 else UNDER)
+	# ---- antenna mast behind the canopy
+	if ax < 0.03 and absf(z - (cz1 + 0.35)) < 0.05:
+		var f2 := _lerp_station(cfg["fus"], cz1 + 0.35)
+		if y > f2.z + f2.y * 0.8 and y < f2.z + f2.y + 0.3:
 			return DARK
 	return -1
 

@@ -410,6 +410,8 @@ func _parse_args() -> void:
 		elif a.begins_with("--look="):
 			var lv := a.substr(7).split(",")
 			controls.debug_look = Vector2(float(lv[0]), float(lv[1]) if lv.size() > 1 else 0.0)
+		elif a.begins_with("--vteam="):
+			Jet.debug_team = int(a.substr(8))
 		elif a == "--nofog":
 			cam.fog_enabled = false
 		elif a == "--nodebug":
@@ -486,7 +488,7 @@ func set_world_style(def: Dictionary) -> void:
 		world.add_child(mountains)
 	if mt:
 		mountains.build(int(def["seed"]))
-		VoxelPlane.prepare() # start voxelising the fighter in the background
+		VoxelPlane.prepare_all() # start voxelising the fighters in the background
 	if mountains != null:
 		mountains.visible = mt
 	terrain.visible = not mt
