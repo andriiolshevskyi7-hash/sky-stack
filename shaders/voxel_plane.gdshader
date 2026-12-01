@@ -37,7 +37,7 @@ void fragment() {
 	vec3 sky = mix(fog_low, fog_color, 0.5 + 0.5 * n.y);
 	vec3 bounce = vec3(0.55, 0.45, 0.35) * fog_low;
 	vec3 amb = mix(bounce, sky, smoothstep(-0.6, 0.6, n.y)) * mix(0.5, 0.42, night) + ambient * 0.06;
-	vec3 col = alb * (amb + sun_col * vec3(1.04, 0.97, 0.88) * d * 0.95 * day) * ao;
+	vec3 col = alb * (amb + sun_col * vec3(0.98, 0.97, 0.95) * d * 0.88 * day) * ao;
 	vec3 h = normalize(sd + v);
 	col += sun_col * pow(max(dot(n, h), 0.0), 60.0) * 0.15 * step(0.0, ndl) * day;
 	float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);

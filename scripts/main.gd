@@ -410,6 +410,8 @@ func _parse_args() -> void:
 		elif a.begins_with("--look="):
 			var lv := a.substr(7).split(",")
 			controls.debug_look = Vector2(float(lv[0]), float(lv[1]) if lv.size() > 1 else 0.0)
+		elif a.begins_with("--vkind="):
+			Jet.debug_kind = a.substr(8)
 		elif a.begins_with("--vteam="):
 			Jet.debug_team = int(a.substr(8))
 		elif a == "--nofog":

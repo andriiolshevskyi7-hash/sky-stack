@@ -58,13 +58,19 @@ func test_winter() -> void:
 	mw.free()
 	var ms: Array = VoxelPlane.meshes("bf109")
 	check(ms.size() == VoxelPlane.PARTS, "voxel Bf 109 has %d parts" % ms.size())
-	var ys: Array = VoxelPlane.meshes("yak9")
-	check(ys.size() == VoxelPlane.PARTS, "voxel Yak-9 has %d parts" % ys.size())
+	for vk: String in VoxelPlane.KINDS:
+		var vms: Array = VoxelPlane.meshes(vk)
+		var vt := 0
+		for m: ArrayMesh in vms:
+			vt += m.surface_get_array_len(0) / 3
+		check(vms.size() == VoxelPlane.PARTS and vt > 20000 and vt < 260000, "voxel %s: %d parts, %d triangles" % [vk, vms.size(), vt])
+		check(VoxelPlane.hinges[vk].size() == 4, "%s: ailerons, elevators and rudder have hinges" % vk)
+	check(VoxelPlane.props("pe8").size() == 4 and VoxelPlane.props("il2").size() == 1, "the bomber has four propellers")
+	check(VoxelPlane.kind_for(0, 8) == "il2", "attackers fly the Il-2")
 	var tris := 0
 	for m: ArrayMesh in ms:
 		tris += m.surface_get_array_len(0) / 3
 	check(tris > 10000 and tris < 200000, "voxel fighter: %d triangles" % tris)
-	check(VoxelPlane.hinges["bf109"].size() == 4 and VoxelPlane.hinges["yak9"].size() == 4, "ailerons, elevators and rudder have hinges")
 	check(VoxelPlane.kind_for_team(0) == "bf109" and VoxelPlane.kind_for_team(1) == "yak9", "Luftwaffe flies the Bf 109, the VVS the Yak-9")
 	var vm := VoxelModel.new().setup(1)
 	vm.animate(Basis.IDENTITY, 0.016)
