@@ -1,5 +1,5 @@
 class_name VoxelPlane
-## The propeller fighters as real voxel models (7 cm voxels): the Bf 109 G-6
+## The propeller fighters as real voxel models (5 cm voxels): the Bf 109 G-6
 ## (Luftwaffe, the player's side) and the Yak-9 (VVS), shaped from their
 ## three-view drawings and painted voxel by voxel (camouflage, insignia,
 ## panel lines, soot, wear) - the pixel-art look stays crisp,
@@ -13,14 +13,14 @@ class_name VoxelPlane
 ## Vertex data: COLOR.rgb = shade (panel lines, soot, wear), COLOR.a = AO,
 ## UV.x = face direction index, UV.y = material id.
 
-const VERSION := 8
+const VERSION := 9
 ## Wing dihedral is applied to the mesh after voxelising (no voxel steps).
 const DIHEDRAL := 0.105
 const BEND_X := 0.55
-const V := 0.07
-const NX := 150
-const NY := 45
-const NZ := 136
+const V := 0.05
+const NX := 210
+const NY := 63
+const NZ := 190
 ## Length of the model in metres and its size in game units (Jet: 40).
 const LENGTH := 9.3
 const GAME_LEN := 40.0
@@ -44,7 +44,7 @@ const CFG := {
 			[-1.9, 0.46, 0.6, 0.1], [-1.35, 0.44, 0.59, 0.07], [-0.65, 0.42, 0.585, 0.065], [0.05, 0.37, 0.525, 0.105],
 			[0.95, 0.31, 0.45, 0.17], [1.95, 0.24, 0.37, 0.25], [2.95, 0.17, 0.3, 0.34], [3.75, 0.11, 0.24, 0.43],
 			[4.25, 0.05, 0.14, 0.46], [4.4, 0.01, 0.02, 0.42]],
-		"canopy": [[-1.95, 0.0], [-1.8, 0.2], [-1.58, 0.37], [-1.05, 0.4], [-0.75, 0.36], [-0.6, 0.12], [-0.55, 0.0]],
+		"canopy": [[-1.95, 0.0], [-1.8, 0.17], [-1.58, 0.3], [-1.05, 0.32], [-0.75, 0.29], [-0.6, 0.1], [-0.55, 0.0]],
 		"frames": [-1.92, -1.57, -0.97, -0.6], "head_z": -1.12,
 		"panels": [-3.91, -3.17, -2.13, -1.91, -0.57, 0.07, 0.81, 1.55, 2.31, 3.01, 3.67],
 		"exhaust": [-3.65, -2.87, 0.12],
@@ -102,6 +102,18 @@ static func prepare(k: String = "bf109") -> bool:
 	if not hinges.has(k):
 		hinges[k] = _define_hinges(k)
 	if not _task.has(k):
+		# prebuilt with the game (tools/build_voxels.gd), else the user cache
+		var shipped := "res://assets/planes/voxel_%s.res" % k
+		if ResourceLoader.exists(shipped):
+			var sm := load(shipped) as ArrayMesh
+			if sm != null and sm.get_surface_count() == PARTS and int(sm.get_meta("version", 0)) == VERSION:
+				var sl: Array = []
+				for i in PARTS:
+					var am := ArrayMesh.new()
+					am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sm.surface_get_arrays(i))
+					sl.append(am)
+				_meshes[k] = sl
+				return true
 		if FileAccess.file_exists(_cache_path(k)):
 			var m := load(_cache_path(k)) as ArrayMesh
 			if m != null and m.get_surface_count() == PARTS:
@@ -129,6 +141,18 @@ static func prepare(k: String = "bf109") -> bool:
 	DirAccess.make_dir_recursive_absolute("user://cache")
 	ResourceSaver.save(pack, _cache_path(k))
 	return true
+
+
+## Build a type now and pack its parts into one mesh (tools/build_voxels.gd).
+static func build_pack(k: String) -> ArrayMesh:
+	var vp := VoxelPlane.new()
+	vp.kind = k
+	var a := vp.build()
+	var pack := ArrayMesh.new()
+	for i in PARTS:
+		pack.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a[i])
+	pack.set_meta("version", VERSION)
+	return pack
 
 
 ## Both types (the game needs friend and foe).
@@ -349,8 +373,12 @@ func _solid(x: float, y: float, z: float, out: Array) -> int:
 	# ---- fuselage
 	if in_fus:
 		for zl: float in cfg["panels"]:
-			if absf(z - zl) < 0.04:
-				out[0] = 0.72
+			if absf(z - zl) < 0.03:
+				out[0] = 0.62
+		# rivet rows beside the panel lines
+		for zl2: float in cfg["panels"]:
+			if absf(z - zl2 - 0.06) < 0.025 and fposmod(y * 20.0 + x * 20.0, 2.0) < 1.0:
+				out[0] *= 0.88
 		if z < cfg["panels"][2] and absf(rel - 0.15) < 0.06 and ax > f.x * 0.6:
 			out[0] = 0.75     # cowling split line
 		out[0] *= 0.97 + 0.04 * _hash(int(floor(z / 0.6)), int(floor(y / 0.35)) + 7)
@@ -372,9 +400,12 @@ func _solid(x: float, y: float, z: float, out: Array) -> int:
 				return INS_IN
 			if rel > 0.62:
 				return CAMO_A if _splinter(x * 0.5, z) else CAMO_B
-			if rel > -0.45:
+			if rel > -0.1:
 				var m := _blot(x, y, z, 7.1)
-				return CAMO_B if m > 0.25 else (BAND if m < -0.45 else UNDER)
+				return CAMO_A if m > 0.3 else (BAND if m < -0.5 else CAMO_B)
+			if rel > -0.5:
+				var m2 := _blot(x, y, z + 3.0, 8.3)
+				return CAMO_B if m2 > 0.35 else (BAND if m2 < -0.55 else UNDER)
 			return UNDER
 		# Yak
 		if ax > f.x * 0.5:
@@ -421,8 +452,12 @@ func _solid(x: float, y: float, z: float, out: Array) -> int:
 				if e > ail[0] and e < ail[1] and u > ail[2]:
 					out[1] = AIL_R if x > 0.0 else AIL_L
 				# ribs, spar, flap / aileron and slat lines
-				if fposmod(ax, 0.42) < 0.035 and u > 0.05 and u < 0.7 and e > 0.12:
-					out[0] = 0.86
+				if fposmod(ax, 0.42) < 0.03 and u > 0.05 and u < 0.7 and e > 0.12:
+					out[0] = 0.72
+				if absf(u - 0.3) < 0.02 or (absf(u - 0.55) < 0.015 and e < ail[0]):
+					out[0] = 0.76
+				if fposmod(ax + 0.1, 0.21) < 0.02 and absf(u - 0.33) < 0.02:
+					out[0] *= 0.8
 				if e > 0.1 and absf(u - float(ail[2])) < 0.03:
 					out[0] = 0.68
 				if absf(e - float(ail[0])) < 0.008 and u > ail[2]:
@@ -499,7 +534,7 @@ func _solid(x: float, y: float, z: float, out: Array) -> int:
 					return INS_IN if st3 == 2 else INS_OUT
 				return CAMO_B if _blot(0.0, y * 0.5, z, 2.2) > 0.35 else CAMO_A
 			var m2 := _blot(x, y * 1.5, z, 7.1)
-			return CAMO_B if m2 > 0.42 else (BAND if m2 < -0.62 else UNDER)
+			return CAMO_A if m2 > 0.3 else (BAND if m2 < -0.5 else CAMO_B)
 	# ---- antenna mast behind the canopy
 	if ax < 0.03 and absf(z - (cz1 + 0.35)) < 0.05:
 		var f2 := _lerp_station(cfg["fus"], cz1 + 0.35)

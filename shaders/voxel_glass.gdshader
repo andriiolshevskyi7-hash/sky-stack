@@ -18,8 +18,8 @@ void fragment() {
 	vec3 v = normalize(cam_pos - wpos);
 	vec3 r = reflect(-v, n);
 	float f = 0.08 + 0.6 * pow(1.0 - max(dot(n, v), 0.0), 3.0);
-	vec3 col = mix(vec3(0.04, 0.07, 0.08), sky_refl(r) * 0.85, f);
+	vec3 col = mix(vec3(0.03, 0.05, 0.06), sky_refl(r) * 0.6, f);
 	float glint = pow(max(dot(r, normalize(sun_dir)), 0.0), 200.0) * 3.0 * (1.0 - night);
 	ALBEDO = fogged(col + sun_col * glint, wpos);
-	ALPHA = clamp(0.22 + f * 0.6 + glint, 0.0, 1.0);
+	ALPHA = clamp(0.45 + f * 0.5 + glint, 0.0, 1.0);
 }
