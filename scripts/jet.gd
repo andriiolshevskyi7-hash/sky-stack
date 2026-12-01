@@ -627,7 +627,8 @@ func _guns_and_effects(delta: float) -> void:
 		elif vk > 0.45 and cam != null and position.distance_squared_to(cam.global_position) < 1400.0 * 1400.0:
 			for sx in [-1.0, 1.0]:
 				fx.spawn(position + vb * Vector3(_tip.x * sx, _tip.y, _tip.z), Vector3.ZERO, 0.5 + vk * 0.5, 1.4, Fx.TRAIL)
-		if is_player or cam == null or position.distance_squared_to(cam.global_position) < 2500.0 * 2500.0:
+		# jet flame only: the propeller fighters have none
+		if not voxel_style and (is_player or cam == null or position.distance_squared_to(cam.global_position) < 2500.0 * 2500.0):
 			fx.afterburner(position + vb * Vector3(0.0, 2.5, 20.0), forward3(), boosting)
 		# sea spray when skimming the water
 		if position.y < 45.0 and CityGen.is_water_w(position.x, position.z):

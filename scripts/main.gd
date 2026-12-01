@@ -498,6 +498,8 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
+	cam.chase_k = float(def.get("chase_k", 1.0))
+	cam.chase_h = float(def.get("chase_h", 0.0))
 	pv.set_style(int(def.get("pixel_h", 0)))
 	pv.set_post("tone_levels", 15.0 if mt else 0.0)
 	# fly over the peaks: start / cruise at the map's altitude
@@ -524,7 +526,8 @@ func _plane_wakes(planes: Array) -> void:
 
 func _update_heat_haze() -> void:
 	var out: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
-	if quality >= 1 and state != State.TITLE:
+	# heat haze behind jet nozzles only (none on the propeller fighters)
+	if quality >= 1 and state != State.TITLE and not Jet.voxel_style:
 		var cands: Array = []
 		for p in fleet.planes:
 			if p.alive and p != jet and p.position.distance_squared_to(cam.global_position) < 700.0 * 700.0:
