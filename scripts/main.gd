@@ -485,7 +485,7 @@ func set_world_style(def: Dictionary) -> void:
 		mountains.name = "Mountains"
 		world.add_child(mountains)
 	if mt:
-		mountains.build(int(def["seed"]))
+		mountains.build(int(def["seed"]), str(def.get("bake", "")))
 		VoxelPlane.prepare() # start voxelising the fighter in the background
 	if mountains != null:
 		mountains.visible = mt
@@ -496,6 +496,8 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
+	# the mountains run on to the horizon (mirrored tiles), far ranges in haze
+	cam.far = 80000.0 if mt else 16000.0
 	pv.set_style(int(def.get("pixel_h", 0)))
 	pv.set_post("tone_levels", 15.0 if mt else 0.0)
 	# fly over the peaks: start / cruise at the map's altitude

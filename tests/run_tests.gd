@@ -56,6 +56,26 @@ func test_winter() -> void:
 	var g := mw.valley_point(0.0, mw.river_c(0.0))
 	check(mw.height(g.x, g.y) < 400.0, "the river valley is low (%.0f)" % mw.height(g.x, g.y))
 	mw.free()
+	# the baked map (tools/bake): loads instantly, real relief, LOD terrain
+	var bw := MountainWorld.new()
+	var t0 := Time.get_ticks_msec()
+	bw.build(3, "winter")
+	check(bw.baked and bw.hn == 2048, "baked winter heightmap loaded (%d ms)" % (Time.get_ticks_msec() - t0))
+	var bhi := 0.0
+	for k in 600:
+		bhi = maxf(bhi, bw.height(randf_range(-17000, 17000), randf_range(-17000, 17000)))
+	check(bhi > 2200.0 and bhi < 5000.0, "baked peaks reach %.0f m" % bhi)
+	var bg := bw.valley_point(0.0, bw.river_c(0.0))
+	check(bw.height(bg.x, bg.y) < 300.0, "baked river valley is low (%.0f)" % bw.height(bg.x, bg.y))
+	check(absf(bw.height(17990.0, 500.0) - bw.height(18010.0, 500.0)) < 30.0, "terrain continues mirrored past the edge")
+	var tc := Camera3D.new()
+	add_child(tc)
+	tc.far = 80000.0
+	tc.global_transform = Transform3D(Basis.IDENTITY, Vector3(0, 3900, 0)).looking_at(Vector3(4000, 1500, -9000))
+	bw.lod.update(tc)
+	check(bw.lod.drawn > 20 and bw.lod.drawn < TerrainLOD.MAX, "LOD terrain picks %d nodes" % bw.lod.drawn)
+	tc.free()
+	bw.free()
 	var ms: Array = VoxelPlane.meshes()
 	check(ms.size() == VoxelPlane.PARTS, "voxel fighter has %d parts" % ms.size())
 	var tris := 0

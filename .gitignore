@@ -2,6 +2,7 @@
 .godot/
 *.import
 !assets/stacks/*.import
+!assets/maps/**/*.import
 export_credentials.cfg
 build/
 # generated from locale/strings.csv by the importer

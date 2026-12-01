@@ -5,7 +5,11 @@ extends Node3D
 ## river valley (shaders/mountain_terrain.gdshader), the river
 ## (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
 ## puffs (shaders/cloud_puff.gdshader). height() is the ground under a point
-## for collisions and the AI. The heightmap is cached in user://cache.
+## for collisions and the AI.
+## A baked map (assets/maps/<bake>: heightmap, colours, sun shadows and AO
+## made offline by tools/bake) is drawn by TerrainLOD and continues mirrored
+## past the edges; without one the heightmap is generated here and cached in
+## user://cache (the old look).
 
 const VERSION := 2
 const SIZE := 36000.0
@@ -15,18 +19,26 @@ const WATER_Y := 60.0
 const AX := Vector2(-0.5667, -0.8239)
 
 var hmap := PackedFloat32Array()
+var hn := HN
 var terrain: MeshInstance3D
+var lod: TerrainLOD
+var baked := false
 var water: MeshInstance3D
 var clouds: MultiMeshInstance3D
 var tmat: ShaderMaterial
 var _seed := -1
 
 
-func build(p_seed: int) -> void:
+func build(p_seed: int, bake := "") -> void:
 	if p_seed == _seed:
 		return
 	_seed = p_seed
 	var t0 := Time.get_ticks_msec()
+	if bake != "" and ResourceLoader.exists("res://assets/maps/%s/height.res" % bake):
+		_build_baked(bake)
+		_build_clouds()
+		print("MountainWorld: baked %s loaded in %d ms" % [bake, Time.get_ticks_msec() - t0])
+		return
 	_load_or_make_heightmap()
 	var img := Image.create_from_data(HN, HN, false, Image.FORMAT_RF, hmap.to_byte_array())
 	var ht := ImageTexture.create_from_image(img)
@@ -65,6 +77,60 @@ func build(p_seed: int) -> void:
 	tmat.set_shader_parameter("hmap", ht)
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
+
+
+func _build_baked(bake: String) -> void:
+	baked = true
+	var dir := "res://assets/maps/%s/" % bake
+	var img: Image = load(dir + "height.res")
+	hn = img.get_width()
+	var ht := ImageTexture.create_from_image(img)
+	var f := img.duplicate() as Image
+	f.convert(Image.FORMAT_RF)
+	hmap = f.get_data().to_float32_array()
+	if lod == null:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/mountain_lod.gdshader")
+		m.set_shader_parameter("detail", Stacks.water_nrm_tex)
+		m.set_shader_parameter("size", SIZE)
+		m.set_shader_parameter("hn", float(hn))
+		lod = TerrainLOD.new()
+		lod.name = "TerrainLOD"
+		lod.setup(SIZE, load(dir + "nodes.res"), m)
+		add_child(lod)
+		water = MeshInstance3D.new()
+		water.name = "River"
+		var wm := PlaneMesh.new()
+		wm.size = Vector2(SIZE * 3.0, SIZE * 3.0)
+		water.mesh = wm
+		water.position.y = WATER_Y
+		var wmat := ShaderMaterial.new()
+		wmat.shader = preload("res://shaders/mountain_water.gdshader")
+		water.material_override = wmat
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(water)
+	var mat := lod.material_override as ShaderMaterial
+	mat.set_shader_parameter("hmap", ht)
+	mat.set_shader_parameter("albedo", load(dir + "albedo.webp"))
+	mat.set_shader_parameter("light", load(dir + "light.webp"))
+
+
+func _ready() -> void:
+	# pick the terrain nodes just before drawing, after every script (and
+	# deferred call) has placed the camera for this frame
+	RenderingServer.frame_pre_draw.connect(_pre_draw)
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_pre_draw):
+		RenderingServer.frame_pre_draw.disconnect(_pre_draw)
+
+
+func _pre_draw() -> void:
+	if lod != null and is_visible_in_tree():
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			lod.update(cam)
 
 
 # ------------------------------------------------------------ heightmap
@@ -127,16 +193,20 @@ func _load_or_make_heightmap() -> void:
 func height(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
-	var u := (x / SIZE + 0.5) * HN - 0.5
-	var v := (z / SIZE + 0.5) * HN - 0.5
-	var x0 := clampi(int(floor(u)), 0, HN - 2)
-	var y0 := clampi(int(floor(v)), 0, HN - 2)
+	var u := (x / SIZE + 0.5) * hn - 0.5
+	var v := (z / SIZE + 0.5) * hn - 0.5
+	if baked:
+		# mirrored past the edges, like the drawn terrain
+		u = hn - absf(fposmod(u + 0.5, 2.0 * hn) - hn) - 0.5
+		v = hn - absf(fposmod(v + 0.5, 2.0 * hn) - hn) - 0.5
+	var x0 := clampi(int(floor(u)), 0, hn - 2)
+	var y0 := clampi(int(floor(v)), 0, hn - 2)
 	var fx := clampf(u - x0, 0.0, 1.0)
 	var fy := clampf(v - y0, 0.0, 1.0)
-	var a := hmap[y0 * HN + x0]
-	var b := hmap[y0 * HN + x0 + 1]
-	var c := hmap[(y0 + 1) * HN + x0]
-	var d := hmap[(y0 + 1) * HN + x0 + 1]
+	var a := hmap[y0 * hn + x0]
+	var b := hmap[y0 * hn + x0 + 1]
+	var c := hmap[(y0 + 1) * hn + x0]
+	var d := hmap[(y0 + 1) * hn + x0 + 1]
 	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy), WATER_Y)
 
 
