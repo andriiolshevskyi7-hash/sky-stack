@@ -41,6 +41,7 @@ var _stage_a := 0.0
 var trails: Trails
 var contrails: Contrails
 var wakes: Wakes
+var mountains: MountainWorld
 var missiles: Missiles
 var fleet: Fleet
 var match_rules: Match
@@ -81,6 +82,7 @@ var _aa_fail := 0
 var rng := RandomNumberGenerator.new()
 # --shot=<file.png> --frames=<n> [--play] [--cam=1..2] [--time=0..1]: debug screenshots
 var _near_ship := false
+var _orbit := Vector4.ZERO # yaw, pitch, distance, fov (screenshots)
 var _god := false # --god (screenshots): the player can't be shot down
 var _shot_path := ""
 var _shot_frames := 0
@@ -338,6 +340,11 @@ func _parse_args() -> void:
 			_stick_demo = true
 		elif a == "--god":
 			_god = true
+		elif a.begins_with("--orbit="):
+			# screenshots: camera on an orbit around the player's plane
+			var ov := a.substr(8).split(",")
+			_orbit = Vector4(float(ov[0]), float(ov[1]), float(ov[2]), float(ov[3]) if ov.size() > 3 else 40.0)
+			_god = true
 		elif a == "--nearship":
 			_near_ship = true
 			_god = true
@@ -469,6 +476,36 @@ func _fight_tick() -> void:
 
 ## Heat haze behind the nozzles: the player's and the 3 nearest planes on
 ## screen, stronger with the afterburner (post shader distortion).
+## Map art style: the winter mountains (MountainWorld, voxel propeller
+## fighters, painted pixels with a dithered tone pass) or the island world.
+func set_world_style(def: Dictionary) -> void:
+	var mt: bool = def.get("world", "") == "mountains"
+	if mt and mountains == null:
+		mountains = MountainWorld.new()
+		mountains.name = "Mountains"
+		world.add_child(mountains)
+	if mt:
+		mountains.build(int(def["seed"]))
+		VoxelPlane.prepare() # start voxelising the fighter in the background
+	if mountains != null:
+		mountains.visible = mt
+	terrain.visible = not mt
+	chunks.visible = not mt
+	Jet.ground = mountains if mt else null
+	Jet.voxel_style = mt
+	Jet.ceiling_min = float(def.get("ceiling", 0.0))
+	StackBatch.no_water = mt
+	cam.fog_far_override = float(def.get("fog_far", 0.0))
+	pv.set_style(int(def.get("pixel_h", 0)))
+	pv.set_post("tone_levels", 15.0 if mt else 0.0)
+	# fly over the peaks: start / cruise at the map's altitude
+	var alt := float(def.get("alt", 0.0))
+	if jet != null and jet.cfg.has("cruise"):
+		jet.cfg["cruise"] = maxf(float(Save.settings.get("cruise", 220.0)), alt)
+		if fleet != null:
+			fleet.plane_cfg["cruise"] = jet.cfg["cruise"]
+
+
 ## Planes skimming the sea drag a line of spray on the surface.
 func _plane_wakes(planes: Array) -> void:
 	if StackBatch.water_frozen:
@@ -515,11 +552,20 @@ func _update_heat_haze() -> void:
 	pv.set_post("haze", out)
 
 
+func _orbit_cam() -> void:
+	var vb := jet.visual_basis()
+	var d := Vector3(sin(_orbit.x) * cos(_orbit.y), sin(_orbit.y), cos(_orbit.x) * cos(_orbit.y)) * _orbit.z
+	cam.global_transform = Transform3D(Basis.IDENTITY, jet.global_position + vb * d).looking_at(jet.global_position, vb.y)
+	cam.fov = _orbit.w
+
+
 func _shot_tick() -> void:
 	if _shot_path == "":
 		return
 	if _god:
 		jet.invuln = 999.0
+	if _orbit != Vector4.ZERO:
+		_orbit_cam.call_deferred()
 	if _near_ship:
 		# keep the jet beside the first ship at sea (wake screenshots)
 		for b: Vector4 in traffic.sea_boats:
@@ -625,11 +671,14 @@ func _process(delta: float) -> void:
 	fx.clear_columns_far(cam.focus, 900.0)
 	daynight.focus = gf
 	daynight.cam_alt = cam.global_position.y
+	RenderingServer.global_shader_parameter_set("px_angle", 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / float(maxi(pv.low.y, 1)))
 	match str(world_map.current()["id"]):
 		"desert":
 			daynight.ground_albedo = Vector3(0.36, 0.24, 0.14)
 		"snow":
 			daynight.ground_albedo = Vector3(0.5, 0.55, 0.62)
+		"winter":
+			daynight.ground_albedo = Vector3(0.42, 0.46, 0.52)
 		_:
 			daynight.ground_albedo = Vector3(0.05, 0.16, 0.3)
 	clouds.focus = gf
@@ -1634,7 +1683,7 @@ func apply_settings(key: String) -> void:
 		daynight.t = world_map.time_of_day()
 	if (key == "islands" or key == "seed") and world_map.index == 0:
 		world_map.apply(0, true)
-	if world_map.current()["feature"] != CityGen.FEAT_NONE:
+	if world_map.current()["feature"] != CityGen.FEAT_NONE or world_map.current().get("world", "") == "mountains":
 		jet.cfg["cruise"] = maxf(float(st["cruise"]), world_map.spawn_alt())
 		fleet.plane_cfg["cruise"] = jet.cfg["cruise"]
 	var camt := world_map.cloud_amount()

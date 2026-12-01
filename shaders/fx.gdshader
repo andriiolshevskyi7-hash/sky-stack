@@ -1,19 +1,21 @@
 // Pixel particles / bullets: camera-facing squares from a MultiMesh.
 // INSTANCE_CUSTOM.x = size in world units, .y = style: 0 square, 1 smoke
 // ball (round, lit from the sun side, soft dithered edge), 2 fire ball (hot
-// white-yellow core that blooms). COLOR.a < 1 is rendered with ordered
-// dithering (no sorting needed).
+// white-yellow core that blooms). Alpha-blended (smoke balls with lumpy
+// soft edges); unsorted, which dark smoke and fire hide well.
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_opaque;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 
 #include "res://shaders/common.gdshaderinc"
 
 varying float style;
+varying float seed;
 
 void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	VERTEX *= INSTANCE_CUSTOM.x;
 	style = INSTANCE_CUSTOM.y;
+	seed = fract(MODEL_MATRIX[3].x * 0.0137 + MODEL_MATRIX[3].z * 0.0091);
 }
 
 void fragment() {
@@ -21,7 +23,8 @@ void fragment() {
 	vec3 col = COLOR.rgb;
 	if (style > 0.5) {
 		vec2 d = UV * 2.0 - 1.0;
-		float r2 = dot(d, d);
+		float lump = texture(water_nrm, UV * 0.5 + seed).b;
+		float r2 = dot(d, d) + (lump - 0.5) * 0.35;
 		if (r2 > 1.0) discard;
 		vec3 n = vec3(d.x, -d.y, sqrt(1.0 - r2));
 		if (style < 1.5) {
@@ -35,6 +38,7 @@ void fragment() {
 			a *= 1.0 - r2 * 0.4;
 		}
 	}
-	if (bayer4(FRAGCOORD.xy) > a) discard;
+	if (a < 0.02) discard;
+	ALPHA = clamp(a, 0.0, 1.0);
 	ALBEDO = col;
 }

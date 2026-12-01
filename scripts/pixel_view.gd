@@ -20,6 +20,9 @@ var post_mat: ShaderMaterial
 var pixel_scale := 1
 var low := Vector2i(400, 224)
 var max_h := 720
+var _quality_h := 720
+## Map art style: render height cap (0 = by graphics quality).
+var style_h := 0
 ## UI scale for overlays drawn in world pixels (cockpit HUD): 2 at HD.
 var ui_k := 1
 
@@ -29,7 +32,7 @@ static func compute(screen: Vector2i, cap: int = MAX_H) -> Array:
 	var h := screen.y / s
 	while h < MIN_H and s > 1:
 		s -= 1
-		h = mini(cap, screen.y / s)
+		h = screen.y / s
 	if s == 1:
 		h = screen.y
 	var w := int(ceil(float(screen.x) / s))
@@ -99,7 +102,18 @@ func _relayout() -> void:
 
 ## Graphics quality -> render resolution (0 low, 1 medium, 2 high).
 func set_quality(q: int) -> void:
-	var h: int = QUALITY_MAX_H[clampi(q, 0, 2)]
+	_quality_h = QUALITY_MAX_H[clampi(q, 0, 2)]
+	_apply_h()
+
+
+## Map art style: a lower render height for chunky painted pixels (0 = off).
+func set_style(h: int) -> void:
+	style_h = h
+	_apply_h()
+
+
+func _apply_h() -> void:
+	var h := style_h if style_h > 0 else _quality_h
 	if h != max_h:
 		max_h = h
 		_relayout()

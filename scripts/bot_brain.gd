@@ -454,6 +454,9 @@ func _avoid_ground() -> void:
 			if CityGen.feature != CityGen.FEAT_NONE and CityGen.relief_hw(q.x, q.z) > q.y - 45.0:
 				danger = true
 				break
+			if Jet.ground != null and Jet.ground.height(q.x, q.z) > q.y - 120.0:
+				danger = true
+				break
 	if danger:
 		plane.in_stick = Vector2(0.0, 1.0)
 		plane.in_direct = false

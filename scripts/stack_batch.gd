@@ -23,6 +23,7 @@ static var _shared := {}
 ## Water reflections of planes and ships (graphics quality, not on ice).
 static var reflections := true
 static var water_frozen := false
+static var no_water := false # maps without open water (the mountains)
 var mirror: MultiMeshInstance3D
 
 
@@ -180,7 +181,7 @@ func _set_basis(i: int, b: Basis) -> void:
 
 func _process(_delta: float) -> void:
 	if mirror != null:
-		mirror.visible = reflections and not water_frozen
+		mirror.visible = reflections and not water_frozen and not no_water
 	if _slot_mode and _dirty:
 		_dirty = false
 		RenderingServer.multimesh_set_buffer(multimesh.get_rid(), buf)

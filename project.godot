@@ -150,6 +150,10 @@ cloud_cov_tex={
 "type": "sampler2D",
 "value": ""
 }
+px_angle={
+"type": "float",
+"value": 0.004
+}
 sky_lut={
 "type": "sampler2D",
 "value": ""

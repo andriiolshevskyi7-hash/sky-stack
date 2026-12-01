@@ -25,11 +25,49 @@ func _ready() -> void:
 	test_pixel_view()
 	test_world_gen()
 	test_city_layout()
+	test_winter()
 	await test_launch()
 	print("== %d passed, %d failed ==" % [passes, failures])
 	if failures == 0:
 		print("ALL TESTS PASSED")
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Winter Front: the mountain heightmap and the voxel propeller fighter.
+func test_winter() -> void:
+	print("[winter]")
+	var idx := -1
+	for i in Maps.LIST.size():
+		if Maps.LIST[i]["id"] == "winter":
+			idx = i
+	check(idx == Maps.LIST.size() - 1, "winter map appended last (saves keep their map index)")
+	var mw := MountainWorld.new()
+	mw._seed = 3
+	mw._load_or_make_heightmap()
+	var hi := 0.0
+	var lo := 1e9
+	for k in 400:
+		var p := Vector2(randf_range(-9000, 9000), randf_range(-9000, 9000))
+		var h := mw.height(p.x, p.y)
+		hi = maxf(hi, h)
+		lo = minf(lo, h)
+	check(hi > 2000.0 and hi < 6000.0, "mountains rise to %.0f" % hi)
+	check(lo >= MountainWorld.WATER_Y, "ground never below the river (%.0f)" % lo)
+	var g := mw.valley_point(0.0, mw.river_c(0.0))
+	check(mw.height(g.x, g.y) < 400.0, "the river valley is low (%.0f)" % mw.height(g.x, g.y))
+	mw.free()
+	var ms: Array = VoxelPlane.meshes()
+	check(ms.size() == VoxelPlane.PARTS, "voxel fighter has %d parts" % ms.size())
+	var tris := 0
+	for m: ArrayMesh in ms:
+		tris += m.surface_get_array_len(0) / 3
+	check(tris > 10000 and tris < 200000, "voxel fighter: %d triangles" % tris)
+	check(VoxelPlane.hinges.size() == 4, "ailerons, elevators and rudder have hinges")
+	var vm := VoxelModel.new().setup(1)
+	vm.animate(Basis.IDENTITY, 0.016)
+	vm.animate(Basis(Vector3.FORWARD, 0.05), 0.016)
+	check(vm.parts.size() == VoxelPlane.PARTS and vm.parts[VoxelPlane.AIL_L].transform != Transform3D.IDENTITY, "control surfaces move when the plane rolls")
+	vm.free()
 
 
 ## Every script must compile, even ones nothing loads yet.

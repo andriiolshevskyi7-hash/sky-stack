@@ -147,6 +147,12 @@ var combat: Node
 var fx: Node
 var trails: Trails
 var vapor: VaporFX
+## Winter map: the mountains under every plane, the propeller-fighter look
+## and a higher ceiling (set by the main scene).
+static var ground: MountainWorld
+static var voxel_style := false
+static var ceiling_min := 0.0
+var model: VoxelModel
 var _tip := Vector3(17.0, 3.0, 9.0)
 static var _force_vapor := OS.get_cmdline_user_args().has("--vapor")
 
@@ -516,13 +522,15 @@ func step(delta: float) -> void:
 	else:
 		redout = maxf(0.0, redout - 0.5 * delta)
 	# ---- ceiling
-	var ceiling := float(cfg["ceiling"])
+	var ceiling := maxf(float(cfg["ceiling"]), ceiling_min)
 	if position.y > ceiling:
 		position.y = ceiling
 		if f.y > 0.0:
 			orient = orient.rotated(orient.x, -f.y * 2.0 * delta)
 	# ---- collisions: the ground, the sea, buildings, cliffs = death
 	var floor_y := float(cfg["clearance"])
+	if ground != null:
+		floor_y += ground.height(position.x, position.z)
 	if position.y < floor_y:
 		if bool(cfg["crashes"]):
 			crash()
@@ -625,6 +633,16 @@ func _guns_and_effects(delta: float) -> void:
 	# ---- visual
 	stack.basis = visual_basis()
 	stack.bank = 0.0
+	if voxel_style and (model != null or VoxelPlane.prepare()):
+		if model == null:
+			model = VoxelModel.new().setup(team)
+			add_child(model)
+			stack.visible = false
+		model.animate(visual_basis(), delta, 1.0 if (invuln > 0.0 and int(_t * 20.0) % 2 == 0 and invuln < 0.8) else 0.0)
+	elif model != null:
+		model.queue_free()
+		model = null
+		stack.visible = true
 	if vapor != null:
 		vapor.basis = stack.basis
 		var near := is_player or cam == null or position.distance_squared_to(cam.global_position) < 2000.0 * 2000.0

@@ -28,6 +28,12 @@ uniform float vignette = 0.3;
 uniform float grain = 0.25;
 uniform float gblack = 0.0; // G-LOC: vision tunnels and greys out
 uniform float gred = 0.0; // negative G: red-out
+// painted pixel-art tone pass (map style): tones per channel (0 = off),
+// ordered dither strength, saturation, S-curve
+uniform float tone_levels = 0.0;
+uniform float tone_dither = 0.6;
+uniform float tone_sat = 1.12;
+uniform float tone_contrast = 0.25;
 uniform sampler2D cockpit_tex : filter_nearest; // 3D cockpit (premultiplied alpha)
 uniform float cockpit_alpha = 0.0;
 uniform sampler2D stage_tex : filter_nearest; // main-menu 3D background
@@ -143,6 +149,16 @@ void fragment() {
 			}
 		}
 		c = mix(c, best, palette_mix);
+	}
+	if (tone_levels > 0.5) {
+		float tl = dot(c, vec3(0.299, 0.587, 0.114));
+		c = mix(vec3(tl), c, tone_sat);
+		c = clamp(c, 0.0, 1.0);
+		c = mix(c, c * c * (3.0 - 2.0 * c), tone_contrast);
+		// cool shadows, warm highlights
+		c += mix(vec3(-0.015, 0.0, 0.03), vec3(0.03, 0.015, -0.02), smoothstep(0.2, 0.8, tl));
+		float tb = (bay - 0.5) * tone_dither;
+		c = floor(clamp(c, 0.0, 1.0) * (tone_levels - 1.0) + 0.5 + tb) / (tone_levels - 1.0);
 	}
 	COLOR = vec4(c, 1.0);
 }

@@ -38,7 +38,8 @@ func apply(i: int, force: bool = false) -> void:
 	CityGen.town_scale = float(def["towns"])
 	CityGen.neon = def["id"] == "night"
 	half = float(def["half"])
-	Traffic.boats_enabled = CityGen.feature == CityGen.FEAT_NONE
+	var mountains: bool = def.get("world", "") == "mountains"
+	Traffic.boats_enabled = CityGen.feature == CityGen.FEAT_NONE and not mountains
 	Stacks.rebuild_islands(seed, land)
 	_place_landmarks()
 	# keep relief off the city, spawn lanes, bases and landmarks (virtual units)
@@ -54,6 +55,8 @@ func apply(i: int, force: bool = false) -> void:
 	_apply_palette()
 	if game != null and game.daynight != null:
 		game.daynight.beam_count = 4 if CityGen.neon else 3
+	if game != null and game.has_method("set_world_style"):
+		game.set_world_style(def)
 	if game != null:
 		game.chunks.reset_all()
 		game.traffic._urban.clear()

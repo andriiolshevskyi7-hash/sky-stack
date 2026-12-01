@@ -30,6 +30,8 @@ var _pos := Vector3.ZERO
 var _rot := Quaternion.IDENTITY
 var _fov := 62.0
 var _fog := 0.0
+## Map override of the haze distance (0 = the mode's default).
+var fog_far_override := 0.0
 var _since_switch := 10.0
 ## when set, the camera frames this node in a close-up (ejection)
 var override: Node3D
@@ -169,7 +171,8 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 		_pos = t.origin
 	_rot = _rot.slerp(t.basis.get_rotation_quaternion(), 1.0 - exp(-delta * rate_r))
 	_fov = lerpf(_fov, t_fov, 1.0 - exp(-delta * 3.0))
-	_fog = lerpf(_fog, FOG_FAR[mode] if fog_enabled else 0.0, 1.0 - exp(-delta * 2.0))
+	var fog_target: float = fog_far_override if fog_far_override > 0.0 else FOG_FAR[mode]
+	_fog = lerpf(_fog, fog_target if fog_enabled else 0.0, 1.0 - exp(-delta * 2.0))
 	cockpit_blend = 0.0 if override != null else clampf(1.0 - (_pos.distance_to(_target(Mode.COCKPIT, jet).origin) - 2.0) / 20.0, 0.0, 1.0)
 	shake = maxf(0.0, shake - delta * 14.0)
 	var b := Basis(_rot)
