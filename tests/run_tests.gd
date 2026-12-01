@@ -88,6 +88,10 @@ func test_winter() -> void:
 	bp.animate(Basis(Vector3.FORWARD, 0.05), 0.016)
 	check((bp.parts["ail_l"] as Node3D).transform != Transform3D.IDENTITY, "Bf 109 ailerons move when it rolls")
 	bp.free()
+	check(BakedPlane.id_for_team(0) == "bf109" and BakedPlane.id_for_team(1) == "yak9", "Luftwaffe flies the Bf 109, the VVS the Yak-9")
+	var yk := BakedPlane.new().setup(1)
+	check(yk.parts.size() == BakedPlane.PARTS.size() and yk._hinges.size() == 4, "Yak-9 parts and hinges")
+	yk.free()
 	var ms: Array = VoxelPlane.meshes()
 	check(ms.size() == VoxelPlane.PARTS, "voxel fighter has %d parts" % ms.size())
 	var tris := 0

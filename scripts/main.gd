@@ -410,6 +410,8 @@ func _parse_args() -> void:
 		elif a.begins_with("--look="):
 			var lv := a.substr(7).split(",")
 			controls.debug_look = Vector2(float(lv[0]), float(lv[1]) if lv.size() > 1 else 0.0)
+		elif a.begins_with("--model="):
+			Jet.debug_model = a.substr(8)
 		elif a == "--nofog":
 			cam.fog_enabled = false
 		elif a == "--nodebug":
