@@ -5,15 +5,19 @@ extends Node3D
 ## enemy planes; while a team's radar stands, that team sees enemies on the
 ## minimap. Built from the same collapsed stacks as the city.
 
-enum { AIRFIELD, AA, RADAR, BUNKER, HANGAR, FUEL }
-const KIND_NAMES := ["AIRFIELD", "AA GUN", "RADAR", "BUNKER", "HANGAR", "FUEL TANK"]
-const HP := [90.0, 30.0, 50.0, 40.0, 60.0, 25.0]
+## TANK .. HOWITZER: the winter front's ground units (GroundForces).
+enum { AIRFIELD, AA, RADAR, BUNKER, HANGAR, FUEL, TANK, HEAVY_TANK, TRUCK, JEEP, INFANTRY, HOWITZER }
+const KIND_NAMES := ["AIRFIELD", "AA GUN", "RADAR", "BUNKER", "HANGAR", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "INFANTRY", "HOWITZER"]
+const HP := [90.0, 30.0, 50.0, 40.0, 60.0, 25.0, 30.0, 45.0, 10.0, 6.0, 8.0, 16.0]
+const BOOM := [2.5, 1.5, 2.5, 2.5, 2.5, 2.5, 1.6, 1.9, 1.2, 0.9, 0.6, 1.1]
 ## Scenery mode (TEAM DOGFIGHT / DUEL on military maps): AA guns stay quiet.
 var passive := false
 ## Concrete pads with only a hint of team colour (calm, not neon).
 const TEAM_PAD := [Color(0.86, 0.9, 0.98), Color(0.98, 0.88, 0.86)]
-const NAVAL_NAMES := ["CARRIER", "AA GUN", "RADAR", "FRIGATE", "DESTROYER", "FUEL TANK"]
+const NAVAL_NAMES := ["CARRIER", "AA GUN", "RADAR", "FRIGATE", "DESTROYER", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "INFANTRY", "HOWITZER"]
 var naval := false
+## Ground war on the winter map (null until first used).
+var ground: GroundForces
 
 class Structure:
 	var kind := 0
@@ -61,10 +65,27 @@ func clear() -> void:
 		if is_instance_valid(s.rubble):
 			s.rubble.queue_free()
 	structures.clear()
+	if ground != null:
+		ground.clear()
 	for n in _scenery:
 		if is_instance_valid(n):
 			n.queue_free()
 	_scenery.clear()
+
+
+## The winter front: both sides' ground forces along the valley.
+func build_ground(mw: MountainWorld, seed_v: int) -> void:
+	if ground == null:
+		ground = GroundForces.new()
+		ground.name = "Ground"
+		ground.bases = self
+		ground.fx = fx
+		add_child(ground)
+	ground.build(mw, seed_v)
+
+
+func has_ground() -> bool:
+	return ground != null and not ground.units.is_empty()
 
 
 ## Find solid land near p (bases look odd in the sea); falls back to p.
@@ -258,10 +279,15 @@ func _add_box(team: int, kind: int, p: Vector2, sz: Vector2, h: float, style: in
 
 
 func destroyed(s: Structure, src: Object) -> void:
-	fx.explosion(s.pos, 2.5 if s.kind != AA else 1.5)
-	fx.debris(s.pos, 18)
-	fx.add_column(s.pos, 0.8)
-	Sfx.play_at("big_explode", s.pos, 2.0)
+	var boom: float = BOOM[s.kind]
+	if s.kind == AA and s is GroundForces.Unit:
+		boom = 1.2
+	if fx != null:
+		fx.explosion(s.pos, boom)
+		fx.debris(s.pos, int(8 * boom))
+		if not s is GroundForces.Unit:
+			fx.add_column(s.pos, 0.8) # units burn on their own (GroundForces)
+		Sfx.play_at("big_explode", s.pos, 2.0)
 	if s.kind != AIRFIELD and is_instance_valid(s.node):
 		s.node.scale.y = CityGen.S * 0.18 # flattened into rubble
 	if src != null and is_instance_valid(src) and "ground_kills" in src:
@@ -291,11 +317,15 @@ func health(team: int) -> float:
 	return hp / mx if mx > 0.0 else 0.0
 
 
+## A team without any radar (the winter front's ground forces) always sees.
 func radar_up(team: int) -> bool:
+	var has := false
 	for s in structures:
-		if s.team == team and s.kind == RADAR and s.active:
-			return true
-	return false
+		if s.team == team and s.kind == RADAR:
+			has = true
+			if s.active:
+				return true
+	return not has
 
 
 ## Nearest enemy structure for an attacker of `team`.

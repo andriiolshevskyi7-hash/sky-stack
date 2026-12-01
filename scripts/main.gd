@@ -83,6 +83,8 @@ var rng := RandomNumberGenerator.new()
 # --shot=<file.png> --frames=<n> [--play] [--cam=1..2] [--time=0..1]: debug screenshots
 var _near_ship := false
 var _orbit := Vector4.ZERO # yaw, pitch, distance, fov (screenshots)
+## --gview=<unit kind|front|convoy>,yaw,pitch,dist[,team[,fov[,kill]]]: camera on a ground unit
+var _gview: Array = []
 var _god := false # --god (screenshots): the player can't be shot down
 var _shot_path := ""
 var _shot_frames := 0
@@ -345,6 +347,9 @@ func _parse_args() -> void:
 			var ov := a.substr(8).split(",")
 			_orbit = Vector4(float(ov[0]), float(ov[1]), float(ov[2]), float(ov[3]) if ov.size() > 3 else 40.0)
 			_god = true
+		elif a.begins_with("--gview="):
+			_gview = a.substr(8).split(",")
+			_god = true
 		elif a == "--nearship":
 			_near_ship = true
 			_god = true
@@ -566,6 +571,34 @@ func _orbit_cam() -> void:
 	cam.fov = _orbit.w
 
 
+func _gview_cam() -> void:
+	if not bases.has_ground():
+		return
+	var k: String = _gview[0]
+	var team := int(_gview[4]) if _gview.size() > 4 else 0
+	var at := Vector3.ZERO
+	var n := 0
+	var yaw0 := 0.0
+	for u in bases.ground.units:
+		if u.team == team and (u.uk == k or (k == "front" and u.front) or (k == "convoy" and u.convoy)):
+			at += u.xf.origin
+			yaw0 = u.yaw
+			n += 1
+			if _gview.size() > 6 and _gview[6] == "kill" and _frame == 30:
+				u.take_damage(999.0, jet) # wreck screenshots
+			if k != "front":
+				break
+	if n == 0:
+		return
+	at /= n
+	var yaw := float(_gview[1]) + yaw0
+	var pitch := float(_gview[2])
+	var d := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * float(_gview[3])
+	cam.global_transform = Transform3D(Basis.IDENTITY, at + d).looking_at(at + Vector3(0, 6, 0), Vector3.UP)
+	cam.fov = float(_gview[5]) if _gview.size() > 5 else 40.0
+	jet.position = at + Vector3(0, 900, 0)
+
+
 func _shot_tick() -> void:
 	if _shot_path == "":
 		return
@@ -573,6 +606,8 @@ func _shot_tick() -> void:
 		jet.invuln = 999.0
 	if _orbit != Vector4.ZERO:
 		_orbit_cam.call_deferred()
+	if not _gview.is_empty():
+		_gview_cam.call_deferred()
 	if _near_ship:
 		# keep the jet beside the first ship at sea (wake screenshots)
 		for b: Vector4 in traffic.sea_boats:
@@ -1003,8 +1038,13 @@ func start_match() -> void:
 			for p in bases.outpost_spots(t, 3, int(world_map.current()["seed"])):
 				bases.build_outpost(t, p)
 		bases.passive = match_rules.mode != Match.BASE
+	if world_map.current().get("world", "") == "mountains" and mountains != null:
+		# winter front: tanks, infantry, guns and convoys in the valley; the
+		# targets in BASE STRIKE, a ground war going on below otherwise
+		bases.build_ground(mountains, int(world_map.current()["seed"]))
+		bases.passive = match_rules.mode != Match.BASE
 	if match_rules.mode == Match.BASE:
-		if not bases.naval and not military:
+		if not bases.naval and not military and not bases.has_ground():
 			bases.build(0, Bases.find_land(Vector3(0, 0, 3200)), 0.0)
 			bases.build(1, Bases.find_land(Vector3(0, 0, -3200)), PI)
 		fleet.extra_targets = func(team: int) -> Array: return bases.alive_targets(1 - team)

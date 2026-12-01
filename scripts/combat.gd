@@ -163,6 +163,9 @@ func _process(delta: float) -> void:
 					jet.damage(dmg[i])
 				fx.hit(p)
 				remove = true
+			elif Jet.ground != null and p.y < 5000.0 and p.y < Jet.ground.height(p.x, p.z):
+				fx.smoke(p, 1) # snow kicked up on the mountain map
+				remove = true
 			elif p.y < 640.0 and chunks.collide(p.x, p.z, 0.5, p.y) != Vector2.ZERO:
 				fx.sparks(p, 3)
 				remove = true

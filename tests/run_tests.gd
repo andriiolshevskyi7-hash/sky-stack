@@ -55,6 +55,47 @@ func test_winter() -> void:
 	check(lo >= MountainWorld.WATER_Y, "ground never below the river (%.0f)" % lo)
 	var g := mw.valley_point(0.0, mw.river_c(0.0))
 	check(mw.height(g.x, g.y) < 400.0, "the river valley is low (%.0f)" % mw.height(g.x, g.y))
+	# ground war in the valley
+	for uk: String in VoxelUnit.KINDS:
+		var ums := VoxelUnit.meshes(uk)
+		var ut := VoxelUnit.triangles(uk)
+		var ul := VoxelUnit.triangles(uk, true)
+		check(ums.size() == VoxelUnit.PARTS and ut > 3000 and ut < 40000 and ul < ut / 3, "unit %s: %d / %d triangles" % [uk, ut, ul])
+	check(VoxelUnit.triangles("tank_m") > 3 and VoxelUnit.meshes("tank_m")[VoxelUnit.TURRET].surface_get_array_len(0) > 300, "the tank has a turret of its own")
+	var bs := Bases.new()
+	bs.build_ground(mw, 3)
+	var gf := bs.ground
+	var per := [0, 0]
+	var kinds := {}
+	var dry := true
+	for u in gf.units:
+		per[u.team] += 1
+		kinds[u.uk] = true
+		if u.xf.origin.y < MountainWorld.WATER_Y + 3.0:
+			dry = false
+	check(per[0] >= 24 and per[1] >= 24, "both sides field a ground force (%d / %d units)" % [per[0], per[1]])
+	check(kinds.size() == VoxelUnit.KINDS.size(), "every unit type is on the field (%s)" % str(kinds.keys()))
+	check(dry, "no unit stands in the river")
+	check(bs.structures.size() == gf.units.size() and bs.has_ground(), "ground units are base structures (targets, minimap, score)")
+	check(bs.centers[0].z > 0.0 and bs.centers[1].z < 0.0, "each side's depot is on its own half")
+	check(bs.radar_up(0) and bs.radar_up(1), "no radar on the winter front: the minimap is not RADAR DOWN")
+	var cv: GroundForces.Unit = null
+	var jp: GroundForces.Unit = null
+	for u in gf.units:
+		if u.convoy and cv == null:
+			cv = u
+		if u.uk == "jeep" and u.team == 1 and not u.convoy:
+			jp = u
+	var cp0 := cv.xf.origin
+	for i in 60:
+		gf._drive(cv, 0.1)
+	check(cv.xf.origin.distance_to(cp0) > 40.0, "the convoy drives along the road")
+	check(bs.hit_test(jp.pos, 0, 100.0, null) and not jp.active, "a jeep is shot up by a blue plane")
+	check(not bs.hit_test(jp.pos, 1, 100.0, null), "own units are safe from friendly fire")
+	check(bs.kind_name(Bases.HOWITZER) == "HOWITZER" and Bases.HP.size() == Bases.KIND_NAMES.size(), "unit kinds have names and hit points")
+	bs.clear()
+	check(gf.units.is_empty() and bs.structures.is_empty(), "the ground war is cleared between matches")
+	bs.free()
 	mw.free()
 	var ms: Array = VoxelPlane.meshes("bf109")
 	check(ms.size() == VoxelPlane.PARTS, "voxel Bf 109 has %d parts" % ms.size())
