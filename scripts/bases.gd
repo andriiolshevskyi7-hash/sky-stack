@@ -6,15 +6,15 @@ extends Node3D
 ## minimap. Built from the same collapsed stacks as the city.
 
 ## TANK .. HOWITZER: the winter front's ground units (GroundForces).
-enum { AIRFIELD, AA, RADAR, BUNKER, HANGAR, FUEL, TANK, HEAVY_TANK, TRUCK, JEEP, INFANTRY, HOWITZER }
-const KIND_NAMES := ["AIRFIELD", "AA GUN", "RADAR", "BUNKER", "HANGAR", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "INFANTRY", "HOWITZER"]
-const HP := [90.0, 30.0, 50.0, 40.0, 60.0, 25.0, 30.0, 45.0, 10.0, 6.0, 8.0, 16.0]
-const BOOM := [2.5, 1.5, 2.5, 2.5, 2.5, 2.5, 1.6, 1.9, 1.2, 0.9, 0.6, 1.1]
+enum { AIRFIELD, AA, RADAR, BUNKER, HANGAR, FUEL, TANK, HEAVY_TANK, TRUCK, JEEP, PILLBOX, HOWITZER }
+const KIND_NAMES := ["AIRFIELD", "AA GUN", "RADAR", "BUNKER", "HANGAR", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "PILLBOX", "HOWITZER"]
+const HP := [90.0, 30.0, 50.0, 40.0, 60.0, 25.0, 30.0, 45.0, 10.0, 6.0, 40.0, 16.0]
+const BOOM := [2.5, 1.5, 2.5, 2.5, 2.5, 2.5, 1.6, 1.9, 1.2, 0.9, 1.6, 1.1]
 ## Scenery mode (TEAM DOGFIGHT / DUEL on military maps): AA guns stay quiet.
 var passive := false
 ## Concrete pads with only a hint of team colour (calm, not neon).
 const TEAM_PAD := [Color(0.86, 0.9, 0.98), Color(0.98, 0.88, 0.86)]
-const NAVAL_NAMES := ["CARRIER", "AA GUN", "RADAR", "FRIGATE", "DESTROYER", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "INFANTRY", "HOWITZER"]
+const NAVAL_NAMES := ["CARRIER", "AA GUN", "RADAR", "FRIGATE", "DESTROYER", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "PILLBOX", "HOWITZER"]
 var naval := false
 ## Ground war on the winter map (null until first used).
 var ground: GroundForces
@@ -365,7 +365,7 @@ func _process(delta: float) -> void:
 	if fleet == null or passive:
 		return
 	for s in structures:
-		if not s.active or s.kind != AA:
+		if not s.active or s.kind != AA or s is GroundForces.Unit: # units shoot on their own
 			continue
 		s.fire_cd -= delta
 		if s.fire_cd > 0.0:

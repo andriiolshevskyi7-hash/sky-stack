@@ -60,7 +60,7 @@ func test_winter() -> void:
 		var ums := VoxelUnit.meshes(uk)
 		var ut := VoxelUnit.triangles(uk)
 		var ul := VoxelUnit.triangles(uk, true)
-		check(ums.size() == VoxelUnit.PARTS and ut > 3000 and ut < 40000 and ul < ut / 3, "unit %s: %d / %d triangles" % [uk, ut, ul])
+		check(ums.size() == VoxelUnit.PARTS and ut > 3000 and ut < 60000 and ul < ut / 3, "unit %s: %d / %d triangles" % [uk, ut, ul])
 	check(VoxelUnit.triangles("tank_m") > 3 and VoxelUnit.meshes("tank_m")[VoxelUnit.TURRET].surface_get_array_len(0) > 300, "the tank has a turret of its own")
 	var bs := Bases.new()
 	bs.build_ground(mw, 3)
@@ -76,6 +76,15 @@ func test_winter() -> void:
 	check(per[0] >= 24 and per[1] >= 24, "both sides field a ground force (%d / %d units)" % [per[0], per[1]])
 	check(kinds.size() == VoxelUnit.KINDS.size(), "every unit type is on the field (%s)" % str(kinds.keys()))
 	check(dry, "no unit stands in the river")
+	var nbox := [0, 0]
+	var npit := [0, 0]
+	for u in gf.units:
+		if u.uk == "pillbox" and u.front:
+			nbox[u.team] += 1
+		if u.uk == "aa":
+			npit[u.team] += 1
+	check(nbox[0] >= 2 and nbox[1] >= 2 and npit[0] >= 4 and npit[1] >= 4, "pillboxes on the front, AA cannon in trench pits (%s / %s)" % [str(nbox), str(npit)])
+	check(not VoxelUnit.KINDS.has("infantry") and GroundForces.GUNS.has("aa") and GroundForces.GUNS.has("pillbox"), "trenches and pillboxes replace the infantry, both shoot at planes")
 	check(bs.structures.size() == gf.units.size() and bs.has_ground(), "ground units are base structures (targets, minimap, score)")
 	check(bs.centers[0].z > 0.0 and bs.centers[1].z < 0.0, "each side's depot is on its own half")
 	check(bs.radar_up(0) and bs.radar_up(1), "no radar on the winter front: the minimap is not RADAR DOWN")

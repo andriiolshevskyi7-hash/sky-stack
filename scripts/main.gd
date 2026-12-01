@@ -83,7 +83,7 @@ var rng := RandomNumberGenerator.new()
 # --shot=<file.png> --frames=<n> [--play] [--cam=1..2] [--time=0..1]: debug screenshots
 var _near_ship := false
 var _orbit := Vector4.ZERO # yaw, pitch, distance, fov (screenshots)
-## --gview=<unit kind|front|convoy>,yaw,pitch,dist[,team[,fov[,kill]]]: camera on a ground unit
+## --gview=<unit kind|front|convoy>,yaw,pitch,dist[,team[,fov[,kill[,jet height]]]]: camera on a ground unit
 var _gview: Array = []
 var _god := false # --god (screenshots): the player can't be shot down
 var _shot_path := ""
@@ -596,7 +596,7 @@ func _gview_cam() -> void:
 	var d := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * float(_gview[3])
 	cam.global_transform = Transform3D(Basis.IDENTITY, at + d).looking_at(at + Vector3(0, 6, 0), Vector3.UP)
 	cam.fov = float(_gview[5]) if _gview.size() > 5 else 40.0
-	jet.position = at + Vector3(0, 900, 0)
+	jet.position = at + Vector3(0, float(_gview[7]) if _gview.size() > 7 else 900.0, 0)
 
 
 func _shot_tick() -> void:
@@ -1039,7 +1039,7 @@ func start_match() -> void:
 				bases.build_outpost(t, p)
 		bases.passive = match_rules.mode != Match.BASE
 	if world_map.current().get("world", "") == "mountains" and mountains != null:
-		# winter front: tanks, infantry, guns and convoys in the valley; the
+		# winter front: tanks, pillboxes, AA pits, guns and convoys in the valley; the
 		# targets in BASE STRIKE, a ground war going on below otherwise
 		bases.build_ground(mountains, int(world_map.current()["seed"]))
 		bases.passive = match_rules.mode != Match.BASE

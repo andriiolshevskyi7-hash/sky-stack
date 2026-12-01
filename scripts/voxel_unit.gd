@@ -1,9 +1,10 @@
 class_name VoxelUnit
 extends RefCounted
 ## Voxel ground units for the winter front (same pixel-voxel look as the
-## planes, much coarser - they are seen from the air): two tanks, a cargo
-## truck, a jeep, an infantry squad behind sandbags, a field howitzer and a
-## heavy flak gun. Neutral greys, no markings.
+## planes, much coarser - they are seen from the air): a medium and a heavy
+## tank, a 6x6 cargo truck, an open jeep, a twin AA cannon dug into a trench
+## pit, a concrete machine-gun pillbox and a field howitzer. Neutral greys,
+## no markings.
 ##
 ## Each type is a list of primitives in metres (forward -Z, up +Y, ground at
 ## y = 0), voxelised into three parts: BODY, TURRET (turns about pivot "t")
@@ -12,29 +13,29 @@ extends RefCounted
 ## shaders/voxel_unit.gdshader. Prebuilt into assets/units by
 ## tools/build_voxels.gd (fine + coarse); built on the fly if missing.
 
-const VERSION := 2
+const VERSION := 4
 const V := 0.1 # fine voxel (m)
 const V_LO := 0.25 # coarse voxel, far away
 ## World scale: same exaggeration as the planes (a 9.3 m fighter = 40 units).
 const SCALE := VoxelPlane.SCALE
 
-enum { CAMO_A, CAMO_B, DARK, STEEL, CANVAS, WHEEL, SKIN, UNIFORM, GLASS, HELMET, SAND, EXHAUST, WOOD, LIGHT }
+enum { CAMO_A, CAMO_B, DARK, STEEL, CANVAS, WHEEL, EARTH, CONCRETE, GLASS, SNOW, SAND, EXHAUST, WOOD, LIGHT }
 enum { BODY, TURRET, GUN }
 const PARTS := 3
 const AIR := -1
 
-const KINDS := ["tank_m", "tank_h", "truck", "jeep", "infantry", "howitzer", "flak"]
+const KINDS := ["tank_m", "tank_h", "truck", "jeep", "aa", "pillbox", "howitzer"]
 
 ## Per type: grid extents in metres [min, max], turret pivot t, gun pivot g,
 ## the gun's muzzle (in the gun part's frame), the hit radius (m).
 const CFG := {
-	"tank_m": {"lo": Vector3(-1.7, 0, -5.0), "hi": Vector3(1.7, 2.6, 3.2), "t": Vector3(0, 1.5, -0.7), "g": Vector3(0, 1.95, -1.65), "muzzle": Vector3(0, 1.95, -4.75), "r": 3.2},
+	"tank_m": {"lo": Vector3(-1.7, 0, -4.7), "hi": Vector3(1.7, 2.6, 3.2), "t": Vector3(0, 1.58, -0.7), "g": Vector3(0, 1.97, -1.9), "muzzle": Vector3(0, 1.97, -4.55), "r": 3.1},
 	"tank_h": {"lo": Vector3(-1.95, 0, -6.6), "hi": Vector3(1.95, 3.1, 3.3), "t": Vector3(0, 1.9, -0.1), "g": Vector3(0, 2.35, -1.55), "muzzle": Vector3(0, 2.35, -6.3), "r": 3.6},
-	"truck": {"lo": Vector3(-1.25, 0, -3.2), "hi": Vector3(1.25, 2.8, 3.1), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 3.0},
-	"jeep": {"lo": Vector3(-0.95, 0, -2.1), "hi": Vector3(0.95, 1.8, 2.2), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 2.0},
-	"infantry": {"lo": Vector3(-4.2, 0, -3.4), "hi": Vector3(4.2, 1.9, 3.0), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 3.8},
-	"howitzer": {"lo": Vector3(-1.4, 0, -3.6), "hi": Vector3(1.4, 2.6, 4.3), "t": Vector3.ZERO, "g": Vector3(0, 1.1, 0.1), "muzzle": Vector3(0, 1.1, -3.3), "r": 2.8},
-	"flak": {"lo": Vector3(-3.4, 0, -5.6), "hi": Vector3(3.4, 3.2, 3.4), "t": Vector3(0, 1.4, 0), "g": Vector3(0, 2.0, 0.3), "muzzle": Vector3(0, 2.0, -5.1), "r": 3.2},
+	"truck": {"lo": Vector3(-1.3, 0, -3.35), "hi": Vector3(1.3, 2.95, 3.3), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 3.1},
+	"jeep": {"lo": Vector3(-0.9, 0, -1.9), "hi": Vector3(0.9, 1.6, 1.9), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3.ZERO, "r": 1.8},
+	"aa": {"lo": Vector3(-4.4, 0, -4.4), "hi": Vector3(4.4, 2.0, 8.3), "t": Vector3(0, 0.85, 0.1), "g": Vector3(0, 1.2, 0.0), "muzzle": Vector3(0, 1.2, -2.95), "r": 4.2},
+	"pillbox": {"lo": Vector3(-3.6, 0, -3.0), "hi": Vector3(3.6, 2.1, 3.1), "t": Vector3.ZERO, "g": Vector3.ZERO, "muzzle": Vector3(0, 1.18, -2.5), "r": 3.4},
+	"howitzer": {"lo": Vector3(-1.5, 0, -5.2), "hi": Vector3(1.5, 2.0, 4.9), "t": Vector3.ZERO, "g": Vector3(0, 1.15, 0.2), "muzzle": Vector3(0, 1.15, -5.0), "r": 2.8},
 }
 
 static var _cache := {} # "kind:lo" -> [ArrayMesh body, turret, gun]
@@ -115,67 +116,63 @@ static func _wheels(out: Array, x: float, w: float, y: float, r: float, zs: Arra
 		out.append(_cyl(0, Vector3(x + signf(x) * w * 0.5, y, z), r * 0.35, 0.06, STEEL))
 
 
-static func _soldier(out: Array, at: Vector3, yaw: float, pose: int) -> void:
-	# pose 0 standing, 1 kneeling, 2 prone; slightly stocky so a soldier
-	# still reads as one from the air
-	var b := Basis(Vector3.UP, yaw)
-	var f := b * Vector3(0, 0, -1)
-	var r := b * Vector3(1, 0, 0)
-	if pose == 2:
-		out.append(_seg(at + Vector3(0, 0.2, 0) - f * 0.55, at + Vector3(0, 0.2, 0) + f * 0.35, 0.22, UNIFORM))
-		out.append(_seg(at + Vector3(0, 0.12, 0) + f * 0.35 + r * 0.15, at + Vector3(0, 0.12, 0) + f * 1.1 + r * 0.25, 0.11, UNIFORM))
-		out.append(_seg(at + Vector3(0, 0.12, 0) + f * 0.35 - r * 0.15, at + Vector3(0, 0.12, 0) + f * 1.1 - r * 0.3, 0.11, UNIFORM))
-		out.append(_sph(at + Vector3(0, 0.3, 0) - f * 0.8, 0.15, SKIN))
-		out.append(_sph(at + Vector3(0, 0.38, 0) - f * 0.78, 0.19, HELMET))
-		out.append(_seg(at + Vector3(0, 0.25, 0) - f * 0.7 + r * 0.25, at + Vector3(0, 0.25, 0) - f * 1.7 + r * 0.2, 0.05, WOOD))
-		return
-	var hip := 0.9 if pose == 0 else 0.55
-	if pose == 0:
-		out.append(_seg(at + r * 0.13, at + r * 0.13 + Vector3(0, hip, 0), 0.12, UNIFORM))
-		out.append(_seg(at - r * 0.13, at - r * 0.13 + Vector3(0, hip, 0), 0.12, UNIFORM))
-	else:
-		out.append(_seg(at + r * 0.15 - f * 0.45 + Vector3(0, 0.1, 0), at + r * 0.15 - f * 0.4 + Vector3(0, hip, 0), 0.12, UNIFORM))
-		out.append(_seg(at - r * 0.15 + f * 0.35 + Vector3(0, 0.1, 0), at - r * 0.15 + Vector3(0, hip, 0), 0.12, UNIFORM))
-	var hp := at + Vector3(0, hip, 0)
-	var sh := hp + Vector3(0, 0.55, 0)
-	# torso + greatcoat skirt + shoulders
-	out.append(_seg(hp, sh, 0.21, UNIFORM))
-	out.append(_seg(hp - r * 0.1 + Vector3(0, -0.15, 0), hp + r * 0.1 + Vector3(0, -0.15, 0), 0.2, UNIFORM))
-	out.append(_seg(sh - r * 0.22, sh + r * 0.22, 0.13, UNIFORM))
-	# arms forward to the rifle
-	out.append(_seg(sh + r * 0.26, sh + r * 0.12 - f * 0.35 - Vector3(0, 0.2, 0), 0.08, UNIFORM))
-	out.append(_seg(sh - r * 0.26, sh - r * 0.05 - f * 0.4 - Vector3(0, 0.1, 0), 0.08, UNIFORM))
-	out.append(_seg(sh + r * 0.15 - f * 0.4 - Vector3(0, 0.25, 0), sh - r * 0.1 - f * 0.75 + Vector3(0, 0.15, 0), 0.05, WOOD))
-	# head, helmet brim
-	out.append(_sph(sh + Vector3(0, 0.25, 0), 0.15, SKIN))
-	out.append(_sph(sh + Vector3(0, 0.33, 0) + f * 0.02, 0.19, HELMET))
-	out.append(_cyl(1, sh + Vector3(0, 0.27, 0), 0.22, 0.04, HELMET))
-	out.append(_sph(sh + Vector3(0, 0.22, 0) - f * 0.12, 0.1, SKIN))
+## Earth parapet ring (trench pit) with a dark floor and snow on top.
+static func _pit(out: Array, c: Vector3, r_in: float, r_out: float, h: float) -> void:
+	out.append(_cyl(1, c + Vector3(0, h * 0.5, 0), r_out, h * 0.5, EARTH))
+	out.append(_cyl(1, c + Vector3(0, h * 0.5, 0), r_out - 0.35, h * 0.5 + 0.06, SNOW))
+	out.append(_cyl(1, c + Vector3(0, h * 0.5, 0), r_out + 0.1, h * 0.5 - 0.12, EARTH))
+	out.append(_cyl(1, c + Vector3(0, h * 0.5 + 0.1, 0), r_in, h * 0.5 + 0.2, AIR))
+	out.append(_cyl(1, c + Vector3(0, 0.08, 0), r_in, 0.07, EARTH)) # trodden floor
+
+
+## Straight trench from a to b: two snowy earth parapets with the dark,
+## trodden floor between them (the terrain cannot be dug, so the floor sits
+## on the ground).
+static func _trench(out: Array, a: Vector3, b: Vector3, w: float) -> void:
+	var d := (b - a).normalized()
+	var side := Vector3(d.z, 0, -d.x)
+	for sx in [-1.0, 1.0]:
+		var o: Vector3 = side * sx * (w * 0.5 + 0.4)
+		out.append(_seg(a + o + Vector3(0, 0.1, 0), b + o + Vector3(0, 0.1, 0), 0.45, EARTH))
+		out.append(_seg(a + o * 1.08 + Vector3(0, 0.3, 0), b + o * 1.08 + Vector3(0, 0.3, 0), 0.26, SNOW))
+	var n := int(ceil(a.distance_to(b) / 0.2))
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		out.append(_box(p - Vector3(w * 0.5, 0, w * 0.5), p + Vector3(w * 0.5, 0.15, w * 0.5), EARTH))
 
 
 static func shapes(k: String) -> Array:
 	var s: Array = []
 	match k:
 		"tank_m":
-			# tracks + road wheels
+			# medium tank (T-34 style): high tracks with five big road
+			# wheels, sloped hull, six-sided turret well forward, long gun
+			s.append(_box(Vector3(-1.5, 0.35, -3.0), Vector3(1.5, 1.6, 2.85), CAMO_A, BODY,
+				[Vector4(1, 0.46, 0, 1.94), Vector4(-1, 0.46, 0, 1.94), Vector4(0, 1, -0.59, 2.72), Vector4(0, 1, 1.2, 4.48), Vector4(0, -0.67, -1, 2.36), Vector4(0, -0.6, 1, 2.6)]))
 			for sx in [-1.0, 1.0]:
-				var x0 := 1.05 if sx > 0 else -1.55
-				s.append(_box(Vector3(x0, 0, -3.1), Vector3(x0 + 0.5, 0.9, 3.0), DARK, BODY, [Vector4(0, 1, -0.9, 3.24), Vector4(0, 1, 0.9, 3.15)]))
-				_wheels(s, 1.56 * sx, 0.12, 0.42, 0.38, [-2.2, -1.1, 0.0, 1.1, 2.2], WHEEL)
-			# hull with sloped glacis, sloped sides and rear
-			s.append(_box(Vector3(-1.5, 0.75, -3.15), Vector3(1.5, 1.55, 3.0), CAMO_A, BODY,
-				[Vector4(0, 1, -0.6, 2.69), Vector4(1, 0.54, 0, 1.99), Vector4(-1, 0.54, 0, 1.99), Vector4(0, 1, 1.08, 4.14)]))
-			s.append(_box(Vector3(-0.5, 1.5, 1.6), Vector3(0.5, 1.6, 2.6), DARK)) # engine grille
-			s.append(_cyl(2, Vector3(0.6, 1.0, 3.0), 0.1, 0.12, EXHAUST))
-			s.append(_cyl(2, Vector3(-0.6, 1.0, 3.0), 0.1, 0.12, EXHAUST))
-			s.append(_box(Vector3(0.45, 1.35, -2.75), Vector3(0.75, 1.55, -2.55), STEEL)) # hull MG
-			s.append(_box(Vector3(-1.45, 1.5, 0.3), Vector3(-1.1, 1.75, 1.4), CAMO_B)) # fuel tank
-			# turret: six-sided, sloped
-			s.append(_box(Vector3(-1.05, 1.5, -1.75), Vector3(1.05, 2.3, 0.4), CAMO_A, TURRET,
-				[Vector4(0.5, 1, 0, 2.62), Vector4(-0.5, 1, 0, 2.62), Vector4(0.6, 0, -0.8, 1.45), Vector4(-0.6, 0, -0.8, 1.45), Vector4(0, 1, -0.4, 2.85)]))
-			s.append(_cyl(1, Vector3(-0.4, 2.35, -0.2), 0.32, 0.1, CAMO_B, TURRET)) # cupola
-			s.append(_box(Vector3(-0.35, 1.7, -1.95), Vector3(0.35, 2.15, -1.6), CAMO_B, GUN)) # mantlet
-			s.append(_seg(Vector3(0, 1.95, -1.8), Vector3(0, 1.95, -4.75), 0.09, STEEL, GUN))
+				var x0 := 1.0 if sx > 0 else -1.5
+				s.append(_box(Vector3(x0, 0.02, -2.7), Vector3(x0 + 0.5, 0.95, 2.6), DARK))
+				s.append(_cyl(0, Vector3(x0 + 0.25, 0.5, -2.7), 0.45, 0.25, DARK))
+				s.append(_cyl(0, Vector3(x0 + 0.25, 0.5, 2.6), 0.45, 0.25, DARK))
+				for z in [-1.95, -0.95, 0.05, 1.05, 2.05]:
+					s.append(_cyl(0, Vector3(1.47 * sx, 0.45, z), 0.41, 0.06, WHEEL))
+					s.append(_cyl(0, Vector3(1.53 * sx, 0.45, z), 0.13, 0.03, CAMO_B))
+				# fender lip over the track
+				s.append(_box(Vector3(1.0 if sx > 0 else -1.52, 0.92, -2.75), Vector3(1.52 if sx > 0 else -1.0, 1.0, 2.75), CAMO_A))
+			s.append(_box(Vector3(-0.55, 1.45, 1.55), Vector3(0.55, 1.62, 2.45), DARK)) # engine louvres
+			s.append(_box(Vector3(0.75, 1.4, 1.2), Vector3(1.3, 1.75, 2.55), CAMO_B)) # stowage box
+			s.append(_cyl(2, Vector3(0.55, 0.95, 2.95), 0.1, 0.12, EXHAUST))
+			s.append(_cyl(2, Vector3(-0.55, 0.95, 2.95), 0.1, 0.12, EXHAUST))
+			s.append(_box(Vector3(-0.75, 1.0, -2.5), Vector3(-0.25, 1.4, -2.2), CAMO_B, BODY, [Vector4(0, 1, -0.59, 2.79)])) # driver hatch
+			s.append(_sph(Vector3(0.6, 1.12, -2.55), 0.14, CAMO_B)) # hull MG ball
+			s.append(_seg(Vector3(0.6, 1.12, -2.6), Vector3(0.6, 1.1, -2.95), 0.04, STEEL))
+			# turret
+			s.append(_box(Vector3(-1.05, 1.58, -1.85), Vector3(1.05, 2.38, 0.5), CAMO_A, TURRET,
+				[Vector4(1, 0.5, 0, 1.85), Vector4(-1, 0.5, 0, 1.85), Vector4(0.55, 0, -1, 1.85), Vector4(-0.55, 0, -1, 1.85), Vector4(0, -1, 0.5, -1.38)]))
+			s.append(_cyl(1, Vector3(0, 2.45, -0.35), 0.1, 0.1, CAMO_B, TURRET)) # periscope
+			s.append(_box(Vector3(-0.5, 2.36, -0.1), Vector3(0.5, 2.43, 0.45), CAMO_B, TURRET)) # hatch
+			s.append(_box(Vector3(-0.38, 1.72, -2.08), Vector3(0.38, 2.22, -1.78), CAMO_B, GUN)) # mantlet
+			s.append(_seg(Vector3(0, 1.97, -2.0), Vector3(0, 1.97, -4.55), 0.075, STEEL, GUN))
 		"tank_h":
 			for sx in [-1.0, 1.0]:
 				var x0 := 1.25 if sx > 0 else -1.85
@@ -203,89 +200,129 @@ static func shapes(k: String) -> Array:
 			s.append(_seg(Vector3(0, 2.35, -1.8), Vector3(0, 2.35, -6.1), 0.1, STEEL, GUN))
 			s.append(_cyl(2, Vector3(0, 2.35, -6.2), 0.17, 0.14, STEEL, GUN)) # muzzle brake
 		"truck":
-			# canvas tilt first: its lower half is carved away, then the chassis
-			s.append(_cyl(2, Vector3(0, 1.45, 1.2), 1.15, 1.75, CANVAS))
-			s.append(_box(Vector3(-1.3, 0.0, -0.6), Vector3(1.3, 1.3, 3.05), AIR))
-			_wheels(s, 1.0, 0.25, 0.47, 0.47, [-1.9], WHEEL)
-			_wheels(s, -1.0, 0.25, 0.47, 0.47, [-1.9], WHEEL)
-			_wheels(s, 1.0, 0.4, 0.47, 0.47, [1.15, 2.1], WHEEL)
-			_wheels(s, -1.0, 0.4, 0.47, 0.47, [1.15, 2.1], WHEEL)
-			s.append(_box(Vector3(-0.5, 0.5, -2.9), Vector3(0.5, 0.75, 2.9), DARK)) # frame
-			s.append(_box(Vector3(-1.2, 0.85, -0.6), Vector3(1.2, 1.35, 3.0), WOOD)) # cargo bed
-			s.append(_box(Vector3(-1.05, 0.95, -2.5), Vector3(1.05, 1.05, -1.4), CAMO_B)) # mudguards
-			s.append(_box(Vector3(-0.6, 0.75, -3.05), Vector3(0.6, 1.5, -1.75), CAMO_A, BODY, [Vector4(0.6, 1, 0, 1.72), Vector4(-0.6, 1, 0, 1.72)])) # bonnet
-			s.append(_box(Vector3(-0.62, 0.78, -3.12), Vector3(0.62, 1.35, -3.02), DARK)) # grille
-			s.append(_box(Vector3(-1.0, 0.8, -1.8), Vector3(1.0, 2.15, -0.7), CAMO_A, BODY, [Vector4(0, 1, -0.35, 2.75)])) # cab
-			s.append(_box(Vector3(-0.9, 1.55, -1.86), Vector3(0.9, 1.98, -1.78), GLASS))
-			s.append(_box(Vector3(-1.06, 1.5, -1.55), Vector3(1.06, 1.85, -1.0), GLASS))
-			s.append(_box(Vector3(-0.3, 0.9, -3.15), Vector3(0.3, 1.0, -3.1), LIGHT))
-		"jeep":
-			_wheels(s, 0.75, 0.2, 0.36, 0.36, [-1.25, 1.2], WHEEL)
-			_wheels(s, -0.75, 0.2, 0.36, 0.36, [-1.25, 1.2], WHEEL)
-			s.append(_box(Vector3(-0.8, 0.4, -2.0), Vector3(0.8, 1.05, 1.9), CAMO_A, BODY,
-				[Vector4(0, 1, -0.55, 1.8), Vector4(0.4, 1, 0, 1.3), Vector4(-0.4, 1, 0, 1.3), Vector4(0, 1, 0.35, 1.65)]))
-			s.append(_box(Vector3(-0.66, 0.75, -0.6), Vector3(0.66, 1.2, 1.55), AIR)) # open tub
-			s.append(_box(Vector3(-0.6, 0.55, 0.85), Vector3(0.6, 0.95, 1.3), DARK)) # rear seat
-			s.append(_box(Vector3(-0.6, 0.55, -0.35), Vector3(0.6, 0.85, 0.1), DARK)) # front seats
-			s.append(_box(Vector3(-0.72, 1.0, -0.66), Vector3(0.72, 1.45, -0.58), GLASS)) # windscreen
-			s.append(_box(Vector3(-0.72, 1.4, -0.68), Vector3(0.72, 1.48, -0.56), STEEL))
-			s.append(_cyl(2, Vector3(0, 0.95, 1.95), 0.33, 0.08, WHEEL)) # spare
-			s.append(_box(Vector3(-0.25, 0.75, -2.08), Vector3(0.25, 0.92, -2.0), LIGHT))
-			for x in [-0.33, 0.33]:
-				var at := Vector3(x, 0.6, -0.15)
-				s.append(_seg(at, at + Vector3(0, 0.55, 0), 0.19, UNIFORM))
-				s.append(_sph(at + Vector3(0, 0.73, 0), 0.12, SKIN))
-				s.append(_sph(at + Vector3(0, 0.8, 0.0), 0.14, HELMET))
-		"infantry":
-			# a squad dug in behind a sandbag arc, facing -Z
-			for i in 15:
-				var a := lerpf(-1.25, 1.25, i / 14.0)
-				var c := Vector3(sin(a) * 3.6, 0.0, -cos(a) * 3.0 + 0.4)
-				var tang := Vector3(cos(a), 0, sin(a) * 0.83).normalized()
-				s.append(_seg(c - tang * 0.32 + Vector3(0, 0.18, 0), c + tang * 0.32 + Vector3(0, 0.18, 0), 0.19, SAND))
-				if i % 2 == 0:
-					s.append(_seg(c - tang * 0.3 + Vector3(0, 0.5, 0), c + tang * 0.3 + Vector3(0, 0.5, 0), 0.17, SAND))
-			var spots := [[Vector3(-2.2, 0, -1.6), 0.2, 1], [Vector3(-0.8, 0, -2.2), 0.0, 0], [Vector3(0.6, 0, -2.3), -0.1, 1],
-				[Vector3(2.1, 0, -1.7), -0.3, 0], [Vector3(-1.4, 0, 0.6), 0.4, 2], [Vector3(1.3, 0, 0.9), -0.2, 0], [Vector3(3.2, 0, 1.2), -0.6, 1]]
-			for sp: Array in spots:
-				_soldier(s, sp[0], sp[1], sp[2])
-			# machine gun on the parapet
-			s.append(_seg(Vector3(0.0, 0.85, -2.9), Vector3(0.0, 0.85, -3.35), 0.05, STEEL))
-			s.append(_box(Vector3(-0.12, 0.72, -2.95), Vector3(0.12, 0.92, -2.55), STEEL))
-		"howitzer":
+			# 6x6 cargo truck: bonnet, cab, square canvas tilt over the bed
 			for sx in [-1.0, 1.0]:
-				s.append(_cyl(0, Vector3(1.05 * sx, 0.65, 0.2), 0.65, 0.1, WHEEL))
-				s.append(_cyl(0, Vector3(1.05 * sx, 0.65, 0.2), 0.42, 0.13, CAMO_B))
-				s.append(_cyl(0, Vector3(1.05 * sx, 0.65, 0.2), 0.12, 0.17, STEEL))
-				# split trail spread out behind
-				s.append(_seg(Vector3(0.25 * sx, 0.55, 0.5), Vector3(1.3 * sx, 0.1, 4.1), 0.13, CAMO_A))
-				s.append(_box(Vector3(1.3 * sx - 0.18, 0.0, 3.95), Vector3(1.3 * sx + 0.18, 0.2, 4.25), DARK))
-			s.append(_cyl(0, Vector3(0, 0.65, 0.2), 0.1, 1.0, STEEL)) # axle
-			s.append(_box(Vector3(-0.35, 0.6, -0.3), Vector3(0.35, 1.0, 0.7), CAMO_A)) # cradle mount
-			s.append(_box(Vector3(-1.2, 0.55, -0.55), Vector3(1.2, 1.75, -0.42), CAMO_A, BODY, [Vector4(0.45, 1, 0, 2.05), Vector4(-0.45, 1, 0, 2.05)])) # shield
-			s.append(_box(Vector3(-0.22, 1.0, -0.6), Vector3(0.22, 1.3, -0.37), AIR))
-			s.append(_box(Vector3(-0.3, 0.88, -0.6), Vector3(0.3, 1.3, 1.1), CAMO_B, GUN)) # breech + cradle
-			s.append(_seg(Vector3(0, 1.1, -0.5), Vector3(0, 1.1, -3.2), 0.11, STEEL, GUN))
-			s.append(_seg(Vector3(0, 0.93, -0.4), Vector3(0, 0.93, -2.0), 0.08, CAMO_B, GUN)) # recoil cylinder
-			s.append(_cyl(2, Vector3(0, 1.1, -3.25), 0.16, 0.12, STEEL, GUN))
-		"flak":
-			# cruciform platform with outrigger pads
-			s.append(_box(Vector3(-0.35, 0.25, -3.4), Vector3(0.35, 0.6, 3.2), CAMO_A))
-			s.append(_box(Vector3(-3.3, 0.25, -0.3), Vector3(3.3, 0.6, 0.3), CAMO_A))
-			for p in [Vector3(0, 0, -3.25), Vector3(0, 0, 3.05), Vector3(-3.15, 0, 0), Vector3(3.15, 0, 0)]:
-				s.append(_cyl(1, p + Vector3(0, 0.12, 0), 0.38, 0.12, DARK))
-			s.append(_cyl(1, Vector3(0, 0.95, 0), 0.55, 0.45, CAMO_B)) # pedestal
-			# carriage + shield (turns)
-			s.append(_box(Vector3(-0.85, 1.4, -0.9), Vector3(0.85, 1.85, 1.2), CAMO_A, TURRET))
-			s.append(_box(Vector3(-0.6, 1.8, -0.4), Vector3(-0.35, 2.4, 0.9), CAMO_A, TURRET))
-			s.append(_box(Vector3(0.35, 1.8, -0.4), Vector3(0.6, 2.4, 0.9), CAMO_A, TURRET))
-			s.append(_box(Vector3(-1.3, 1.4, -1.25), Vector3(1.3, 2.75, -1.12), CAMO_A, TURRET, [Vector4(0.5, 1, 0, 2.95), Vector4(-0.5, 1, 0, 2.95)]))
-			s.append(_box(Vector3(-0.25, 1.75, -1.3), Vector3(0.25, 2.25, -1.05), AIR, TURRET))
-			# long barrel + recuperator (elevates)
-			s.append(_box(Vector3(-0.3, 1.75, -0.6), Vector3(0.3, 2.25, 1.4), CAMO_B, GUN))
-			s.append(_seg(Vector3(0, 2.0, -0.6), Vector3(0, 2.0, -5.1), 0.1, STEEL, GUN))
-			s.append(_seg(Vector3(0, 2.28, -0.4), Vector3(0, 2.28, -2.4), 0.09, CAMO_B, GUN))
-			s.append(_cyl(2, Vector3(0, 2.0, -5.15), 0.14, 0.08, STEEL, GUN))
+				s.append(_cyl(0, Vector3(0.95 * sx, 0.5, -2.25), 0.5, 0.14, WHEEL))
+				s.append(_cyl(0, Vector3(1.09 * sx, 0.5, -2.25), 0.2, 0.03, CAMO_B))
+				for z in [1.25, 2.45]:
+					s.append(_cyl(0, Vector3(0.88 * sx, 0.5, z), 0.5, 0.22, WHEEL))
+					s.append(_cyl(0, Vector3(1.1 * sx, 0.5, z), 0.2, 0.03, CAMO_B))
+			s.append(_box(Vector3(-0.5, 0.55, -3.05), Vector3(0.5, 0.82, 3.1), DARK)) # frame
+			s.append(_box(Vector3(-1.05, 0.5, -3.25), Vector3(1.05, 0.78, -3.05), CAMO_B)) # bumper
+			s.append(_cyl(0, Vector3(0, 0.78, -3.15), 0.16, 0.3, DARK)) # winch
+			s.append(_box(Vector3(-0.58, 0.82, -2.95), Vector3(0.58, 1.7, -2.82), DARK)) # grille
+			for gx in [-0.42, -0.21, 0.0, 0.21, 0.42]:
+				s.append(_box(Vector3(gx - 0.04, 0.85, -2.97), Vector3(gx + 0.04, 1.67, -2.9), CAMO_B))
+			s.append(_box(Vector3(-0.6, 0.82, -2.85), Vector3(0.6, 1.72, -1.55), CAMO_A, BODY, [Vector4(0.6, 1, 0, 2.0), Vector4(-0.6, 1, 0, 2.0)])) # bonnet
+			for sx in [-1.0, 1.0]:
+				# rounded front wing over the wheel, running board
+				var xa := 0.6 if sx > 0 else -1.2
+				s.append(_box(Vector3(xa, 0.95, -2.95), Vector3(xa + 0.6, 1.22, -1.5), CAMO_A, BODY, [Vector4(0, 1, -0.9, 3.75)]))
+				s.append(_box(Vector3(xa, 0.75, -1.55), Vector3(xa + 0.6, 0.85, -0.45), CAMO_B))
+				s.append(_sph(Vector3(0.75 * sx, 1.15, -2.95), 0.13, LIGHT))
+			s.append(_box(Vector3(-1.02, 0.82, -1.55), Vector3(1.02, 2.3, -0.45), CAMO_A, BODY, [Vector4(0.6, 1, 0, 2.85), Vector4(-0.6, 1, 0, 2.85), Vector4(0, 1, -0.3, 2.72)])) # cab
+			s.append(_box(Vector3(-0.88, 1.65, -1.6), Vector3(-0.04, 2.1, -1.5), GLASS))
+			s.append(_box(Vector3(0.04, 1.65, -1.6), Vector3(0.88, 2.1, -1.5), GLASS))
+			s.append(_box(Vector3(-1.05, 1.6, -1.35), Vector3(1.05, 2.05, -0.75), GLASS, BODY, [Vector4(0.6, 1, 0, 2.85), Vector4(-0.6, 1, 0, 2.85)]))
+			s.append(_box(Vector3(-0.98, 1.6, -1.35), Vector3(0.98, 2.05, -0.75), CAMO_A))
+			s.append(_box(Vector3(-1.18, 0.82, -0.35), Vector3(1.18, 1.45, 3.2), CAMO_B)) # bed sides
+			# square canvas tilt with hoop ribs
+			s.append(_box(Vector3(-1.15, 1.4, -0.33), Vector3(1.15, 2.8, 3.15), CANVAS, BODY, [Vector4(0.5, 1, 0, 3.3), Vector4(-0.5, 1, 0, 3.3)]))
+			for z in [0.4, 1.3, 2.2]:
+				s.append(_box(Vector3(-1.2, 1.4, z - 0.06), Vector3(1.2, 2.85, z + 0.06), SAND, BODY, [Vector4(0.5, 1, 0, 3.36), Vector4(-0.5, 1, 0, 3.36)]))
+			s.append(_box(Vector3(-1.0, 1.45, 3.1), Vector3(1.0, 2.6, 3.2), DARK)) # open back
+		"jeep":
+			# open 4x4 (Willys style): slotted grille, flat wings, fold-up
+			# windscreen, spare wheel on the back
+			for sx in [-1.0, 1.0]:
+				for z in [-1.05, 1.0]:
+					s.append(_cyl(0, Vector3(0.68 * sx, 0.36, z), 0.36, 0.11, WHEEL))
+					s.append(_cyl(0, Vector3(0.8 * sx, 0.36, z), 0.15, 0.03, CAMO_B))
+			s.append(_box(Vector3(-0.45, 0.35, -1.6), Vector3(0.45, 0.62, 1.55), DARK)) # chassis
+			s.append(_box(Vector3(-0.78, 0.42, -1.82), Vector3(0.78, 0.55, -1.7), CAMO_B)) # bumper
+			s.append(_box(Vector3(-0.66, 0.5, -0.5), Vector3(0.66, 1.0, 1.6), CAMO_A)) # tub
+			s.append(_box(Vector3(-0.56, 0.62, -0.42), Vector3(0.56, 1.1, 1.5), AIR))
+			s.append(_box(Vector3(-0.45, 0.58, -1.65), Vector3(0.45, 1.0, -0.5), CAMO_A)) # bonnet
+			s.append(_box(Vector3(-0.47, 0.52, -1.72), Vector3(0.47, 1.0, -1.64), CAMO_A)) # grille panel
+			for gx in [-0.24, -0.16, -0.08, 0.0, 0.08, 0.16, 0.24]:
+				s.append(_box(Vector3(gx - 0.025, 0.6, -1.74), Vector3(gx + 0.025, 0.92, -1.68), DARK))
+			for sx in [-1.0, 1.0]:
+				s.append(_sph(Vector3(0.35 * sx, 0.86, -1.72), 0.07, LIGHT))
+				var xa := 0.45 if sx > 0 else -0.8
+				s.append(_box(Vector3(xa, 0.86, -1.68), Vector3(xa + 0.35, 0.93, -0.5), CAMO_A)) # flat wing
+				s.append(_box(Vector3(xa + (0.21 if sx > 0 else 0.0), 0.86, 0.62), Vector3(xa + (0.35 if sx > 0 else 0.14), 0.96, 1.38), CAMO_A)) # rear arch
+			# windscreen frame + glass
+			s.append(_box(Vector3(-0.7, 1.0, -0.56), Vector3(0.7, 1.5, -0.48), CAMO_A))
+			s.append(_box(Vector3(-0.62, 1.06, -0.58), Vector3(-0.03, 1.44, -0.46), GLASS))
+			s.append(_box(Vector3(0.03, 1.06, -0.58), Vector3(0.62, 1.44, -0.46), GLASS))
+			# seats, steering wheel, spare
+			for sx in [-1.0, 1.0]:
+				s.append(_box(Vector3(0.12 * sx if sx > 0 else -0.52, 0.62, -0.25), Vector3(0.52 if sx > 0 else -0.12, 0.8, 0.15), CAMO_B))
+				s.append(_box(Vector3(0.12 * sx if sx > 0 else -0.52, 0.8, 0.1), Vector3(0.52 if sx > 0 else -0.12, 1.12, 0.2), CAMO_B))
+			s.append(_box(Vector3(-0.5, 0.62, 0.95), Vector3(0.5, 0.82, 1.45), CAMO_B))
+			s.append(_cyl(2, Vector3(-0.32, 1.02, -0.3), 0.17, 0.02, DARK))
+			s.append(_cyl(2, Vector3(0, 0.8, 1.72), 0.34, 0.1, WHEEL))
+		"aa":
+			# twin 23 mm cannon (ZU style) in a dug-in pit with a trench
+			# running back from it
+			_pit(s, Vector3.ZERO, 2.9, 4.2, 0.95)
+			s.append(_box(Vector3(-0.6, -0.2, 3.0), Vector3(0.6, 1.2, 4.5), AIR)) # pit entrance
+			_trench(s, Vector3(0, 0, 3.2), Vector3(1.6, 0, 7.6), 1.0)
+			s.append(_box(Vector3(-0.75, 0.0, 2.8), Vector3(0.75, 0.15, 4.3), EARTH))
+			# carriage on the ground, wheels folded to the sides, ammo crates
+			s.append(_box(Vector3(-1.25, 0.1, -1.1), Vector3(1.25, 0.32, 1.3), CAMO_B, BODY, [Vector4(0.7, 0, 1, 1.9), Vector4(-0.7, 0, 1, 1.9)]))
+			for sx in [-1.0, 1.0]:
+				s.append(_cyl(0, Vector3(1.45 * sx, 0.45, 0.3), 0.42, 0.11, WHEEL))
+				s.append(_cyl(0, Vector3(1.57 * sx, 0.45, 0.3), 0.16, 0.03, CAMO_B))
+				s.append(_box(Vector3(2.0 * sx - 0.35, 0.1, -1.6), Vector3(2.0 * sx + 0.35, 0.5, -0.9), WOOD))
+			s.append(_cyl(1, Vector3(0, 0.6, 0.1), 0.38, 0.3, CAMO_B)) # pedestal
+			# upper mount (traverses): seats, sight, ammo boxes
+			s.append(_box(Vector3(-0.55, 0.85, -0.45), Vector3(0.55, 1.3, 0.7), CAMO_A, TURRET))
+			s.append(_box(Vector3(-1.0, 0.85, 0.35), Vector3(-0.55, 1.05, 0.85), DARK, TURRET)) # seats
+			s.append(_box(Vector3(0.55, 0.85, 0.35), Vector3(1.0, 1.05, 0.85), DARK, TURRET))
+			s.append(_box(Vector3(-0.1, 1.3, 0.35), Vector3(0.1, 1.75, 0.55), STEEL, TURRET)) # sight post
+			# twin barrels with ammo boxes (elevate)
+			s.append(_box(Vector3(-0.55, 1.05, -0.5), Vector3(-0.25, 1.4, 0.6), CAMO_A, GUN))
+			s.append(_box(Vector3(0.25, 1.05, -0.5), Vector3(0.55, 1.4, 0.6), CAMO_A, GUN))
+			s.append(_box(Vector3(-0.22, 1.08, -0.6), Vector3(0.22, 1.32, 0.7), CAMO_B, GUN)) # receivers
+			for bx in [-0.14, 0.14]:
+				s.append(_seg(Vector3(bx, 1.2, -0.55), Vector3(bx, 1.2, -2.9), 0.045, STEEL, GUN))
+				s.append(_cyl(2, Vector3(bx, 1.2, -2.85), 0.075, 0.12, STEEL, GUN))
+		"pillbox":
+			# concrete pillbox half dug in: earth bank, chamfered roof under
+			# snow, machine-gun slits on the front and the sides
+			s.append(_box(Vector3(-3.5, 0.0, -2.9), Vector3(3.5, 0.95, 2.9), EARTH, BODY, [Vector4(1, 1.15, 0, 3.5), Vector4(-1, 1.15, 0, 3.5), Vector4(0, 1.15, 1, 2.9), Vector4(0, 1.15, -1, 2.9)]))
+			s.append(_box(Vector3(-3.5, 0.55, -2.9), Vector3(3.5, 0.98, 2.9), SNOW, BODY, [Vector4(1, 1.15, 0, 3.45), Vector4(-1, 1.15, 0, 3.45), Vector4(0, 1.15, 1, 2.85), Vector4(0, 1.15, -1, 2.85)]))
+			s.append(_box(Vector3(-2.6, 0.0, -2.0), Vector3(2.6, 1.95, 2.0), CONCRETE, BODY, [Vector4(1, 1, 0, 4.05), Vector4(-1, 1, 0, 4.05), Vector4(0, 1, 1, 3.45), Vector4(0, 1, -1, 3.45)]))
+			s.append(_box(Vector3(-2.3, 1.88, -1.7), Vector3(2.3, 2.02, 1.7), SNOW, BODY, [Vector4(1, 1, 0, 4.05), Vector4(-1, 1, 0, 4.05), Vector4(0, 1, 1, 3.45), Vector4(0, 1, -1, 3.45)]))
+			for ex in [-1.15, 1.15]:
+				s.append(_box(Vector3(ex - 0.5, 1.05, -2.1), Vector3(ex + 0.5, 1.32, -1.75), DARK)) # front slits
+				s.append(_seg(Vector3(ex, 1.18, -1.9), Vector3(ex, 1.18, -2.45), 0.05, STEEL))
+			for sx in [-1.0, 1.0]:
+				s.append(_box(Vector3(2.45 * sx - 0.2, 1.05, -0.9), Vector3(2.45 * sx + 0.2, 1.3, 0.1), DARK)) # side slits
+			s.append(_box(Vector3(-0.45, 0.0, 1.8), Vector3(0.45, 1.3, 2.1), DARK)) # door
+			s.append(_box(Vector3(-0.55, 0.0, 2.0), Vector3(0.55, 1.2, 3.0), AIR)) # door cut through the bank
+			s.append(_box(Vector3(-0.55, 0.0, 2.0), Vector3(0.55, 0.06, 3.0), EARTH))
+		"howitzer":
+			# 152 mm gun-howitzer: big tyres, long barrel with a muzzle
+			# brake, small shield, long split trail with spades
+			for sx in [-1.0, 1.0]:
+				s.append(_cyl(0, Vector3(1.1 * sx, 0.62, 0.3), 0.62, 0.15, WHEEL))
+				s.append(_cyl(0, Vector3(1.27 * sx, 0.62, 0.3), 0.3, 0.04, CAMO_B))
+				s.append(_cyl(0, Vector3(1.31 * sx, 0.62, 0.3), 0.1, 0.03, STEEL))
+				s.append(_seg(Vector3(0.3 * sx, 0.6, 0.7), Vector3(1.25 * sx, 0.2, 4.6), 0.12, CAMO_A))
+				s.append(_box(Vector3(1.25 * sx - 0.2, 0.0, 4.45), Vector3(1.25 * sx + 0.2, 0.25, 4.75), DARK)) # spade
+			s.append(_cyl(0, Vector3(0, 0.62, 0.3), 0.1, 1.0, STEEL)) # axle
+			s.append(_box(Vector3(-0.4, 0.55, -0.3), Vector3(0.4, 1.05, 0.9), CAMO_A)) # lower carriage
+			s.append(_box(Vector3(-0.95, 0.7, -0.5), Vector3(0.95, 1.55, -0.38), CAMO_A, BODY, [Vector4(0.6, 1, 0, 1.95), Vector4(-0.6, 1, 0, 1.95)])) # shield
+			s.append(_box(Vector3(-0.25, 0.95, -0.55), Vector3(0.25, 1.35, -0.33), AIR))
+			s.append(_box(Vector3(-0.32, 0.92, -0.7), Vector3(0.32, 1.38, 1.3), CAMO_B, GUN)) # cradle + breech
+			s.append(_seg(Vector3(0, 1.15, -0.6), Vector3(0, 1.15, -2.0), 0.15, STEEL, GUN))
+			s.append(_seg(Vector3(0, 1.15, -2.0), Vector3(0, 1.15, -4.65), 0.11, STEEL, GUN))
+			s.append(_seg(Vector3(0, 1.4, -0.4), Vector3(0, 1.4, -1.7), 0.09, CAMO_B, GUN)) # recuperator
+			s.append(_box(Vector3(-0.19, 0.96, -5.05), Vector3(0.19, 1.34, -4.6), STEEL, GUN)) # muzzle brake
+			s.append(_box(Vector3(-0.25, 1.06, -4.95), Vector3(0.25, 1.24, -4.85), AIR, GUN))
+			s.append(_box(Vector3(-0.25, 1.06, -4.78), Vector3(0.25, 1.24, -4.68), AIR, GUN))
 	return s
 
 
@@ -440,7 +477,19 @@ func build(k: String, voxel: float) -> Array:
 const DIRS := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 
 
+var _kernel: Array[Vector3i] = []
+
+
 func _mesh_part(p: int) -> Array:
+	if _kernel.is_empty():
+		# offsets within ~2.3 voxels: the volume's gradient = smooth normal
+		# (sloped plates shade evenly instead of as stairs)
+		for dz in range(-2, 3):
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					var l := Vector3(dx, dy, dz).length()
+					if l > 0.0 and l <= 2.3:
+						_kernel.append(Vector3i(dx, dy, dz))
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -453,11 +502,20 @@ func _mesh_part(p: int) -> Array:
 				if m == 255 or part[id] != p:
 					continue
 				var shd := _grain(i, j, k)
+				var sm := Vector3.ZERO
+				var g := Vector3.ZERO
+				for o: Vector3i in _kernel:
+					if _occ_part(i + o.x, j + o.y, k + o.z, p):
+						g += Vector3(o)
+				if g.length() > 0.5:
+					sm = -g.normalized()
 				for di in 6:
 					var d: Vector3i = DIRS[di]
 					if _occ_part(i + d.x, j + d.y, k + d.z, p):
 						continue
-					_face(i, j, k, d, di, m, shd, verts, norms, cols, uvs)
+					var fn := Vector3(d)
+					var n := sm if sm != Vector3.ZERO and sm.dot(fn) > -0.2 else fn
+					_face(i, j, k, d, di, m, shd, n, verts, norms, cols, uvs)
 	if verts.is_empty():
 		# empty part (no turret): one degenerate triangle keeps the surface
 		for q in 3:
@@ -474,7 +532,7 @@ func _mesh_part(p: int) -> Array:
 	return arr
 
 
-func _face(i: int, j: int, k: int, d: Vector3i, di: int, m: int, shd: float,
+func _face(i: int, j: int, k: int, d: Vector3i, di: int, m: int, shd: float, n: Vector3,
 		verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, uvs: PackedVector2Array) -> void:
 	var a := 0 if d.x != 0 else (1 if d.y != 0 else 2)
 	var ua := (a + 1) % 3
@@ -507,7 +565,6 @@ func _face(i: int, j: int, k: int, d: Vector3i, di: int, m: int, shd: float,
 	var order := [0, 1, 2, 0, 2, 3] if ao[0] + ao[2] >= ao[1] + ao[3] else [0, 1, 3, 1, 2, 3]
 	if (d.x + d.y + d.z) > 0:
 		order.reverse()
-	var n := Vector3(d)
 	for o in order:
 		verts.append(corners[o])
 		norms.append(n)

@@ -1,32 +1,40 @@
 class_name GroundForces
 extends Node3D
 ## The winter front's ground war in the river valley (MountainWorld): each
-## side has a front line of tanks and dug-in infantry, a howitzer battery,
-## flak guns, a depot and a supply convoy driving the valley road. Every
-## unit is a Bases.Structure (bullets, AI attackers, BASE STRIKE score, the
-## minimap and the kill feed all work unchanged); flak guns shoot at planes
-## through Bases. Tanks and howitzers trade fire across the front (just for
-## show, nobody gets hurt by it), turrets track their targets, the convoy
-## drives back and forth, wrecks burn.
+## side has a front line of tanks, concrete pillboxes and AA cannon dug
+## into trench pits, a howitzer battery, more AA pits around the rear, a
+## depot and a supply convoy driving the valley road. Every unit is a
+## Bases.Structure (bullets, AI attackers, BASE STRIKE score, the minimap
+## and the kill feed all work unchanged). The AA cannon and the pillboxes'
+## machine guns fire tracer bursts at enemy planes (not in the quiet modes);
+## tanks and howitzers trade fire across the front (just for show, nobody
+## gets hurt by it), turrets track their targets, the convoy drives back and
+## forth, wrecks burn.
 ## Drawn as MultiMeshes (VoxelUnit meshes, fine near / coarse far) with
 ## per-instance team, hit flash and wreck darkening; culled per unit.
 
 ## VoxelUnit kind -> Bases structure kind.
 const BKIND := {"tank_m": Bases.TANK, "tank_h": Bases.HEAVY_TANK, "truck": Bases.TRUCK, "jeep": Bases.JEEP,
-	"infantry": Bases.INFANTRY, "howitzer": Bases.HOWITZER, "flak": Bases.AA}
+	"aa": Bases.AA, "pillbox": Bases.PILLBOX, "howitzer": Bases.HOWITZER}
+## Ground fire at planes: range, seconds between rounds, damage per hit,
+## muzzle speed, spread (radians), rounds per burst.
+const GUNS := {
+	"aa": {"range": 1400.0, "rof": 0.085, "dmg": 1.6, "speed": 850.0, "spread": 0.022, "burst": [8, 14]},
+	"pillbox": {"range": 800.0, "rof": 0.075, "dmg": 0.8, "speed": 700.0, "spread": 0.035, "burst": [10, 18]},
+}
 const LOD_FAR := 420.0
 const VIEW_FAR := 7500.0
 const ROAD_OFF := 380.0 # the road runs this far from the river's centre line
 const CONVOY_SPEED := 13.0
-## Team palettes: [CAMO_A, CAMO_B, DARK, STEEL, CANVAS, WHEEL, SKIN, UNIFORM,
-## GLASS, HELMET, SAND, EXHAUST, WOOD, LIGHT] - light greys / dark greys.
+## Team palettes: [CAMO_A, CAMO_B, DARK, STEEL, CANVAS, WHEEL, EARTH,
+## CONCRETE, GLASS, SNOW, SAND, EXHAUST, WOOD, LIGHT] - light greys / dark greys.
 const PAL := [
-	[Color(0.5, 0.52, 0.55), Color(0.27, 0.28, 0.3), Color(0.09, 0.09, 0.1), Color(0.2, 0.21, 0.22), Color(0.6, 0.6, 0.58),
-		Color(0.12, 0.12, 0.13), Color(0.62, 0.5, 0.42), Color(0.38, 0.39, 0.41), Color(0.12, 0.16, 0.18), Color(0.3, 0.31, 0.32),
-		Color(0.5, 0.49, 0.47), Color(0.12, 0.1, 0.09), Color(0.29, 0.28, 0.27), Color(0.95, 0.9, 0.65)],
-	[Color(0.3, 0.31, 0.33), Color(0.1, 0.1, 0.11), Color(0.07, 0.07, 0.08), Color(0.18, 0.19, 0.2), Color(0.42, 0.42, 0.4),
-		Color(0.1, 0.1, 0.11), Color(0.62, 0.5, 0.42), Color(0.22, 0.22, 0.23), Color(0.12, 0.16, 0.18), Color(0.15, 0.15, 0.16),
-		Color(0.42, 0.41, 0.39), Color(0.12, 0.1, 0.09), Color(0.2, 0.2, 0.2), Color(0.95, 0.9, 0.65)],
+	[Color(0.5, 0.52, 0.55), Color(0.27, 0.28, 0.3), Color(0.09, 0.09, 0.1), Color(0.2, 0.21, 0.22), Color(0.56, 0.57, 0.58),
+		Color(0.12, 0.12, 0.13), Color(0.2, 0.19, 0.19), Color(0.58, 0.58, 0.57), Color(0.12, 0.16, 0.18), Color(0.9, 0.92, 0.95),
+		Color(0.42, 0.42, 0.42), Color(0.12, 0.1, 0.09), Color(0.29, 0.28, 0.27), Color(0.95, 0.9, 0.65)],
+	[Color(0.3, 0.31, 0.33), Color(0.1, 0.1, 0.11), Color(0.07, 0.07, 0.08), Color(0.18, 0.19, 0.2), Color(0.4, 0.41, 0.42),
+		Color(0.1, 0.1, 0.11), Color(0.17, 0.16, 0.16), Color(0.48, 0.48, 0.47), Color(0.12, 0.16, 0.18), Color(0.9, 0.92, 0.95),
+		Color(0.3, 0.3, 0.3), Color(0.12, 0.1, 0.09), Color(0.2, 0.2, 0.2), Color(0.95, 0.9, 0.65)],
 ]
 
 
@@ -49,6 +57,8 @@ class Unit extends Bases.Structure:
 	var a1 := 0.0
 	var gun_cd := 0.0
 	var front := false
+	var burst := 0
+	var barrel := 0
 
 	func take_damage(d: float, src: Object) -> void:
 		if active:
@@ -179,15 +189,15 @@ func _add_unit(team: int, k: String, p: Vector2, yaw: float) -> Unit:
 	u.kind = BKIND[k]
 	u.team = team
 	u.bases = bases
-	u.hp = Bases.HP[u.kind] if k != "flak" else 18.0
+	u.hp = Bases.HP[u.kind] if k != "aa" else 18.0
 	u.max_hp = u.hp
 	u.yaw = yaw
 	u.fire_cd = rng.randf_range(0.5, 2.0)
 	u.gun_cd = rng.randf_range(2.0, 10.0)
 	u.aim_yaw = 0.0
-	u.pitch = 0.35 if k == "howitzer" else (0.6 if k == "flak" else 0.0)
+	u.pitch = 0.35 if k == "howitzer" else (0.6 if k == "aa" else 0.0)
 	u.aim_pitch = u.pitch
-	u.turret = rng.randf_range(-0.3, 0.3) if k == "flak" else 0.0
+	u.turret = rng.randf_range(-0.3, 0.3) if k == "aa" else 0.0
 	_place(u, p)
 	bases.structures.append(u)
 	units.append(u)
@@ -219,17 +229,18 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 	for team in 2:
 		var s := side(team)
 		var face := _facing(team)
-		# front line: tanks, infantry dug in ahead of them
+		# front line: tanks, pillboxes and AA pits ahead of them
 		var tanks := ["tank_m", "tank_h", "tank_m", "tank_h", "tank_m"]
 		var cs := [-1050.0, -700.0, 480.0, 820.0, 1180.0]
 		for i in tanks.size():
 			var p = _spot(s * rng.randf_range(1350, 1650), cs[i])
 			if p != null:
 				_add_unit(team, tanks[i], p, face + rng.randf_range(-0.25, 0.25)).front = true
-		for c in [-900.0, -560.0, 420.0, 700.0, 1000.0]:
-			var p = _spot(s * rng.randf_range(1050, 1200), c)
+		var line := [["pillbox", -900.0], ["aa", -580.0], ["pillbox", 440.0], ["aa", 760.0], ["pillbox", 1050.0]]
+		for e: Array in line:
+			var p = _spot(s * rng.randf_range(1050, 1200), e[1])
 			if p != null:
-				_add_unit(team, "infantry", p, face + rng.randf_range(-0.2, 0.2)).front = true
+				_add_unit(team, e[0], p, face + rng.randf_range(-0.2, 0.2)).front = true
 		# howitzer battery
 		var bp = _spot(s * 3200.0, 650.0)
 		if bp != null:
@@ -238,11 +249,11 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 				var q: Vector2 = bp + off
 				if mw.height(q.x, q.y) > MountainWorld.WATER_Y + 6.0:
 					_add_unit(team, "howitzer", q, face + rng.randf_range(-0.1, 0.1))
-		# flak around the battery and the depot
+		# AA pits around the battery and the depot
 		for ac in [[3000.0, -520.0], [3450.0, 980.0], [5200.0, -620.0], [5650.0, 700.0]]:
 			var p = _spot(s * ac[0], ac[1])
 			if p != null:
-				_add_unit(team, "flak", p, face)
+				_add_unit(team, "aa", p, face + rng.randf_range(-0.6, 0.6))
 		# depot: parked trucks and jeeps, a heavy tank on guard
 		var dp = _spot(s * 5600.0, 520.0)
 		if dp != null:
@@ -316,13 +327,18 @@ func _process(delta: float) -> void:
 			continue
 		if u.convoy:
 			_drive(u, delta)
+		var quick := 1.0
 		match u.uk:
-			"flak":
-				_aim_flak(u, fleet, delta)
+			"aa":
+				var t := _aim_flak(u, fleet, delta)
+				_gunner(u, t, cp, delta)
+				quick = 2.5
+			"pillbox":
+				_gunner(u, _nearest_plane(u, fleet, GUNS["pillbox"]["range"]), cp, delta)
 			"tank_m", "tank_h", "howitzer":
 				_artillery(u, cp, delta)
-		u.turret = rotate_toward(u.turret, u.aim_yaw, delta * 0.9)
-		u.pitch = move_toward(u.pitch, u.aim_pitch, delta * 0.6)
+		u.turret = rotate_toward(u.turret, u.aim_yaw, delta * 0.9 * quick)
+		u.pitch = move_toward(u.pitch, u.aim_pitch, delta * 0.6 * quick)
 	# shells landing on the far side
 	for i in range(_impacts.size() - 1, -1, -1):
 		_impacts[i][0] -= delta
@@ -354,15 +370,14 @@ func _wrecked(u: Unit) -> void:
 	u.wreck = 1.0
 	u.smoke_t = 70.0
 	u.turret += rng.randf_range(-0.8, 0.8)
-	u.pitch = -0.08 if u.uk != "flak" else 0.15
+	u.pitch = -0.08 if u.uk != "aa" else 0.15
 	u.aim_yaw = u.turret
 	u.aim_pitch = u.pitch
 
 
-## Flak follows the nearest enemy plane in range, idles with a slow sweep.
-func _aim_flak(u: Unit, fleet: Fleet, delta: float) -> void:
+func _nearest_plane(u: Unit, fleet: Fleet, rng_max: float) -> Jet:
 	var best: Jet = null
-	var bd := 1500.0
+	var bd := rng_max
 	if fleet != null:
 		for j in fleet.planes:
 			if j.alive and j.team != u.team:
@@ -370,14 +385,55 @@ func _aim_flak(u: Unit, fleet: Fleet, delta: float) -> void:
 				if d < bd:
 					bd = d
 					best = j
+	return best
+
+
+## AA cannon follow the nearest enemy plane in range, idle with a slow sweep.
+func _aim_flak(u: Unit, fleet: Fleet, delta: float) -> Jet:
+	var best := _nearest_plane(u, fleet, GUNS["aa"]["range"] + 300.0)
 	if best == null:
 		u.aim_yaw = u.turret + delta * 0.15
 		u.aim_pitch = 0.75
-		return
+		return null
 	var to := best.position - u.pos
 	var local := u.xf.basis.orthonormalized().inverse() * to
 	u.aim_yaw = atan2(-local.x, -local.z)
 	u.aim_pitch = clampf(atan2(local.y, Vector2(local.x, local.z).length()), 0.1, 1.35)
+	return best
+
+
+## Tracer bursts at a plane (AA cannon: once the barrels are on it;
+## pillboxes: out of the slits). Leads the target a little.
+func _gunner(u: Unit, tgt: Jet, cp: Vector3, delta: float) -> void:
+	u.fire_cd -= delta
+	if u.fire_cd > 0.0:
+		return
+	var g: Dictionary = GUNS[u.uk]
+	if tgt == null or bases.passive or bases.combat == null or tgt.position.distance_to(u.pos) > g["range"]:
+		u.burst = 0
+		u.fire_cd = 0.4
+		return
+	if u.uk == "aa" and absf(angle_difference(u.turret, u.aim_yaw)) > 0.3:
+		u.fire_cd = 0.1
+		return
+	if u.burst <= 0:
+		u.burst = rng.randi_range(g["burst"][0], g["burst"][1])
+	u.barrel = 1 - u.barrel
+	var m: Vector3
+	if u.uk == "aa":
+		m = _part_xf(u, VoxelUnit.GUN) * Vector3(0.14 if u.barrel == 0 else -0.14, 1.2, -2.95)
+	else:
+		m = u.xf * Vector3(1.15 if u.barrel == 0 else -1.15, 1.18, -2.5)
+	var dist := m.distance_to(tgt.position)
+	var spd: float = g["speed"]
+	var lead := tgt.position + tgt.forward3() * tgt.speed * (dist / spd) * 0.85
+	var sp: float = g["spread"]
+	var dir := ((lead - m).normalized() + Vector3(rng.randf_range(-sp, sp), rng.randf_range(-sp, sp), rng.randf_range(-sp, sp))).normalized()
+	bases.combat.ground_shot(m, dir, spd, g["dmg"], u.team, dist / spd + 0.3)
+	if fx != null and m.distance_to(cp) < 2500.0:
+		fx.muzzle(m)
+	u.burst -= 1
+	u.fire_cd = g["rof"] if u.burst > 0 else rng.randf_range(1.2, 2.6)
 
 
 ## Tanks and howitzers fire across the front now and then (show only).

@@ -10,6 +10,7 @@ uniform vec3 pal[16];
 uniform vec3 pal2[16];
 
 varying vec3 wpos;
+varying vec3 wn;
 varying vec3 fnrm;
 varying float mat_id;
 varying vec3 inst;
@@ -18,6 +19,7 @@ const vec3 FACES[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	fnrm = normalize((MODEL_MATRIX * vec4(FACES[int(UV.x + 0.5)], 0.0)).xyz);
 	mat_id = UV.y;
 	inst = INSTANCE_CUSTOM.xyz;
@@ -29,7 +31,7 @@ void fragment() {
 	// wrecks: soot black, a little rust showing through
 	alb = mix(alb, vec3(0.05, 0.045, 0.04) + alb * vec3(0.18, 0.1, 0.06), clamp(inst.z, 0.0, 1.0));
 	float ao = COLOR.a;
-	vec3 n = fnrm;
+	vec3 n = normalize(mix(normalize(wn), fnrm, 0.2)); // smooth volume normal, a hint of the voxel faces
 	vec3 sd = normalize(sun_dir);
 	float day = 1.0 - night;
 	float ndl = dot(n, sd);

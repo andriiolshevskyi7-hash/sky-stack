@@ -6,6 +6,7 @@ extends Node3D
 enum { BULLET, FLAK, BOMB, BLD_SHOT }
 const MAX := 400
 const PLAYER_SPEED := 430.0
+const GROUND_TRACER := -2 # `target` tag: ground fire, drawn as long tracer streaks
 
 var pos := PackedVector3Array()
 var vel := PackedVector3Array()
@@ -97,6 +98,13 @@ func enemy_bullet(p: Vector3, dir: Vector3, speed: float, d: float) -> void:
 	Sfx.play("enemy_shot", -10.0)
 
 
+## Tracer round from the ground (AA cannon, pillbox machine guns) at the
+## planes of the other team.
+func ground_shot(p: Vector3, dir: Vector3, speed: float, d: float, team: int, l: float) -> void:
+	_spawn(p, dir * speed, l, d, team == 1, BULLET, GROUND_TRACER)
+	Sfx.play_at("enemy_shot", p, -9.0)
+
+
 ## Projectile that flies to `at` and triggers there (flak burst / building hit).
 func lob(p: Vector3, at: Vector3, speed: float, d: float, k: int, building_id: int = -1, team: int = 1) -> void:
 	var dist := p.distance_to(at)
@@ -186,7 +194,11 @@ func _process(delta: float) -> void:
 			continue
 		match kind[i]:
 			BULLET:
-				if owner_enemy[i] == 0:
+				if target[i] == GROUND_TRACER:
+					var c := Color(1.0, 0.75, 0.3) if owner_enemy[i] == 0 else Color(1.0, 0.4, 0.25)
+					for q in 4:
+						batch.push(p - vel[i] * (0.008 * q), 3.4 - q * 0.5, c)
+				elif owner_enemy[i] == 0:
 					# tracer streak
 					batch.push(p, 2.2, Color(1.0, 1.0, 0.7))
 					batch.push(p - vel[i] * 0.006, 1.8, Color(1.0, 0.85, 0.35))
