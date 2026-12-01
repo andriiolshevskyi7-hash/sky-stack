@@ -21,6 +21,7 @@ uniform sampler3D noise3d : filter_linear, repeat_enable;
 uniform float density_k = 1.0;
 uniform float dark = 0.0; // weather: darker, heavier clouds
 uniform float flash = 0.0; // lightning inside the clouds
+uniform bool ordered_jitter = false; // pixel-art look: Bayer pattern instead of grain
 
 varying vec3 ray_cam;
 
@@ -92,7 +93,7 @@ void fragment() {
 	float dt = (t1 - t0) / float(n);
 	// per-pixel white-noise jitter of the march start: fine grain instead
 	// of the bands / patterns a Bayer matrix or gradient noise leaves
-	float jit = hash12(FRAGCOORD.xy);
+	float jit = ordered_jitter ? bayer4(FRAGCOORD.xy) : hash12(FRAGCOORD.xy);
 	vec3 sd = normalize(sun_dir);
 	float mu = dot(rd, sd);
 	// silver lining: forward scattering towards the sun
