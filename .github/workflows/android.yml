@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.3
+      image: barichello/godot-ci:4.7.2
     defaults:
       run:
         shell: bash
@@ -19,10 +19,10 @@ jobs:
       - name: Install export templates
         run: |
           mkdir -p ~/.local/share/godot/export_templates
-          if [ -d /root/.local/share/godot/export_templates/4.3.stable ] && [ ! -d ~/.local/share/godot/export_templates/4.3.stable ]; then
-            cp -r /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
+          if [ -d /root/.local/share/godot/export_templates/4.7.2.stable ] && [ ! -d ~/.local/share/godot/export_templates/4.7.2.stable ]; then
+            cp -r /root/.local/share/godot/export_templates/4.7.2.stable ~/.local/share/godot/export_templates/
           fi
-          ls ~/.local/share/godot/export_templates/4.3.stable | head
+          ls ~/.local/share/godot/export_templates/4.7.2.stable | head
 
       - name: Import project
         run: godot --headless --import 2>&1 | tail -n 5 || true
@@ -50,10 +50,10 @@ jobs:
           JAVA_DIR=$(dirname "$(dirname "$(readlink -f "$(which java)")")")
           SDK_DIR=${ANDROID_HOME:-/usr/lib/android-sdk}
           mkdir -p ~/.config/godot
-          for f in editor_settings-4.tres editor_settings-4.3.tres; do
+          for f in editor_settings-4.tres editor_settings-4.7.tres; do
             printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$SDK_DIR" "$JAVA_DIR" > ~/.config/godot/$f
           done
-          cat ~/.config/godot/editor_settings-4.3.tres
+          cat ~/.config/godot/editor_settings-4.7.tres
 
       - name: Export debug APK
         run: |

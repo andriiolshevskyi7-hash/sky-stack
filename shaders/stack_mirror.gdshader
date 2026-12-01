@@ -9,13 +9,13 @@ render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabl
 
 #include "res://shaders/common.gdshaderinc"
 
-uniform sampler2D albedo_tex : source_color, filter_nearest;
-uniform sampler2D emit_tex : source_color, filter_nearest;
+uniform sampler2D albedo_tex : filter_nearest;
+uniform sampler2D emit_tex : filter_nearest;
 uniform bool dynamic = true;
 uniform vec2 variant_stride = vec2(0.0);
 uniform bool palette_mode = false;
 uniform sampler2D index_tex : filter_nearest;
-uniform sampler2D palette_tex : source_color, filter_nearest;
+uniform sampler2D palette_tex : filter_nearest;
 uniform float water_y = 0.0;
 // fade out the reflections of things this high above the water
 uniform float max_h = 420.0;
@@ -75,5 +75,5 @@ void fragment() {
 	ALPHA = k;
 	vec3 dp = sp + (cam_pos - sp) * 0.003;
 	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(dp, 1.0);
-	DEPTH = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+	DEPTH = ndc_depth(clip);
 }

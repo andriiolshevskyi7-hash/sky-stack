@@ -50,5 +50,5 @@ void fragment() {
 	col += sun_col * pow(1.0 - max(dot(n, v), 0.0), 4.0) * back * 0.9 * day;
 	ALBEDO = fogged(col, wp);
 	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
-	DEPTH = clip.z / clip.w * 0.5 + 0.5;
+	DEPTH = ndc_depth(clip);
 }

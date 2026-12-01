@@ -48,6 +48,17 @@ float hash12(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
+// Depth-buffer value of a clip-space point (for shaders writing DEPTH):
+// OpenGL (Compatibility) maps NDC z -1..1 to 0..1, Vulkan (Mobile, reverse
+// Z) takes NDC z as is.
+float ndc_depth(vec4 clip) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+#else
+	return clamp(clip.z / clip.w, 0.0, 1.0);
+#endif
+}
+
 // Shadow amount (0 = lit, 1 = full shadow) for a world-space point: jet
 // silhouette projected along the sun direction + drifting cloud shadows.
 float shadow_amount(vec3 w) {

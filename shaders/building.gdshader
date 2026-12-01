@@ -8,7 +8,7 @@ render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 #include "res://shaders/common.gdshaderinc"
 
-uniform sampler2D facade_tex : source_color, filter_nearest_mipmap;
+uniform sampler2D facade_tex : filter_nearest_mipmap;
 uniform sampler2D facade_emit : filter_nearest_mipmap;
 
 varying vec3 wpos;

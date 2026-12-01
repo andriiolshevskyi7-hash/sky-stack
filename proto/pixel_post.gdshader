@@ -21,9 +21,17 @@ float bayer4(vec2 a) {
 	return bayer2(0.5 * a) * 0.25 + bayer2(a);
 }
 
+vec3 vp_col(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return c;
+#else
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+#endif
+}
+
 void fragment() {
 	vec2 px = floor(UV * low);
-	vec3 c = texture(src, (px + 0.5) / low).rgb;
+	vec3 c = vp_col(texture(src, (px + 0.5) / low).rgb);
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, sat);
 	c = mix(c, c * c * (3.0 - 2.0 * c), contrast);

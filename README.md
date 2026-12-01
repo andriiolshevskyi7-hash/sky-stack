@@ -1,7 +1,7 @@
 # Sky Stack
 
 A 2.5D pixel-art fighter-jet game over an endless procedural city, built with
-**Godot 4.3 (GDScript)** for **Android** (landscape, fullscreen immersive).
+**Godot 4.7.2 (GDScript, Mobile renderer on Vulkan with automatic OpenGL fallback)** for **Android** (landscape, fullscreen immersive).
 
 Everything you see is **sprite stacking**: objects are stacks of flat 2D slices
 drawn bottom-to-top — no 3D models and no imported art. All slice sheets,
@@ -299,7 +299,7 @@ cached in `user://cache` after the first start.
 
 ## Running locally
 
-Open the folder in Godot 4.3 and press Play, or:
+Open the folder in Godot 4.7.2 and press Play, or:
 
 ```sh
 godot --path .                                   # play
@@ -308,8 +308,8 @@ godot --headless res://tests/test_runner.tscn    # run the tests
 
 ## CI
 
-`.github/workflows/android.yml` runs on every push: Godot 4.3 CI image
-(`barichello/godot-ci:4.3`) → install export templates → headless tests →
+`.github/workflows/android.yml` runs on every push: Godot 4.7.2 CI image
+(`barichello/godot-ci:4.7.2`) → install export templates → headless tests →
 generate a throw-away debug keystore → headless debug export → upload the APK
 artifact (retention 3 days). No keystores or secrets are committed.
 

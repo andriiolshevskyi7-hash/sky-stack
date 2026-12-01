@@ -33,8 +33,19 @@ uniform float cockpit_alpha = 0.0;
 uniform sampler2D stage_tex : filter_nearest; // main-menu 3D background
 uniform float stage_alpha = 0.0;
 
+// Our colours are authored as display (sRGB) values. The Compatibility
+// renderer writes them out as they are; the Vulkan renderers treat them as
+// linear and sRGB-encode the 3D viewport, so undo that here.
+vec3 vp_col(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return c;
+#else
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+#endif
+}
+
 vec3 bright(vec2 uv) {
-	vec3 c = texture(src_lin, uv).rgb;
+	vec3 c = vp_col(texture(src_lin, uv).rgb);
 	float l = max(c.r, max(c.g, c.b));
 	// warm saturated pixels (fire, engines, explosions) bloom a bit earlier
 	float warm = clamp((c.r - c.b) * 1.6, 0.0, 1.0) * step(0.55, c.g);
@@ -55,7 +66,7 @@ void fragment() {
 			suv += vec2(w, w * 0.6) * h.w * (1.0 - r) * (1.0 - r) * 0.0035;
 		}
 	}
-	vec3 c = texture(src, suv).rgb;
+	vec3 c = vp_col(texture(src, suv).rgb);
 	vec3 b = vec3(0.0);
 	for (int i = 0; i < 8; i++) {
 		float a = float(i) * 0.785398;
@@ -76,7 +87,7 @@ void fragment() {
 		uv += dv * j;
 		for (int i = 0; i < 14; i++) {
 			uv += dv;
-			vec3 s = texture(src_lin, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+			vec3 s = vp_col(texture(src_lin, clamp(uv, vec2(0.001), vec2(0.999))).rgb);
 			float l = max(s.r, max(s.g, s.b));
 			illum += smoothstep(0.82, 0.98, l) * wt;
 			wt *= 0.93;
@@ -89,10 +100,11 @@ void fragment() {
 		c = mix(c, vec3(0.95, 0.97, 1.0) * max(ambient, vec3(0.35)), clamp(fog, 0.0, 1.0));
 	}
 	if (stage_alpha > 0.0) {
-		c = mix(c, texture(stage_tex, UV).rgb, stage_alpha);
+		c = mix(c, vp_col(texture(stage_tex, UV).rgb), stage_alpha);
 	}
 	if (cockpit_alpha > 0.0) {
 		vec4 k = texture(cockpit_tex, UV);
+		k.rgb = vp_col(k.rgb / max(k.a, 0.001)) * k.a;
 		c = c * (1.0 - k.a * cockpit_alpha) + k.rgb * cockpit_alpha;
 	}
 	if (flash > 0.0) {

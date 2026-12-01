@@ -8,8 +8,8 @@ render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 #include "res://shaders/common.gdshaderinc"
 
-uniform sampler2D albedo_tex : source_color, filter_nearest;
-uniform sampler2D emit_tex : source_color, filter_nearest;
+uniform sampler2D albedo_tex : filter_nearest;
+uniform sampler2D emit_tex : filter_nearest;
 uniform bool dynamic = false;
 uniform bool fadeable = true;
 uniform bool receive_shadow = true;
@@ -23,7 +23,7 @@ uniform bool palette_mode = false;
 uniform bool no_fog = false;
 uniform vec3 stage_light = vec3(-1.0);
 uniform sampler2D index_tex : filter_nearest;
-uniform sampler2D palette_tex : source_color, filter_nearest;
+uniform sampler2D palette_tex : filter_nearest;
 
 varying vec3 wpos;
 varying float flash;

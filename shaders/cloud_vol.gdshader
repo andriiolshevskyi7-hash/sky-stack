@@ -135,5 +135,5 @@ void fragment() {
 	ALBEDO = c;
 	ALPHA = alpha;
 	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(pf, 1.0);
-	DEPTH = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+	DEPTH = ndc_depth(clip);
 }
