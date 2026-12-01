@@ -100,11 +100,11 @@ void fragment() {
 		float dens = smoothstep(0.3, 0.62, var1 * 0.55 + var2 * 0.6) * (1.0 - smoothstep(treeline - 350.0, treeline + 150.0, h));
 		dens = max(dens, 0.25 * (1.0 - smoothstep(treeline - 600.0, treeline, h)));
 		// the valleys and low slopes are thick with forest
-		dens = max(dens, 0.62 * (1.0 - smoothstep(500.0, 1500.0, h)) * smoothstep(0.25, 0.5, var2 + var1 * 0.4));
+		dens = max(dens, 0.8 * (1.0 - smoothstep(600.0, 1700.0, h)) * smoothstep(0.22, 0.48, var2 + var1 * 0.4));
 		bool conifer = trees * 0.7 + trees2 * 0.5 > 0.74 - dens * 0.5;
-		vec3 SNOW_W = mix(vec3(0.8, 0.84, 0.9), vec3(0.88, 0.9, 0.95), trees2);
+		vec3 SNOW_W = mix(vec3(0.76, 0.8, 0.88), vec3(0.85, 0.88, 0.94), trees2);
 		vec3 CONIFER = mix(vec3(0.05, 0.1, 0.11), vec3(0.1, 0.17, 0.17), trees2);
-		vec3 ROCK_W = mix(vec3(0.3, 0.31, 0.35), vec3(0.42, 0.42, 0.45), var2);
+		vec3 ROCK_W = mix(vec3(0.2, 0.21, 0.25), vec3(0.34, 0.32, 0.33), var2);
 		ROCK_W *= 0.82 + 0.3 * smoothstep(0.35, 0.65, strata);
 		col = SNOW_W;
 		if (h < fields_h) {
@@ -118,7 +118,9 @@ void fragment() {
 			if (edge < 2.5 * k && trees2 > 0.3) col = CONIFER;
 		}
 		if (conifer) col = mix(CONIFER, SNOW_W, 0.12 * step(0.6, trees));
-		float bare = steep * smoothstep(0.35, 0.6, var2 + steep * 0.3);
+		// dark rock ribs on the steep faces (snow only in the gullies)
+		float steep_w = 1.0 - smoothstep(0.62, 0.82, n.y);
+		float bare = steep_w * smoothstep(0.28, 0.52, var2 + steep_w * 0.35 + (trees2 - 0.5) * 0.35);
 		// snow lodged on the ledges of the strata
 		bare *= 1.0 - step(strata, 0.16) * step(0.3, n.y);
 		col = mix(col, ROCK_W, bare);
@@ -139,7 +141,8 @@ void fragment() {
 	float ndl = max(dot(n, sd), 0.0) * sh;
 	float band = smoothstep(0.0, 0.07, ndl) * 0.45 + ndl * 0.75;
 	vec3 sky = mix(fog_low, fog_color, 0.5 + 0.5 * n.y);
-	vec3 lit = col * (sky * 0.6 + sun_col * band * (1.0 - night));
+	// painted palette: warm cream sunlight, blue-lavender shade
+	vec3 lit = col * (sky * vec3(0.84, 0.92, 1.14) * 0.52 + sun_col * vec3(1.14, 1.02, 0.86) * band * (1.0 - night));
 	lit *= 1.0 - shadow_amount(wpos) * 0.45;
 	ALBEDO = fogged(lit, wpos);
 }
