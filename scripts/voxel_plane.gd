@@ -1,5 +1,5 @@
 class_name VoxelPlane
-## The propeller fighters as real voxel models (5 cm voxels): the Bf 109 G-6
+## The propeller fighters as real voxel models (3.5 cm voxels, 7 cm far away): the Bf 109 G-6
 ## (Luftwaffe, the player's side) and the Yak-9 (VVS), shaped from their
 ## three-view drawings and painted voxel by voxel (camouflage, insignia,
 ## panel lines, soot, wear) - the pixel-art look stays crisp,
@@ -13,14 +13,14 @@ class_name VoxelPlane
 ## Vertex data: COLOR.rgb = shade (panel lines, soot, wear), COLOR.a = AO,
 ## UV.x = face direction index, UV.y = material id.
 
-const VERSION := 9
+const VERSION := 10
 ## Wing dihedral is applied to the mesh after voxelising (no voxel steps).
 const DIHEDRAL := 0.105
 const BEND_X := 0.55
-const V := 0.05
-const NX := 210
-const NY := 63
-const NZ := 190
+## Voxel size: fine for the planes close to the camera, coarse for the far
+## ones (LOD, swapped by VoxelModel). The grid spans 10.5 x 3.15 x 9.52 m.
+const V := 0.035
+const V_LO := 0.07
 ## Length of the model in metres and its size in game units (Jet: 40).
 const LENGTH := 9.3
 const GAME_LEN := 40.0
@@ -80,6 +80,18 @@ static var _arrays := {}
 
 var kind := "bf109"
 var cfg: Dictionary
+var vs := V
+var nx := 300
+var ny := 90
+var nz := 272
+
+
+func set_res(v: float) -> VoxelPlane:
+	vs = v
+	nx = int(round(10.5 / v))
+	ny = int(round(3.15 / v))
+	nz = int(round(9.52 / v))
+	return self
 var grid := PackedByteArray()
 var part := PackedByteArray()
 var shade := PackedFloat32Array()
@@ -87,6 +99,11 @@ var shade := PackedFloat32Array()
 
 static func _cache_path(k: String) -> String:
 	return "user://cache/voxel_%s_v%d_%d.res" % [k, VERSION, PARTS]
+
+
+## Mesh set key: the type, plus "_lo" for the far-away version.
+static func _key(k: String, lo: bool) -> String:
+	return k + ("_lo" if lo else "")
 
 
 static func kind_for_team(team: int) -> String:
@@ -97,13 +114,30 @@ static func kind_for_team(team: int) -> String:
 ## The voxelising runs on a worker thread the first time (then it's cached),
 ## so the game keeps running (planes show their sprite stacks meanwhile).
 static func prepare(k: String = "bf109") -> bool:
+	# the fine meshes ship prebuilt with the game (tools/build_voxels.gd)
+	var fine := "res://assets/planes/voxel_%s.res" % k
+	if not _meshes.has(k + "_hi") and ResourceLoader.exists(fine):
+		var fm := load(fine) as ArrayMesh
+		if fm != null and fm.get_surface_count() == PARTS and int(fm.get_meta("version", 0)) == VERSION:
+			var fl: Array = []
+			for i in PARTS:
+				var am := ArrayMesh.new()
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fm.surface_get_arrays(i))
+				fl.append(am)
+			_meshes[k + "_hi"] = fl
+	return prepare_lo(k)
+
+
+## The coarse (far) meshes of a type: shipped too, else built in the
+## background and cached.
+static func prepare_lo(k: String) -> bool:
 	if _meshes.has(k):
 		return true
 	if not hinges.has(k):
 		hinges[k] = _define_hinges(k)
 	if not _task.has(k):
 		# prebuilt with the game (tools/build_voxels.gd), else the user cache
-		var shipped := "res://assets/planes/voxel_%s.res" % k
+		var shipped := "res://assets/planes/voxel_%s_lo.res" % k
 		if ResourceLoader.exists(shipped):
 			var sm := load(shipped) as ArrayMesh
 			if sm != null and sm.get_surface_count() == PARTS and int(sm.get_meta("version", 0)) == VERSION:
@@ -144,8 +178,8 @@ static func prepare(k: String = "bf109") -> bool:
 
 
 ## Build a type now and pack its parts into one mesh (tools/build_voxels.gd).
-static func build_pack(k: String) -> ArrayMesh:
-	var vp := VoxelPlane.new()
+static func build_pack(k: String, v: float = V) -> ArrayMesh:
+	var vp := VoxelPlane.new().set_res(v)
 	vp.kind = k
 	var a := vp.build()
 	var pack := ArrayMesh.new()
@@ -165,17 +199,20 @@ static func prepare_all() -> bool:
 
 static func _build_arrays(k: String) -> void:
 	var t0 := Time.get_ticks_msec()
-	var vp := VoxelPlane.new()
+	var vp := VoxelPlane.new().set_res(V_LO)
 	vp.kind = k
 	var a := vp.build()
 	_arrays[k] = a
 	print("VoxelPlane: %s built in %d ms" % [k, Time.get_ticks_msec() - t0])
 
 
-## The part meshes (blocks until they are ready: tests, tools).
-static func meshes(k: String = "bf109") -> Array:
+## The part meshes (blocks until they are ready: tests, tools): the fine
+## set if shipped, else the coarse one. lo = always the coarse set.
+static func meshes(k: String = "bf109", lo := false) -> Array:
 	while not prepare(k):
 		OS.delay_msec(20)
+	if not lo and _meshes.has(k + "_hi"):
+		return _meshes[k + "_hi"]
 	return _meshes[k]
 
 
@@ -544,37 +581,37 @@ func _solid(x: float, y: float, z: float, out: Array) -> int:
 
 
 func _idx(i: int, j: int, k: int) -> int:
-	return (k * NY + j) * NX + i
+	return (k * ny + j) * nx + i
 
 
 func _occ(i: int, j: int, k: int) -> bool:
-	if i < 0 or j < 0 or k < 0 or i >= NX or j >= NY or k >= NZ:
+	if i < 0 or j < 0 or k < 0 or i >= nx or j >= ny or k >= nz:
 		return false
 	return grid[_idx(i, j, k)] != 255
 
 
 func _occ_part(i: int, j: int, k: int, p: int) -> bool:
-	if i < 0 or j < 0 or k < 0 or i >= NX or j >= NY or k >= NZ:
+	if i < 0 or j < 0 or k < 0 or i >= nx or j >= ny or k >= nz:
 		return false
 	var id := _idx(i, j, k)
 	return grid[id] != 255 and part[id] == p
 
 
-static func _pos(i: float, j: float, k: float) -> Vector3:
-	return Vector3((i - NX * 0.5) * V, j * V - 1.1, (k - NZ * 0.5) * V - 0.05)
+func _pos(i: float, j: float, k: float) -> Vector3:
+	return Vector3((i - nx * 0.5) * vs, j * vs - 1.1, (k - nz * 0.5) * vs - 0.05)
 
 
 ## Arrays (one per part) for Mesh.add_surface_from_arrays.
 func build() -> Array:
-	grid.resize(NX * NY * NZ)
+	grid.resize(nx * ny * nz)
 	grid.fill(255)
-	part.resize(NX * NY * NZ)
+	part.resize(nx * ny * nz)
 	part.fill(0)
-	shade.resize(NX * NY * NZ)
+	shade.resize(nx * ny * nz)
 	var out := [1.0, 0]
-	for k in NZ:
-		for j in NY:
-			for i in NX:
+	for k in nz:
+		for j in ny:
+			for i in nx:
 				var c := _pos(i + 0.5, j + 0.5, k + 0.5)
 				var m := _solid(c.x, c.y, c.z, out)
 				if m >= 0:
@@ -607,9 +644,9 @@ func _mesh_part(p: int) -> Array:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var uvs := PackedVector2Array()
-	for k in NZ:
-		for j in NY:
-			for i in NX:
+	for k in nz:
+		for j in ny:
+			for i in nx:
 				var id := _idx(i, j, k)
 				var m := grid[id]
 				if m == 255 or part[id] != p:
@@ -672,7 +709,7 @@ func _face(i: int, j: int, k: int, d: Vector3i, di: int, n: Vector3, shd: float,
 		var s2 := _occ(n2[0], n2[1], n2[2])
 		var s3 := _occ(n3[0], n3[1], n3[2])
 		var lvl := 0 if (s1 and s2) else 3 - int(s1) - int(s2) - int(s3)
-		ao.append(0.55 + 0.15 * lvl)
+		ao.append(0.8 + 0.0667 * lvl) # soft: the voxel steps do not read as terraces
 	var order := [0, 1, 2, 0, 2, 3] if ao[0] + ao[2] >= ao[1] + ao[3] else [0, 1, 3, 1, 2, 3]
 	# corners run counter-clockwise seen from +axis; Godot's front faces are
 	# clockwise, so flip the faces that point along +axis

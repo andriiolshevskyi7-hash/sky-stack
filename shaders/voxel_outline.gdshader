@@ -8,13 +8,19 @@ render_mode unshaded, cull_front;
 global uniform float px_angle; // size of one screen pixel at distance 1
 uniform float model_scale = 1.0;
 uniform vec3 col = vec3(0.03, 0.035, 0.05);
+// the hull is pushed back from the camera, so it shows only around the
+// silhouette, never as black notches on the voxel steps inside it
+uniform float depth_push = 0.6;
 
 varying vec3 wpos;
 
 void vertex() {
 	float dist = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
-	VERTEX += NORMAL * px_angle * dist * 1.15 / model_scale;
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 p = VERTEX + NORMAL * px_angle * dist * 1.15 / model_scale;
+	vec4 vp = MODELVIEW_MATRIX * vec4(p, 1.0);
+	vp.xyz += normalize(vp.xyz) * depth_push;
+	POSITION = PROJECTION_MATRIX * vp;
+	wpos = (INV_VIEW_MATRIX * vp).xyz;
 }
 
 void fragment() {

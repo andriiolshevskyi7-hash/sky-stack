@@ -31,6 +31,11 @@ var _prev := Basis.IDENTITY
 var _defl := Vector3.ZERO # roll, pitch, yaw deflection (radians)
 var _mat: ShaderMaterial
 var kind := "bf109"
+## LOD: fine meshes near the camera, coarse ones far away.
+var _hi: Array = []
+var _lo: Array = []
+var _far := false
+const LOD_FAR := 260.0
 
 
 static func _palette_mat(team: int) -> ShaderMaterial:
@@ -48,6 +53,8 @@ static func _palette_mat(team: int) -> ShaderMaterial:
 func setup(team: int) -> VoxelModel:
 	kind = VoxelPlane.kind_for_team(team)
 	var ms := VoxelPlane.meshes(kind)
+	_hi = ms
+	_lo = VoxelPlane.meshes(kind, true)
 	scale = Vector3.ONE * VoxelPlane.SCALE
 	_mat = _palette_mat(team).duplicate()
 	var glass := ShaderMaterial.new()
@@ -99,6 +106,17 @@ func animate(b: Basis, delta: float, flash: float = 0.0) -> void:
 	_hinge(VoxelPlane.ELEV, _defl.y)
 	_hinge(VoxelPlane.RUDDER, _defl.z)
 	_mat.set_shader_parameter("flash", flash)
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and _lo != _hi:
+		var d := global_position.distance_to(cam.global_position)
+		var far := d > (LOD_FAR * 1.1 if _far else LOD_FAR * 0.9)
+		if far != _far:
+			_far = far
+			var ms: Array = _lo if far else _hi
+			for i in parts.size():
+				parts[i].mesh = ms[i]
+			for o in _outlines:
+				o.mesh = ms[VoxelPlane.BODY]
 
 
 func _hinge(i: int, ang: float) -> void:
