@@ -218,33 +218,43 @@ func _build_clouds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed * 7 + 3
 	var specs: Array = []
-	for c in 110:
+	for c in 120:
 		var a := rng.randf() * TAU
-		var dist := sqrt(rng.randf()) * 16000.0
+		var dist := sqrt(rng.randf()) * 22000.0
 		var cx := cos(a) * dist
 		var cz := sin(a) * dist
-		var base := rng.randf_range(1500.0, 3800.0)
-		var w := rng.randf_range(260.0, 720.0)
-		var hgt := w * rng.randf_range(0.45, 0.8)
-		var n := int(w / 14.0)
+		var base := rng.randf_range(1700.0, 3600.0)
+		var w := rng.randf_range(280.0, 820.0)
+		var hgt := w * rng.randf_range(0.5, 1.0)
+		var centre := Vector3(cx, base + hgt * 0.35, cz)
+		# a few big puffs fill the body...
+		for i in 10:
+			var u := Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6))
+			var r := w * rng.randf_range(0.2, 0.3)
+			specs.append([Vector3(cx + u.x * w, base + r * 0.55, cz + u.y * w * 0.7), r, base, hgt, rng.randf(), centre])
+		# ...and many smaller ones bubble on its domed surface, the
+		# smallest on top (cauliflower)
+		var n := int(w / 6.0)
 		for i in n:
-			# a dome: bigger puffs low and in the middle, a flat base
 			var u := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
 			if u.length() > 1.0:
-				u = u.normalized() * rng.randf()
+				u = u.normalized() * sqrt(rng.randf())
 			var top := hgt * sqrt(maxf(1.0 - u.length_squared(), 0.0))
-			var y := base + rng.randf() * top * 0.85
-			var r := lerpf(w * 0.32, w * 0.12, u.length()) * rng.randf_range(0.7, 1.15)
-			specs.append([Vector3(cx + u.x * w, y + r * 0.35, cz + u.y * w * 0.7), r, base, hgt, rng.randf()])
+			var y := base + top * rng.randf_range(0.75, 1.0)
+			var r := lerpf(w * 0.15, w * 0.06, clampf((y - base) / hgt, 0.0, 1.0)) * rng.randf_range(0.7, 1.25)
+			specs.append([Vector3(cx + u.x * w, y - r * 0.2, cz + u.y * w * 0.7), r, base, hgt, rng.randf(), centre])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true
 	mm.mesh = QuadMesh.new()
 	mm.instance_count = specs.size()
 	for i in specs.size():
 		var sp: Array = specs[i]
+		var cc: Vector3 = sp[5]
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, sp[0]))
 		mm.set_instance_custom_data(i, Color(sp[1], sp[2], sp[4], sp[3]))
+		mm.set_instance_color(i, Color(cc.x, cc.y, cc.z, 1.0))
 	clouds = MultiMeshInstance3D.new()
 	clouds.name = "PuffClouds"
 	clouds.multimesh = mm

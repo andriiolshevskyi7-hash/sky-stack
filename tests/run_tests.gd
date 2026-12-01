@@ -76,6 +76,18 @@ func test_winter() -> void:
 	check(bw.lod.drawn > 20 and bw.lod.drawn < TerrainLOD.MAX, "LOD terrain picks %d nodes" % bw.lod.drawn)
 	tc.free()
 	bw.free()
+	# the baked Bf 109: all parts, hinges, moving surfaces
+	check(BakedPlane.exists("bf109"), "baked Bf 109 present")
+	var bp := BakedPlane.new().setup(0)
+	check(bp.parts.size() == BakedPlane.PARTS.size(), "Bf 109 has %d parts" % bp.parts.size())
+	var btris := 0
+	for k: String in bp.parts:
+		btris += ((bp.parts[k] as MeshInstance3D).mesh as Mesh).get_faces().size() / 3
+	check(btris > 20000 and btris < 120000, "Bf 109: %d triangles" % btris)
+	bp.animate(Basis.IDENTITY, 0.016)
+	bp.animate(Basis(Vector3.FORWARD, 0.05), 0.016)
+	check((bp.parts["ail_l"] as Node3D).transform != Transform3D.IDENTITY, "Bf 109 ailerons move when it rolls")
+	bp.free()
 	var ms: Array = VoxelPlane.meshes()
 	check(ms.size() == VoxelPlane.PARTS, "voxel fighter has %d parts" % ms.size())
 	var tris := 0

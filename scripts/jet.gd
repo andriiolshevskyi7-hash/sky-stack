@@ -152,7 +152,7 @@ var vapor: VaporFX
 static var ground: MountainWorld
 static var voxel_style := false
 static var ceiling_min := 0.0
-var model: VoxelModel
+var model: Node3D # VoxelModel or BakedPlane
 var _tip := Vector3(17.0, 3.0, 9.0)
 static var _force_vapor := OS.get_cmdline_user_args().has("--vapor")
 
@@ -633,9 +633,12 @@ func _guns_and_effects(delta: float) -> void:
 	# ---- visual
 	stack.basis = visual_basis()
 	stack.bank = 0.0
-	if voxel_style and (model != null or VoxelPlane.prepare()):
+	if voxel_style and (model != null or BakedPlane.exists("bf109") or VoxelPlane.prepare()):
 		if model == null:
-			model = VoxelModel.new().setup(team)
+			if BakedPlane.exists("bf109"):
+				model = BakedPlane.new().setup(team)
+			else:
+				model = VoxelModel.new().setup(team)
 			add_child(model)
 			stack.visible = false
 		model.animate(visual_basis(), delta, 1.0 if (invuln > 0.0 and int(_t * 20.0) % 2 == 0 and invuln < 0.8) else 0.0)
