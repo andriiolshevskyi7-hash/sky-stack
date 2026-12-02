@@ -9,6 +9,8 @@ extends Control
 ##  result   - mission done / failed; Дід's rating 1..10 with his comment and
 ##             what it was made of (time, hull, accuracy, bonus objectives);
 ##             NEXT / RETRY / RETRY FROM PHASE / TO CAMPAIGN
+##  hangar   - Ліда's hangar: the campaign's planes (the fighter with the
+##             number 7, the attacker); her upgrades come later (stage 8)
 ## The game passes callables in `info` (on_back, on_open, on_start, ...).
 
 var s := 1.0
@@ -78,6 +80,8 @@ func _draw() -> void:
 			_draw_briefing(vs)
 		"result":
 			_draw_result(vs)
+		"hangar":
+			_draw_hangar(vs)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -138,6 +142,48 @@ func _draw_campaign(vs: Vector2) -> void:
 			col = UI.ORANGE_HI
 		_txt(Vector2(r.position.x, r.get_center().y + 8 * s), st, 20, col, r.size.x - 20 * s, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += rh
+	_button(Rect2(Vector2(x0, vs.y - 74 * s), Vector2(220 * s, 54 * s)), "C_BACK", info.get("on_back", Callable()))
+
+
+# ------------------------------------------------------------------ hangar
+
+func _draw_hangar(vs: Vector2) -> void:
+	_header(vs, "HANGAR", "C_HANGAR_SUB")
+	var x0 := 40.0 * s
+	var w := vs.x - 80.0 * s
+	var top := 124.0 * s
+	# Ліда (placeholder portrait) and her word
+	var lr := Rect2(Vector2(x0, top), Vector2(w, 120 * s))
+	UI.panel(self, lr, s)
+	var pr := Rect2(lr.position + Vector2(14, 12) * s, Vector2(96, 96) * s)
+	UI.panel(self, pr, s, Color(0.3, 0.22, 0.2), UI.BORDER)
+	_txt(Vector2(pr.position.x, pr.get_center().y + 8 * s), "C_NAME_LIDA", 18, UI.TEXT, pr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(Vector2(pr.end.x + 20 * s, lr.position.y + 40 * s), "C_NAME_LIDA_FULL", 24, UI.GOLD)
+	_wrap(Vector2(pr.end.x + 20 * s, lr.position.y + 72 * s), "C_HANGAR_LIDA", 18, UI.TEXT, lr.end.x - pr.end.x - 40 * s, 2)
+	# the campaign's planes
+	var cards := [["fighter", "vireo"], ["attacker", "halberd"]]
+	var cw := (w - 16 * s) / 2.0
+	var cy := lr.end.y + 16 * s
+	var ch := vs.y - cy - 150 * s
+	for i in cards.size():
+		var r := Rect2(Vector2(x0 + i * (cw + 16 * s), cy), Vector2(cw, ch))
+		UI.panel(self, r, s, UI.NAVY)
+		var pi := Planes.index_of(cards[i][1])
+		var st := Planes.stats(pi, Profile.levels(pi))
+		_txt(Vector2(r.position.x + 20 * s, r.position.y + 40 * s), Campaign.PLANE_LABELS[cards[i][0]], 28, UI.TEXT)
+		_txt(Vector2(r.position.x + 20 * s, r.position.y + 68 * s), "C_HANGAR_NUM7" if i == 0 else "C_HANGAR_ATT", 16, UI.MUTED)
+		var rows := [["C_UP_ENGINE", float(st["speed_mult"]) / 1.3], ["C_UP_ARMOR", float(st["hp"]) / 160.0], ["C_UP_GUNS", float(st["gun"]) / 1.6], ["C_UP_MISSILES", float(st["missiles"]) / 8.0]]
+		var y := r.position.y + 100 * s
+		for row: Array in rows:
+			_txt(Vector2(r.position.x + 20 * s, y + 14 * s), row[0], 16, UI.TEXT)
+			var bar := Rect2(Vector2(r.position.x + 190 * s, y), Vector2(r.size.x - 220 * s, 16 * s))
+			draw_rect(bar, Color(0.12, 0.15, 0.24))
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(row[1]), 0.05, 1.0), bar.size.y)), UI.GOLD)
+			y += 32 * s
+	# the upgrades are not there yet: say so plainly
+	var nr := Rect2(Vector2(x0, vs.y - 128 * s), Vector2(w, 40 * s))
+	UI.panel(self, nr, s, Color(0.3, 0.2, 0.08, 0.9), UI.ORANGE)
+	_txt(Vector2(nr.position.x + 16 * s, nr.position.y + 27 * s), tr("C_TEMP") + ": " + tr("C_HANGAR_TEMP"), 16, UI.ORANGE_HI, nr.size.x - 32 * s)
 	_button(Rect2(Vector2(x0, vs.y - 74 * s), Vector2(220 * s, 54 * s)), "C_BACK", info.get("on_back", Callable()))
 
 

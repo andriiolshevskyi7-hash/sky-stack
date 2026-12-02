@@ -1,106 +1,44 @@
-# Sky Stack
+# Valdmark: Pilot (sky-stack)
 
-A 2.5D pixel-art fighter-jet game over an endless procedural city, built with
-**Godot 4.7.2 (GDScript, Mobile renderer on Vulkan with automatic OpenGL fallback)** for **Android** (landscape, fullscreen immersive).
+A pixel-art voxel propeller-plane game: the story campaign «Вальдмарк.
+Пілот» over snowy mountains, built with **Godot 4.7.2 (GDScript, Mobile
+renderer on Vulkan with automatic OpenGL fallback)** for **Android**
+(landscape, fullscreen immersive). No ads, no analytics, no splash — just the
+game. The campaign is the whole game (other modes may come after it).
 
-Everything you see is **sprite stacking**: objects are stacks of flat 2D slices
-drawn bottom-to-top — no 3D models and no imported art. All slice sheets,
-facades, ground tiles and sounds are generated in code at startup.
-No ads, no analytics, no splash — just the game.
+## Campaign
 
-## Modes and maps
+* **Main menu**: ВАЛЬДМАРК / «Пілот» over Valdmark's snowy front airfield,
+  the number 7 fighter idling on it. CAMPAIGN (CONTINUE once you have
+  progress), HANGAR (Ліда's workshop; her upgrades come in a later stage),
+  SETTINGS.
+* **5 acts, 19 missions** (`campaign/campaign.json`, `campaign/missions/*.json`):
+  Дід's briefing board, phases with objectives, bonus objectives, Дід's rating
+  1–10 with his comment, retry from a phase. Story: `docs/campaign/`.
+* **Maps**: Winter Front and Frozen Coast (offline-eroded mountains,
+  `scripts/mountain_world.gd`).
+* **Paint**: Valdmark white-blue winter camouflage, Korven sand and brown;
+  the player's plane carries the number 7.
+* A mission starts with the plane flying level, nose on the first objective,
+  the camera right behind it; a short 3-2-1 above the mission title, the
+  stick wakes up at "0".
 
-Fully offline: every other pilot is a bot flying the same planes with the same
-flight model and weapons (skill ROOKIE → ACE, roles, team tactics).
+## Controls
 
-**Modes:** TEAM DOGFIGHT (4v4 by default, 2–8 per team in settings), BASE
-STRIKE (destroy the enemy airfield, AA guns, radar, bunkers, hangars), CITY
-DEFENCE (endless waves), DUEL (1v1). Flow: PLAY → mode → map → lobby →
-3-2-1 → battle → results (K/A/D, damage, MVP, XP and coins).
+One way to fly: **assisted stick**.
 
-**Maps** (each with its own palette, relief, clouds and time of day):
+| Touch | Keyboard / mouse (desktop testing) |
+| --- | --- |
+| **Joystick, bottom left** (fixed, always drawn; the ring = full deflection): up = nose up, down = nose down, sideways = bank and turn. Small moves are gentle (dead zone + curve), a hard bank or a roll only at full deflection; let go and the plane levels wings and nose by itself. Settings → *Invert up / down* swaps up and down (pilot style) | A/D or arrows bank, W/Up nose up, S/Down nose down |
+| **Right side free area**: drag to look around; it returns when you let go | hold Q / E, middle mouse drag |
+| **Right edge**: THROTTLE lever (stays where you leave it; the top zone is the afterburner) | T / G, Shift, mouse wheel |
+| **Double tap** anywhere free: **flares** | R |
+| FIRE (hold), MISSILE, LOOP (flown for you) | Space / J / mouse, M, L |
+| Eye icon: chase ↔ cockpit; **II** pause; INTEL lists the controls | C or V, Esc / P, I |
 
-| Map | Look |
-|---|---|
-| Tropical Islands | islands, the city, bright sea (time of day from settings) |
-| Desert Canyon | layered sandstone mesas and buttes, canyons to fly through, oases, late afternoon |
-| Snow Mountains | terraced granite peaks up to ~560 m with snow tops, pine valleys, frozen lake, morning |
-| Night City | bigger neon skyline, neon street light, 9 sweeping searchlights |
-| Ocean Carrier | open ocean, two carrier battle groups (carrier, AA, island radar, destroyers, frigates) |
-
-The battle area is 11.2 km across and drawn as a red dashed line on the ground and
-on the minimap. Near the edge you see RETURN TO BATTLE AREA, and after 4 s
-outside the plane turns back on its own. Bots respect the edge too. Landmarks
-(Sky Tower, Lighthouse, The Needle, Stone Arch, Beacon) show as yellow diamonds
-on the minimap.
-
-## Hangar and progression
-
-**HANGAR** (title menu) holds the aircraft tree, made of original planes with
-invented names. There are 3 branches with 4 tiers each, and every plane has
-its own outline, painted in code:
-
-| Tier | Light fighters | Heavy fighters | Attackers |
-|---|---|---|---|
-| 1 | WREN LF-1 (straight wing) | BASTION HF-1 (twin tail) | MATTOCK AT-1 (straight wing, pods) |
-| 2 | VIREO LF-2 (swept) | RAMPART HF-2 (sharp sweep) | HALBERD AT-2 |
-| 3 | SKYLARK LF-3 (delta + canards) | WARDEN HF-3 (big delta) | ANVIL AT-3 (twin boom) |
-| 4 | ZEPHYR LF-4 (forward swept) | MONOLITH HF-4 (V-tail) | MAUL AT-4 (delta + canards) |
-
-* Buy a plane with coins once your rank allows it and you own the tier
-  before it.
-* Each plane has 5 upgrades with 5 levels each: engine, armor, guns,
-  missiles (more missiles, faster lock-on) and flares (more flares per
-  sortie). Flares are released by hand: double tap.
-* Skins: Factory, Arctic, Desert camo, Jungle camo, Midnight, Tiger and Ace
-  gold. They unlock by rank, by kills or with coins, and you see them in
-  battle. You can also set a tail number.
-* The red team always flies the AGGRESSOR scheme.
-* Ranks: Bronze III → Silver → Gold → Platinum → Diamond I → Ace. Bots in a
-  match are matched to your rank, and their plane tier follows their skill.
-
-## Missions, achievements, profile
-
-The main menu shows your selected plane (in its skin) parked in a hangar as
-a 3D background with a slow cinematic camera (`scripts/menu_stage.gd`; the
-backdrop is swappable: `hangar` or `runway`). PLAY, HANGAR (skins live in
-the hangar), MISSIONS, PROFILE and SETTINGS run down the left, rank and
-coins along the top, the plane's name and class bottom right. A red dot
-means something is ready (a reward to claim, a plane you can buy, a skin
-that unlocked). Background music (calm in the menus, driving in battle) is
-synthesised in code (`scripts/music.gd`) and cached after the first start.
-
-* **Daily missions**: 3 per day, refreshed at local midnight. Each gives coins
-  and XP, and you get one free reroll per day.
-* **Weekly challenges**: 3 bigger goals per week (from Monday) with bigger
-  rewards.
-* **Achievements**: 26 achievements, each with bronze, silver and gold tiers
-  (kills, wins, dodges, flare saves, loops, ground targets, carriers,
-  missile and cannon kills, aces, MVP, streaks, each mode, each map, each
-  plane branch). Every tier gives coins and XP. A toast pops up in battle
-  and the results screen lists them. Bronze of ACE HUNTER unlocks the
-  TIGER skin.
-* **Profile**: editable name, rank badge, battles, wins, win rate, K/D,
-  accuracy, favourite plane, best streak, time played, MVPs and achievement
-  progress.
-
-Everything is saved locally (`user://profile.json`) through the Profile
-storage interface.
-
-## UI style
-
-Every UI element is pixel art: menus, lobby, results, hangar, skins,
-missions, profile, settings, pause, INTEL and the battle HUD.
-
-* **Font:** Tiny5, a pixel font with Latin and Ukrainian Cyrillic, under the
-  SIL Open Font License (see `assets/fonts/`). It is drawn with no
-  antialiasing, at sizes that are multiples of 8 px, with wide letter
-  spacing.
-* **Panels and buttons:** dark navy with a 1–2 px light border and sharp
-  corners. A selected item is a white fill with dark text. Primary actions
-  are orange (#F0580E).
-* **Animation:** buttons bounce when pressed, screens slide in, the coin
-  counter ticks, and RANK UP flashes on the results screen.
+Every flight and camera number (roll rate, inertia, curve, levelling, camera
+distance and height, the plane's brightness) is in `config/flight_tuning.cfg`
+with comments in Ukrainian.
 
 ## Download & install the APK (from GitHub Actions)
 
@@ -119,76 +57,6 @@ Every push to any branch builds a debug APK.
 The debug build shows an FPS / draw-call overlay (toggle it in the pause menu).
 Because every CI run uses a fresh debug keystore, uninstall the previous build
 first if Android refuses to update it (`adb uninstall com.skystack.game`).
-
-## Controls
-
-| Touch | Keyboard / mouse (desktop testing) |
-| --- | --- |
-Three control options (Settings → Controls): **Aim + joystick** (default),
-**Aim + swipe** and **Classic stick**.
-
-**Aim (War Thunder style)**. Two reticles are on screen in the
-chase and cockpit views: the small winged **nose** cross (where the plane
-points, with a gun-lead diamond on the nearest enemy ahead) and the **aim**
-circle (where you want to fly; an arrow on the screen edge when it is off
-screen). The aim lives on the full sphere around the plane (up, down,
-behind, straight below or above, over the top) and the chase camera follows
-it freely. An instructor flies true 3D maneuvers so the nose chases the aim
-with the real flight model, the way a pilot would: roll the lift vector onto
-the aim, then pull (roll and G build up with inertia, energy is lost and
-gained for real). Aim right: bank and turn; aim down: roll inverted and pull
-through (split-S, ending lower the other way); aim up and back: half loop
-and roll upright (Immelmann); aim behind: keeps turning. Only safety limits:
-it eases the pull when slow, keeps a dive within the altitude left, and
-pulls up with a PULL UP warning when the flight path would hit the ground, a
-building or a mountain. Skilled bots fly the same maneuvers (split-S,
-Immelmann, high yo-yo).
-
-With **Aim + joystick** a floating joystick appears under the left thumb and
-keeps moving the aim circle while held: a small deflection moves it slowly
-for gunnery, full deflection fast for hard turns (small dead zone, speed in
-Settings). Hold it to one side and the plane keeps turning (the circle stays
-at most ~50° ahead of the nose); release and the circle stops where it is.
-With **Aim + swipe** the left half is a trackpad instead.
-
-**Classic stick** – an invisible floating stick on the left side.
-
-| Touch | Keyboard / mouse (desktop testing) |
-| --- | --- |
-| **Left half** (aim + joystick): hold the floating joystick to keep the aim circle moving; (aim + swipe): drag like a trackpad. The circle stays where you leave it | mouse moves the aim; arrows / WASD |
-| **Left half** (stick): floating stick, drag left/right to **bank and turn**, down to **pull**, up to push | A/D or arrows bank, S/Down pull, W/Up push |
-| **Right side free area**: drag to look around the plane / the cockpit; it returns when you let go | hold Q / E, middle mouse drag |
-| **Right edge**: THROTTLE lever. Drag it up or down and it stays where you leave it; the orange top zone is the **afterburner** (it overheats, then has to cool) | T / G throttle, Shift afterburner, mouse wheel |
-| **Double tap** anywhere free (not on buttons): release **flares** (limited, counter in the HUD; also with a second finger while steering) | R |
-| FIRE icon (hold; ammo counter, reload when empty) | Space, J or mouse button |
-| MISSILE icon (count, reload ring) | M |
-| LOOP icon (flown for you; it can stall at the top if you start slow) | L |
-| Eye icon: chase ↔ cockpit; **II** pause; INTEL lists all controls | C or V, Esc / P, I |
-
-Vibration on hits, lock-on, stall and crash (Settings → HELPERS).
-
-Flight: real energy model (climbing and hard turns cost speed, diving gains
-it, stall when slow and pulling hard, grey-out above about 8 G) with a light
-flight assist. Hitting anything is fatal and the pilot ejects (2.6 s
-cinematic, tap to skip).
-
-Fight: fighters dogfight (they get on your tail and break away when you get on
-theirs), interceptors are fast, drones come in swarms, bombers are tanky and a
-boss bomber arrives every 5 waves. Keep an enemy ahead until the box turns red
-(rising beeps, steady tone when locked), then MISSILE. An AI wingman flies
-with you.
-
-Missile defence: an incoming missile sounds a warning that beeps faster as it
-closes, and a red arrow shows where it comes from. Missiles burn their motor
-for 2.6 s and then coast, losing speed to drag and climbing; their turn is
-limited by G and their seeker sees only ~55° off their path. So:
-
-* **Flares** (double tap) decoy a missile with a chance that depends on
-  timing (best 1–2.6 s before impact) and aspect (best when it comes from
-  behind), plus a bonus while pulling hard.
-* **Hard maneuvers**: turn across its path so it has to out-turn you; it
-  bleeds energy, and past its seeker limit or below ~170 m/s it is beaten
-  (EVADED).
 
 ## Sound
 
@@ -213,29 +81,10 @@ Everything is synthesised in code (`scripts/sfx.gd`, `scripts/sound_scape.gd`):
 
 ## Settings (pause menu → SETTINGS)
 
-The player's page has only: language, graphics quality (low / medium /
-high), sound volume, music volume, controls (aim + joystick / aim + swipe /
-classic stick), aim speed, swipe sensitivity,
-invert climb / dive, stick indicator,
-vibration, and RESET TO DEFAULTS. Every detailed tuning value below is on the
-DEBUG SETTINGS page, which exists only in debug builds.
-
-All values persist in `user://save.cfg`. Defaults:
-
-* **Flight** – speed 130, boost x1.8, turn rate 1.25, bank 52°, cruising
-  altitude 220, ceiling 3000, ground clearance 14, wingmen 1, crashes on,
-  invert off
-* **Combat** – cannon 300, missiles 6, reload 5 s, enemy jets 3
-* **Camera** – view chase (VIEW toggles chase ↔ cockpit), view change 1.4 s,
-  chase distance 0.7 jet lengths (close behind), chase height 25°
-* **World** – time of day day / sunset / night, day-night cycle off, islands
-  0.33, clouds 0.45, world seed 7, jet shadow on
-* **Look** – glow 0.8, contrast 0.15, darkened corners 0.3, film grain 0.25,
-  sprite turn smooth
-* **Effects** – thruster flames pixel, afterburner 0.75, wingtip trails on,
-  sea spray 1, explosion sparks 0.6, camera shake 1
-* **Helpers** – touch buttons auto, Tutorial/Intel buttons on, debug overlay
-  off · **Sound** on, volume 0.6
+The player's page: language, graphics quality (low / medium / high), sound
+volume, music volume, **invert up / down**, vibration, RESET TO DEFAULTS.
+Detailed tuning lives on the DEBUG SETTINGS page (debug builds only). Values
+persist in `user://save.cfg`; campaign progress in `user://profile.json`.
 
 ## Tech overview
 

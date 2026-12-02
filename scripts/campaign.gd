@@ -120,6 +120,11 @@ static func act_unlocked(i: int) -> bool:
 	return i >= 0 and i < a.size() and not a[i]["missions"].is_empty() and is_unlocked(a[i]["missions"][0])
 
 
+## Any mission flown to the end (the menu says CONTINUE then).
+static func has_progress() -> bool:
+	return not (_prog()["done"] as Dictionary).is_empty()
+
+
 ## The first open mission not done yet (the "continue" target).
 static func current_id() -> String:
 	for id: String in mission_ids():
@@ -146,7 +151,7 @@ static func map_index(m: Dictionary) -> int:
 	for i in Maps.LIST.size():
 		if Maps.LIST[i]["id"] == m.get("map", "winter"):
 			return i
-	return 5
+	return 0
 
 
 static func plane_index(m: Dictionary) -> int:

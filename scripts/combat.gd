@@ -21,7 +21,6 @@ var batch: PointBatch
 
 var game: Node
 var jet: Jet
-var enemies: Node
 var chunks: ChunkManager
 var fx: Fx
 var fleet: Node # Fleet: all planes (player + bots)
@@ -69,8 +68,6 @@ func shoot(shooter: Jet, p: Vector3, dir: Vector3, base_speed: float) -> void:
 	var aim := Vector3.INF
 	if fleet != null:
 		aim = fleet.aim_target(p, flat, shooter.team, 0.22, 480.0)
-	if aim == Vector3.INF and shooter.team == 0 and enemies != null:
-		aim = enemies.aim_target(p, flat, 0.22, 480.0)
 	if aim != Vector3.INF:
 		d = (aim - p).normalized()
 	if shooter.brain != null:
@@ -132,8 +129,6 @@ func _trigger(i: int) -> void:
 				Sfx.play_at("explode", p, 0.0)
 			else:
 				fx.hit(p)
-			if target[i] >= 0 and game != null:
-				game.damage_building(target[i], dmg[i], p)
 
 
 func _process(delta: float) -> void:
@@ -151,12 +146,7 @@ func _process(delta: float) -> void:
 		elif kind[i] == BULLET:
 			var team := int(owner_enemy[i])
 			var s: Object = src[i] if is_instance_valid(src[i]) else null
-			if team == 0 and enemies != null and enemies.hit_test(p, dmg[i]):
-				fx.hit(p)
-				remove = true
-				if s != null and "shots_hit" in s:
-					s.shots_hit += 1
-			elif bases != null and bases.hit_test(p, team, dmg[i], s):
+			if bases != null and bases.hit_test(p, team, dmg[i], s):
 				fx.sparks(p, 4)
 				remove = true
 				if s != null and "shots_hit" in s:
@@ -177,9 +167,6 @@ func _process(delta: float) -> void:
 			elif p.y < 640.0 and chunks.collide(p.x, p.z, 0.5, p.y) != Vector2.ZERO:
 				fx.sparks(p, 3)
 				remove = true
-				# enemy attackers strafing the city damage the building they hit
-				if team == 1 and game != null and chunks.last_hit_id >= 0:
-					game.damage_building(chunks.last_hit_id, dmg[i] * 0.6, p)
 		if remove:
 			n -= 1
 			pos[i] = pos[n]

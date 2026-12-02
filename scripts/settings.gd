@@ -17,28 +17,16 @@ const SCHEMA := [
 	["FLIGHT", "cruise", "Cruising altitude", "f", 220.0, 60.0, 800.0, 10.0],
 	["FLIGHT", "ceiling", "Ceiling (highest it climbs)", "f", 3000.0, 400.0, 6000.0, 100.0],
 	["FLIGHT", "clearance", "Ground clearance (lowest it skims)", "f", 4.0, 2.0, 80.0, 1.0],
-	["FLIGHT", "wingmen", "Wingmen", "f", 1.0, 0.0, 3.0, 1.0],
-	["FLIGHT", "scheme", "Controls", "c", 0, ["flight_assisted", "flight_manual", "aim_joy", "aim_swipe"]],
-	["FLIGHT", "aim_speed", "Aim speed (joystick)", "f", 1.0, 0.4, 2.0, 0.05],
-	["FLIGHT", "aim_sens", "Swipe sensitivity", "f", 1.0, 0.4, 2.0, 0.05],
-	["FLIGHT", "invert", "Invert climb/dive (drag up climbs)", "b", false],
+	["FLIGHT", "invert", "invert_updown", "b", false],
 	["FLIGHT", "crashes", "Crashes (dive into the ground to eject)", "b", true],
 	["FLIGHT FEEL (DEBUG)", "assist", "Turn assist (0 = simulator)", "f", 0.7, 0.0, 1.0, 0.05],
 	["FLIGHT FEEL (DEBUG)", "g_tol", "G tolerance (grey-out starts)", "f", 8.0, 5.0, 12.0, 0.5],
 	["FLIGHT FEEL (DEBUG)", "bleed", "Speed bleed in turns (1 = simulator)", "f", 0.6, 0.2, 1.2, 0.05],
-	["COMBAT", "team_size", "Team size (bots per side)", "f", 4.0, 2.0, 8.0, 1.0],
 	["COMBAT", "cannon", "Cannon rounds before a reload", "f", 300.0, 50.0, 1000.0, 50.0],
 	["COMBAT", "missiles", "Missiles before a reload", "f", 6.0, 1.0, 20.0, 1.0],
 	["COMBAT", "reload", "Reload time (seconds)", "f", 5.0, 1.0, 15.0, 0.5],
-	["COMBAT", "enemy_jets", "Enemy jets", "f", 3.0, 0.0, 8.0, 1.0],
 	["CAMERA", "view_change", "View change (seconds)", "f", 1.4, 0.3, 3.0, 0.1],
-	["WORLD", "time", "Time of day", "c", 0, ["day", "sunset", "night"]],
-	["WORLD", "day_cycle", "Day/night cycle", "b", false],
-	["WORLD", "islands", "Islands", "f", 0.33, 0.15, 0.6, 0.01],
-	["WORLD", "clouds", "Clouds", "f", 0.45, 0.0, 1.0, 0.05],
-	["WORLD", "seed", "World seed", "f", 7.0, 1.0, 99.0, 1.0],
 	["WORLD", "jet_shadow", "Jet shadow", "b", true],
-	["WORLD", "traffic", "Traffic", "c", 1, ["off", "low", "normal"]],
 	["LOOK", "quality", "Graphics quality", "c", 2, ["q_low", "q_medium", "q_high"]],
 	["LOOK", "glow", "Glow (fire, sun, engines, glints)", "f", 0.6, 0.0, 2.0, 0.05],
 	["LOOK", "contrast", "Colour depth and contrast", "f", 0.05, 0.0, 1.0, 0.05],
@@ -52,7 +40,6 @@ const SCHEMA := [
 	["EFFECTS", "sparks", "Explosion: flash and sparks", "f", 0.6, 0.0, 2.0, 0.1],
 	["EFFECTS", "shake", "Explosion: camera shake", "f", 1.0, 0.0, 2.0, 0.1],
 	["HELPERS", "touch_buttons", "Touch buttons", "c", 0, ["auto", "on", "off"]],
-	["HELPERS", "stick_indicator", "Floating stick indicator", "b", true],
 	["HELPERS", "vibration", "Vibration", "b", true],
 	["HELPERS", "helper_buttons", "Intel button", "b", true],
 	["HELPERS", "debug", "Debug overlay (FPS, draw calls)", "b", false],
@@ -92,11 +79,7 @@ const PLAYER := [
 	["GRAPHICS", "quality", "Graphics quality"],
 	["SOUND", "volume", "Sound volume"],
 	["SOUND", "music", "Music volume"],
-	["CONTROLS", "scheme", "Controls"],
-	["CONTROLS", "aim_speed", "Aim speed (joystick)"],
-	["CONTROLS", "aim_sens", "Swipe sensitivity"],
-	["CONTROLS", "invert", "Invert climb / dive"],
-	["CONTROLS", "stick_indicator", "Stick indicator"],
+	["CONTROLS", "invert", "invert_updown"],
 	["CONTROLS", "vibration", "Vibration"],
 ]
 var debug_page := false
@@ -133,7 +116,7 @@ func page_rows() -> Array:
 
 
 ## Keys that RESET TO DEFAULTS keeps (not settings in the schema sense).
-const KEEP_ON_RESET := ["map", "lang", "last_mode", "last_duel"]
+const KEEP_ON_RESET := ["lang"]
 
 
 func _ready() -> void:

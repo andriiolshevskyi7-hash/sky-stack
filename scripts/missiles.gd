@@ -38,7 +38,6 @@ var pool: Array[M] = []
 var batch: PointBatch
 var game: Node
 var jet: Jet
-var enemies: Enemies
 var fx: Fx
 
 var max_missiles := 6
@@ -123,18 +122,6 @@ func fire_from(plane: Jet, target: Object) -> void:
 	Sfx.play_at("launch", plane.position, -2.0)
 
 
-## Missile from an enemy unit (boss / fighters of city defence) at the player.
-func fire_enemy(from: Vector3) -> void:
-	var active := 0
-	for m in pool:
-		if m.active and m.enemy and m.target == jet:
-			active += 1
-	if active >= 2:
-		return
-	_spawn(true, from, (jet.position - from).normalized() * 160.0, jet)
-	Sfx.play("alarm", -14.0, 1.6)
-
-
 static func tpos(o: Object) -> Vector3:
 	if o == null or not is_instance_valid(o):
 		return Vector3.INF
@@ -153,10 +140,6 @@ func _update_lock(delta: float) -> void:
 	var best_d := LOCK_RANGE
 	var f := jet.forward3()
 	var cands: Array = []
-	if enemies != null:
-		for e in enemies.pool:
-			if e.active:
-				cands.append(e)
 	if fleet != null:
 		for pl in fleet.planes:
 			if pl.alive and pl.team != jet.team:
@@ -211,7 +194,6 @@ func flare_release(plane: Jet) -> void:
 			m.dodged = true
 			if plane == jet:
 				decoys += 1
-				Profile.track("flare_save")
 
 
 ## Seconds until the nearest missile aimed at `plane` hits (99 = none).
@@ -350,10 +332,6 @@ func _process(delta: float) -> void:
 			if m.pos.distance_to(tp) < 26.0:
 				m.target.take_damage(30.0, m.shooter)
 				fx.explosion(m.pos, 1.2)
-				done = true
-		elif not (m.target is Jet) and not m.enemy:
-			if enemies.hit_test(m.pos, 8.0):
-				fx.explosion(m.pos, 1.0)
 				done = true
 		if not done and m.target == null and fleet != null and fleet.hit_test(m.pos, 1 if m.enemy else 0, 12.0, m.shooter, 14.0):
 			fx.explosion(m.pos, 1.0)

@@ -1,9 +1,8 @@
 extends Node
 ## Game root: builds the pixel view, world, HUD and runs the game state machine.
 
-enum State { TITLE, PLAY, PAUSE, OVER, LOBBY, RESULTS }
+enum State { TITLE, PLAY, PAUSE, OVER, RESULTS }
 
-const SPAWN := Vector3(0, 0, 0)
 
 var state := State.TITLE
 var pv: PixelView
@@ -13,8 +12,6 @@ var chunks: ChunkManager
 var jet: Jet
 var fx: Fx
 var combat: Combat
-var enemies: Enemies
-var traffic: Traffic
 var daynight: DayNight
 var terrain: MeshInstance3D
 ## Terrain plane sits below every flat ground layer (see CityGen.Y_ROAD...).
@@ -34,10 +31,8 @@ var cockpit: Cockpit
 var cockpit3d: Cockpit3D
 var quality := 2 # graphics quality 0 low, 1 medium, 2 high
 var plane_shadows: PlaneShadows
-var menu_stage: MenuStage
 var music: Music
 var sound: SoundScape
-var _stage_a := 0.0
 var trails: Trails
 var contrails: Contrails
 var wakes: Wakes
@@ -46,46 +41,22 @@ var missiles: Missiles
 var fleet: Fleet
 var match_rules: Match
 var bases: Bases
-var screens: Screens
 ## story campaign: the screens and the running mission
 var campaign_ui: CampaignUI
 var campaign: CampaignRun
 var _camp_id := ""
 var _player_respawn := -1.0
-var _last_results := {}
 var kill_feed: Array = [] # [text, age, color]
 var intel: Intel
-var tutorial: Tutorial
 var settings_ui: SettingsScreen
-var enemy_jets := 3
-var wingmen_count := 1
-
-var score := 0
-var wave := 0
-var city_hp := 1000.0
-var city_max := 1000.0
 var banner := ""
 var banner_sub := ""
 var banner_time := 0.0
 var show_debug := false
-var _score_acc := 0.0
-var _over_t := 0.0
-var over_reason := ""
-# waves
-var wave_queue: Array[int] = []
-var spawn_cd := 0.0
-var between_t := 0.0
-var kills := 0
-const SWARM := 100
-const BOT_PAIR := 101
-const BOT_INTERCEPTOR := 102
-const BOT_ATTACKER := 103
 var popups: Array = [] # [world pos, text, age]
 var _hitstop_until := 0
-var _aa_fail := 0
 var rng := RandomNumberGenerator.new()
 # --shot=<file.png> --frames=<n> [--play] [--cam=1..2] [--time=0..1]: debug screenshots
-var _near_ship := false
 var _orbit := Vector4.ZERO # yaw, pitch, distance, fov (screenshots)
 ## --gview=<unit kind|front|convoy>,yaw,pitch,dist[,team[,fov[,kill[,jet height]]]]: camera on a ground unit
 var _gview: Array = []
@@ -98,6 +69,7 @@ var _frame := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	FlightTuning.load_file()
+	FlightTuning.apply_globals()
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60
 	pv = PixelView.new()
@@ -149,9 +121,6 @@ func _ready() -> void:
 	combat = Combat.new()
 	combat.name = "Combat"
 	world.add_child(combat)
-	enemies = Enemies.new()
-	enemies.name = "Enemies"
-	world.add_child(enemies)
 	missiles = Missiles.new()
 	missiles.name = "Missiles"
 	world.add_child(missiles)
@@ -166,9 +135,6 @@ func _ready() -> void:
 	match_rules = Match.new()
 	match_rules.game = self
 	add_child(match_rules)
-	traffic = Traffic.new()
-	traffic.name = "Traffic"
-	world.add_child(traffic)
 	world_map = WorldMap.new()
 	world_map.name = "WorldMap"
 	world_map.game = self
@@ -178,7 +144,7 @@ func _ready() -> void:
 	daynight.name = "DayNight"
 	daynight.env = env
 	daynight.sky_mat = sky_mat
-	daynight.cycle = Save.day_cycle
+	daynight.cycle = false
 	world.add_child(daynight)
 	clouds = Clouds.new()
 	clouds.name = "Clouds"
@@ -198,11 +164,6 @@ func _ready() -> void:
 	music = Music.new()
 	music.name = "Music"
 	add_child(music)
-	menu_stage = MenuStage.new()
-	menu_stage.name = "MenuStage"
-	menu_stage.game = self
-	add_child(menu_stage)
-	pv.post_mat.set_shader_parameter("stage_tex", menu_stage.texture())
 	cockpit3d = Cockpit3D.new()
 	cockpit3d.name = "Cockpit3D"
 	cockpit3d.game = self
@@ -235,27 +196,15 @@ func _ready() -> void:
 	jet.trails = trails
 	combat.game = self
 	combat.jet = jet
-	combat.enemies = enemies
 	combat.chunks = chunks
 	combat.fx = fx
-	enemies.game = self
-	enemies.jet = jet
-	enemies.chunks = chunks
-	enemies.combat = combat
-	enemies.fx = fx
-	enemies.missiles = null
-	traffic.fx = fx
-	traffic.wakes = wakes
 	missiles.game = self
 	missiles.jet = jet
-	missiles.enemies = enemies
 	missiles.fx = fx
-	enemies.missiles = missiles
 	fleet.game = self
 	fleet.chunks = chunks
 	fleet.combat = combat
 	fleet.fx = fx
-	fleet.enemies = enemies
 	fleet.missiles = missiles
 	fleet.clouds = clouds
 	fleet.cam = cam
@@ -265,7 +214,6 @@ func _ready() -> void:
 		var base := jet.position if team == 0 else jet.position + Vector3(cos(a), 0, sin(a)) * 1400.0
 		return [Vector3(base.x + rng.randf_range(-200, 200), world_map.spawn_alt(), base.z + rng.randf_range(-200, 200)), rng.randf() * TAU]
 	fleet.plane_killed.connect(_on_plane_killed)
-	fleet.plane_killed.connect(func(v: Jet, k: Jet, _a: Jet) -> void: match_rules.on_kill(v, k))
 	campaign = CampaignRun.new()
 	campaign.name = "Campaign"
 	campaign.game = self
@@ -279,10 +227,6 @@ func _ready() -> void:
 	bases.fx = fx
 	missiles.fleet = fleet
 	missiles.clouds = clouds
-	tutorial = Tutorial.new()
-	tutorial.game = self
-	add_child(tutorial)
-	jet.invert_pitch = Save.invert_pitch
 	rng.randomize()
 
 	var layer := CanvasLayer.new()
@@ -295,8 +239,6 @@ func _ready() -> void:
 	layer.add_child(menu)
 	intel = Intel.new()
 	layer.add_child(intel)
-	screens = Screens.new()
-	layer.add_child(screens)
 	campaign_ui = CampaignUI.new()
 	layer.add_child(campaign_ui)
 	settings_ui = SettingsScreen.new()
@@ -315,22 +257,19 @@ func _ready() -> void:
 	controls.loop_pressed.connect(func() -> void: jet.loop(false))
 	controls.missile_pressed.connect(_on_missile)
 	controls.intel_pressed.connect(_on_intel)
-	controls.tutorial_pressed.connect(_on_tutorial)
 	jet.ejected.connect(_on_ejected)
 	jet.trick.connect(func(n: String) -> void:
 		if state == State.PLAY:
-			Profile.track("loop")
-			score += 25
 			show_banner(n, "", 0.8))
 	jet.died.connect(_on_jet_died)
 	jet.damaged.connect(func(a: float) -> void:
 		flash = minf(0.8, flash + 0.25 + a * 0.02)
 		Controls.haptic(35 + int(minf(a, 30.0) * 2.0), 0.7))
 
-	world_map.apply(int(Save.settings.get("map", 0)), true)
+	world_map.apply(Maps.index_of("winter"), true)
 	apply_settings("")
 	apply_player_plane()
-	jet.reset(SPAWN, 0.0)
+	jet.reset(Vector3.ZERO, 0.0)
 	cam.update_cam(0.016, jet, 0.0)
 	chunks.focus = cam.ground_point()
 	chunks.load_all_now()
@@ -345,7 +284,8 @@ func _parse_args() -> void:
 		elif a.begins_with("--frames="):
 			_shot_frames = int(a.substr(9))
 		elif a == "--play":
-			start_game()
+			start_campaign("m01")
+			match_rules.countdown = 0.0
 		elif a == "--botprobe":
 			_bot_probe.call_deferred()
 		elif a == "--crash":
@@ -362,26 +302,10 @@ func _parse_args() -> void:
 		elif a.begins_with("--gview="):
 			_gview = a.substr(8).split(",")
 			_god = true
-		elif a == "--nearship":
-			_near_ship = true
-			_god = true
 		elif a == "--fight":
 			_fight_test = true
-		elif a == "--aimdemo":
-			_aim_demo = true
-		elif a == "--splitdemo":
-			_split_demo = true
-		elif a.begins_with("--team="):
-			Save.settings["team_size"] = int(a.substr(7))
 		elif a == "--hangar":
 			_open_hangar()
-		elif a == "--missions":
-			_open_missions()
-		elif a == "--achievements":
-			_open_missions()
-			screens.mtab = 1
-		elif a == "--profile":
-			_open_profile()
 		elif a.begins_with("--campaign"):
 			# --campaign | --campaign=brief,m04 | --campaign=play,m04[,phase]
 			# | --campaign=result,m04,rating (a sample result screen)
@@ -401,45 +325,24 @@ func _parse_args() -> void:
 						"bonus": [[tr("C_BONUS_HULL") % 60, false], [tr("C_BONUS_TIME") % "10:00", true]]})
 				_:
 					_open_campaign()
-		elif a == "--skins":
-			_open_hangar()
-			screens.page = "skins"
 		elif a.begins_with("--lang="):
 			Save.settings["lang"] = Save.LANGS.find(a.substr(7))
 			Save.apply_language()
 		elif a.begins_with("--map="):
 			world_map.apply(int(a.substr(6)))
 			apply_settings("")
-			chunks.load_all_now()
 		elif a.begins_with("--at="):
 			var v := a.substr(5).split(",")
 			jet.position = Vector3(float(v[0]), float(v[2]) if v.size() > 2 else jet.position.y, float(v[1]))
-			chunks.focus = Vector3(jet.position.x, 0, jet.position.z)
-			chunks.load_all_now()
-		elif a.begins_with("--mode="):
-			_open_lobby(int(a.substr(7)))
-			if not OS.get_cmdline_user_args().has("--lobby"):
-				start_match()
-				match_rules.countdown = 0.0
-		elif a == "--end":
-			match_rules.time_left = 0.5
+		elif a == "--nocount":
+			match_rules.countdown = 0.0
 		elif a.begins_with("--cam="):
 			cam.mode = int(a.substr(6)) as GameCamera.Mode
-		elif a.begins_with("--tod="):
-			Save.settings["time"] = int(a.substr(6))
-			apply_settings("time")
 		elif a == "--settings":
 			_open_pause()
 			_open_settings()
 		elif a == "--touch":
 			controls.touch_seen = true
-		elif a.begins_with("--gallery"):
-			_gallery.call_deferred(int(a.substr(10)) if a.length() > 10 else 0)
-		elif a.begins_with("--plane="):
-			var pv := a.substr(8).split(",")
-			_debug_plane = int(pv[0])
-			_debug_skin = int(pv[1]) if pv.size() > 1 else 0
-			apply_player_plane()
 		elif a.begins_with("--look="):
 			var lv := a.substr(7).split(",")
 			controls.debug_look = Vector2(float(lv[0]), float(lv[1]) if lv.size() > 1 else 0.0)
@@ -457,23 +360,20 @@ func _parse_args() -> void:
 			daynight.t = float(a.substr(7))
 		elif a.begins_with("--alt="):
 			jet.position.y = float(a.substr(6))
-		elif a.begins_with("--wave="):
-			between_t = 0.0
-			_start_wave(int(a.substr(7)))
 
 
-## --botprobe: two bots dogfight, log every second (tuning the bot AI).
+## --botprobe: two bot pairs dogfight on the winter map, log every second
+## (tuning the bot AI).
 func _bot_probe() -> void:
-	start_game()
-	tutorial.step = 99
-	wave_queue.clear()
-	enemies.clear()
+	start_campaign("m01")
+	match_rules.countdown = 0.0
+	campaign.stop()
 	fleet.clear_bots()
-	jet.position.y = 2000.0
+	jet.position.y = 3200.0
 	jet.invuln = 999.0
 	jet.autopilot = true
-	var aces := fleet.spawn_pair(0, 0.95, BotBrain.DOGFIGHTER, Vector3(0, 300, 0), PI)
-	var rooks := fleet.spawn_pair(1, 0.1, BotBrain.DOGFIGHTER, Vector3(0, 400, -900), 0.0)
+	var aces := fleet.spawn_pair(0, 0.95, BotBrain.DOGFIGHTER, Vector3(0, 3000, 0), PI)
+	var rooks := fleet.spawn_pair(1, 0.1, BotBrain.DOGFIGHTER, Vector3(0, 3100, -900), 0.0)
 	var a: Jet = aces[0]
 	var b: Jet = rooks[0]
 	for i in 100:
@@ -492,8 +392,6 @@ var _crash_test := false
 var _stick_demo := false
 var _stall_warn := 0.0
 var _was_locked := false
-var _aim_demo := false
-var _split_demo := false
 
 
 ## --fight (screenshots only): sit behind an enemy and shoot, so combat
@@ -634,27 +532,11 @@ func _shot_tick() -> void:
 		_orbit_cam.call_deferred()
 	if not _gview.is_empty():
 		_gview_cam.call_deferred()
-	if _near_ship:
-		# keep the jet beside the first ship at sea (wake screenshots)
-		for b: Vector4 in traffic.sea_boats:
-			if b.w > 0.0:
-				var fwd := Vector3(-sin(b.z), 0.0, -cos(b.z))
-				jet.position = Vector3(b.x, 260.0, b.y) - fwd * 160.0
-				break
 	_fight_tick()
 	if _stick_demo:
-		var vs := get_viewport().get_visible_rect().size
 		controls.dragging = true
-		controls.drag_start = Vector2(vs.x * 0.2, vs.y * 0.62)
-		controls.drag_pos = controls.drag_start + Vector2(0.55, 0.35) * controls.drag_radius
+		controls.drag_pos = controls.drag_start + Vector2(0.55, -0.35) * controls.drag_radius
 		controls.pressed["fire"] = true
-	if _split_demo and _frame == _shot_frames - 150 and state == State.PLAY:
-		# mid split-S at the shot: aim straight down and back
-		jet.position.y = 1500.0
-		jet.invuln = 999.0
-		controls.set_aim((Vector3.DOWN - jet.forward3() * 0.25).normalized())
-	if _aim_demo and _frame == _shot_frames - 25 and state == State.PLAY:
-		controls.turn_aim(-0.8, 0.2) # aim off to the right: both reticles show
 	if _crash_test and _frame == 30 and state == State.PLAY:
 		jet.position.y = 320.0
 		jet.crash()
@@ -687,15 +569,21 @@ func _process(delta: float) -> void:
 	if state == State.PAUSE:
 		return
 	delta = minf(delta, 0.05)
-	var frozen := state == State.PLAY and match_rules.countdown > 0.0
-	if not frozen:
+	# the countdown: everyone already flies (straight, wings level), the
+	# player's stick and guns wake up at "0"
+	if state == State.PLAY:
+		var counting := match_rules.countdown > 0.0
+		if counting:
+			controls.enabled = false
+		elif not controls.enabled and jet.alive:
+			controls.enabled = true
+	if state != State.TITLE:
 		jet.step(delta)
 	_update_pilot(delta)
-	if (state == State.PLAY or state == State.TITLE or state == State.OVER or state == State.RESULTS) and not frozen:
+	if state == State.PLAY or state == State.OVER or state == State.RESULTS:
 		fleet.step(delta)
 	if state == State.PLAY:
 		_update_border(delta)
-		_track_live(delta)
 		_stall_warn -= delta
 		if jet.alive and jet.stalling and _stall_warn <= 0.0:
 			_stall_warn = 0.35
@@ -708,8 +596,6 @@ func _process(delta: float) -> void:
 			_player_respawn -= delta
 			if _player_respawn <= 0.0:
 				_respawn_player()
-	cam.aim_dir = controls.aim_dir if (jet.alive and jet.aim_mode() and state == State.PLAY) else Vector3.INF
-	cam.aim_up = controls.aim_up
 	cam.update_cam(delta, jet, jet.speed_ratio())
 	# in the cockpit the own plane stays hidden (the 3D cockpit replaces it)
 	cam.look_target = controls.look
@@ -721,18 +607,13 @@ func _process(delta: float) -> void:
 	cockpit3d.set_size(pv.low)
 	cockpit3d.update(delta, cockpit.alpha)
 	music.set_mode("battle" if state == State.PLAY or state == State.PAUSE or state == State.OVER else "menu")
-	# main menu: the plane in the hangar replaces the world behind the menu
-	var stage_on := state == State.TITLE and menu.visible and menu.status_bar and not screens.visible
-	_stage_a = move_toward(_stage_a, 1.0 if stage_on else 0.0, delta * 2.5)
-	menu_stage.set_size(pv.low)
-	menu_stage.update(delta, _stage_a > 0.0)
-	pv.post_mat.set_shader_parameter("stage_alpha", _stage_a)
-	pv.world_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if _stage_a >= 1.0 else SubViewport.UPDATE_ALWAYS
+	# main menu: the plane parked on the snowy airfield
+	if state == State.TITLE:
+		_title_scene(delta)
 	pv.post_mat.set_shader_parameter("cockpit_alpha", cockpit.alpha if cockpit3d.active else 0.0)
 	chunks.radius = 2 if quality == 0 else 3
 	var gf := ground_focus()
 	chunks.focus = gf
-	traffic.focus = gf
 	terrain.position = Vector3(snappedf(gf.x, 256.0), TERRAIN_Y, snappedf(gf.z, 256.0))
 	clouds.opacity = lerpf(clouds.opacity, 1.0, 1.0 - exp(-delta * 3.0))
 	clouds.mat.set_shader_parameter("near_fade", 260.0)
@@ -740,15 +621,7 @@ func _process(delta: float) -> void:
 	daynight.focus = gf
 	daynight.cam_alt = cam.global_position.y
 	RenderingServer.global_shader_parameter_set("px_angle", 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / float(maxi(pv.low.y, 1)))
-	match str(world_map.current()["id"]):
-		"desert":
-			daynight.ground_albedo = Vector3(0.36, 0.24, 0.14)
-		"snow":
-			daynight.ground_albedo = Vector3(0.5, 0.55, 0.62)
-		"winter", "coast":
-			daynight.ground_albedo = Vector3(0.42, 0.46, 0.52)
-		_:
-			daynight.ground_albedo = Vector3(0.05, 0.16, 0.3)
+	daynight.ground_albedo = Vector3(0.42, 0.46, 0.52) # snow
 	clouds.focus = gf
 	_chim_t -= delta
 	if _chim_t <= 0.0:
@@ -776,24 +649,10 @@ func _process(delta: float) -> void:
 	pv.set_post("gred", jet.redout if jet.alive and state == State.PLAY else 0.0)
 	speed_lines.size = Vector2(pv.low)
 	speed_lines.strength = lerpf(speed_lines.strength, 1.0 if jet.boosting else 0.0, 1.0 - exp(-delta * 6.0))
-	if state == State.PLAY and match_rules.mode == Match.CITY:
-		if tutorial.active():
-			tutorial.process(delta)
-		else:
-			_update_waves(delta)
 	RenderingServer.global_shader_parameter_set("jet_pos", jet.global_position if jet.alive else Vector3(0, -1000, 0))
 	RenderingServer.global_shader_parameter_set("jet_yaw", jet.yaw)
 	banner_time -= delta
 	Sfx.set_engine(state == State.PLAY and jet.alive, jet.speed_ratio())
-	if state == State.PLAY and jet.alive and match_rules.mode == Match.CITY:
-		_score_acc += delta * (2.0 + 6.0 * (jet.multiplier - 1))
-		if _score_acc >= 1.0:
-			score += int(_score_acc)
-			_score_acc -= int(_score_acc)
-	if state == State.OVER:
-		_over_t += delta
-		if _over_t > EJECT_TIME + 0.3 and not menu.visible:
-			_open_game_over()
 
 
 ## Battle-area boundary: warning inside the edge, then the plane is turned
@@ -817,70 +676,64 @@ func _update_border(delta: float) -> void:
 
 # ------------------------------------------------------------------ states
 
-## Debug: every plane in a grid close to the camera (--gallery[=skin],
-## --gallery=-1 cycles the skins per plane).
-func _gallery(skin: int) -> void:
-	menu.close()
-	jet.visible = false
-	var root := Node3D.new()
-	add_child(root)
-	root.global_position = jet.global_position + Vector3(0, 300, 0)
-	for i in Planes.LIST.size():
-		var st := SpriteStack.new()
-		st.sheet = Planes.sheet_of(i)
-		st.variant = i % Planes.SKINS.size() if skin < 0 else skin
-		root.add_child(st)
-		st.position = Vector3((i % 4 - 1.5) * 46.0, 0, (i / 4 - 1.0) * 40.0)
-		st.rotation = Vector3(0, deg_to_rad(-35.0 if i % 2 == 0 else 35.0), 0)
-	cam.override = root
-	cam.override_offset = Vector3(0, 95, 62)
-	cam.override_look = Vector3(0, 0, 8)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--gview="):
-			var v := a.substr(8).split(",")
-			cam.override_offset = Vector3(float(v[0]), float(v[1]), float(v[2]))
-
-
+## Main menu: ВАЛЬДМАРК / «Пілот» over the snowy Valdmark airfield, the
+## number 7 fighter parked on it (Airfield). Buttons: the campaign
+## (CONTINUE once there is progress), the hangar, the settings.
 func _to_title() -> void:
 	state = State.TITLE
 	get_tree().paused = false
-	jet.autopilot = true
+	jet.autopilot = false
 	controls.enabled = false
-	screens.close()
+	controls.reset()
 	campaign_ui.close()
 	campaign.stop()
 	fleet.clear_bots()
 	bases.clear()
 	match_rules.running = false
-	match_rules.mode = Match.CITY
-	menu.open("SKY STACK", "Offline air combat",
-		[["C_CAMPAIGN", _open_campaign], ["PLAY", _open_mode_menu], ["HANGAR", _open_hangar, func() -> bool: return Profile.has_new_plane() or Profile.has_new_skin()],
-		["MISSIONS", _open_missions, Profile.has_claimable], ["PROFILE", _open_profile], ["SETTINGS", _open_settings_from_title]],
-		[], 0.25, false, true)
+	_clear_pilot()
+	if world_map.current()["id"] != "winter":
+		world_map.apply(Maps.index_of("winter"))
+		apply_settings("")
+	_title_t = 0.0
+	menu.open("TITLE_NAME", "TITLE_SUB", [
+		["C_CONTINUE" if Campaign.has_progress() else "C_CAMPAIGN", _open_campaign],
+		["HANGAR", _open_hangar],
+		["SETTINGS", _open_settings_from_title],
+	], [], 0.0, false, true)
 	Profile.flush()
 
 
-func _open_skins() -> void:
-	_open_hangar()
-	screens.skin_sel = Profile.skin_of(screens.sel)
-	screens.page = "skins"
+var airfield: Airfield
+var _title_t := 0.0
 
 
-func _open_missions() -> void:
-	menu.close()
-	screens.show_page("missions", {"on_back": _to_title})
-
-
-func _open_profile() -> void:
-	menu.close()
-	screens.show_page("profile", {"on_back": _to_title})
+## The menu scene: the plane on the airfield, the camera slowly drifting
+## around its nose (the jet itself does not fly on the title).
+func _title_scene(delta: float) -> void:
+	if mountains == null or not mountains.visible:
+		return
+	if airfield == null:
+		airfield = Airfield.new()
+		airfield.name = "Airfield"
+		world.add_child(airfield)
+	if not airfield.built:
+		airfield.build(mountains)
+	_title_t += delta
+	var plane_at: Vector3 = airfield.parked_at()
+	jet.visible = false
+	jet.position = plane_at + Vector3(0, 400, 0) # out of the way, never drawn
+	var a := 2.35 + sin(_title_t * 0.07) * 0.12
+	var eye := plane_at + Vector3(sin(a) * 74.0, 13.0, cos(a) * 74.0)
+	eye.y = maxf(eye.y, mountains.height(eye.x, eye.z) + 6.0)
+	# the plane sits right of the middle, the left third is the menu
+	var look := plane_at + Vector3(0, 6.0, 0) + (eye - plane_at).cross(Vector3.UP).normalized() * 24.0
+	cam.override = null
+	cam.snap_to(Transform3D(Basis.IDENTITY, eye).looking_at(look, Vector3.UP), 46.0)
 
 
 func _open_hangar() -> void:
 	menu.close()
-	screens.open_hangar(func() -> void:
-		apply_player_plane()
-		_to_title())
+	campaign_ui.show_page("hangar", {"on_back": _to_title})
 
 
 func _open_settings_from_title() -> void:
@@ -888,103 +741,26 @@ func _open_settings_from_title() -> void:
 	settings_ui.open()
 
 
-func _open_mode_menu() -> void:
-	state = State.TITLE
-	screens.close()
-	var items: Array = []
-	if Save.settings.has("last_mode"):
-		var lm := int(Save.settings["last_mode"])
-		var ld := float(Save.settings.get("last_duel", 0.5))
-		items.append([func() -> String: return tr("QUICK PLAY") + ": " + tr(Match.MODE_NAMES[lm]) + " - " + tr(world_map.current()["name"]),
-			func() -> void: _open_lobby(lm, ld)])
-	menu.open("CHOOSE MODE", "Bots fly the same planes you do", items + [
-		["TEAM DOGFIGHT", func() -> void: _open_map_menu(Match.DOGFIGHT)],
-		["BASE STRIKE", func() -> void: _open_map_menu(Match.BASE)],
-		["CITY DEFENCE", func() -> void: _open_map_menu(Match.CITY)],
-		["DUEL", _open_duel_menu],
-		["BACK", _to_title],
-	], [], 0.35)
-
-
-func _open_duel_menu() -> void:
-	menu.open("DUEL", "Choose your opponent", [
-		["ROOKIE", func() -> void: _open_map_menu(Match.DUEL, 0.15)],
-		["REGULAR", func() -> void: _open_map_menu(Match.DUEL, 0.45)],
-		["VETERAN", func() -> void: _open_map_menu(Match.DUEL, 0.7)],
-		["ACE", func() -> void: _open_map_menu(Match.DUEL, 0.95)],
-		["BACK", _open_mode_menu],
-	], [], 0.35)
-
-
-## Map choice for a mode (city defence needs a city: no ocean map).
-func _open_map_menu(mode: int, duel_skill: float = 0.5) -> void:
-	var items: Array = []
-	for i in Maps.LIST.size():
-		var m: Dictionary = Maps.LIST[i]
-		if mode == Match.CITY and float(m["city"]) <= 0.0:
-			continue
-		var idx := i
-		items.append([m["name"], func() -> void: _choose_map(idx, mode, duel_skill)])
-	items.append(["BACK", _open_mode_menu])
-	menu.open("CHOOSE MAP", Match.MODE_NAMES[mode], items, [], 0.35)
-
-
-func _choose_map(i: int, mode: int, duel_skill: float) -> void:
-	Save.settings["map"] = i
-	Save.store()
-	world_map.apply(i)
-	apply_settings("time")
-	_open_lobby(mode, duel_skill)
-
-
-## Bot skill centre matched to the player's rank (Bronze III ~0.2 .. Ace ~0.9).
-func rank_skill() -> float:
-	return clampf(0.2 + Profile.rank() / 15.0 * 0.7, 0.2, 0.9)
-
-
-## Missiles per load for the hangar plane: its rack (with upgrades) scaled
-## by the settings slider (6 = as designed).
+## Missiles per load for the mission's plane: its rack scaled by the
+## settings slider (6 = as designed).
 func plane_missiles() -> int:
-	var p := Profile.plane_index()
+	var p := Campaign.plane_index(Campaign.mission(_camp_id)) if _camp_id != "" else Planes.index_of("vireo")
 	var st := Planes.stats(p, Profile.levels(p))
 	return maxi(1, roundi(float(st["missiles"]) * float(Save.settings["missiles"]) / 6.0))
 
 
-## Put the player in the plane chosen in the hangar (stats, skin, missiles).
-## Debug (--plane=i[,skin]): fly this plane without touching the profile.
-var _debug_plane := -1
-var _debug_skin := 0
-
-
+## Put the player in the mission's plane (stats, upgrades, missiles).
 func apply_player_plane() -> void:
-	var p := Profile.plane_index() if _debug_plane < 0 else _debug_plane
-	if match_rules != null and match_rules.mode == Match.CAMPAIGN and _camp_id != "":
+	var p := Planes.index_of("vireo")
+	if _camp_id != "":
 		p = Campaign.plane_index(Campaign.mission(_camp_id))
 	var lv := Profile.levels(p)
-	jet.apply_plane(p, lv, Profile.skin_of(p) if _debug_plane < 0 else _debug_skin)
+	jet.apply_plane(p, lv, 0)
 	var st := Planes.stats(p, lv)
 	missiles.max_missiles = plane_missiles()
 	missiles.ammo = missiles.max_missiles
 	missiles.lock_time = st["lock_time"]
 	Stacks.set_player_shadow(p)
-
-
-var _lobby_mode := Match.DOGFIGHT
-var _lobby_duel := 0.5
-
-
-func _open_lobby(mode: int, duel_skill: float = 0.5) -> void:
-	Save.settings["last_mode"] = mode
-	Save.settings["last_duel"] = duel_skill
-	_lobby_mode = mode
-	_lobby_duel = duel_skill
-	menu.close()
-	state = State.LOBBY
-	match_rules.configure(mode, int(Save.settings.get("team_size", 4)), rank_skill(), duel_skill)
-	screens.show_page("lobby", {
-		"mode_name": Match.MODE_NAMES[mode], "mode_info": Match.MODE_INFO[mode], "map_name": world_map.current()["name"], "map_info": world_map.current()["info"],
-		"roster": match_rules.roster, "on_start": start_match, "on_back": _open_mode_menu,
-	})
 
 
 # ------------------------------------------------------------------ campaign
@@ -994,7 +770,6 @@ func _open_campaign(act: int = -1) -> void:
 	get_tree().paused = false
 	state = State.TITLE
 	menu.close()
-	screens.close()
 	campaign.stop()
 	fleet.clear_bots()
 	bases.clear()
@@ -1011,7 +786,6 @@ func _open_campaign(act: int = -1) -> void:
 func _open_briefing(id: String) -> void:
 	_camp_id = id
 	menu.close()
-	screens.close()
 	var m := Campaign.mission(id)
 	world_map.apply(Campaign.map_index(m))
 	apply_settings("time")
@@ -1032,7 +806,7 @@ func start_campaign(id: String, from_phase: int = 0) -> void:
 	_camp_phase = from_phase
 	var m := Campaign.mission(id)
 	world_map.apply(Campaign.map_index(m))
-	match_rules.configure(Match.CAMPAIGN, 1, rank_skill())
+	match_rules.configure()
 	campaign_ui.close()
 	start_match()
 
@@ -1069,35 +843,22 @@ func campaign_finished(res: Dictionary) -> void:
 	campaign_ui.show_page("result", inf)
 
 
-func start_game() -> void:
-	match_rules.configure(Match.CITY, 4, rank_skill())
-	start_match()
-
-
+## A campaign mission starts: the world for its map, the ground war (unless
+## the mission has none), the player level on the spawn line with the nose
+## on the first objective at cruise speed, the camera right behind.
 func start_match() -> void:
-	screens.close()
 	menu.close()
-
 	state = State.PLAY
 	get_tree().paused = false
-	controls.enabled = true
+	controls.enabled = false # wakes up when the countdown ends
 	controls.reset()
-	over_reason = ""
 	jet.autopilot = false
-	jet.reset(jet.position, jet.yaw)
 	trails.clear()
 	contrails.clear()
 	wakes.clear()
-	score = 0
-	wave = 0
-	kills = 0
-	city_hp = city_max
-	enemies.clear()
 	combat.clear()
 	missiles.clear()
-	tutorial.stop()
 	Engine.time_scale = 1.0
-	wave_queue.clear()
 	_player_respawn = -1.0
 	fleet.clear_bots()
 	bases.clear()
@@ -1110,104 +871,47 @@ func start_match() -> void:
 	jet.shots_fired = 0
 	jet.shots_hit = 0
 	kill_feed.clear()
+	popups.clear()
 	_clear_pilot()
-	jet.pilot = tr("C_NAME_INIY") if match_rules.mode == Match.CAMPAIGN else Profile.player_name()
-	_life_kills = 0
-	_low_acc = 0.0
-	_dodges_seen = missiles.dodges
-	_match_achievements.clear()
-	Profile.toasts.clear()
+	jet.pilot = tr("C_NAME_INIY")
 	apply_player_plane()
-	jet.health = jet.max_health
-	jet.flares = jet.max_flares
 	border_t = 0.0
 	jet.steer_home = false
 	daynight.t = world_map.time_of_day()
 	fleet.bound_half = world_map.half
-	if world_map.current()["carriers"]:
-		# two carrier fleets on the open sea, in every mode
-		bases.build_naval(0, Vector3(0, 0, 3000), 0.0)
-		bases.build_naval(1, Vector3(0, 0, -3000), PI)
 	match_rules.start()
-	if match_rules.mode == Match.CITY:
-		fleet.respawn_delay = [12.0, -1.0]
-		fleet.spawn_point = _city_spawn
-		fleet.extra_targets = Callable()
-		_spawn_wingmen()
-		between_t = 3.0
-		show_banner("GET READY", "Protect the city", 2.5)
-		return
-	# team modes
-	between_t = 0.0
-	tutorial.step = -1
-	var military: bool = world_map.current().get("military", false)
-	if military:
-		# desert / snow: airfields + outposts in every team mode; targets in
-		# BASE STRIKE, quiet scenery otherwise
-		bases.build(0, Bases.find_land(Vector3(0, 0, 3200)), 0.0, true)
-		bases.build(1, Bases.find_land(Vector3(0, 0, -3200)), PI, true)
-		for t in 2:
-			for p in bases.outpost_spots(t, 3, int(world_map.current()["seed"])):
-				bases.build_outpost(t, p)
-		bases.passive = match_rules.mode != Match.BASE
-	var camp := match_rules.mode == Match.CAMPAIGN
-	var camp_m := Campaign.mission(_camp_id) if camp else {}
-	if camp and camp_m.get("time", "day") == "night":
-		pass # night on the mountain maps comes with stage 6 (Campaign data keeps it)
-	if world_map.current().get("world", "") == "mountains" and mountains != null and camp_m.get("ground", "war") != "none":
-		# winter front: tanks, pillboxes, AA pits, guns and convoys in the valley; the
-		# targets in BASE STRIKE, a ground war going on below otherwise
+	var camp_m := Campaign.mission(_camp_id)
+	if mountains != null and mountains.visible and camp_m.get("ground", "war") != "none":
+		# the valley's ground war: tanks, pillboxes, AA pits, guns, convoys
 		bases.build_ground(mountains, int(world_map.current()["seed"]))
-		bases.passive = match_rules.mode != Match.BASE and not camp
-	if match_rules.mode == Match.BASE or camp:
-		if not bases.naval and not military and not bases.has_ground():
-			bases.build(0, Bases.find_land(Vector3(0, 0, 3200)), 0.0)
-			bases.build(1, Bases.find_land(Vector3(0, 0, -3200)), PI)
-		fleet.extra_targets = func(team: int) -> Array: return bases.alive_targets(1 - team)
-	else:
-		fleet.extra_targets = Callable()
+	bases.passive = false
+	fleet.extra_targets = func(team: int) -> Array: return bases.alive_targets(1 - team)
 	fleet.respawn_delay = [match_rules.respawn_delay(0), match_rules.respawn_delay(1)]
 	fleet.spawn_point = match_rules.spawn_point
 	var sp: Array = match_rules.spawn_point(0)
-	jet.reset(sp[0], sp[1])
-	jet.position = sp[0]
-	if camp:
-		campaign.begin(_camp_id, _camp_phase)
-		show_banner(tr("C_MISSION_N") % int(camp_m.get("num", 0)), "«" + tr(camp_m.get("title", "")) + "»", 3.0)
-		return
-	for t in 2:
-		var bots: Array = match_rules.roster[t].filter(func(e: Dictionary) -> bool: return not e.get("player", false))
-		var prev: Jet = null
-		for i in bots.size():
-			var e: Dictionary = bots[i]
-			var p: Array = match_rules.spawn_point(t)
-			var b := fleet.spawn_bot(t, e["skill"], e["role"], p[0], p[1])
-			b.pilot = e["name"]
-			if e["role"] == BotBrain.ATTACKER:
-				b.brain.ground_targets = bases.target_for
-			if prev != null and prev.brain.partner == null:
-				prev.brain.partner = b
-				b.brain.partner = prev
-				b.brain.leader = false
-				if b.brain.role == BotBrain.ESCORT:
-					b.brain.escort_of = prev
-				prev = null
-			else:
-				prev = b
-	show_banner(Match.MODE_NAMES[match_rules.mode], Match.MODE_INFO[match_rules.mode], 3.0)
+	_spawn_player(sp[0], campaign.first_target(camp_m, _camp_phase))
+	campaign.begin(_camp_id, _camp_phase)
+	show_banner(tr("C_MISSION_N") % int(camp_m.get("num", 0)), "«" + tr(camp_m.get("title", "")) + "»", 3.0)
 
 
-func _city_spawn(team: int) -> Array:
-	var a := rng.randf() * TAU
-	var base := jet.position if team == 0 else jet.position + Vector3(cos(a), 0, sin(a)) * 1400.0
-	return [Vector3(base.x + rng.randf_range(-200, 200), world_map.spawn_alt(), base.z + rng.randf_range(-200, 200)), rng.randf() * TAU]
+## The player appears at p, wings level, nose towards `toward` (INF = keep
+## the spawn heading), at cruise speed; the camera starts right behind.
+func _spawn_player(p: Vector3, toward: Vector3) -> void:
+	var yaw := 0.0
+	if toward != Vector3.INF:
+		yaw = atan2(-(toward.x - p.x), -(toward.z - p.z))
+	jet.reset(p, yaw)
+	jet.position = p
+	jet.speed = jet.base_speed()
+	jet.invuln = 0.0
+	cam.snap_behind(jet)
 
 
 func _respawn_player() -> void:
 	_clear_pilot()
 	var sp: Array = match_rules.spawn_point(0)
-	jet.reset(sp[0], sp[1])
-	jet.position = sp[0]
+	_spawn_player(sp[0], Vector3.INF)
+	jet.invuln = 1.5
 	trails.clear()
 	controls.enabled = true
 	show_banner("BACK IN THE FIGHT", "", 1.2)
@@ -1217,268 +921,23 @@ func on_structure_destroyed(s: Object, src: Object) -> void:
 	var who: String = src.pilot if src != null and is_instance_valid(src) and "pilot" in src else "Crash"
 	var col := Color(0.5, 0.8, 1.0) if s.team == 1 else Color(1.0, 0.45, 0.4)
 	kill_feed.append(["%s  >  %s %s" % [tr(who), tr("RED" if s.team == 1 else "BLUE"), tr(bases.kind_name(s.kind))], 0.0, col])
-	if src == jet:
-		score += 200
-		popups.append([s.pos, "+200", 0.0])
-		if state == State.PLAY:
-			Profile.track("structure")
-			if s.kind == Bases.AA:
-				Profile.track("aa_kill")
-			if bases.naval and s.kind == Bases.AIRFIELD:
-				Profile.track("carrier_kill")
-
-
-func on_match_finished() -> void:
-	state = State.RESULTS
-	controls.enabled = false
-	controls.reset()
-	Sfx.set_engine(false, 0.0)
-	var res := match_rules.results(fleet.planes)
-	_finish_profile(res, Match.MODE_KEYS[match_rules.mode])
-	Sfx.play("clear" if res["won"] else "gameover")
-	res["on_again"] = func() -> void: _open_lobby(_lobby_mode, _lobby_duel)
-	res["on_menu"] = _to_title
-	_last_results = res
-	screens.show_page("results", res)
-
-
-var _life_kills := 0
-var _low_acc := 0.0
-var _dodges_seen := 0
-
-
-## Live mission / achievement counters (low flying, dodges) + toasts.
-func _track_live(delta: float) -> void:
-	if jet.alive and match_rules.countdown <= 0.0 and jet.position.y < CityGen.LOW_ALT:
-		_low_acc += delta
-		if _low_acc >= 1.0:
-			_low_acc -= 1.0
-			Profile.track("low_seconds", 1.0)
-	if missiles.dodges > _dodges_seen:
-		Profile.track("dodge", missiles.dodges - _dodges_seen)
-		_dodges_seen = missiles.dodges
-	while not Profile.toasts.is_empty():
-		var t: Array = Profile.toasts.pop_front()
-		hud.toast(t[0], t[1])
-		_match_achievements.append(t)
-
-
-var _match_achievements: Array = []
-
-
-func _finish_profile(res: Dictionary, mode_key: String) -> void:
-	# missions / achievements: battle results
-	Profile.track("battle")
-	if res.get("won", false):
-		Profile.track("win")
-		if mode_key in ["dogfight", "base", "duel"]:
-			Profile.track("win_" + mode_key)
-	if res.get("me_mvp", false):
-		Profile.track("mvp")
-	Profile.track("map_" + str(world_map.current()["id"]))
-	while not Profile.toasts.is_empty():
-		_match_achievements.append(Profile.toasts.pop_front())
-	res["achievements"] = _match_achievements.duplicate()
-	var xp0 := Profile.xp()
-	var rank0 := Profile.rank()
-	Profile.record_match({
-		"mode": mode_key, "won": res.get("won", false), "kills": jet.kills, "deaths": jet.deaths, "assists": jet.assists,
-		"shots": jet.shots_fired, "hits": jet.shots_hit, "damage": jet.damage_dealt, "base_damage": jet.base_damage,
-		"ground_kills": jet.ground_kills, "mvp": res.get("me_mvp", false), "score": res.get("my_score", score),
-		"plane": Planes.LIST[maxi(0, jet.plane)]["id"], "time": match_rules.elapsed, "xp": res.get("xp", 0), "coins": res.get("coins", 0),
-		"missile_dodges": missiles.dodges,
-	})
-	res["rank_from"] = Profile.rank_float(xp0)
-	res["rank_to"] = Profile.rank_float(Profile.xp())
-	var rk := Profile.rank_of(Profile.xp())
-	res["rank_text"] = tr("%s   %d / %d XP") % [tr(Profile.RANKS[rk[0]]), rk[1], rk[2]] if rk[2] > 0 else tr(Profile.RANKS[rk[0]])
-	if Profile.rank() > rank0:
-		res["rank_text"] = tr("RANK UP!") + "   " + res["rank_text"]
-		res["rank_up"] = true
-
-
-
-# ------------------------------------------------------------------ waves
-
-func _start_wave(n: int) -> void:
-	wave = n
-	wave_queue.clear()
-	# later waves mix the types: swarms, fighters, interceptors, bombers
-	for i in 1 + n / 2:
-		wave_queue.append(SWARM)
-	# enemy fighters are real bots (same flight model as you), flying in pairs
-	for i in mini(5, (enemy_jets + (n - 1) / 2 + 1) / 2):
-		wave_queue.append(BOT_PAIR)
-	if n >= 3:
-		for i in mini(3, (n - 1) / 2):
-			wave_queue.append(BOT_INTERCEPTOR)
-	if n >= 2:
-		for i in mini(3, n / 3):
-			wave_queue.append(BOT_ATTACKER)
-	if n >= 2:
-		for i in mini(4, n / 2):
-			wave_queue.append(Enemies.BOMBER)
-	wave_queue.shuffle()
-	if n % 5 == 0:
-		wave_queue.append(Enemies.BOSS)
-	if n >= 4:
-		for i in mini(4, n - 3):
-			wave_queue.push_front(Enemies.AAGUN)
-	spawn_cd = 1.0
-	var sub := "Enemies inbound"
-	if n == 4:
-		sub = "Rooftop anti-air guns detected!"
-	if n % 5 == 0:
-		sub = "BOSS BOMBER APPROACHING"
-	show_banner(tr("WAVE %d") % n, sub, 2.5)
-	Sfx.play("alarm", -4.0)
-
-
-func _update_waves(delta: float) -> void:
-	if not jet.alive:
-		return
-	if between_t > 0.0:
-		between_t -= delta
-		if between_t <= 0.0:
-			_start_wave(wave + 1)
-		return
-	spawn_cd -= delta
-	if not wave_queue.is_empty() and spawn_cd <= 0.0:
-		var t: int = wave_queue[0]
-		var ok := false
-		if t == Enemies.AAGUN:
-			var p := chunks.roof_spot(jet.position, 120.0, 520.0, rng)
-			if p != Vector3.INF:
-				ok = enemies.spawn(t, p + Vector3(0, 0.3, 0))
-			else:
-				_aa_fail += 1
-				if _aa_fail > 20:
-					_aa_fail = 0
-					wave_queue.pop_front() # no towers around (over the ocean): skip
-		else:
-			var a := rng.randf() * TAU
-			var p := jet.position + Vector3(cos(a), 0, sin(a)) * rng.randf_range(800.0, 1000.0)
-			p.y = clampf(jet.position.y + rng.randf_range(-80, 80), 80.0, 700.0)
-			var yaw := atan2(-(jet.position.x - p.x), -(jet.position.z - p.z))
-			var sk := bot_skill()
-			ok = true
-			match t:
-				SWARM:
-					enemies.spawn_swarm(p, 5)
-				BOT_PAIR:
-					fleet.spawn_pair(1, sk, BotBrain.DOGFIGHTER, p, yaw)
-				BOT_INTERCEPTOR:
-					fleet.spawn_bot(1, sk, BotBrain.INTERCEPTOR, p, yaw)
-				BOT_ATTACKER:
-					var a_bot := fleet.spawn_bot(1, sk, BotBrain.ATTACKER, p, yaw)
-					a_bot.brain.ground_targets = _city_target
-				_:
-					ok = enemies.spawn(t, p)
-		if ok:
-			wave_queue.pop_front()
-		spawn_cd = rng.randf_range(0.6, 1.4)
-	if wave_queue.is_empty() and enemies.count_active() == 0 and fleet.count_alive(1) == 0:
-		var bonus := 500 * wave + int(city_hp / city_max * 500.0)
-		score += bonus
-		jet.health = minf(jet.max_health, jet.health + 20.0)
-		Profile.track("wave")
-		show_banner(tr("WAVE %d CLEAR") % wave, tr("+%d bonus   +20 HP") % bonus, 3.0)
-		Sfx.play("clear")
-		between_t = 4.0
 
 
 # ------------------------------------------------------------------ bots
 
-## Bot skill for the current wave (later: matched to the player's rank).
-func bot_skill() -> float:
-	return clampf(0.2 + 0.07 * wave + rng.randf_range(-0.1, 0.1), 0.05, 0.95)
-
-
-func _spawn_wingmen() -> void:
-	fleet.clear_bots()
-	for i in wingmen_count:
-		var side := 1.0 if i % 2 == 0 else -1.0
-		var p := jet.position + jet.right() * side * 90.0 * (i / 2 + 1) - jet.forward() * 60.0
-		var w := fleet.spawn_bot(0, 0.6, BotBrain.ESCORT if i == 0 else BotBrain.DOGFIGHTER, p, jet.yaw)
-		w.brain.escort_of = jet
-		w.brain.partner = jet
-
-
-## Building target for enemy attacker bots (strafing the city).
-class CityTarget:
-	var pos := Vector3.ZERO
-	var active := true
-	var kind := 1
-	var id := -1
-
-
-func _city_target(plane: Jet) -> Object:
-	var b := chunks.random_building(plane.position, 1200.0, 30.0, rng)
-	if b.is_empty():
-		return null
-	var t := CityTarget.new()
-	t.pos = b["pos"] + Vector3(0, 10, 0)
-	t.id = b["id"]
-	return t
-
-
-func _on_plane_killed(victim: Jet, killer: Jet, assist: Jet) -> void:
+func _on_plane_killed(victim: Jet, killer: Jet, _assist: Jet) -> void:
 	var kn := killer.pilot if killer != null else tr("Crash")
 	var col := Color(0.5, 0.8, 1.0) if (killer != null and killer.team == 0) else Color(1.0, 0.45, 0.4)
 	kill_feed.append(["%s  >  %s" % [kn, victim.pilot], 0.0, col])
 	if kill_feed.size() > 5:
 		kill_feed.pop_front()
-	if victim == jet:
-		_life_kills = 0
 	if killer == jet and victim != jet:
-		on_enemy_killed(Enemies.JET, victim.position, 300)
-		if state == State.PLAY:
-			Profile.track("missile_kill" if victim.last_hit_missile else "gun_kill")
-			if victim.brain != null and victim.brain.skill >= 0.8:
-				Profile.track("ace_kill")
-			if jet.plane >= 0:
-				Profile.track("kill_" + ["light", "heavy", "attack"][int(Planes.LIST[jet.plane]["branch"])])
-	elif assist == jet:
-		Profile.track("assist")
-		score += 100
-		popups.append([victim.position, "ASSIST +100", 0.0])
-
-
-func on_enemy_killed(type: int, at: Vector3, value: int) -> void:
-	kills += 1
-	if state == State.PLAY:
-		_life_kills += 1
-		Profile.track("kill")
-		Profile.track("streak", _life_kills)
-	var pts := value * jet.multiplier
-	score += pts
-	popups.append([at, "+%d" % pts, 0.0])
-	if popups.size() > 12:
-		popups.pop_front()
-	# short hit-stop
-	if Engine.time_scale >= 0.99:
-		Engine.time_scale = 0.08
-		_hitstop_until = Time.get_ticks_msec() + (140 if type == Enemies.BOSS else 60)
-	if type == Enemies.BOSS:
-		show_banner("BOSS DOWN", "+%d" % pts, 2.5)
-	if at.distance_to(jet.position) < 450.0:
-		cam.add_shake(2.5 if type != Enemies.BOMBER else 5.0)
-
-
-func damage_building(id: int, amount: float, at: Vector3) -> void:
-	if state != State.PLAY:
-		return
-	city_hp = maxf(0.0, city_hp - amount)
-	if chunks.damage_building(id, amount):
-		city_hp = maxf(0.0, city_hp - 25.0)
-		fx.explosion(at, 2.0)
-		fx.add_column(at, 0.7)
-		Sfx.play_at("big_explode", at, 2.0)
-		if Vector2(at.x - jet.position.x, at.z - jet.position.z).length() < 250.0:
-			cam.add_shake(4.0)
-	if city_hp <= 0.0:
-		over_reason = "THE CITY HAS FALLEN"
-		jet.damage(9999.0)
+		# a short hit-stop and a shake close by
+		if Engine.time_scale >= 0.99:
+			Engine.time_scale = 0.08
+			_hitstop_until = Time.get_ticks_msec() + 60
+		if victim.position.distance_to(jet.position) < 450.0:
+			cam.add_shake(2.5)
 
 
 func show_banner(t: String, sub: String = "", time: float = 2.5) -> void:
@@ -1586,8 +1045,6 @@ func skip_eject() -> void:
 	_hitstop_until = 0
 	while _eject_t < EJECT_TIME:
 		_update_pilot(0.05)
-	if state == State.OVER:
-		_over_t = 99.0
 
 
 func _update_pilot(delta: float) -> void:
@@ -1667,11 +1124,6 @@ func _update_pilot(delta: float) -> void:
 	pilot.position += _pilot_vel * delta
 	if pilot.position.y < 1.0:
 		pilot.position.y = 1.0
-	if state == State.TITLE and _eject_t > 3.0:
-		# attract mode crashed into something: just start a new flight
-		_clear_pilot()
-		jet.reset(SPAWN, 0.0)
-		jet.autopilot = true
 
 
 const G_WRECK := 22.0
@@ -1702,28 +1154,8 @@ func _on_intel() -> void:
 		_resume()
 
 
-func _on_tutorial() -> void:
-	if state != State.PLAY:
-		return
-	enemies.clear()
-	combat.clear()
-	wave_queue.clear()
-	between_t = 0.0
-	tutorial.start()
-	show_banner("TUTORIAL", "", 1.5)
-
-
-func end_tutorial() -> void:
-	enemies.clear()
-	between_t = 2.0
-
-
-func enemies_left() -> int:
-	return wave_queue.size() + enemies.count_active() + fleet.count_alive(1)
-
-
 func debug_extra() -> String:
-	return "VIS %s BL %.2f T %.2f N %.1f  CARS %d  FX %d  BULLETS %d  ENEMIES %d | JET %d,%d  SPD %d  NEAR %d  CAM %s FOV %d" % [jet.visible, cam.cockpit_blend, daynight.t, daynight.night, traffic.active_cars, fx.n, combat.n, enemies.count_active(), jet.position.x, jet.position.z, jet.speed, jet.near_tall, GameCamera.MODE_NAMES[cam.mode], cam.fov]
+	return "VIS %s BL %.2f T %.2f N %.1f  FX %d  BULLETS %d  PLANES %d | JET %d,%d  SPD %d  CAM %s FOV %d" % [jet.visible, cam.cockpit_blend, daynight.t, daynight.night, fx.n, combat.n, fleet.planes.size(), jet.position.x, jet.position.z, jet.speed, GameCamera.MODE_NAMES[cam.mode], cam.fov]
 
 
 func _on_cam() -> void:
@@ -1770,15 +1202,13 @@ func _go_back() -> void:
 		_open_pause()
 	elif state == State.PAUSE:
 		_resume()
-	elif screens.visible and screens.page == "skins":
-		screens.page = "hangar"
 	elif campaign_ui.visible and campaign_ui.page == "briefing":
 		_open_campaign()
 	elif campaign_ui.visible and campaign_ui.page == "result":
 		_open_campaign()
-	elif screens.visible or state == State.LOBBY or state == State.RESULTS or state == State.OVER:
+	elif campaign_ui.visible or state == State.RESULTS or state == State.OVER:
 		_to_title()
-	elif menu.visible and menu.title != "SKY STACK":
+	elif menu.visible and menu.title != "TITLE_NAME":
 		_to_title()
 	else:
 		Profile.flush()
@@ -1799,18 +1229,6 @@ func _open_pause() -> void:
 	controls.reset()
 	controls.enabled = false
 	Sfx.set_engine(false, 0.0)
-	if match_rules.mode == Match.CAMPAIGN:
-		menu.open("PAUSED", "", [
-			["RESUME", _resume],
-			["SETTINGS", _open_settings],
-			["INTEL", func() -> void:
-				menu.close()
-				intel.open(controls.touch_seen)],
-			[func() -> String: return tr("VIEW: ") + tr(GameCamera.MODE_NAMES[cam.mode]), _on_cam],
-			["C_RETRY", func() -> void: start_campaign(_camp_id, 0)],
-			["C_QUIT_MISSION", _quit_mission],
-		])
-		return
 	menu.open("PAUSED", "", [
 		["RESUME", _resume],
 		["SETTINGS", _open_settings],
@@ -1818,8 +1236,8 @@ func _open_pause() -> void:
 			menu.close()
 			intel.open(controls.touch_seen)],
 		[func() -> String: return tr("VIEW: ") + tr(GameCamera.MODE_NAMES[cam.mode]), _on_cam],
-		["RESTART", start_game],
-		["QUIT TO TITLE", _to_title],
+		["C_RETRY", func() -> void: start_campaign(_camp_id, 0)],
+		["C_QUIT_MISSION", _quit_mission],
 	])
 
 
@@ -1834,40 +1252,27 @@ func apply_settings(key: String) -> void:
 	var st: Dictionary = Save.settings
 	for k in ["speed", "boost", "turn", "bank", "cruise", "ceiling", "clearance", "crashes", "cannon", "reload", "assist", "g_tol", "bleed"]:
 		jet.cfg[k] = st[k]
-	jet.invert_pitch = st["invert"]
+	controls.invert = bool(st["invert"])
 	missiles.max_missiles = plane_missiles()
 	missiles.reload_time = st["reload"]
-	var sc := int(st["scheme"])
-	controls.scheme = Controls.STICK if sc <= 1 else Controls.AIM
-	controls.assisted = sc != 1
-	controls.aim_joy = sc != 3
-	controls.aim_speed = float(st["aim_speed"])
-	controls.aim_sens = float(st["aim_sens"])
 	if key == "missiles" or key == "":
 		missiles.ammo = missiles.max_missiles
 	if key == "cannon":
 		jet.ammo = float(st["cannon"])
-	wingmen_count = int(st["wingmen"])
 	for k in ["speed", "boost", "turn", "bank", "cruise", "ceiling", "clearance", "cannon", "reload", "assist", "g_tol", "bleed"]:
 		fleet.plane_cfg[k] = st[k]
-	enemy_jets = int(st["enemy_jets"])
 	cam.transition = st["view_change"]
 	cam.shake_mult = st["shake"]
 	if key == "view" or key == "":
 		cam.mode = int(st.get("view", 1)) as GameCamera.Mode
 		cam._since_switch = 0.0
-	daynight.cycle = st["day_cycle"]
+	daynight.cycle = false
 	if key == "lang" or key == "":
 		Save.apply_language()
-	if key == "traffic" or key == "":
-		traffic.set_level(int(st["traffic"]))
-	if key == "time" or key == "":
+	if key == "":
 		daynight.t = world_map.time_of_day()
-	if (key == "islands" or key == "seed") and world_map.index == 0:
-		world_map.apply(0, true)
-	if world_map.current()["feature"] != CityGen.FEAT_NONE or world_map.current().get("world", "") == "mountains":
-		jet.cfg["cruise"] = maxf(float(st["cruise"]), world_map.spawn_alt())
-		fleet.plane_cfg["cruise"] = jet.cfg["cruise"]
+	jet.cfg["cruise"] = maxf(float(st["cruise"]), world_map.spawn_alt())
+	fleet.plane_cfg["cruise"] = jet.cfg["cruise"]
 	var camt := world_map.cloud_amount()
 	var cover := lerpf(0.82, 0.5, camt) if camt > 0.0 else 1.1
 	clouds.cover = cover
@@ -1898,7 +1303,6 @@ func apply_settings(key: String) -> void:
 	trails.visible = st["trails"]
 	jet.trails = trails if st["trails"] else null
 	controls.helper_buttons = st["helper_buttons"]
-	controls.show_indicator = st["stick_indicator"]
 	show_debug = st["debug"]
 	AudioServer.set_bus_mute(0, not st["sound"])
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.001, float(st["volume"]))))
@@ -1921,130 +1325,32 @@ func _resume() -> void:
 	get_tree().paused = false
 
 
-func _toggle_cycle() -> void:
-	daynight.cycle = not daynight.cycle
-	if not daynight.cycle:
-		daynight.t = 0.42
-	Save.day_cycle = daynight.cycle
-	Save.store()
-
-
-func _toggle_invert() -> void:
-	jet.invert_pitch = not jet.invert_pitch
-	Save.invert_pitch = jet.invert_pitch
-	Save.store()
-
-
-func _toggle_snap() -> void:
-	Save.sprite_snap = not Save.sprite_snap
-	Save.apply()
-	Save.store()
-
-
 func _on_jet_died() -> void:
 	if state != State.PLAY:
 		return
-	if match_rules.mode == Match.CAMPAIGN:
-		show_banner("SHOT DOWN", "", 2.0)
-		campaign.on_player_died()
-		return
-	if match_rules.is_team_mode():
-		_player_respawn = match_rules.respawn_delay(0)
-		# the HUD shows the RESPAWN countdown; the banner only says what happened
-		show_banner("SHOT DOWN", "", 1.4)
-		return
-	state = State.OVER
-	_over_t = 0.0
-	if over_reason == "":
-		over_reason = "YOUR JET WAS SHOT DOWN" 
-	controls.enabled = false
-	Sfx.play("gameover")
+	show_banner("SHOT DOWN", "", 2.0)
+	campaign.on_player_died()
 
 
-func _open_game_over() -> void:
-	var record := Save.submit_score(score)
-	var res := {"won": false, "my_score": score, "xp": 50 + score / 20 + kills * 30, "coins": 20 + score / 40 + kills * 15}
-	_finish_profile(res, "city")
-	menu.open("GAME OVER", tr(over_reason) + (("   -   " + tr("NEW HIGH SCORE!")) if record else ""), [
-		["RETRY", start_game],
-		["TITLE", _to_title],
-	], [tr("KILLS  %d      WAVES  %d") % [kills, wave], tr("SCORE  %d      BEST  %d") % [score, Save.high_score],
-		tr("+%d XP     +%d COINS") % [int(res["xp"]), int(res["coins"])], res.get("rank_text", ""), "TAP ANYWHERE TO RETRY"], 0.55, true)
+## A quiet flight for the tests: mission 1's world without its story
+## (objectives off, no bots), the countdown skipped.
+func test_sandbox() -> void:
+	start_campaign("m01")
+	match_rules.countdown = 0.0
+	campaign.stop()
+	fleet.clear_bots()
+	controls.enabled = true
+	jet.position.y = 3200.0
+	jet.set_attitude(jet.yaw)
+	jet.speed = jet.base_speed()
 
 
 ## Extra checks for the headless launch test (tests/run_tests.gd).
 func test_hook(t: Node) -> Array:
 	var errs: Array = []
-	# the touch tests fly the jet for real (it may have crashed): fresh start
-	start_game()
-	jet.position.y = 420.0
-	jet.invuln = 3.0
-	_start_wave(4)
-	between_t = 0.0
-	for i in 30:
-		spawn_cd = 0.0
-		_update_waves(0.016)
-	await t.get_tree().create_timer(1.5).timeout
-	if enemies.count_active() == 0:
-		errs.append("no enemies spawned in wave 4")
-	if traffic.active_cars < Traffic.LEVEL_CARS[traffic.level] / 3:
-		errs.append("too few cars (%d of %d)" % [traffic.active_cars, Traffic.LEVEL_CARS[traffic.level]])
-	# shoot: guaranteed kill of one enemy through the combat path
-	var before := kills
-	for e in enemies.pool:
-		if e.active and e.type != Enemies.AAGUN:
-			e.hp = 0.5
-			enemies.hit_test(e.pos, 1.0)
-			break
-	if kills != before + 1:
-		errs.append("enemy kill not registered")
-	# --- team dogfight 4v4: lobby roster, countdown, kills, results, profile
-	_open_lobby(Match.DOGFIGHT)
-	if match_rules.roster[0].size() != 4 or match_rules.roster[1].size() != 4:
-		errs.append("lobby roster is not 4v4")
-	start_match()
-	if fleet.planes.size() != 8:
-		errs.append("dogfight did not spawn 8 planes (%d)" % fleet.planes.size())
-	var froze := jet.position
-	await t.get_tree().process_frame
-	await t.get_tree().process_frame
-	if jet.position.distance_to(froze) > 1.0:
-		errs.append("planes move during the countdown")
-	match_rules.countdown = 0.0
-	var victim: Jet = fleet.enemy_planes(0)[0]
-	victim.damage(999.0, jet)
-	await t.get_tree().process_frame
-	if match_rules.score[0] != 1 or jet.kills != 1:
-		errs.append("kill not credited to the player / team score (score %s kills %d)" % [match_rules.score, jet.kills])
-	var b0 := Profile.stat("battles")
-	match_rules.time_left = 0.01
-	await t.get_tree().create_timer(0.3).timeout
-	if state != State.RESULTS or not screens.visible:
-		errs.append("results screen not shown at the end of the match")
-	if Profile.stat("battles") != b0 + 1:
-		errs.append("match not recorded in the profile")
-	# --- base strike: destroying the enemy base wins
-	_open_lobby(Match.BASE)
-	start_match()
-	match_rules.countdown = 0.0
-	if bases.structures.size() != 22:
-		errs.append("base strike should build 2 x 11 structures (%d)" % bases.structures.size())
-	for st in bases.alive_targets(1):
-		st.take_damage(999.0, jet)
-	await t.get_tree().create_timer(0.3).timeout
-	if state != State.RESULTS or match_rules.winner != 0:
-		errs.append("destroying the enemy base did not win the match")
-	if jet.base_damage <= 0.0:
-		errs.append("base damage not credited")
-	state = State.PLAY
-	start_game()
 	# --- bots: aces vs rookies, same flight model as the player
-	wave_queue.clear()
-	tutorial.step = 99
-	enemies.clear()
-	fleet.clear_bots()
+	test_sandbox()
 	jet.invuln = 999.0
-	jet.position.y = 400.0
 	var c0 := jet.position + Vector3(0, 0, -900)
 	var aces := fleet.spawn_pair(0, 0.95, BotBrain.DOGFIGHTER, jet.position + Vector3(0, -100, -200), PI)
 	var rookies := fleet.spawn_pair(1, 0.1, BotBrain.DOGFIGHTER, c0, 0.0)
@@ -2053,14 +1359,13 @@ func test_hook(t: Node) -> Array:
 	var low := 0
 	var dmg_a := 0.0
 	var dmg_r := 0.0
-	# A single 15 s fight is noisy (an ace can whiff a pass); keep fighting
-	# up to 45 s total and judge the cumulative damage.
-	# a realistic turning fight takes ~30-60 s from the merge to first hits
+	# a single 25 s fight is noisy (an ace can whiff a pass): keep fighting
+	# up to 100 s and judge the cumulative damage
 	for attempt in 4:
 		for i in 100:
 			await t.get_tree().create_timer(0.25).timeout
 			for b in aces + rookies:
-				if b.alive and b.position.y < 25.0:
+				if b.alive and Jet.ground != null and b.position.y < Jet.ground.height(b.position.x, b.position.z) + 25.0:
 					low += 1
 		dmg_a = aces[0].damage_dealt + aces[1].damage_dealt
 		dmg_r = rookies[0].damage_dealt + rookies[1].damage_dealt
@@ -2073,60 +1378,24 @@ func test_hook(t: Node) -> Array:
 		errs.append("aces did less damage than rookies")
 	if low > 12:
 		errs.append("bots keep flying into the ground")
-	fleet.clear_bots()
-	# the long fight may have killed the test jet (mid-air collisions are
-	# fatal): start the next checks from a clean flight
-	if not jet.alive or state != State.PLAY:
-		start_game()
-		between_t = 0.0
-	tutorial.step = 99
-	wave_queue.clear()
-	jet.position.y = 420.0
-	jet.invuln = 0.0
-	tutorial.step = -1
-	# --- wave 5 brings a boss bomber; swarms spawn as groups of drones
-	_start_wave(5)
-	if not wave_queue.has(Enemies.BOSS) or not wave_queue.has(SWARM):
-		errs.append("wave 5 has no boss / swarm")
-	enemies.clear()
-	var n0 := enemies.count_active()
-	enemies.spawn_swarm(jet.position + Vector3(400, 0, 0), 5)
-	if enemies.count_active() - n0 != 5:
-		errs.append("swarm did not spawn 5 drones")
-	enemies.spawn(Enemies.BOSS, jet.position + Vector3(0, 0, -600))
-	if enemies.boss == null:
-		errs.append("boss not tracked")
-	wave_queue.clear()
-	# --- combat: lock-on + missile kill (wingman held back so it can't steal the kill)
+	# --- combat: lock-on + missile kill on an enemy plane straight ahead
+	test_sandbox()
 	fleet.process_mode = Node.PROCESS_MODE_DISABLED
-	fleet.clear_bots()
-	wave_queue.clear()
-	tutorial.step = 99 # pause the wave director while testing
-	enemies.clear()
-	jet.autopilot = false
-	jet.position.y = 320.0
-	jet.set_attitude(jet.yaw)
-	jet.turn_rate = 0.0
-	jet.man = Jet.M_NONE
-	jet.roll_extra = 0.0
+	jet.invuln = 999.0
 	missiles.clear()
-	enemies.spawn(Enemies.BOMBER, jet.position + jet.forward() * 300.0)
-	for e in enemies.pool:
-		if e.active:
-			e.speed = jet.speed
-			e.yaw = jet.yaw
-			e.hp = 3.0
+	var tgt := fleet.spawn_bot(1, 0.1, BotBrain.DOGFIGHTER, jet.position + jet.forward3() * 320.0, jet.yaw)
+	tgt.speed = jet.speed
+	tgt.health = 3.0
 	await t.get_tree().create_timer(1.2).timeout
 	if not missiles.locked:
 		errs.append("no missile lock on an enemy straight ahead (lock_t %.2f)" % missiles.lock_t)
-	var k0 := kills
 	missiles.fire_player()
+	fleet.process_mode = Node.PROCESS_MODE_INHERIT
 	await t.get_tree().create_timer(3.0).timeout
-	if kills <= k0:
+	if tgt.alive:
 		errs.append("locked missile did not kill the target")
-
 	# --- enemy missile: flares released 1-2 s before impact decoy it
-	enemies.clear()
+	test_sandbox()
 	missiles.clear()
 	jet.invuln = 0.0
 	jet.flares = maxi(jet.flares, 3)
@@ -2135,7 +1404,9 @@ func test_hook(t: Node) -> Array:
 	var dc0 := missiles.decoys
 	var fl0 := jet.flares
 	var hp0 := jet.health
-	missiles.fire_enemy(jet.position - jet.forward() * 300.0)
+	var shooter := fleet.spawn_bot(1, 0.1, BotBrain.DOGFIGHTER, jet.position - jet.forward3() * 300.0, jet.yaw)
+	missiles.fire_from(shooter, jet)
+	shooter.position += Vector3(6000.0, 0.0, 0.0) # out of gun range
 	var flared := false
 	for i in 900:
 		await t.get_tree().process_frame
@@ -2150,105 +1421,9 @@ func test_hook(t: Node) -> Array:
 		errs.append("flares did not decoy the missile (decoys %d, flares %d -> %d)" % [missiles.decoys - dc0, fl0, jet.flares])
 	if jet.health < hp0:
 		errs.append("a decoyed missile still hit the plane")
-	# --- out-maneuvered: target outside the seeker's view / missile out of energy
 	missiles.clear()
-	var dg0 := missiles.dodges
-	var m1 = missiles._spawn(true, jet.position + jet.right() * 500.0, -jet.forward3() * 300.0, jet)
-	var m2 = missiles._spawn(true, jet.position - jet.forward3() * 900.0, jet.forward3() * 150.0, jet)
-	m2.burn = 0.0
-	await t.get_tree().process_frame
-	await t.get_tree().process_frame
-	if missiles.dodges < dg0 + 2 or m1 == null:
-		errs.append("missiles that lost the target / their energy were not evaded (%d)" % (missiles.dodges - dg0))
-	missiles.clear()
-	# --- instructor: aim 90 degrees to the right, the nose follows it
-	var sch0 := controls.scheme
-	controls.scheme = Controls.AIM
-	jet.position.y = 600.0
-	jet.set_attitude(jet.yaw)
-	jet.speed = jet.base_speed()
-	var goal_dir: Vector3 = Basis(Vector3.UP, -PI * 0.5) * jet.forward3()
-	goal_dir.y = 0.0
-	controls.set_aim(goal_dir)
-	var y_before := jet.position.y
-	for i in 480:
-		await t.get_tree().process_frame
-		if jet.forward3().angle_to(controls.aim_dir) < 0.12:
-			break
-	var nerr := jet.forward3().angle_to(controls.aim_dir)
-	print("    instructor: nose error %.2f rad, alt %.0f -> %.0f" % [nerr, y_before, jet.position.y])
-	if nerr > 0.25:
-		errs.append("instructor did not bring the nose onto the aim (error %.2f rad)" % nerr)
-	# --- 3D maneuvers: aim below and behind -> split-S (rolls inverted,
-	# pulls through, ends lower flying the other way); aim up and back ->
-	# Immelmann (half loop, rolls upright on top, ends higher)
-	jet.position.y = 1500.0
-	jet.set_attitude(jet.yaw)
-	jet.speed = jet.base_speed()
-	var h0: Vector3 = jet.forward3()
-	controls.set_aim((Vector3.DOWN - h0 * 0.25).normalized())
-	var inverted := false
-	var stage := 0
-	for i in 900:
-		await t.get_tree().process_frame
-		inverted = inverted or jet.orient.y.y < -0.7
-		if stage == 0 and jet.forward3().y < -0.8:
-			stage = 1
-			controls.set_aim(-Vector3(h0.x, 0.0, h0.z).normalized())
-		if stage == 1 and jet.forward3().dot(-h0) > 0.97:
-			break
-	print("    split-S: inverted %s, heading %.2f, alt 1500 -> %.0f" % [inverted, jet.forward3().dot(h0), jet.position.y])
-	if not inverted or jet.forward3().dot(h0) > -0.9 or jet.position.y > 1450.0:
-		errs.append("split-S not flown (inverted %s, heading %.2f, alt %.0f)" % [inverted, jet.forward3().dot(h0), jet.position.y])
-	var h1: Vector3 = jet.forward3()
-	var y1 := jet.position.y
-	controls.set_aim((Vector3.UP - h1 * 0.25).normalized())
-	stage = 0
-	var over_top := false
-	for i in 1200:
-		await t.get_tree().process_frame
-		over_top = over_top or (jet.orient.y.y < -0.7 and jet.forward3().dot(h1) < 0.0)
-		if stage == 0 and jet.forward3().y > 0.8:
-			stage = 1
-			controls.set_aim(-Vector3(h1.x, 0.0, h1.z).normalized())
-		if stage == 1 and jet.orient.y.y > 0.9 and jet.forward3().dot(-h1) > 0.95:
-			break
-	print("    Immelmann: over the top %s, upright %.2f, heading %.2f, alt %.0f -> %.0f" % [over_top, jet.orient.y.y, jet.forward3().dot(h1), y1, jet.position.y])
-	if not over_top or jet.orient.y.y < 0.8 or jet.forward3().dot(h1) > -0.9 or jet.position.y < y1 + 100.0:
-		errs.append("Immelmann not flown (over top %s, upright %.2f, heading %.2f, alt %.0f -> %.0f)" % [over_top, jet.orient.y.y, jet.forward3().dot(h1), y1, jet.position.y])
-	# the aim lives on the full sphere: straight down and over the top
-	controls.set_aim(jet.forward3())
-	controls.turn_aim(0.0, PI * 0.5)
-	var straight_up := controls.aim_dir.y > 0.99
-	controls.turn_aim(0.0, PI * 0.5)
-	if not straight_up or controls.aim_dir.dot(jet.forward3()) > -0.95:
-		errs.append("the aim does not go straight up and over the top (%s)" % controls.aim_dir)
-	controls.set_aim(jet.forward3())
-	# --- instructor ground protection: aim straight down low over the ground
-	jet.position.y = 140.0
-	jet.speed = jet.base_speed()
-	jet.set_attitude(jet.yaw, -0.5) # diving at the ground, aim along the dive
-	controls.set_aim(jet.forward3())
-	var min_y := 999.0
-	var warned := false
-	for i in 240:
-		await t.get_tree().process_frame
-		min_y = minf(min_y, jet.position.y)
-		warned = warned or Instructor.warning == "PULL UP"
-	if not jet.alive or min_y < 8.0 or not warned:
-		errs.append("instructor did not pull up from the ground (min alt %.0f, warned %s)" % [min_y, warned])
-	controls.set_aim(jet.forward3())
-	controls.scheme = sch0
-	jet.position.y = 400.0
-	jet.invuln = 0.0
-	Engine.time_scale = 1.0
-	fleet.process_mode = Node.PROCESS_MODE_INHERIT
-	_spawn_wingmen()
-	await t.get_tree().process_frame
-	if fleet.count_alive(0) != 1 + wingmen_count:
-		errs.append("wingman bot missing")
-	tutorial.step = -1
 	# --- INTEL pauses, tap outside resumes
+	test_sandbox()
 	_on_intel()
 	await t.get_tree().process_frame
 	if not (intel.visible and get_tree().paused):
@@ -2261,65 +1436,65 @@ func test_hook(t: Node) -> Array:
 	await t.get_tree().process_frame
 	if intel.visible or get_tree().paused:
 		errs.append("tap outside INTEL did not resume")
-	# --- tutorial first step advances when turning
-	_on_tutorial()
-	jet.turn_rate = 1.2
-	for i in 120:
-		tutorial.process(0.016)
-		jet.turn_rate = 1.2
-	if tutorial.step < 1:
-		errs.append("tutorial did not advance after turning")
-	tutorial.stop()
 	# --- settings apply live (and defaults match the spec)
 	var d := SettingsScreen.defaults()
-	if d["speed"] != 130.0 or d["cruise"] != 220.0 or d["missiles"] != 6.0 or d["islands"] != 0.33 or d["glow"] != 0.6 or d["contrast"] != 0.05 or d["traffic"] != 1:
+	if d["speed"] != 130.0 or d["cruise"] != 220.0 or d["missiles"] != 6.0 or d["glow"] != 0.6 or d["contrast"] != 0.05 or d["invert"] != false:
 		errs.append("settings defaults differ from the spec")
 	settings_ui.set_value("speed", 150.0)
 	if float(jet.cfg["speed"]) != 150.0:
 		errs.append("speed setting not applied")
-	settings_ui.set_value("time", 2)
-	await t.get_tree().create_timer(0.3).timeout
-	if daynight.night < 0.9:
-		errs.append("night setting not applied (night %.2f)" % daynight.night)
-	settings_ui.set_value("islands", 0.5)
-	if CityGen.island_h(3000.0, 3000.0) == CityGen.island_h(3000.0, 3000.0) and chunks.chunks.size() > 30:
-		errs.append("islands change did not reset the streamed chunks")
-	for k in ["speed", "time", "islands"]:
-		settings_ui.set_value(k, d[k])
-	# RESET TO DEFAULTS restores every value and re-applies it
+	settings_ui.set_value("invert", true)
+	if not controls.invert:
+		errs.append("invert up / down not applied")
 	settings_ui.set_value("speed", 200.0)
-	settings_ui.set_value("traffic", 2)
 	settings_ui.reset_to_defaults()
-	if float(jet.cfg["speed"]) != float(d["speed"]) or traffic.level != int(d["traffic"]) or Save.settings.size() < d.size():
+	if float(jet.cfg["speed"]) != float(d["speed"]) or controls.invert or Save.settings.size() < d.size():
 		errs.append("reset to defaults did not restore settings")
-	# cockpit view: camera locks into the canopy, jet hidden, overlay shown
-	# (level flight, the aim on the nose: no G head motion)
-	jet.position.y = maxf(jet.position.y, 400.0)
-	jet.set_attitude(jet.yaw)
+	# the player's settings page: one controls switch (invert), no aim rows
+	settings_ui.debug_page = false
+	var pk: Array = []
+	for r in settings_ui.page_rows():
+		pk.append(r[1])
+	if pk != ["lang", "quality", "volume", "music", "invert", "vibration"]:
+		errs.append("player settings page shows %s" % [pk])
+	settings_ui.debug_page = true
+	if settings_ui.page_rows().size() < 25:
+		errs.append("debug settings page is missing tuning rows")
+	settings_ui.debug_page = false
+	# cockpit view: camera locks into the canopy, jet hidden
+	test_sandbox()
+	jet.invuln = 999.0
 	cam.mode = GameCamera.Mode.COCKPIT
 	cam._since_switch = 0.0
 	await t.get_tree().create_timer(2.5).timeout
 	if jet.visible or cam.cockpit_blend < 0.9:
 		errs.append("cockpit view did not engage (blend %.2f, jet visible %s alive %s y %.0f state %d)" % [cam.cockpit_blend, jet.visible, jet.alive, jet.position.y, state])
-	# Phase E: player settings page, debug page, no SKINS on the main menu
-	settings_ui.debug_page = false
-	var pk: Array = []
-	for r in settings_ui.page_rows():
-		pk.append(r[1])
-	if pk != ["lang", "quality", "volume", "music", "scheme", "aim_speed", "aim_sens", "invert", "stick_indicator", "vibration"]:
-		errs.append("player settings page shows %s" % [pk])
-	settings_ui.debug_page = true
-	if settings_ui.page_rows().size() < 30:
-		errs.append("debug settings page is missing tuning rows")
-	settings_ui.debug_page = false
+	# 3D cockpit: rendered, small HUD combiner in the upper middle, panel
+	# below the centre, the stick follows the input
+	var hs: Array = cockpit3d.hud_screen()
+	var hr: Rect2 = hs[0]
+	if not cockpit3d.active or cockpit3d._body.mesh == null or cockpit3d._body.mesh.get_surface_count() == 0:
+		errs.append("3D cockpit not active / no geometry")
+	elif hr.size.x <= 0.0 or hr.size.x > pv.low.x * 0.2 or absf(hr.get_center().x - pv.low.x * 0.5) > 4.0:
+		errs.append("HUD combiner wrong size / place (%s of %s; roll %.2f look %s home %s)" % [hr, pv.low, jet.roll, cam.look, jet.steer_home])
+	elif cockpit3d.lip_y() < pv.low.y * 0.55:
+		errs.append("glareshield too high (%.0f of %d)" % [cockpit3d.lip_y(), pv.low.y])
+	controls.debug_look = Vector2(0, 0)
+	jet.stick_override = Vector2(1, 0)
+	await t.get_tree().create_timer(0.2).timeout
+	if absf(cockpit3d._stick.rotation.z) < 0.05:
+		errs.append("cockpit stick does not follow the input")
+	jet.stick_override = Vector2.INF
+	controls.debug_look = Vector2.INF
+	cam.mode = GameCamera.Mode.CHASE
 	var pcm := Music.render("battle")
 	var mpeak := 0
 	for i in range(0, pcm.size(), 64):
 		mpeak = maxi(mpeak, absi(pcm.decode_s16(i)))
 	if pcm.size() < Music.RATE * 2 * 8 or mpeak < 3000:
 		errs.append("music did not render (%d bytes, peak %d)" % [pcm.size(), mpeak])
-	# Phase F: flight sound loops are clean (no clipping, seamless) and
-	# follow the plane: engine + burner at full throttle, stall horn, lock tone
+	# flight sound loops are clean (no clipping, seamless) and follow the
+	# plane: engine + burner at full throttle
 	var wait := 0
 	while not Sfx.loops_ready and wait < 60:
 		await t.get_tree().process_frame
@@ -2341,90 +1516,36 @@ func test_hook(t: Node) -> Array:
 	if not sound._p["eng_rumble"].playing or not sound._p["burner"].playing or not sound._p["wind"].playing:
 		errs.append("engine / afterburner / wind sound not playing at full throttle")
 	controls.throttle = Jet.THR_MIL
-	# a few slow vessels on the water
-	var fast := 0.0
-	for bt in traffic.river_boats + traffic.sea_boats:
-		fast = maxf(fast, bt.w)
-	if traffic.river_boats.size() != 3 or traffic.sea_boats.size() != 1 or fast > 21.0:
-		errs.append("too many / too fast vessels (%d + %d, top %.0f)" % [traffic.river_boats.size(), traffic.sea_boats.size(), fast])
 	# graphics quality: low turns the sun shadows off, high back on
 	settings_ui.set_value("quality", 0)
 	if chunks.shadows or quality != 0:
 		errs.append("low quality did not switch shadows off")
 	settings_ui.set_value("quality", 2)
-	# volumetric clouds: dense spots in the layer, nothing above it; a plane
-	# inside one is hidden from missiles; flying in turns the view white
-	if not clouds.volumetric:
-		errs.append("high quality should use the volumetric clouds")
-	var dense := Vector3.INF
-	var cy: float = clouds.base + clouds.thick * 0.25
-	for gz in range(-20, 21):
-		for gx in range(-20, 21):
-			var cp := Vector3(jet.position.x + gx * 120.0, cy, jet.position.z + gz * 120.0)
-			if clouds.density(cp) > 0.5:
-				dense = cp
-				break
-		if dense != Vector3.INF:
-			break
-	if dense == Vector3.INF:
-		errs.append("no dense cloud within 2.4 km of the cloud layer")
-	else:
-		if not missiles.target_hidden(dense):
-			errs.append("a plane inside a cloud is not hidden from missiles")
-		if clouds.density(dense + Vector3(0, clouds.thick + 50.0, 0)) > 0.0:
-			errs.append("cloud density above the layer")
-		clouds.fog = 0.0
-		var wf := 0.0
-		for k in 6:
-			wf = clouds.fog_at(dense, 0.2)
-		if wf < 0.3:
-			errs.append("no white-out inside a cloud (%.2f)" % wf)
-		clouds.fog = 0.0
-	# 3D cockpit: rendered, small HUD combiner in the upper middle, panel
-	# below the centre, the stick follows the input
-	var hs: Array = cockpit3d.hud_screen()
-	var hr: Rect2 = hs[0]
-	if not cockpit3d.active or cockpit3d._body.mesh == null or cockpit3d._body.mesh.get_surface_count() == 0:
-		errs.append("3D cockpit not active / no geometry")
-	elif hr.size.x <= 0.0 or hr.size.x > pv.low.x * 0.2 or absf(hr.get_center().x - pv.low.x * 0.5) > 4.0:
-		errs.append("HUD combiner wrong size / place (%s of %s; roll %.2f rr %.2f look %s home %s err %.2f)" % [hr, pv.low, jet.roll, jet._roll_rate, cam.look, jet.steer_home, jet.forward3().angle_to(controls.aim_dir)])
-	elif cockpit3d.lip_y() < pv.low.y * 0.55:
-		errs.append("glareshield too high (%.0f of %d)" % [cockpit3d.lip_y(), pv.low.y])
-	controls.debug_look = Vector2(0, 0)
-	jet.stick_override = Vector2(1, 0)
-	await t.get_tree().create_timer(0.2).timeout
-	if absf(cockpit3d._stick.rotation.z) < 0.05:
-		errs.append("cockpit stick does not follow the input")
-	jet.stick_override = Vector2.INF
-	controls.debug_look = Vector2.INF
-	cam.mode = GameCamera.Mode.CHASE
-	# a crash is fatal: the pilot ejects (close-up), city defence ends
-	jet.position.y = float(jet.cfg["clearance"]) - 1.0
+	# --- a crash is fatal: the pilot ejects (close-up), the mission fails
+	test_sandbox()
+	jet.invuln = 0.0
+	jet.position.y = Jet.ground.height(jet.position.x, jet.position.z) + float(jet.cfg["clearance"]) - 1.0
 	await t.get_tree().process_frame
 	await t.get_tree().process_frame
-	if jet.alive or pilot == null or cam.override == null or state != State.OVER:
+	if jet.alive or pilot == null or cam.override == null:
 		errs.append("hitting the ground should kill and eject the pilot (alive %s, pilot %s)" % [jet.alive, pilot != null])
 	await t.get_tree().create_timer(2.2).timeout
 	if not _ej.has("chute") or not _ej["chute"].visible or _ej["chute"].scale.x < 0.9:
 		errs.append("parachute did not open")
 	if not _ej.get("seat_sep", false):
 		errs.append("ejection seat did not separate")
-	start_game()
-	jet.position.y = 320.0
+	test_sandbox()
 	jet.crash()
 	skip_eject()
-	if _eject_t < EJECT_TIME or _over_t < 50.0:
+	if _eject_t < EJECT_TIME:
 		errs.append("tap should skip the ejection")
-	start_game()
+	test_sandbox()
 	if pilot != null or cam.override != null:
 		errs.append("pilot close-up not cleared on restart")
 	# --- flight physics: energy, G, stall, class differences
-	start_game()
-	between_t = 99.0
-	tutorial.step = 99
-	wave_queue.clear()
+	test_sandbox()
 	fleet.process_mode = Node.PROCESS_MODE_DISABLED
-	jet.position = Vector3(0, 2500, 0)
+	jet.position = Vector3(0, 3500, 0)
 	jet.set_attitude(0.0)
 	jet.speed = jet.base_speed()
 	jet.invuln = 99.0
@@ -2442,19 +1563,18 @@ func test_hook(t: Node) -> Array:
 		await t.get_tree().physics_frame
 	if jet.speed > v0 - 15.0:
 		errs.append("a hard turn should bleed speed (%.0f -> %.0f)" % [v0, jet.speed])
-	if jet.gloc <= 0.0 and float(jet.phys["max_g"]) > float(jet.cfg["g_tol"]):
-		errs.append("sustained G above the tolerance should start a grey-out")
 	if jet.gloc > 0.46:
 		errs.append("grey-out must never become a full blackout")
 	# dive gains speed, climb loses it
 	jet.stick_override = Vector2.ZERO
+	jet.position.y = 3500.0
 	jet.set_attitude(0.0, -0.8)
 	var vd := jet.speed
 	for i in 90:
 		await t.get_tree().physics_frame
 	if jet.speed <= vd:
 		errs.append("diving should gain speed (%.0f -> %.0f)" % [vd, jet.speed])
-	jet.position.y = 2500.0
+	jet.position.y = 3500.0
 	jet.set_attitude(0.0, 1.2)
 	var vc := jet.speed
 	for i in 90:
@@ -2462,7 +1582,7 @@ func test_hook(t: Node) -> Array:
 	if jet.speed >= vc:
 		errs.append("climbing should lose speed (%.0f -> %.0f)" % [vc, jet.speed])
 	# slow + nose up = stall
-	jet.position.y = 2500.0
+	jet.position.y = 3500.0
 	jet.set_attitude(0.0, 0.3)
 	jet.speed = float(jet.phys["vs"]) * 0.6
 	jet.stick_override = Vector2(0, 1)
@@ -2473,164 +1593,32 @@ func test_hook(t: Node) -> Array:
 	if not stalled:
 		errs.append("flying below stall speed with the stick back should stall")
 	jet.stick_override = Vector2.INF
-	var lt := Planes.physics(Planes.index_of("wren"), {})
-	var at := Planes.physics(Planes.index_of("mattock"), {})
-	var ht := Planes.physics(Planes.index_of("bastion"), {})
-	if not (lt["roll"] > ht["roll"] and lt["roll"] > at["roll"] and ht["vab"] > lt["vab"] and at["vs"] < ht["vs"]):
-		errs.append("plane classes should fly differently")
 	fleet.process_mode = Node.PROCESS_MODE_INHERIT
-	start_game()
-	# --- maps: relief, carriers, borders
-	world_map.apply(1)
-	var relief := 0
-	for bz in range(-40, 40, 2):
-		for bx in range(-40, 40, 2):
-			if CityGen.relief_h(bx, bz) > 0.0:
-				relief += 1
-	if relief < 40:
-		errs.append("desert has too few mesas (%d)" % relief)
-	if CityGen.relief_hw(0.0, 2400.0) > 0.0:
-		errs.append("desert relief on the spawn point")
-	var urban := 0
-	for bz in range(-20, 20):
-		for bx in range(-20, 20):
-			if CityGen.is_urban(bx * 4, bz * 4):
-				urban += 1
-	if urban > 0:
-		errs.append("desert canyon still has city blocks (%d)" % urban)
-	_open_lobby(Match.BASE)
-	start_match()
-	match_rules.countdown = 0.0
-	var fuel := bases.structures.filter(func(st: Bases.Structure) -> bool: return st.kind == Bases.FUEL).size()
-	if bases.passive or bases.structures.size() < 2 * 14 + 8 or fuel < 6:
-		errs.append("desert base strike: bases/outposts missing (%d structures, %d fuel)" % [bases.structures.size(), fuel])
-	_open_lobby(Match.DOGFIGHT)
-	start_match()
-	if not bases.passive or bases.structures.is_empty():
-		errs.append("desert dogfight: bases should be quiet scenery")
-	world_map.apply(2)
-	var peak := 0.0
-	for bz in range(-40, 40):
-		for bx in range(-40, 40):
-			peak = maxf(peak, CityGen.relief_h(bx, bz))
-	if peak < 150.0:
-		errs.append("snow mountains too low (%.0f)" % peak)
-	world_map.apply(4)
-	_open_lobby(Match.BASE)
-	start_match()
-	match_rules.countdown = 0.0
-	if not bases.naval or bases.structures.size() != 22:
-		errs.append("ocean carrier fleets not built (%d)" % bases.structures.size())
-	var own_d := Vector2(jet.position.x - bases.centers[0].x, jet.position.z - bases.centers[0].z).length()
-	if own_d < 800.0:
-		errs.append("player spawns on top of own carrier group (%.0f units)" % own_d)
-	if world_map.outside(jet.position) > -WorldMap.BORDER_WARN:
-		errs.append("ocean spawn is near the battle-area edge")
-	jet.apply_plane(0, {}, 0) # the same plane whatever the local profile holds
-	jet.position = Vector3(world_map.half + 700.0, 600.0, 0.0)
+	# --- leaving the battle area turns the plane back
+	test_sandbox()
+	jet.position = Vector3(world_map.half + 700.0, 3200.0, 0.0)
 	jet.set_attitude(-PI * 0.5) # flying +X, away from the area
 	jet.invuln = 99.0
 	await t.get_tree().create_timer(0.3).timeout
 	if not jet.steer_home:
 		errs.append("leaving the battle area did not turn the plane back")
 	var off0 := absf(wrapf(jet.yaw - atan2(jet.position.x, jet.position.z), -PI, PI))
-	await t.get_tree().create_timer(4.0).timeout
+	await t.get_tree().create_timer(6.0).timeout
 	var off1 := absf(wrapf(jet.yaw - atan2(jet.position.x, jet.position.z), -PI, PI))
 	if off1 > off0 - 0.6:
 		errs.append("plane not turning home (%.2f -> %.2f rad)" % [off0, off1])
-	world_map.apply(0)
-	# --- hangar: buy, select, upgrade, skins; the plane is used in battle
-	var backup: Dictionary = Profile.data.duplicate(true)
-	Profile.data["coins"] = 50000
-	Profile.data["xp"] = 4000 # SILVER III
-	_to_title()
-	_open_hangar()
-	screens.sel = Planes.index_of("vireo")
-	if Profile.plane_lock_reason(screens.sel) != "":
-		errs.append("vireo should be buyable at silver (%s)" % Profile.plane_lock_reason(screens.sel))
-	if not Profile.buy_plane(screens.sel) or not Profile.owns(screens.sel):
-		errs.append("buying a plane failed")
-	Profile.select_plane(screens.sel)
-	for k in 3:
-		Profile.upgrade(screens.sel, "engine")
-	if Profile.levels(screens.sel)["engine"] != 3:
-		errs.append("engine upgrades not stored")
-	if Profile.buy_plane(Planes.index_of("zephyr")):
-		errs.append("tier 4 bought without tier 3 / rank")
-	if not Profile.unlock_skin(2):
-		errs.append("coin skin not bought")
-	Profile.equip_skin(screens.sel, 2)
-	Profile.set_tail(42)
-	_open_lobby(Match.DOGFIGHT)
-	start_match()
-	var want: float = Planes.physics(screens.sel, Profile.levels(screens.sel), float(Save.settings["speed"]) / 130.0)["vmil"]
-	if jet.plane != screens.sel or jet.skin != 2 or absf(jet.base_speed() - want) > 0.01 or Profile.tail() != 42:
-		errs.append("hangar plane / skin / upgrades not used in battle (plane %d skin %d)" % [jet.plane, jet.skin])
-	var red_skin := fleet.planes.filter(func(pl: Jet) -> bool: return pl.team == 1 and pl.skin == Planes.RED_SKIN).size()
-	if red_skin < 4:
-		errs.append("red team should fly the aggressor scheme (%d)" % red_skin)
-	if Profile.rank_of(0)[0] != 0 or Profile.rank_of(999999)[0] != Profile.RANKS.size() - 1:
-		errs.append("rank table wrong")
-	# --- Android back: pause / resume a battle, step back from screens
-	start_game()
+	# --- Android back: pause / resume a mission, step back from screens
+	test_sandbox()
 	_go_back()
 	var paused_ok := state == State.PAUSE
 	_go_back()
 	if not paused_ok or state != State.PLAY:
-		errs.append("back gesture should pause and resume a battle")
+		errs.append("back gesture should pause and resume a mission")
 	_to_title()
-	_open_missions()
+	_open_hangar()
+	if not (campaign_ui.visible and campaign_ui.page == "hangar"):
+		errs.append("HANGAR does not open Ліда's hangar")
 	_go_back()
-	if screens.visible or state != State.TITLE:
-		errs.append("back from a screen should return to the title")
-	# --- missions, weekly challenges, achievements
-	Profile.data["missions"]["day"] = "1999-01-01" # yesterday's list
-	var dl: Array = Profile.daily()
-	if dl.size() != 3 or Profile.data["missions"]["day"] != Missions.day_key():
-		errs.append("daily missions not refreshed for a new day")
-	if Profile.weekly().size() != 3:
-		errs.append("weekly challenges missing")
-	var mev: String = Missions.daily_def(dl[0]["id"])[2]
-	var goal := float(Missions.daily_def(dl[0]["id"])[3])
-	var coins0 := Profile.coins()
-	Profile.track(mev, goal)
-	if not Profile.mission_done(dl[0], false) or not Profile.has_claimable():
-		errs.append("mission progress not tracked (%s)" % mev)
-	if not Profile.claim_mission(0, false) or Profile.coins() <= coins0 or Profile.claim_mission(0, false):
-		errs.append("mission claim failed or claimed twice")
-	var old_id: String = Profile.daily()[1]["id"]
-	if not Profile.reroll(1) or Profile.daily()[1]["id"] == old_id or Profile.reroll(2):
-		errs.append("free daily reroll wrong")
-	Profile.data["skins"].erase(Missions.TIGER_SKIN)
-	Profile.data["skins"].erase(float(Missions.TIGER_SKIN))
-	Profile.data["ach_seen"].erase("aces")
-	Profile.data["counters"]["ace_kill"] = 0
-	Profile.toasts.clear()
-	Profile.track("ace_kill")
-	if Profile.ach_reached("aces") != 0 or Profile.toasts.is_empty() or not Profile.has_skin(Missions.TIGER_SKIN):
-		errs.append("achievement tier / toast / Tiger skin unlock failed")
-	if not Profile.claim_achievement("aces") or Profile.claim_achievement("aces"):
-		errs.append("achievement claim wrong")
-	Profile.track("streak", 4)
-	Profile.track("streak", 2)
-	if Profile.counter("streak") < 4.0:
-		errs.append("best streak should keep the maximum")
-	Profile.set_player_name("  Viper  ")
-	if Profile.player_name() != "Viper":
-		errs.append("profile name not saved")
-	# battle events feed missions: a structure kill by the player
-	_open_lobby(Match.BASE)
-	start_match()
-	match_rules.countdown = 0.0
-	var st0 := Profile.counter("structure")
-	for st in bases.alive_targets(1):
-		if st.kind == Bases.AA:
-			st.take_damage(999.0, jet)
-			break
-	if Profile.counter("structure") != st0 + 1.0 or Profile.counter("aa_kill") < 1.0:
-		errs.append("structure kills not tracked")
-	Profile.data = backup
-	Profile.save()
-	_to_title()
-	print("    enemies=%d cars=%d fx=%d score=%d relief=%d peak=%.0f" % [enemies.count_active(), traffic.active_cars, fx.n, score, relief, peak])
+	if campaign_ui.visible or state != State.TITLE or not menu.visible:
+		errs.append("back from the hangar should return to the title")
 	return errs

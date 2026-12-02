@@ -66,6 +66,22 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+plane_ambient={
+"type": "float",
+"value": 1.5
+}
+plane_sun={
+"type": "float",
+"value": 1.15
+}
+plane_rim={
+"type": "float",
+"value": 0.25
+}
+plane_outline={
+"type": "float",
+"value": 0.45
+}
 gfx_quality={
 "type": "float",
 "value": 2.0

@@ -1,6 +1,6 @@
 class_name FlightTuning
 extends RefCounted
-## Flight feel and chase camera numbers, read once from
+## Flight feel, chase camera and plane look numbers, read once from
 ## res://config/flight_tuning.cfg (comments there explain every value).
 ## Missing file or keys fall back to the defaults below.
 
@@ -21,15 +21,20 @@ static var nose_level := 0.9
 static var g_response := 0.8
 static var turn_bleed := 1.3
 # [camera]
-static var screen_fraction := 0.2
-static var height_deg := 8.0
+static var screen_fraction := 0.33
+static var height_deg := 12.0
 static var look_ahead := 0.6
-static var tilt_deg := 4.0
+static var tilt_deg := 6.0
 static var follow := 6.0
 static var up_follow := 4.0
 static var roll_follow := 0.18
 static var roll_max_deg := 22.0
 static var ground_clearance := 14.0
+# [plane_look]
+static var plane_ambient := 1.5
+static var plane_sun := 1.15
+static var plane_rim := 0.25
+static var outline_light := 0.45
 
 static var _loaded := false
 
@@ -62,6 +67,19 @@ static func load_file() -> void:
 	roll_follow = cf.get_value("camera", "roll_follow", roll_follow)
 	roll_max_deg = cf.get_value("camera", "roll_max_deg", roll_max_deg)
 	ground_clearance = cf.get_value("camera", "ground_clearance", ground_clearance)
+	plane_ambient = cf.get_value("plane_look", "ambient", plane_ambient)
+	plane_sun = cf.get_value("plane_look", "sun", plane_sun)
+	plane_rim = cf.get_value("plane_look", "rim", plane_rim)
+	outline_light = cf.get_value("plane_look", "outline_light", outline_light)
+
+
+## The plane-look numbers go to the voxel plane shaders.
+static func apply_globals() -> void:
+	load_file()
+	RenderingServer.global_shader_parameter_set("plane_ambient", plane_ambient)
+	RenderingServer.global_shader_parameter_set("plane_sun", plane_sun)
+	RenderingServer.global_shader_parameter_set("plane_rim", plane_rim)
+	RenderingServer.global_shader_parameter_set("plane_outline", outline_light)
 
 
 ## Stick axis with the dead zone and the response curve: small moves soft,

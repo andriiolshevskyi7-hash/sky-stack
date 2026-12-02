@@ -49,12 +49,22 @@ const TONES := {
 }
 
 
-static func _palette_mat(k: String) -> ShaderMaterial:
-	if not _mats.has(k):
+## The sides' paints over the type's pattern: [CAMO_A, CAMO_B, UNDER, BAND,
+## SPINNER, SPIN_TIP]. Valdmark (team 0): white-blue winter camouflage;
+## Korven (team 1): sand and brown. The greys (later) keep TONES.
+const SIDES := {
+	0: [Color(0.84, 0.87, 0.92), Color(0.27, 0.4, 0.64), Color(0.62, 0.71, 0.83), Color(0.5, 0.6, 0.76), Color(0.18, 0.3, 0.55), Color(0.9, 0.92, 0.95)],
+	1: [Color(0.76, 0.64, 0.44), Color(0.46, 0.34, 0.22), Color(0.68, 0.64, 0.54), Color(0.6, 0.49, 0.33), Color(0.33, 0.23, 0.15), Color(0.82, 0.72, 0.52)],
+}
+
+
+static func _palette_mat(k: String, team: int = -1) -> ShaderMaterial:
+	var key := "%s_%d" % [k, team]
+	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/voxel_plane.gdshader")
 		var pal: Array = PAL_LW.duplicate()
-		var tn: Array = TONES.get(k, [])
+		var tn: Array = SIDES.get(team, TONES.get(k, []))
 		if tn.size() == 6:
 			pal[0] = tn[0]
 			pal[1] = tn[1]
@@ -66,8 +76,8 @@ static func _palette_mat(k: String) -> ShaderMaterial:
 		for c: Color in pal:
 			pv.append(Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("pal", pv)
-		_mats[k] = m
-	return _mats[k]
+		_mats[key] = m
+	return _mats[key]
 
 
 ## k: the type (VoxelPlane.KINDS); empty = by team.
@@ -77,7 +87,7 @@ func setup(team: int, k: String = "") -> VoxelModel:
 	_hi = ms
 	_lo = VoxelPlane.meshes(kind, true)
 	scale = Vector3.ONE * VoxelPlane.SCALE
-	_mat = _palette_mat(kind).duplicate()
+	_mat = _palette_mat(kind, team).duplicate()
 	var glass := ShaderMaterial.new()
 	glass.shader = preload("res://shaders/voxel_glass.gdshader")
 	var ol := ShaderMaterial.new()
@@ -114,6 +124,68 @@ func setup(team: int, k: String = "") -> VoxelModel:
 	return self
 
 
+## The pilot's number on both sides of the fuselage, behind the cockpit
+## (dark blue with a white edge, pixel digits).
+var _numbers: Array[MeshInstance3D] = []
+
+
+func add_number(n: String) -> void:
+	var c: Dictionary = VoxelPlane.CFG[kind]
+	var can: Array = c["canopy"]
+	var z := float(can[can.size() - 1][0]) + 0.62
+	var st := VoxelPlane._lerp_station(c["fus"], z)
+	var h := minf(0.56, st.y * 1.15)
+	var tex := _number_tex(n)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = tex
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	for side in [1.0, -1.0]:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(h * float(tex.get_width()) / tex.get_height(), h)
+		mi.mesh = q
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(side * (st.x + 0.045), st.z, z)
+		mi.rotation.y = side * PI * 0.5
+		add_child(mi)
+		_numbers.append(mi)
+
+
+## Pixel digits (5 x 7), dark blue with a one-pixel white edge.
+const DIGITS := {
+	"7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+}
+
+
+static func _number_tex(n: String) -> ImageTexture:
+	var rows: Array = []
+	for r in 7:
+		var line := ""
+		for ch in n:
+			line += (DIGITS.get(ch, DIGITS["7"]) as Array)[r] + "."
+		rows.append(line.substr(0, line.length() - 1))
+	var w: int = (rows[0] as String).length() + 2
+	var img := Image.create(w, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var ink := Color(0.1, 0.16, 0.36)
+	for y in 7:
+		for x in (rows[y] as String).length():
+			if (rows[y] as String)[x] == "#":
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						if img.get_pixel(x + 1 + dx, y + 1 + dy).a < 0.5:
+							img.set_pixel(x + 1 + dx, y + 1 + dy, Color(0.97, 0.98, 1.0))
+	for y in 7:
+		for x in (rows[y] as String).length():
+			if (rows[y] as String)[x] == "#":
+				img.set_pixel(x + 1, y + 1, ink)
+	return ImageTexture.create_from_image(img)
+
+
 ## Call every frame after setting this node's basis (unscaled orientation).
 func animate(b: Basis, delta: float, flash: float = 0.0) -> void:
 	basis = b.scaled(Vector3.ONE * VoxelPlane.SCALE)
@@ -142,6 +214,8 @@ func animate(b: Basis, delta: float, flash: float = 0.0) -> void:
 				parts[i].mesh = ms[i]
 			for o in _outlines:
 				o.mesh = ms[VoxelPlane.BODY]
+			for nm in _numbers:
+				nm.visible = not far
 
 
 func _hinge(i: int, ang: float) -> void:

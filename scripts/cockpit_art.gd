@@ -444,9 +444,6 @@ func _radar(jet: Jet, r: Rect2) -> void:
 	for pl in game.fleet.planes:
 		if pl.alive and pl != jet:
 			cons.append(pl)
-	for e0 in game.enemies.pool:
-		if e0.active:
-			cons.append(e0)
 	for e in cons:
 		var ep: Vector3 = Missiles.tpos(e)
 		if ep == Vector3.INF:

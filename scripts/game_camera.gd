@@ -52,10 +52,6 @@ var look := Vector2.ZERO
 var look_target := Vector2.ZERO
 const LOOK_MAX := Vector2(2.0, 1.2) # ~115 deg to the side: the seat blocks the view further back
 const LOOK_MIN_PITCH := -0.45
-## Aim scheme: the chase camera looks along the player's aim (INF = off,
-## follow the jet's nose as before).
-var aim_dir := Vector3.INF
-var aim_up := Vector3.UP
 
 
 func _ready() -> void:
@@ -116,10 +112,6 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	var jp: Vector3 = jet.position
 	var f3: Vector3 = jet.forward3()
 	var want := f3
-	var aim := aim_dir != Vector3.INF
-	if aim:
-		# aim scheme: the camera looks where the pilot aims
-		want = aim_dir if f3.dot(aim_dir) < -0.9 else f3.slerp(aim_dir, 0.7).normalized()
 	var plane_up: Vector3 = jet.orient.y if "orient" in jet else Vector3.UP
 	if _fs == Vector3.ZERO:
 		_fs = want
@@ -136,8 +128,6 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 		var vert := smoothstep(0.55, 0.9, absf(_fs.y))
 		var kr := maxf(FlightTuning.roll_follow, vert)
 		var up_t := Vector3.UP * (1.0 - kr) + plane_up * kr
-		if aim:
-			up_t = aim_up
 		if up_t.length_squared() < 1e-4:
 			up_t = plane_up
 		_up = _up.lerp(up_t.normalized(), 1.0 - exp(-delta * FlightTuning.up_follow)).normalized()
@@ -175,6 +165,26 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	if FlightTuning.tilt_deg != 0.0:
 		tr.basis = tr.basis * Basis(Vector3.RIGHT, deg_to_rad(FlightTuning.tilt_deg))
 	return tr
+
+
+## Put the camera right behind the plane at once (mission start, respawn):
+## no easing in from wherever it was.
+func snap_behind(jet: Node3D) -> void:
+	_fs = Vector3.ZERO
+	_first = false
+	_since_switch = transition
+	var t := _chase(0.0, jet) if mode != Mode.COCKPIT else _target(mode, jet)
+	snap_to(t, FOV[mode])
+
+
+## A fixed shot (the title scene) or a snap: pose, field of view.
+func snap_to(xf: Transform3D, p_fov: float) -> void:
+	_pos = xf.origin
+	_rot = xf.basis.get_rotation_quaternion()
+	_fov = p_fov
+	global_transform = xf
+	fov = p_fov
+	RenderingServer.global_shader_parameter_set("cam_pos", xf.origin)
 
 
 func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:

@@ -11,7 +11,6 @@ const C_TEXT := Color(1, 1, 1)
 const C_SHADOW := Color(0, 0, 0, 0.75)
 const C_HP := Color("6fae4a")
 const C_HP_LOW := Color("c8402e")
-const C_CITY := Color("43e0d8")
 const C_BOOST := Color("ffb43c")
 const C_PANEL := Color(0.04, 0.05, 0.1, 0.55)
 
@@ -61,17 +60,10 @@ func _draw() -> void:
 	var playing: bool = game.state == game.State.PLAY
 	if (playing or game.state == game.State.PAUSE) and game.cam.cockpit_blend < 0.5:
 		_draw_status(vs)
-	elif playing and not game.match_rules.is_team_mode():
-		# cockpit: the score is a small tag in the top-left corner
-		var sr := Rect2(Vector2(22 * s, 22 * s), Vector2(150 * s, 34 * s))
-		UI.panel(self, sr, s, Color(0.05, 0.08, 0.18, 0.55), Color(0.62, 0.74, 0.98, 0.4))
-		text(Vector2(sr.position.x + 10 * s, sr.position.y + 23 * s), "%07d" % game.score, 16, Color(1, 1, 1, 0.8))
-	if playing and game.match_rules.is_team_mode():
-		_draw_team_bar(vs, game.match_rules)
+	if playing:
+		_draw_campaign_bar(vs, game.match_rules)
 		var cockpit_on: bool = game.cam.cockpit_blend >= 0.5
 		_draw_minimap(Vector2((22.0 + 90.0) * s, (150.0 if cockpit_on else 240.0) * s), 82.0 * s)
-	if not _toasts.is_empty():
-		_draw_toasts(vs)
 	if playing:
 		_draw_border_warning(vs)
 		_draw_flight(vs)
@@ -81,9 +73,7 @@ func _draw() -> void:
 		_draw_flares_count(vs)
 		_draw_missile_arrow(vs)
 		_draw_popups()
-		_draw_boss(vs)
-		if game.match_rules.mode == Match.CAMPAIGN:
-			_draw_campaign_marks(vs)
+		_draw_campaign_marks(vs)
 	if c != null and game.state == game.State.PLAY and game.touch_buttons_visible():
 		_draw_touch(c)
 	if game.state == game.State.PLAY:
@@ -116,7 +106,7 @@ func _draw_status(vs: Vector2) -> void:
 	var y := 22.0 * s
 	# KILLS + HULL panel (reference style)
 	# widths follow the translated labels (Ukrainian words are longer)
-	var kills_txt: String = tr("KILLS %02d") % game.kills
+	var kills_txt: String = tr("KILLS %02d") % game.jet.kills
 	var kw := UI.width(kills_txt, UI.px(20 * s))
 	var hw := UI.width(tr("HULL"), UI.px(20 * s))
 	var hx := x + 16 * s + maxf(kw, 110 * s) + 24 * s
@@ -133,36 +123,13 @@ func _draw_status(vs: Vector2) -> void:
 		if i < lit and lit <= 2:
 			col = Color(1.0, 0.3, 0.25)
 		draw_rect(Rect2(Vector2(bx + i * 18 * s, y + 13 * s), Vector2(11 * s, 22 * s)), col)
-	var mr: Match = game.match_rules
-	if mr.is_team_mode():
-		pass # team bar + minimap are drawn in _draw (also in the cockpit)
-	else:
-		# city + wave + altitude (small)
-		_panel(Rect2(Vector2(x, y + ph + 8 * s), Vector2(pw, 30 * s)))
-		text(Vector2(x + 16 * s, y + ph + 30 * s), "CITY", 15, Color(0.75, 0.9, 1.0))
-		draw_rect(Rect2(Vector2(x + 70 * s, y + ph + 17 * s), Vector2(140 * s, 12 * s)), Color(0, 0, 0, 0.4))
-		draw_rect(Rect2(Vector2(x + 70 * s, y + ph + 17 * s), Vector2(140 * s * game.city_hp / game.city_max, 12 * s)), C_CITY)
-		if game.wave > 0 and not game.tutorial.active():
-			text(Vector2(x + 225 * s, y + ph + 30 * s), tr("WAVE %d  %d") % [game.wave, game.enemies_left()], 15, Color(1, 0.85, 0.85))
-		text(Vector2(x + 4 * s, y + ph + 66 * s), tr("ALT %d") % int(jet.position.y), 16, Color(0.85, 0.95, 1.0) if jet.position.y > CityGen.LOW_ALT else Color(1, 0.85, 0.3))
-		ctext(vs.x * 0.5, 40 * s, "%07d" % game.score, 28)
-		ctext(vs.x * 0.5, 62 * s, tr("HI %07d") % maxi(Save.high_score, game.score), 14, Color(1, 1, 1, 0.7))
-	# INTEL / TUTORIAL buttons
+	# INTEL button
 	for n in ["intel"]:
 		if not c.helper_buttons:
 			break
 		var r: Rect2 = c.btn[n]
 		_panel(r)
 		text(Vector2(r.position.x, r.get_center().y + 7 * s), n.to_upper(), 18, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	if jet.multiplier > 1:
-		var pulse := 0.75 + 0.25 * sin(_t * 10.0)
-		ctext(vs.x * 0.5, vs.y - 40 * s, tr("LOW FLYING  x%d") % jet.multiplier, 26, Color(1, 0.85, 0.3, pulse))
-	# tutorial instruction
-	if game.tutorial.active():
-		var tw := 760.0 * s
-		var r := Rect2(Vector2(vs.x * 0.5 - tw * 0.5, 84 * s), Vector2(tw, 46 * s))
-		_panel(r)
-		text(Vector2(r.position.x, r.position.y + 31 * s), game.tutorial.text(), 20, Color(1, 0.95, 0.6), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	_draw_lock(vs)
 
 
@@ -228,41 +195,6 @@ func _draw_missile_arrow(vs: Vector2) -> void:
 
 
 ## Floating "+150" kill popups.
-# ------------------------------------------------------------------ achievement toasts
-
-var _toasts: Array = [] # [name, tier, age]
-
-
-func toast(name: String, tier: int) -> void:
-	_toasts.append([name, tier, 0.0])
-	Sfx.play("tone", -4.0, 1.5)
-
-
-func _draw_toasts(vs: Vector2) -> void:
-	var dt := get_process_delta_time()
-	var y := 150.0 * s
-	var i := 0
-	while i < _toasts.size():
-		var t: Array = _toasts[i]
-		t[2] += dt
-		if t[2] > 4.0:
-			_toasts.remove_at(i)
-			continue
-		# slide in from the right, slide out after 3.5 s
-		var k := clampf(t[2] / 0.3, 0.0, 1.0) * clampf((4.0 - t[2]) / 0.3, 0.0, 1.0)
-		var w := 420.0 * s
-		var h := 64.0 * s
-		var x := vs.x - (w + 20 * s) * (1.0 - pow(1.0 - k, 3.0))
-		var tc: Color = Missions.TIER_COLORS[t[1]]
-		var r := Rect2(Vector2(x, y), Vector2(w, h))
-		UI.panel(self, r, s, Color(0.05, 0.08, 0.16, 0.92), tc)
-		draw_rect(Rect2(r.position.round(), Vector2(8 * s, h).round()), tc)
-		text(Vector2(x + 22 * s, y + 26 * s), tr("ACHIEVEMENT") + "  -  " + tr(Missions.TIER_NAMES[t[1]]), 15, tc)
-		text(Vector2(x + 22 * s, y + 52 * s), tr(t[0]), 22, Color.WHITE)
-		y += h + 10 * s
-		i += 1
-
-
 func _draw_popups() -> void:
 	for pp in game.popups:
 		var wp: Vector3 = pp[0]
@@ -271,46 +203,6 @@ func _draw_popups() -> void:
 		var age: float = pp[2]
 		var sp := _screen(wp) - Vector2(0, age * 60.0 * s)
 		ctext(sp.x, sp.y, pp[1], 24, Color(1, 0.92, 0.4, clampf(1.6 - age * 1.4, 0.0, 1.0)))
-
-
-func _draw_boss(vs: Vector2) -> void:
-	var b = game.enemies.boss
-	if b == null or not b.active:
-		return
-	var w := 500.0 * s
-	var r := Rect2(Vector2(vs.x * 0.5 - w * 0.5, 84 * s), Vector2(w, 16 * s))
-	_panel(r.grow(6 * s))
-	draw_rect(r, Color(0.2, 0.05, 0.05))
-	draw_rect(Rect2(r.position, Vector2(w * clampf(b.hp / b.max_hp, 0.0, 1.0), r.size.y)), Color(1, 0.3, 0.2))
-	ctext(vs.x * 0.5, 80 * s, "BOSS BOMBER", 16, Color(1, 0.8, 0.7))
-
-
-## Team score bar + timer (team modes).
-func _draw_team_bar(vs: Vector2, mr: Match) -> void:
-	if mr.mode == Match.CAMPAIGN:
-		_draw_campaign_bar(vs, mr)
-		return
-	var w := 520.0 * s
-	var h := 40.0 * s
-	var x0 := vs.x * 0.5 - w * 0.5
-	var y0 := 18.0 * s
-	var tgt := float(mr.kill_target) if mr.mode != Match.BASE else 100.0
-	_panel(Rect2(Vector2(x0, y0), Vector2(w, h)))
-	var half := w * 0.5 - 60 * s
-	var fb := clampf(mr.score[0] / tgt, 0.0, 1.0)
-	var fr := clampf(mr.score[1] / tgt, 0.0, 1.0)
-	draw_rect(Rect2(Vector2(x0 + 60 * s + half - half * fb, y0 + 8 * s), Vector2(half * fb, h - 16 * s)) if false else Rect2(Vector2(x0 + 8 * s, y0 + 8 * s), Vector2((half - 8 * s) * fb, h - 16 * s)), Color(0.35, 0.65, 1.0, 0.9))
-	draw_rect(Rect2(Vector2(x0 + w - 8 * s - (half - 8 * s) * fr, y0 + 8 * s), Vector2((half - 8 * s) * fr, h - 16 * s)), Color(1.0, 0.4, 0.35, 0.9))
-	text(Vector2(x0 + 14 * s, y0 + 28 * s), str(mr.score[0]) + ("%" if mr.mode == Match.BASE else ""), 20)
-	text(Vector2(x0, y0 + 28 * s), str(mr.score[1]) + ("%" if mr.mode == Match.BASE else ""), 20, C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, w - 14 * s)
-	var tl := maxi(0, int(ceil(mr.time_left)))
-	ctext(vs.x * 0.5, y0 + 29 * s, "%d:%02d" % [tl / 60, tl % 60], 22, Color(1, 0.95, 0.7))
-	if mr.mode != Match.BASE:
-		ctext(vs.x * 0.5, y0 + h + 18 * s, tr("FIRST TO %d") % mr.kill_target, 13, Color(1, 1, 1, 0.65))
-	if mr.countdown > 0.0:
-		ctext(vs.x * 0.5, vs.y * 0.45, str(ceili(mr.countdown)), 96, Color(1, 0.9, 0.4))
-	if game._player_respawn > 0.0:
-		ctext(vs.x * 0.5, vs.y * 0.84, tr("RESPAWN %d") % ceili(game._player_respawn), 32, Color(1, 1, 1, 0.9))
 
 
 ## Campaign mission: the time (or the phase's time limit, red) and the
@@ -333,7 +225,10 @@ func _draw_campaign_bar(vs: Vector2, mr: Match) -> void:
 		ctext(vs.x * 0.5, y, ("+ " if l[1] else "") + str(l[0]), 16, Color(0.5, 0.95, 0.55, 0.9) if l[1] else Color(1, 1, 1, 0.9))
 		y += 24 * s
 	if mr.countdown > 0.0:
-		ctext(vs.x * 0.5, vs.y * 0.45, str(ceili(mr.countdown)), 96, Color(1, 0.9, 0.4))
+		# above the mission title, clear of the plane and the reticle
+		ctext(vs.x * 0.5, vs.y * 0.19, str(ceili(mr.countdown)), 44, Color(1, 0.9, 0.4))
+	if game._player_respawn > 0.0:
+		ctext(vs.x * 0.5, vs.y * 0.84, tr("RESPAWN %d") % ceili(game._player_respawn), 32, Color(1, 1, 1, 0.9))
 
 
 ## Campaign objective markers: a diamond with the distance on the reach
@@ -376,8 +271,7 @@ func _draw_minimap(c: Vector2, r: float) -> void:
 	var rng_w := 4200.0
 	var cy := cos(jet.yaw)
 	var sy := sin(jet.yaw)
-	var see_enemies: bool = game.match_rules.mode != Match.BASE or game.bases.radar_up(jet.team)
-	# battle-area edge (rotated square) and landmarks
+	# battle-area edge (rotated square)
 	var wm: WorldMap = game.world_map
 	var h := wm.half
 	var corners := [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h)]
@@ -394,24 +288,13 @@ func _draw_minimap(c: Vector2, r: float) -> void:
 			var p1 := a.lerp(b, (k + 1) / 12.0)
 			if p0.distance_to(c) < r and p1.distance_to(c) < r:
 				draw_line(p0, p1, Color(1, 0.3, 0.25, 0.9), maxf(1.0, 2.0 * s))
-	for lm in wm.landmarks:
-		var lp: Vector3 = lm["pos"]
-		var d := Vector2(lp.x - jet.position.x, lp.z - jet.position.z)
-		var l := Vector2(cy * d.x - sy * d.y, sy * d.x + cy * d.y) / rng_w * r
-		if l.length() < r - 4.0:
-			var q := c + l
-			draw_colored_polygon(PackedVector2Array([q + Vector2(0, -5) * s, q + Vector2(4, 0) * s, q + Vector2(0, 5) * s, q + Vector2(-4, 0) * s]), Color(1, 0.95, 0.6))
 	for st in game.bases.structures:
 		_mm_dot(c, r, rng_w, cy, sy, st.pos, Color(0.4, 0.7, 1.0, 0.8) if st.team == 0 else Color(1, 0.45, 0.4, 0.8), 3.0 if st.active else 1.5, true)
 	for pl in game.fleet.planes:
 		if not pl.alive or pl == jet:
 			continue
-		if pl.team != jet.team and not see_enemies:
-			continue
 		_mm_dot(c, r, rng_w, cy, sy, pl.position, Color(0.45, 0.75, 1.0) if pl.team == jet.team else Color(1.0, 0.35, 0.3), 3.5, false)
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7) * s, c + Vector2(5, 6) * s, c + Vector2(-5, 6) * s]), Color.WHITE)
-	if not see_enemies:
-		ctext(c.x, c.y + r + 18 * s, "RADAR DOWN", 13, Color(1, 0.5, 0.4))
 
 
 ## Flight data strip (bottom centre, outside the cockpit): speed, altitude,
@@ -529,42 +412,6 @@ func _draw_aim(vs: Vector2) -> void:
 			draw_line(nose + Vector2(r, 0), nose + Vector2(r * 2.6, 0), col, w)
 			draw_line(nose + Vector2(0, -r), nose + Vector2(0, -r * 1.9), col, w)
 		_draw_lead(nose, lw)
-	var c: Controls = game.controls
-	if jet.aim_mode() and c != null:
-		var aim_w: Vector3 = cam.global_position + c.aim_dir * 1500.0
-		var ap := _screen(aim_w)
-		var behind := cam.is_position_behind(aim_w)
-		var margin := 40.0 * s
-		var inner := Rect2(Vector2(margin, margin), vs - Vector2(margin, margin) * 2.0)
-		var col := Color(1, 1, 1, 0.9)
-		if behind or not inner.has_point(ap):
-			# off-screen: arrow on the edge pointing at the aim
-			var ctr := vs * 0.5
-			var d := (ap - ctr)
-			if behind:
-				d = -d
-			if d.length() < 1.0:
-				d = Vector2.UP
-			d = d.normalized()
-			var t := minf(absf((inner.size.x * 0.5) / maxf(absf(d.x), 1e-3)), absf((inner.size.y * 0.5) / maxf(absf(d.y), 1e-3)))
-			var p := ctr + d * t
-			var perp := Vector2(-d.y, d.x)
-			draw_colored_polygon(PackedVector2Array([p + d * 18.0 * s, p - d * 8.0 * s + perp * 14.0 * s, p - d * 8.0 * s - perp * 14.0 * s]), col)
-			draw_arc(p - d * 26.0 * s, 9.0 * s, 0, TAU, 16, col, lw)
-		else:
-			draw_arc(ap, 22.0 * s, 0, TAU, 40, Color(0, 0, 0, 0.35), lw + 2.0)
-			draw_arc(ap, 22.0 * s, 0, TAU, 40, col, lw)
-			draw_circle(ap, 2.5 * s, col)
-			if nose != Vector2.INF and nose.distance_to(ap) > 30.0 * s:
-				# dotted guide from the nose towards the aim
-				var dd := (ap - nose)
-				var n := int(dd.length() / (14.0 * s))
-				for i in range(1, n):
-					if i % 2 == 0:
-						draw_circle(nose + dd * (float(i) / n), 1.6 * s, Color(1, 1, 1, 0.35))
-	if Instructor.warning != "" and jet.aim_mode():
-		var on := fmod(Time.get_ticks_msec() / 1000.0, 0.4) < 0.25
-		ctext(vs.x * 0.5, vs.y * 0.24, Instructor.warning, 36, Color(1, 0.25, 0.2) if on else Color(1, 0.8, 0.3))
 
 
 ## Gun lead marker: where to put the nose so the rounds meet the nearest
@@ -651,53 +498,37 @@ func _draw_touch(c: Controls) -> void:
 					draw_arc(ctr, rad - 4.0 * s, -PI * 0.5, -PI * 0.5 + TAU * f, 32, Color(1, 0.7, 0.3, 0.9), maxf(2.0, 3.0 * s))
 			"loop":
 				_icon_loop(ctr, k, col)
-	if c.dragging and c.show_indicator:
-		if c.scheme == Controls.AIM:
-			_draw_aim_joystick(c)
-		else:
-			_draw_stick_icon(c)
+	_draw_joystick(c)
 
 
-## Aim joystick under the thumb: a ring where the touch started and a knob
-## towards the finger; the arrow grows with the aim speed.
-func _draw_aim_joystick(c: Controls) -> void:
+## The fixed joystick, always drawn: a dark disc with a clear ring (= full
+## deflection), faint cross hairs, an inner ring where the stick goes from
+## a gentle bank to a hard one, and the knob where the finger holds it.
+func _draw_joystick(c: Controls) -> void:
 	var base := c.drag_start.round()
-	var d := (c.drag_pos - c.drag_start).limit_length(c.drag_radius)
-	var knob := (base + d).round()
+	var r := c.drag_radius
+	var d := c.deflection() * r
+	var held := c.dragging
 	var lw := maxf(1.0, roundf(2.0 * s))
-	draw_circle(base, c.drag_radius, Color(0.06, 0.1, 0.22, 0.2))
-	draw_arc(base, c.drag_radius, 0, TAU, 48, Color(0.85, 0.92, 1.0, 0.4), lw)
-	draw_arc(base, c.drag_radius * Controls.DEAD_ZONE, 0, TAU, 16, Color(0.85, 0.92, 1.0, 0.3), lw)
-	var v := c.joy_vector()
-	if v != Vector2.ZERO:
-		var dir := v.normalized()
-		var tip := base + dir * (c.drag_radius + 6.0 * s + v.length() * 22.0 * s)
-		var perp := Vector2(-dir.y, dir.x)
-		draw_colored_polygon(PackedVector2Array([tip + dir * 12.0 * s, tip + perp * 9.0 * s, tip - perp * 9.0 * s]), Color(1, 1, 1, 0.35 + 0.5 * v.length()))
-	draw_circle(knob, 26.0 * s, Color(0.9, 0.95, 1.0, 0.35))
-	draw_arc(knob, 26.0 * s, 0, TAU, 32, Color(1, 1, 1, 0.85), lw)
-
-
-## Control-stick icon under the thumb: base ring where the touch started, a
-## stick leaning towards the finger with a pilot grip on top.
-func _draw_stick_icon(c: Controls) -> void:
-	var base := c.drag_start.round()
-	var d := (c.drag_pos - c.drag_start).limit_length(c.drag_radius)
-	var tip := (base + d * 0.8).round()
-	draw_circle(base, c.drag_radius, Color(0.06, 0.1, 0.22, 0.18))
-	draw_arc(base, c.drag_radius, 0, TAU, 48, Color(0.8, 0.9, 1.0, 0.28), maxf(1.0, roundf(2.0 * s)))
-	# rubber boot
-	draw_circle(base, 18.0 * s, Color(0.12, 0.13, 0.16, 0.85))
-	draw_arc(base, 18.0 * s, 0, TAU, 24, Color(0.5, 0.53, 0.6, 0.85), maxf(1.0, roundf(2.0 * s)))
-	# shaft
-	draw_line(base, tip, Color(0.2, 0.21, 0.25, 0.95), 10.0 * s)
-	draw_line(base, tip, Color(0.42, 0.45, 0.52, 0.95), 4.0 * s)
-	# grip: dark block with the trigger and a hat switch
-	var g := Rect2(tip - Vector2(20, 28) * s, Vector2(40, 44) * s)
-	draw_rect(Rect2(g.position.round(), g.size.round()), Color(0.14, 0.15, 0.18, 0.95))
-	draw_rect(Rect2((g.position + Vector2(3, 3) * s).round(), (Vector2(34, 8) * s).round()), Color(0.34, 0.36, 0.42, 0.95))
-	draw_rect(Rect2((tip + Vector2(5, -18) * s).round(), (Vector2(11, 11) * s).round()), Color("f0580e"))
-	draw_rect(Rect2((tip + Vector2(-15, -19) * s).round(), (Vector2(9, 9) * s).round()), Color(0.6, 0.63, 0.7))
+	draw_circle(base, r, Color(0.04, 0.07, 0.14, 0.34 if held else 0.24))
+	draw_arc(base, r, 0, TAU, 64, Color(0, 0, 0, 0.45), lw + 2.0 * s)
+	draw_arc(base, r, 0, TAU, 64, Color(0.92, 0.96, 1.0, 0.9 if held else 0.6), lw + 1.0)
+	draw_arc(base, r * 0.5, 0, TAU, 40, Color(0.85, 0.92, 1.0, 0.22), lw)
+	var cc := Color(0.85, 0.92, 1.0, 0.18)
+	draw_line(base - Vector2(r * 0.86, 0), base + Vector2(r * 0.86, 0), cc, lw)
+	draw_line(base - Vector2(0, r * 0.86), base + Vector2(0, r * 0.86), cc, lw)
+	# up / down hint: a small chevron at the top ("nose up" side)
+	var up := -1.0 if not c.invert else 1.0
+	var tip := base + Vector2(0, up * (r - 10.0 * s))
+	var ch := 7.0 * s
+	draw_polyline(PackedVector2Array([tip + Vector2(-ch, -up * ch), tip, tip + Vector2(ch, -up * ch)]), Color(1, 1, 1, 0.5), lw)
+	var knob := (base + d).round()
+	var kr := 30.0 * s
+	if held:
+		draw_line(base, knob, Color(1, 1, 1, 0.35), lw + 1.0)
+	draw_circle(knob, kr, Color(0.92, 0.96, 1.0, 0.55 if held else 0.3))
+	draw_arc(knob, kr, 0, TAU, 32, Color(0, 0, 0, 0.4), lw + 2.0 * s)
+	draw_arc(knob, kr, 0, TAU, 32, Color(1, 1, 1, 0.95 if held else 0.7), lw)
 
 
 ## Throttle lever on the right edge: track with notches, orange afterburner
@@ -808,9 +639,6 @@ func _draw_arrows(vs: Vector2) -> void:
 	var margin := 40.0 * s
 	var center := vs * 0.5
 	var objs: Array = []
-	for e in game.enemies.pool:
-		if e.active:
-			objs.append(e)
 	for pl in game.fleet.planes:
 		if pl.alive and pl.team != game.jet.team:
 			objs.append(pl)
@@ -828,8 +656,7 @@ func _draw_arrows(vs: Vector2) -> void:
 		var p := center + d * k
 		# keep markers off the top HUD strip (kills, score bar, timer, pause)
 		p.y = clampf(p.y, 120.0 * s, vs.y - 80.0 * s) # above the flight strip
-		var et: int = -1 if e is Jet else e.type
-		var col := Color("ff5a4a") if et != 3 else Color("ffb43c")
-		var sz := (16.0 if et == 2 else 12.0) * s
+		var col := Color("ff5a4a")
+		var sz := 12.0 * s
 		draw_rect(Rect2(p - Vector2(sz, sz) - Vector2(2, 2) * s, Vector2(sz, sz) * 2.0 + Vector2(4, 4) * s), Color(0.05, 0.05, 0.1, 0.9))
 		draw_rect(Rect2(p - Vector2(sz, sz), Vector2(sz, sz) * 2.0), col)

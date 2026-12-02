@@ -162,7 +162,6 @@ Cruising altitude,Cruising altitude,Крейсерська висота
 Ceiling (highest it climbs),Ceiling (highest it climbs),Стеля (максимальна висота)
 Ground clearance (lowest it skims),Ground clearance (lowest it skims),Мінімальна висота над землею
 Wingmen,Wingmen,Ведені
-Invert climb/dive (drag up climbs),Invert climb/dive (drag up climbs),Інверсія набору/зниження (вгору — набір)
 Crashes (dive into the ground to eject),Crashes (dive into the ground to eject),Аварії (пікірування в землю — катапультування)
 Team size (bots per side),Team size (bots per side),Розмір команди (ботів з кожного боку)
 Cannon rounds before a reload,Cannon rounds before a reload,Снарядів до перезарядки
@@ -194,7 +193,6 @@ Wake and spray low over the sea,Wake and spray low over the sea,Бризки н�
 Explosion: flash and sparks,Explosion: flash and sparks,Вибух: спалах та іскри
 Explosion: camera shake,Explosion: camera shake,Вибух: трясіння камери
 Touch buttons,Touch buttons,Сенсорні кнопки
-Floating stick indicator,Floating stick indicator,Індикатор плаваючого стіка
 Intel button,Intel button,Кнопка довідки
 "Debug overlay (FPS, draw calls)","Debug overlay (FPS, draw calls)","Налагодження (FPS, виклики малювання)"
 Sound,Sound,Звук
@@ -433,8 +431,6 @@ q_medium,medium,середня
 q_high,high,висока
 Sound volume,Sound volume,Гучність звуку
 Music volume,Music volume,Гучність музики
-Invert climb / dive,Invert climb / dive,Інверсія набору / пікірування
-Stick indicator,Stick indicator,Індикатор ручки
 DEBUG SETTINGS,DEBUG SETTINGS,НАЛАГОДЖЕННЯ
 DEBUG,DEBUG,НАЛАГОДЖЕННЯ
 GRAPHICS,GRAPHICS,ГРАФІКА
@@ -470,10 +466,6 @@ T / G or the mouse wheel,T / G or the mouse wheel,T / G або коліщатк�
 Evade %d missiles by maneuvering,Evade %d missiles by maneuvering,Ухилитися маневром від ракет: %d
 Decoy %d missiles with flares,Decoy %d missiles with flares,Відвести пастками ракет: %d
 Fly %d loops,Fly %d loops,Петлі: %d
-aim_joy,Aim + joystick,Приціл + джойстик
-aim_swipe,Aim + swipe,Приціл + свайп
-Aim speed (joystick),Aim speed (joystick),Швидкість прицілу (джойстик)
-Swipe sensitivity,Swipe sensitivity,Чутливість свайпу
 "Hold the joystick on the LEFT: the aim circle moves, the plane follows it","Hold the joystick on the LEFT: the aim circle moves, the plane follows it","Тримайте джойстик ЛІВОРУЧ: коло прицілу рухається, літак летить за ним"
 Push the joystick UP to climb,Push the joystick UP to climb,Джойстик ВГОРУ — набір висоти
 Push the joystick DOWN to dive,Push the joystick DOWN to dive,Джойстик ВНИЗ — зниження
@@ -631,5 +623,27 @@ C_RATE_9_A,Дев'ять. Мій дід так не сідав. Навіть т�
 C_RATE_9_B,"Дев'ять з десяти. Я... пишаюсь. Все, забули.","Дев'ять з десяти. Я... пишаюсь. Все, забули."
 C_RATE_10_A,"Десять. Не питай мене, як це сталося. Сам не знаю.","Десять. Не питай мене, як це сталося. Сам не знаю."
 C_RATE_10_B,"Десять з десяти. Пельменю, запиши. Це я не скоро повторю.","Десять з десяти. Пельменю, запиши. Це я не скоро повторю."
-flight_assisted,Assisted flying,Асистоване керування
-flight_manual,Manual flying,Ручне керування
+invert_updown,Invert up / down,Інверсія вгору/вниз
+TITLE_NAME,VALDMARK,ВАЛЬДМАРК
+TITLE_SUB,Pilot,Пілот
+C_CONTINUE,ПРОДОВЖИТИ,ПРОДОВЖИТИ
+C_HANGAR_SUB,Майстерня Ліди,Майстерня Ліди
+C_NAME_LIDA,ЛІДА,ЛІДА
+C_NAME_LIDA_FULL,Ліда «Ключ»,Ліда «Ключ»
+C_HANGAR_LIDA,"Кожну дірку в обшивці я бачу. І кожну рахую.","Кожну дірку в обшивці я бачу. І кожну рахую."
+C_HANGAR_NUM7,"Номер 7, зимовий камуфляж Вальдмарку","Номер 7, зимовий камуфляж Вальдмарку"
+C_HANGAR_ATT,"Некеровані ракети по землі","Некеровані ракети по землі"
+C_UP_ENGINE,Двигун,Двигун
+C_UP_ARMOR,Броня,Броня
+C_UP_GUNS,Набої,Набої
+C_UP_MISSILES,Ракети,Ракети
+C_HANGAR_TEMP,"апгрейди Ліди за очки оцінок з'являться пізніше (етап 8).","апгрейди Ліди за очки оцінок з'являться пізніше (етап 8)."
+JOYSTICK,JOYSTICK,ДЖОЙСТИК
+"Joystick bottom left: up = nose up, down = nose down, sideways = bank and turn","Joystick bottom left: up = nose up, down = nose down, sideways = bank and turn","Джойстик унизу ліворуч: вгору — ніс вгору, вниз — ніс вниз, убік — нахил і поворот"
+GENTLE,GENTLE,ПЛАВНО
+Small moves are gentle; a hard bank or a roll only at full deflection,Small moves are gentle; a hard bank or a roll only at full deflection,Малі рухи м'які; сильний нахил чи переворот лише на повному відхиленні
+LET GO,LET GO,ВІДПУСТИВ
+Let go and the plane levels its wings and nose by itself,Let go and the plane levels its wings and nose by itself,Відпустив — і літак сам вирівнює крила й ніс
+INVERT,INVERT,ІНВЕРСІЯ
+Settings: Invert up / down for a pilot's stick (down = nose up),Settings: Invert up / down for a pilot's stick (down = nose up),Налаштування: «Інверсія вгору/вниз» — як у льотчиків (вниз — ніс вгору)
+"W / up raises the nose, S / down lowers it","W / up raises the nose, S / down lowers it","W / вгору — ніс вгору, S / вниз — ніс вниз"

@@ -213,9 +213,6 @@ func _targets(jet: Jet, c: Vector2, lip: float, head_turned: bool) -> void:
 	var m: Missiles = game.missiles
 	var w := size.x
 	var tgts: Array = []
-	for e0 in game.enemies.pool:
-		if e0.active:
-			tgts.append(e0)
 	for pl in game.fleet.planes:
 		if pl.alive and pl.team != jet.team:
 			tgts.append(pl)

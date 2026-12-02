@@ -23,8 +23,6 @@ func _ready() -> void:
 	test_locale()
 	test_stacks()
 	test_pixel_view()
-	test_world_gen()
-	test_city_layout()
 	test_winter()
 	test_campaign()
 	await test_launch()
@@ -37,17 +35,13 @@ func _ready() -> void:
 ## Winter Front: the mountain heightmap and the voxel propeller fighter.
 func test_winter() -> void:
 	print("[winter]")
-	var idx := -1
-	for i in Maps.LIST.size():
-		if Maps.LIST[i]["id"] == "winter":
-			idx = i
-	check(idx == 5 and Maps.LIST[6]["id"] == "coast", "winter map keeps its index, the coast map is appended after it (saves keep their map)")
+	check(Maps.LIST.size() == 2 and Maps.index_of("winter") == 0 and Maps.index_of("coast") == 1, "the campaign's two maps: winter front and frozen coast")
 	# the coast map: the same mountains, the sea on the left 30%
 	var cm := MountainWorld.new()
 	cm._seed = 11
-	cm.coast_x = float(Maps.LIST[6]["coast_x"])
+	cm.coast_x = float(Maps.LIST[Maps.index_of("coast")]["coast_x"])
 	cm._load_or_make_heightmap()
-	var half := float(Maps.LIST[6]["half"])
+	var half := float(Maps.LIST[Maps.index_of("coast")]["half"])
 	var wet := 0
 	var wet_left := 0
 	var n_left := 0
@@ -248,20 +242,14 @@ func test_campaign_run(main: Node) -> void:
 
 ## Stick flying (config/flight_tuning.cfg) and the chase camera: small
 ## stick = small bank, the roll builds up gradually, released = back to
-## level, full stick = a flip; manual holds the bank; the plane stays in
-## frame about a fifth of the screen wide, the camera above the ground.
+## level, full stick = a flip; the plane stays in frame about a third of
+## the screen wide, below the reticle, the camera above the ground.
 func test_flight_feel(main: Node) -> void:
 	print("[flight feel]")
-	main.start_game()
-	main.between_t = 99.0
-	main.tutorial.step = 99
-	main.wave_queue.clear()
+	main.test_sandbox()
 	main.fleet.process_mode = Node.PROCESS_MODE_DISABLED
 	var j: Jet = main.jet
-	var c: Controls = main.controls
-	c.scheme = Controls.STICK
-	c.assisted = true
-	j.position = Vector3(0, 2500, 0)
+	j.position = Vector3(0, 3500, 0)
 	j.set_attitude(0.0)
 	j.speed = j.base_speed()
 	j.invuln = 999.0
@@ -282,7 +270,7 @@ func test_flight_feel(main: Node) -> void:
 	j.stick_override = Vector2.ZERO
 	await get_tree().create_timer(4.0).timeout
 	check(rad_to_deg(absf(j.roll)) < 6.0, "released: back to wings level (%.1f deg)" % rad_to_deg(absf(j.roll)))
-	j.position.y = 2500.0
+	j.position.y = 3500.0
 	j.stick_override = Vector2(1, 0)
 	var inverted := false
 	for i in 150:
@@ -294,7 +282,7 @@ func test_flight_feel(main: Node) -> void:
 	j.stick_override = Vector2.ZERO
 	await get_tree().create_timer(5.0).timeout
 	check(absf(j.roll) < deg_to_rad(10.0), "released after a flip: upright again (%.0f deg)" % rad_to_deg(absf(j.roll)))
-	# camera: the plane in frame, about a fifth of the screen wide
+	# camera: the plane in frame, about a third of the screen wide
 	var cam: GameCamera = main.cam
 	cam.mode = GameCamera.Mode.CHASE
 	j.stick_override = Vector2(0.9, 0.8)
@@ -303,30 +291,25 @@ func test_flight_feel(main: Node) -> void:
 		await get_tree().physics_frame
 		var sp := cam.unproject_position(j.position)
 		var vs := Vector2(main.pv.low)
-		if cam.is_position_behind(j.position) or not Rect2(vs * 0.1, vs * 0.8).has_point(sp):
+		if cam.is_position_behind(j.position) or not Rect2(vs * 0.05, vs * 0.9).has_point(sp):
 			in_frame = false
 	check(in_frame, "hard turn: the plane never leaves the frame")
 	j.stick_override = Vector2.ZERO
-	await get_tree().create_timer(2.0).timeout
+	j.position.y = 3500.0
+	await get_tree().create_timer(3.0).timeout
 	var half: float = j.span_units() * 0.5
 	var r := j.orient.x
 	var w := absf(cam.unproject_position(j.position + r * half).x - cam.unproject_position(j.position - r * half).x) / float(main.pv.low.x)
-	check(w > 0.12 and w < 0.3, "the plane is about a fifth of the screen wide (%.2f)" % w)
-	check(cam.global_position.distance_to(j.position) > j.span_units(), "the camera stays outside the plane")
-	j.position.y = 60.0
+	check(w > 0.26 and w < 0.4, "the plane is about a third of the screen wide (%.2f)" % w)
+	# the reticle (where the nose points, far ahead) stays clear above the plane
+	var ret := cam.unproject_position(j.position + j.forward3() * 2000.0)
+	var top := cam.unproject_position(j.position + j.orient.y * 4.0)
+	check(ret.y < top.y - main.pv.low.y * 0.05, "the reticle is clear above the plane (%.0f vs %.0f px)" % [ret.y, top.y])
+	check(cam.global_position.distance_to(j.position) > j.span_units() * 0.8, "the camera stays outside the plane")
+	j.position.y = Jet.ground.height(j.position.x, j.position.z) + 30.0
 	await get_tree().create_timer(0.3).timeout
-	check(cam.global_position.y > 0.0, "the camera stays above the ground / sea")
-	# manual: the bank holds when the stick is released
-	c.assisted = false
-	j.position.y = 2500.0
-	j.set_attitude(0.0)
-	j._roll_rate = 0.0
-	j.stick_override = Vector2(0.6, 0)
-	await get_tree().create_timer(0.6).timeout
-	j.stick_override = Vector2.ZERO
-	await get_tree().create_timer(1.5).timeout
-	check(absf(j.roll) > deg_to_rad(12.0), "manual: the bank holds when released (%.0f deg)" % rad_to_deg(absf(j.roll)))
-	c.assisted = true
+	var gy := Jet.ground.height(cam.global_position.x, cam.global_position.z)
+	check(cam.global_position.y > gy, "the camera stays above the ground")
 	j.stick_override = Vector2.INF
 	main.fleet.process_mode = Node.PROCESS_MODE_INHERIT
 	main._to_title()
@@ -471,93 +454,6 @@ func test_pixel_view() -> void:
 		check(ok, "%s -> %s @%dx" % [sz, low, r[0]])
 
 
-func test_world_gen() -> void:
-	print("[world generation]")
-	var a := CityGen.generate_chunk(0, 0, Stacks.sheets, {})
-	var b := CityGen.generate_chunk(0, 0, Stacks.sheets, {})
-	check(a["quads"] == b["quads"] and a["boxes"] == b["boxes"], "chunk generation is deterministic")
-	check(a["boxes"].size() > 0, "origin chunk has buildings (%d)" % (a["boxes"].size() / 5))
-	check((a["glow"] as Array).is_empty(), "street lamps cast no light pools")
-	check(not (a["shadow"] as Array).is_empty(), "buildings and trees cast sun shadows")
-	var total_boxes := 0
-	var tall := 0
-	var t0 := Time.get_ticks_msec()
-	for cz in range(-2, 3):
-		for cx in range(-2, 3):
-			var c := CityGen.generate_chunk(cx, cz, Stacks.sheets, {})
-			var bx: PackedFloat32Array = c["boxes"]
-			total_boxes += bx.size() / 5
-			for i in bx.size() / 5:
-				if bx[i * 5 + 4] > CityGen.LOW_ALT / CityGen.S:
-					tall += 1
-	var ms := Time.get_ticks_msec() - t0
-	check(total_boxes > 60, "5x5 chunks around the origin contain a city (%d buildings)" % total_boxes)
-	check(tall > 5, "downtown has skyscrapers to dive between (%d)" % tall)
-	print("    25 chunks generated in %d ms (%.1f ms/chunk)" % [ms, ms / 25.0])
-	# destroyed building becomes rubble
-	var ids: PackedInt64Array = a["ids"]
-	var d := CityGen.generate_chunk(0, 0, Stacks.sheets, {ids[0]: true})
-	check(d["boxes"][4] == 3.0, "destroyed building regenerates as rubble")
-	# open ocean chunk: find one and check it is empty
-	var found := false
-	for k in 600:
-		var cx := 3 + k % 24
-		var cz := -12 + k / 24
-		if CityGen.island_h(cx * 256.0 + 128.0, cz * 256.0 + 128.0) < 0.3 and CityGen.island_h(cx * 256.0, cz * 256.0) < 0.3 and CityGen.island_h(cx * 256.0 + 256.0, cz * 256.0 + 256.0) < 0.3:
-			var sea := CityGen.generate_chunk(cx, cz, Stacks.sheets, {})
-			check(sea["boxes"].size() == 0 and sea["props"].is_empty(), "open ocean chunk %d,%d has no buildings or props" % [cx, cz])
-			found = true
-			break
-	check(found, "deep ocean exists around the islands")
-
-
-func test_city_layout() -> void:
-	print("[world layout]")
-	check(CityGen.island_h(0, 0) > CityGen.URBAN_H, "main island at the origin")
-	# ocean dominates the map
-	var water := 0
-	var total := 0
-	for z in range(0, 6144, 96):
-		for x in range(0, 6144, 96):
-			total += 1
-			if CityGen.is_water(x, z):
-				water += 1
-	var wf := float(water) / total
-	check(wf > 0.55 and wf < 0.85, "map is mostly ocean (%.0f%% water)" % (wf * 100.0))
-	var hist := {}
-	for bz in range(-50, 50, 2):
-		for bx in range(-50, 50, 2):
-			var dd := CityGen.district(bx, bz)
-			hist[dd] = hist.get(dd, 0) + 1
-	for dd in [CityGen.D_DOWNTOWN, CityGen.D_MIDTOWN, CityGen.D_RESIDENTIAL, CityGen.D_PARK, CityGen.D_FOREST, CityGen.D_WATER]:
-		check(hist.get(dd, 0) > 0, "district %s present (%d blocks)" % [CityGen.DISTRICT_NAMES[dd], hist.get(dd, 0)])
-	# even around downtown at least half the ground is not covered by buildings
-	var area := 0.0
-	for cz in range(-1, 1):
-		for cx in range(-1, 1):
-			var c := CityGen.generate_chunk(cx, cz, Stacks.sheets, {})
-			var bx: PackedFloat32Array = c["boxes"]
-			for i in bx.size() / 5:
-				area += (bx[i * 5 + 2] - bx[i * 5]) * (bx[i * 5 + 3] - bx[i * 5 + 1])
-	var frac := area / (512.0 * 512.0)
-	check(frac < 0.4, "downtown core building coverage %.0f%% (<40%%)" % (frac * 100.0))
-	# no building may stand on a street
-	var bad := 0
-	for cz in range(-1, 2):
-		for cx in range(-1, 2):
-			var c := CityGen.generate_chunk(cx, cz, Stacks.sheets, {})
-			var bx: PackedFloat32Array = c["boxes"]
-			for i in bx.size() / 5:
-				var o := i * 5
-				var lx := fposmod((bx[o] + bx[o + 2]) * 0.5, 64.0)
-				var lz := fposmod((bx[o + 1] + bx[o + 3]) * 0.5, 64.0)
-				if lx < 8.0 or lx > 56.0 or lz < 8.0 or lz > 56.0:
-					bad += 1
-	check(bad == 0, "no buildings on streets (%d bad)" % bad)
-	check(CityGen.is_drivable(0.0, 32.0, false), "downtown street is drivable")
-	check(not CityGen.is_drivable(4000.0 * 1.0, 32.0, false) or CityGen.island_h(4000.0, 32.0) > 0.5, "open water is not drivable")
-
-
 func _touch(pos: Vector2, pressed: bool, index: int = 0) -> void:
 	var ev := InputEventScreenTouch.new()
 	ev.index = index
@@ -584,53 +480,59 @@ func test_touch(main: Node) -> void:
 	get_tree().root.size = Vector2i(1344, 648)
 	await _frames(2)
 	print("    viewport %s" % main.get_viewport().get_visible_rect().size)
-	check(main.state == main.State.TITLE and main.menu.visible, "title menu shown")
+	check(main.state == main.State.TITLE and main.menu.visible and main.menu.title == "TITLE_NAME", "title menu: ВАЛЬДМАРК")
 	var labels: Array = []
 	for it in main.menu.items:
 		labels.append(str(it[0]))
-	check(not labels.has("SKINS") and labels.has("HANGAR"), "main menu: no SKINS button (skins live in the hangar)")
-	var start: Vector2 = main.menu.button_center(maxi(0, labels.find("PLAY")))
+	check(labels.size() == 3 and (labels[0] == "C_CAMPAIGN" or labels[0] == "C_CONTINUE") and labels[1] == "HANGAR" and labels[2] == "SETTINGS", "main menu: campaign, hangar, settings %s" % [labels])
+	check(main.airfield != null and main.airfield.built and main.airfield.plane != null, "the menu shows the airfield with the number 7 fighter")
+	var start: Vector2 = main.menu.button_center(0)
 	_touch(start, true)
 	await _frames(3)
 	_touch(start, false)
 	await _frames(3)
-	check(main.state == main.State.TITLE and main.menu.title == "CHOOSE MODE", "tap on title opens the mode menu")
-	var city_i := 0
-	for i in main.menu.items.size():
-		if str(main.menu.items[i][0]) == "CITY DEFENCE":
-			city_i = i
-	var city_btn: Vector2 = main.menu.button_center(city_i)
-	_touch(city_btn, true)
-	await _frames(3)
-	_touch(city_btn, false)
-	await _frames(3)
-	check(main.menu.title == "CHOOSE MAP", "mode opens the map menu")
-	var map_btn: Vector2 = main.menu.button_center(0)
-	_touch(map_btn, true)
-	await _frames(3)
-	_touch(map_btn, false)
-	await _frames(3)
-	check(main.state == main.State.LOBBY and main.screens.visible, "CITY DEFENCE opens the lobby")
+	check(main.campaign_ui.visible and main.campaign_ui.page == "campaign", "tap on CAMPAIGN opens the campaign screen")
+	# --- mission start: level, nose on the first objective, no blink,
+	# flying during the countdown with the stick asleep
+	main.start_campaign("m01")
 	await _frames(2)
-	var sb: Vector2 = main.screens.button_center("START")
-	_touch(sb, true)
+	var j: Jet = main.jet
+	var m1 := Campaign.mission("m01")
+	var goal: Vector3 = main.campaign.first_target(m1, 0)
+	var to_goal := Vector3(goal.x - j.position.x, 0.0, goal.z - j.position.z).normalized()
+	var fw := Vector3(j.forward3().x, 0.0, j.forward3().z).normalized()
+	check(main.match_rules.countdown > 2.0 and not main.controls.enabled, "countdown: the stick waits")
+	check(absf(j.roll) < 0.02 and absf(j.pitch) < 0.05 and fw.dot(to_goal) > 0.98, "spawn: wings level, nose on the first objective (bank %.2f, dot %.2f)" % [j.roll, fw.dot(to_goal)])
+	check(j.speed >= j.base_speed() * 0.95 and j.invuln <= 0.0, "spawn: cruise speed, no blinking")
+	var cam_d: float = main.cam.global_position.distance_to(j.position)
+	var behind: float = (j.position - main.cam.global_position).normalized().dot(j.forward3())
+	check(cam_d < main.cam.chase_distance(j) * 1.3 and behind > 0.9, "the camera starts right behind the plane (%.0f units, %.2f)" % [cam_d, behind])
+	var p0 := j.position
+	await _frames(10)
+	check(j.position.distance_to(p0) > 5.0, "the plane already flies during the countdown")
+	main.match_rules.countdown = 0.01
 	await _frames(3)
-	_touch(sb, false)
-	await _frames(3)
-	check(main.state == main.State.PLAY, "touch on lobby START starts the game")
-	check(not main.menu.visible and not main.screens.visible, "menus closed after START")
+	check(main.controls.enabled, "after the countdown the stick wakes up")
+	main.campaign.stop()
+	main.fleet.clear_bots()
 	var c: Controls = main.controls
-	check(c.scheme == Controls.STICK and c.assisted, "assisted stick flying is the default")
-	# --- classic stick scheme
-	c.scheme = Controls.STICK
-	# drag steering anywhere: drag right + down = turn right + climb
+	# --- the fixed joystick, bottom left
 	var vs := c.get_viewport().get_visible_rect().size
-	var jp := Vector2(vs.x * 0.45, vs.y * 0.45)
+	var jp: Vector2 = c.button_center("stick")
+	check(jp.x < vs.x * 0.3 and jp.y > vs.y * 0.55, "the joystick sits bottom left (%s)" % jp)
 	_touch(jp, true, 1)
 	await _frames(1)
-	_drag(jp + Vector2(80, 80), 1)
+	_drag(jp + Vector2(c.drag_radius * 0.8, -c.drag_radius * 0.8), 1)
 	await _frames(2)
-	check(c.stick.x > 0.3 and c.stick.y > 0.3, "drag steers: right turns, down climbs (stick=%s)" % c.stick)
+	check(c.stick.x > 0.2 and c.stick.y > 0.2, "joystick up-right: bank right, nose up (stick=%s)" % c.stick)
+	check(c.drag_start == jp, "the joystick stays where it is")
+	_drag(jp + Vector2(0, c.drag_radius), 1)
+	await _frames(2)
+	check(c.stick.y < -0.5, "joystick down: nose down (%.2f)" % c.stick.y)
+	c.invert = true
+	await _frames(2)
+	check(c.stick.y > 0.5, "inverted: joystick down raises the nose (%.2f)" % c.stick.y)
+	c.invert = false
 	# FIRE + throttle into the afterburner zone with two more fingers
 	_touch(c.button_center("fire"), true, 2)
 	_touch(c.throttle_point(0.5), true, 3)
@@ -655,98 +557,39 @@ func test_touch(main: Node) -> void:
 	check(c.stick == Vector2.ZERO, "dead zone ignores tiny movements")
 	_drag(jp + Vector2(c.drag_radius * 0.5, 0), 1)
 	await _frames(2)
-	check(c.stick.x > 0.1 and c.stick.x < 0.45, "response curve: half drag -> gentle turn (%.2f)" % c.stick.x)
-	# pressing FIRE while steering does not move the stick centre
-	var before := c.drag_start
+	check(c.stick.x > 0.1 and c.stick.x < 0.35, "response curve: half deflection -> gentle bank (%.2f)" % c.stick.x)
 	_touch(c.button_center("fire"), true, 2)
 	await _frames(2)
-	check(c.drag_start == before and c.fire and c.stick.x > 0.1, "multitouch: steer + hold FIRE")
+	check(c.fire and c.stick.x > 0.1, "multitouch: steer + hold FIRE")
 	_touch(c.button_center("fire"), false, 2)
 	# double tap with a second finger WHILE steering = flares
-	main.jet.flares = 5
-	main.jet.flares_active = 0.0
+	j.flares = 5
+	j.flares_active = 0.0
 	var free := Vector2(vs.x * 0.7, vs.y * 0.3)
 	for k in 2:
 		_touch(free, true, 4)
 		await _frames(1)
 		_touch(free, false, 4)
 		await _frames(1)
-	check(main.jet.flares == 4 and c.dragging, "double tap releases flares while the stick is held (%d)" % main.jet.flares)
+	check(j.flares == 4 and c.dragging, "double tap releases flares while the stick is held (%d)" % j.flares)
 	_touch(jp, false, 1)
 	await _frames(10)
-	main.jet.flares_active = 0.0
+	j.flares_active = 0.0
 	# a single tap does nothing
-	_touch(jp, true, 1)
+	_touch(free, true, 1)
 	await _frames(1)
-	_touch(jp, false, 1)
+	_touch(free, false, 1)
 	await _frames(25)
-	check(main.jet.flares == 4 and main.jet.man == Jet.M_NONE, "single tap does nothing")
-	_touch(jp, true, 1)
-	await _frames(1)
-	_touch(jp, false, 1)
-	await _frames(1)
-	_touch(jp, true, 1)
-	await _frames(1)
-	_touch(jp, false, 1)
-	await _frames(2)
-	check(main.jet.flares == 3, "double tap releases flares (%d)" % main.jet.flares)
-	check(main.jet.man == Jet.M_NONE, "no barrel roll any more")
-	# --- aim + swipe: the left half is a trackpad for the aim circle
-	c.scheme = Controls.AIM
-	c.aim_joy = false
-	main.jet.set_attitude(main.jet.yaw)
-	c.set_aim(main.jet.forward3())
-	var a0: Vector3 = c.aim_dir
-	_touch(jp, true, 1)
-	await _frames(1)
-	_drag(jp + Vector2(60, 0), 1)
-	await _frames(1)
-	_drag(jp + Vector2(120, -60), 1)
-	await _frames(1)
-	var a1: Vector3 = c.aim_dir
-	_touch(jp + Vector2(120, -60), false, 1)
-	await _frames(3)
-	var yaw_d := atan2(a0.cross(a1).y, a0.dot(a1)) # + = left
-	check(yaw_d < -0.05 and a1.y > a0.y + 0.03, "aim drag right + up moves the aim right and up (yaw %.2f, dy %.2f)" % [yaw_d, a1.y - a0.y])
-	check(c.aim_dir.distance_to(a1) < 0.01, "the aim stays where it was left")
-	check(c.stick == Vector2.ZERO and not c.dragging, "no stick in the aim scheme")
-	check(main.jet.aim_mode(), "player plane flies with the instructor")
-	# --- aim + joystick (default): holding it keeps moving the aim
-	c.aim_joy = true
-	main.jet.set_attitude(main.jet.yaw)
-	c.set_aim(main.jet.forward3())
-	var j0: Vector3 = c.aim_dir
-	_touch(jp, true, 1)
-	await _frames(1)
-	_drag(jp + Vector2(c.drag_radius * 0.15, 0), 1)
-	await get_tree().create_timer(0.2).timeout
-	var j_slow: float = j0.angle_to(c.aim_dir)
-	_drag(jp + Vector2(c.drag_radius, 0), 1)
-	var jy0 := atan2(-c.aim_dir.x, -c.aim_dir.z)
-	await get_tree().create_timer(0.2).timeout
-	var jy1 := atan2(-c.aim_dir.x, -c.aim_dir.z)
-	await get_tree().create_timer(0.2).timeout
-	var jy2 := atan2(-c.aim_dir.x, -c.aim_dir.z)
-	var step1 := absf(wrapf(jy1 - jy0, -PI, PI))
-	var step2 := absf(wrapf(jy2 - jy1, -PI, PI))
-	check(c.dragging and step1 > 0.02 and step2 > 0.02, "joystick held right keeps moving the aim (%.3f, %.3f rad)" % [step1, step2])
-	check(j_slow < step1 * 0.5, "small deflection moves the aim slowly (%.3f vs %.3f)" % [j_slow, step1])
-	check(c.nose_dir == Vector3.INF or c.nose_dir.angle_to(c.aim_dir) <= Controls.AIM_LEAD_MAX + 0.01, "the aim never runs too far ahead of the nose")
-	_touch(jp + Vector2(c.drag_radius, 0), false, 1)
-	await _frames(2)
-	var jr: Vector3 = c.aim_dir
-	await get_tree().create_timer(0.2).timeout
-	check(c.aim_dir.distance_to(jr) < 0.001 and not c.dragging, "released joystick: the aim circle stops")
-	c.set_aim(main.jet.forward3())
+	check(j.flares == 4 and j.man == Jet.M_NONE, "single tap does nothing")
 	# LOOP
-	main.jet.man = Jet.M_NONE
+	j.man = Jet.M_NONE
 	_touch(c.button_center("loop"), true)
 	await _frames(2)
 	_touch(c.button_center("loop"), false)
 	await _frames(2)
-	check(main.jet.man == Jet.M_LOOP, "LOOP button starts a loop")
-	main.jet.man = Jet.M_NONE
-	main.jet.set_attitude(main.jet.yaw)
+	check(j.man == Jet.M_LOOP, "LOOP button starts a loop")
+	j.man = Jet.M_NONE
+	j.set_attitude(j.yaw)
 	# VIEW
 	var mode_before: int = main.cam.mode
 	_touch(c.button_center("view"), true)
@@ -758,10 +601,9 @@ func test_touch(main: Node) -> void:
 	for k in 4:
 		main.cam.cycle_mode()
 		seen[main.cam.mode] = true
-	check(seen.size() == 2 and seen.has(GameCamera.Mode.CHASE) and seen.has(GameCamera.Mode.COCKPIT), "VIEW toggles only chase <-> cockpit (no top-down view)")
+	check(seen.size() == 2 and seen.has(GameCamera.Mode.CHASE) and seen.has(GameCamera.Mode.COCKPIT), "VIEW toggles only chase <-> cockpit")
 	main.cam.mode = mode_before
-	# drag in the free area on the right = look around (cockpit and chase),
-	# springs back on release; the view does not change
+	# drag in the free area on the right = look around, springs back
 	for md in [GameCamera.Mode.COCKPIT, GameCamera.Mode.CHASE]:
 		main.cam.mode = md
 		_touch(free, true, 5)
@@ -786,17 +628,6 @@ func test_touch(main: Node) -> void:
 	_touch(resume, false)
 	await _frames(2)
 	check(main.state == main.State.PLAY and not get_tree().paused, "RESUME button resumes")
-	# game over -> RETRY
-	main.jet.damage(9999.0)
-	main._over_t = 10.0
-	await _frames(3)
-	check(main.state == main.State.OVER and main.menu.visible, "game over menu shown")
-	var retry: Vector2 = main.menu.button_center(0)
-	_touch(retry, true)
-	await _frames(3)
-	_touch(retry, false)
-	await _frames(2)
-	check(main.state == main.State.PLAY and main.jet.alive, "RETRY button restarts")
 
 
 func test_launch() -> void:
@@ -806,18 +637,19 @@ func test_launch() -> void:
 	if scene == null:
 		return
 	var main := scene.instantiate()
-	check(main.has_method("start_game"), "main script compiled")
-	if not main.has_method("start_game"):
+	check(main.has_method("start_campaign"), "main script compiled")
+	if not main.has_method("start_campaign"):
 		return
 	get_tree().root.add_child(main)
 	await get_tree().process_frame
-	check(main.chunks.chunks.size() >= 9, "chunks streamed at start (%d)" % main.chunks.chunks.size())
+	await get_tree().process_frame
+	check(main.mountains != null and main.mountains.visible and main.world_map.current()["id"] == "winter", "the winter map is loaded at start")
 	await test_touch(main)
 	main.jet.autopilot = true
 	var start: Vector3 = main.jet.position
 	await get_tree().create_timer(3.0).timeout
 	check(main.jet.position.distance_to(start) > 50.0, "jet flies (%.0f units)" % main.jet.position.distance_to(start))
-	check(main.state == main.State.PLAY or main.state == main.State.OVER, "game running")
+	check(main.state == main.State.PLAY, "game running")
 	# contrails: high up, the trail keeps its points and builds a ribbon
 	var ct := Contrails.new()
 	ct.cam = main.cam
@@ -848,11 +680,6 @@ func test_launch() -> void:
 	var lut: Image = main.daynight._lut_img
 	var lc := lut.get_pixel(8, 4)
 	check(lut.get_width() == DayNight.LUT_W and lc.r + lc.g + lc.b > 0.05, "reflection sky table filled (%s)" % lc)
-	var mirrored := false
-	for b in StackBatch._shared.values():
-		if is_instance_valid(b) and b.mirror != null:
-			mirrored = true
-	check(mirrored, "plane batches have water reflections")
 	if main.has_method("test_hook"):
 		var errs: Array = await main.test_hook(self)
 		for e in errs:

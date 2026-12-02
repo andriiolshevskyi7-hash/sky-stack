@@ -15,7 +15,8 @@ var _hover := -1
 var dim := 0.55
 ## If set, a tap anywhere outside the buttons triggers item 0 (title screen).
 var tap_anywhere := false
-## Main menu: rank badge + coins bar across the top.
+## Main menu layout: the title and a button column on the left, the
+## airfield scene shows through on the right.
 var status_bar := false
 var _open_t := 0.0
 
@@ -83,38 +84,29 @@ func _draw() -> void:
 		UI.button(self, r, label, s, kind, 24, "menu_%d" % i)
 		if items[i].size() > 2 and (items[i][2] as Callable).call():
 			_badge(r.position + Vector2(r.size.x - 10 * s, 10 * s))
-	if status_bar:
-		_draw_status(vs)
 
 
-## Main menu (War Thunder style): the 3D plane fills the screen behind;
-## buttons in a column on the left over a soft dark gradient, the game title
-## above them, the selected plane's name and class bottom right.
+## Main menu: the airfield scene fills the screen; a soft dark gradient
+## on the left carries the title (ВАЛЬДМАРК, «Пілот» under it) and the
+## buttons in one column.
 func _draw_main(vs: Vector2) -> void:
-	var gw := 560.0 * s
+	var gw := 620.0 * s
 	for i in 16:
-		var a := 0.62 * (1.0 - i / 16.0)
-		draw_rect(Rect2(i * gw / 16.0, 0, gw / 16.0 + 1, vs.y), Color(0.02, 0.03, 0.08, a))
+		var a := 0.6 * (1.0 - i / 16.0)
+		draw_rect(Rect2(i * gw / 16.0, 0, gw / 16.0 + 1, vs.y), Color(0.02, 0.04, 0.1, a))
 	var off := UI.slide(_open_t, s)
-	UI.text(self, Vector2(48 * s, 150 * s + off), tr(title), 56 * s, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(2, int(4 * s)))
+	UI.text(self, Vector2(52 * s, 150 * s + off), tr(title), 78 * s, Color(0.94, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(3, int(5 * s)))
 	if subtitle != "":
-		UI.text(self, Vector2(50 * s, 188 * s + off), tr(subtitle), 20 * s, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+		UI.text(self, Vector2(58 * s, 204 * s + off), tr(subtitle), 34 * s, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(2, int(3 * s)))
 	layout()
 	for i in _rects.size():
 		var r := _rects[i]
 		r.position.x += off
 		var label := tr(_str(items[i][0]))
 		var kind := UI.SELECTED if i == _hover else (UI.PRIMARY if i == 0 else UI.NORMAL)
-		UI.button(self, r, label, s, kind, 26, "menu_%d" % i)
+		UI.button(self, r, label, s, kind, 28, "menu_%d" % i)
 		if items[i].size() > 2 and (items[i][2] as Callable).call():
 			_badge(r.position + Vector2(r.size.x - 10 * s, 10 * s))
-	# selected plane: name, code and class
-	var pi := Profile.plane_index()
-	var d: Dictionary = Planes.LIST[pi]
-	var name_y := vs.y - 70 * s
-	UI.text(self, Vector2(0, name_y), str(d["name"]), 48 * s, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, vs.x - 48 * s, maxi(2, int(4 * s)))
-	UI.text(self, Vector2(0, name_y + 36 * s), "%s  ·  %s" % [d["code"], tr(Planes.BRANCH_NAMES[int(d["branch"])])], 20 * s, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, vs.x - 50 * s, 2)
-	_draw_status(vs)
 
 
 ## Red "something to claim" dot, pixel style.
@@ -122,21 +114,6 @@ func _badge(c: Vector2) -> void:
 	var r := Rect2((c - Vector2(7, 7) * s).round(), (Vector2(14, 14) * s).round())
 	draw_rect(r, Color(0.95, 0.2, 0.15))
 	UI.frame(self, r, s, Color(1, 0.75, 0.7))
-
-
-func _draw_status(vs: Vector2) -> void:
-	var rk := Profile.rank_of(Profile.xp())
-	var rc: Color = Profile.rank_color(rk[0])
-	var r := Rect2(Vector2(20 * s, 16 * s), Vector2(300 * s, 52 * s))
-	UI.panel(self, r, s, UI.NAVY, rc)
-	UI.text(self, r.position + Vector2(14 * s, 26 * s), tr(Profile.RANKS[rk[0]]), 16 * s, rc)
-	var bar := Rect2((r.position + Vector2(14 * s, 34 * s)).round(), Vector2(r.size.x - 28 * s, 8 * s).round())
-	draw_rect(bar, Color(0, 0, 0, 0.5))
-	if rk[2] > 0:
-		draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * float(rk[1]) / rk[2]), bar.size.y)), rc)
-	var cr := Rect2(Vector2(vs.x - 300 * s, 16 * s), Vector2(280 * s, 52 * s))
-	UI.panel(self, cr, s, UI.NAVY, UI.GOLD)
-	UI.text(self, cr.position + Vector2(0, 34 * s), tr("COINS %d") % UI.coins_shown(Profile.coins()), 24 * s, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
 
 
 ## Button rects in screen pixels. Computed independently of drawing so input
@@ -147,9 +124,9 @@ func layout() -> void:
 	_rects.clear()
 	if status_bar:
 		# main menu: one column on the left
-		var bw0 := 400.0 * s
-		var bh0 := 62.0 * s
-		var y0 := 226.0 * s
+		var bw0 := 420.0 * s
+		var bh0 := 70.0 * s
+		var y0 := 290.0 * s
 		var gap := minf(14.0 * s, (vs.y - y0 - 24.0 * s - bh0 * items.size()) / maxf(1.0, items.size() - 1))
 		for i in items.size():
 			_rects.append(Rect2(Vector2(48 * s, y0 + i * (bh0 + gap)), Vector2(bw0, bh0)))

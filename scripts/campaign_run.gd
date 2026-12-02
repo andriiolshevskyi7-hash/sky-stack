@@ -59,6 +59,39 @@ func begin(p_id: String, from_phase: int = 0) -> void:
 	_enter_phase(phase_i)
 
 
+## Where the player should head first in a phase (the spawn turns the nose
+## there): its first objective's point - the reach point, the centre of the
+## targets, the marked spot, or where the enemies come from. INF = none.
+func first_target(mission: Dictionary, ph_i: int) -> Vector3:
+	var phs: Array = mission.get("phases", [])
+	if phs.is_empty():
+		return Vector3.INF
+	var ph: Dictionary = phs[clampi(ph_i, 0, phs.size() - 1)]
+	for o: Dictionary in ph.get("objectives", []):
+		match o.get("type", ""):
+			"reach":
+				var at: Array = o.get("at", [0, 0])
+				return Vector3(float(at[0]), 0.0, float(at[1]))
+			"destroy", "protect":
+				var c := Vector3.ZERO
+				var n := 0
+				for st in _targets(o.get("targets", {})):
+					c += st.pos
+					n += 1
+				if n > 0:
+					return c / n
+		if o.has("mark"):
+			var mk: Array = o["mark"]
+			return Vector3(float(mk[0]), 0.0, float(mk[1]))
+	for sp: Dictionary in ph.get("spawn", []):
+		if int(sp.get("team", 1)) == 1:
+			if sp.has("at"):
+				var at2: Array = sp["at"]
+				return Vector3(float(at2[0]), 0.0, float(at2[1]))
+			return Vector3(0.0, 0.0, -Match.SPAWN_DIST)
+	return Vector3.INF
+
+
 func stop() -> void:
 	active = false
 	objs.clear()

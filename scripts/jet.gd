@@ -1,11 +1,10 @@
 class_name Jet
 extends Node3D
-## Player fighter jet. Cruises above the city; dive down to thread between
-## skyscrapers for a score multiplier (hitting one costs hull).
-## Flight (all views): stick X turns with a visible bank, stick Y pitches
-## (+ = climb). The player's stick comes from the controls (stick scheme) or
-## the Instructor (aim scheme). Tricks: loop (LOOP button), front flip (full
-## dive + boost held, needs height). Flares (double tap) decoy missiles.
+## A propeller fighter (the player's and every bot's): one flight model.
+## Flight (all views): stick X banks and turns, stick Y pitches (+ = climb).
+## The player's stick comes from the controls (assisted stick), a bot's
+## from its brain / the Instructor. Tricks: loop (LOOP button). Flares
+## (double tap) decoy missiles.
 
 signal hit_building(amount: float)
 signal died
@@ -69,7 +68,6 @@ var pitch := 0.0 # + = nose up (can go past 90 deg during loops)
 var roll := 0.0 # visual bank, + = left wing down
 var roll_extra := 0.0 # extra visual roll (manoeuvres)
 var flight_mode := true
-var invert_pitch := false
 var ammo := MAX_AMMO
 var reloading := 0.0
 var speed := BASE_SPEED
@@ -255,8 +253,6 @@ func visual_basis() -> Basis:
 func set_attitude(p_yaw: float, p_pitch: float = 0.0) -> void:
 	orient = Basis.from_euler(Vector3(p_pitch, p_yaw, 0.0))
 	_derive_angles()
-	if controls != null and brain == null:
-		controls.set_aim(forward3()) # teleported: the aim starts on the nose
 
 
 func reset(pos: Vector3, p_yaw: float) -> void:
@@ -357,28 +353,7 @@ func _stick() -> Vector2:
 	if brain != null:
 		_direct = in_direct
 		return in_stick
-	if aim_mode():
-		_direct = true
-		controls.nose_dir = forward3()
-		if steer_home:
-			# border: the aim swings back towards the battle area
-			var home := Vector3(-position.x, 0.0, -position.z).normalized()
-			var af := Vector3(controls.aim_dir.x, 0.0, controls.aim_dir.z)
-			if af.length_squared() < 0.01:
-				af = Vector3(forward3().x, 0.0, forward3().z)
-			var turn := af.normalized().signed_angle_to(home, Vector3.UP)
-			if absf(turn) > PI - 0.05:
-				turn = -PI * _ins_side # dead behind: the side the instructor turns to
-			var aim_h := Basis(Vector3.UP, clampf(turn, -0.03, 0.03)) * controls.aim_dir
-			aim_h.y = lerpf(aim_h.y, 0.0, 0.03) # and back towards level
-			controls.set_aim(aim_h)
-		return Instructor.stick_for(self, controls.aim_dir)
 	return controls.stick if controls != null else Vector2.ZERO
-
-
-## The player flies with the aim scheme (the instructor makes the stick).
-func aim_mode() -> bool:
-	return brain == null and not autopilot and controls != null and controls.scheme == Controls.AIM and stick_override == Vector2.INF
 
 
 ## yaw / pitch / roll from the orientation (HUD, camera, bots, cockpit).
@@ -398,11 +373,7 @@ func _inputs(delta: float) -> Vector2:
 		var desired := _autopilot_heading(delta)
 		stick.x = clampf(-wrapf(desired - yaw, -PI, PI) * 2.5, -0.8, 0.8) # a banked turn, never a flip
 		stick.y = clampf((float(cfg["cruise"]) - position.y) * 0.01 - forward3().y * 2.0, -0.6, 0.6)
-	elif brain == null and not aim_mode():
-		stick.y *= -1.0 if invert_pitch else 1.0
-		if absf(stick.y) < 0.08:
-			stick.y = 0.0
-	if steer_home and not aim_mode():
+	if steer_home:
 		var home := atan2(position.x, position.z) # heading towards the origin
 		stick.x = clampf(-wrapf(home - yaw, -PI, PI) * 2.0, -0.94, 0.94) # steep bank, short of a flip
 	# flight assist: smooth small corrections (the more assist, the softer)
@@ -564,26 +535,19 @@ func step(delta: float) -> void:
 
 
 ## Stick flying (player, autopilot): roll command and G for this frame.
-##  assisted - the stick asks for a bank angle (soft for small moves, see
-##             FlightTuning.axis); near full deflection the plane keeps
-##             rolling (a flip); released, it rolls back to wings level and
-##             the nose eases back to the horizon. Bank = turn: the pilot
-##             pulls the G a level turn needs, stick Y adds / removes G.
-##  manual   - the stick asks for a roll rate and holds the bank when
-##             released; stick Y is G on top of 1 G, no levelling.
+## The stick asks for a bank angle (soft for small moves, see
+## FlightTuning.axis); near full deflection the plane keeps rolling (a
+## flip); released, it rolls back to wings level and the nose eases back to
+## the horizon. Bank = turn: the pilot pulls the G a level turn needs, stick
+## Y adds / removes G.
 var _sp_roll := 0.0
 var _sp_n := 1.0
 
 
 func _stick_roll_pitch(stick: Vector2, f: Vector3, bank: float, cos_g: float, turn_k: float, max_g: float) -> void:
-	var manual := brain == null and controls != null and not controls.assisted and not autopilot
 	var sx := stick.x
 	var sy := stick.y
 	var released := absf(sx) < 0.02 and absf(sy) < 0.02
-	if manual:
-		_sp_roll = -sx
-		_sp_n = 1.0 + sy * (max_g - 1.0) if sy >= 0.0 else 1.0 + sy * 3.5
-		return
 	if absf(f.y) > 0.96:
 		_sp_roll = -sx # straight up / down: plain roll
 	elif absf(sx) >= FlightTuning.flip_stick:
@@ -687,9 +651,11 @@ func _guns_and_effects(delta: float) -> void:
 	if voxel_style and (model != null or VoxelPlane.prepare(vkind)):
 		if model == null:
 			model = VoxelModel.new().setup(vteam, vkind)
+			if is_player:
+				model.add_number("7") # Іній's plane: number 7 on the sides
 			add_child(model)
 			stack.visible = false
-		model.animate(visual_basis(), delta, 1.0 if (invuln > 0.0 and int(_t * 20.0) % 2 == 0 and invuln < 0.8) else 0.0)
+		model.animate(visual_basis(), delta)
 	elif model != null:
 		model.queue_free()
 		model = null
@@ -709,7 +675,7 @@ func _guns_and_effects(delta: float) -> void:
 				kc = 1.0
 				kw = 1.0
 		vapor.set_k(kc, kw)
-	stack.flash = 1.0 if (invuln > 0.0 and int(_t * 20.0) % 2 == 0 and invuln < 0.8) else 0.0
+	stack.flash = 0.0
 
 
 ## Destroyed (shot down or crashed): explosion, debris; the pilot ejects.
