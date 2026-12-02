@@ -93,9 +93,11 @@ func _draw() -> void:
 	# banner
 	if game.banner_time > 0.0 and game.banner != "":
 		var a := clampf(game.banner_time, 0.0, 1.0)
-		ctext(vs.x * 0.5, vs.y * 0.36, game.banner, 46, Color(1, 0.95, 0.6, a))
+		# above the reticle (it sits a little below the middle of the screen)
+		var by := vs.y * 0.26
+		ctext(vs.x * 0.5, by, game.banner, 40, Color(1, 0.95, 0.6, a))
 		if game.banner_sub != "":
-			ctext(vs.x * 0.5, vs.y * 0.36 + 44 * s, game.banner_sub, 22, Color(1, 1, 1, a))
+			ctext(vs.x * 0.5, by + 38 * s, game.banner_sub, 22, Color(1, 1, 1, a))
 	if game.show_debug:
 		_draw_debug(vs)
 		# touch diagnostics: marker where the last touch landed
@@ -178,6 +180,8 @@ func _draw_tags(vs: Vector2) -> void:
 		var sp := _screen(pl.position)
 		if not Rect2(Vector2.ZERO, vs).has_point(sp):
 			continue
+		if sp.y - 34 * s > vs.y - 110 * s or sp.y - 34 * s < 110 * s:
+			continue # the name would sit on the instrument strip / top bar
 		if game.cam.cockpit_blend > 0.5 and sp.y > vs.y * game.cockpit.DASH_FRAC - 6.0 * s:
 			continue # behind the dashboard
 		var ally: bool = pl.team == game.jet.team

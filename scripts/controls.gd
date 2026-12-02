@@ -1,7 +1,9 @@
 class_name Controls
 extends Node
 ## Touch controls for a landscape phone. Settings -> Controls:
-##  AIM + JOYSTICK (default, War Thunder style)
+##  ASSISTED (default) / MANUAL - the STICK scheme below, with or without
+##         the flight assist (levels the wings when released)
+##  AIM + JOYSTICK (War Thunder style)
 ##   LEFT  (~60% of the screen) - a floating joystick (appears under the
 ##         thumb) that keeps MOVING the AIM circle while held: small
 ##         deflection = slow, precise; full = fast, for hard turns. Released,
@@ -31,7 +33,10 @@ signal intel_pressed
 signal tutorial_pressed
 
 enum { AIM, STICK }
-var scheme := AIM
+var scheme := STICK
+## Stick scheme: assisted (bank angle, levels itself when released) or
+## manual (roll rate, holds the bank). See Jet._stick_roll_pitch.
+var assisted := true
 var aim_sens := 1.0 # swipe sensitivity
 ## Aim scheme input: true = floating joystick moves the aim, false = swipe.
 var aim_joy := true
@@ -72,7 +77,6 @@ var drag_pos := Vector2.ZERO
 var dragging := false
 var show_indicator := true
 const DEAD_ZONE := 0.08
-const CURVE := 1.6
 const TAP_MS := 220
 const DOUBLE_TAP_MS := 330
 const STICK_ZONE := 0.6 # left share of the screen: stick / aim trackpad
@@ -407,10 +411,7 @@ func _curve(v: Vector2) -> Vector2:
 
 
 func _axis(a: float) -> float:
-	var m := absf(a)
-	if m < DEAD_ZONE:
-		return 0.0
-	return signf(a) * pow((m - DEAD_ZONE) / (1.0 - DEAD_ZONE), CURVE)
+	return FlightTuning.axis(a) # dead zone + curve from config/flight_tuning.cfg
 
 
 func _process(delta: float) -> void:

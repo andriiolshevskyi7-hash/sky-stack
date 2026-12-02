@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Save": high score + all settings in user://save.cfg
 
 const PATH := "user://save.cfg"
-const VERSION := 5
+const VERSION := 6
 var high_score := 0
 var settings := {}
 
@@ -51,9 +51,13 @@ func _ready() -> void:
 			# the chase camera moved close; the overhead view is gone
 			if saved.has("scheme") and int(saved["scheme"]) == 1:
 				settings["scheme"] = 2
-			settings["chase_dist"] = SettingsScreen.defaults()["chase_dist"]
 			if int(settings.get("view", 1)) == 0:
 				settings["view"] = 1
+		if ver < 6:
+			# controls: assisted stick (default) / manual stick / aim +
+			# joystick / aim + swipe; everyone starts on the new assisted
+			# flying (the camera follows the plane again)
+			settings["scheme"] = 0
 		if ver < 3:
 			# calmer look for long sessions
 			for k in ["glow", "contrast", "vignette", "grain"]:

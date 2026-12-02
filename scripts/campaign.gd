@@ -17,7 +17,8 @@ extends RefCounted
 ##   homing), map (Maps id it is flown on now), map_wanted (the map it is
 ##   written for, see C_MAP_*), time (day | night), weather, ground (war |
 ##   none: the valley's ground war), par_time (s, for the rating), fuel,
-##   allies [{name, skill}], rating {min | fixed | none}, temp_note,
+##   allies [{name, skill}], rating {min | fixed | none | no_accuracy},
+##   temp_note,
 ##   phases [{id, spawn [{team, count, skill, role, tag, name, at}],
 ##     objectives [...], time_limit}], bonus [...]
 ## Objectives: kill {count, tag}, destroy {targets {team, group, kinds},
@@ -190,10 +191,17 @@ static func rate(m: Dictionary, st: Dictionary) -> Dictionary:
 	parts["time"] = clampf(1.0 - (float(st.get("time", 0.0)) - par) / par, 0.0, 1.0)
 	parts["hull"] = clampf(float(st.get("hull", 1.0)), 0.0, 1.0)
 	var shots := int(st.get("shots", 0))
-	parts["acc"] = clampf(float(st.get("hits", 0)) / float(shots) / 0.3, 0.0, 1.0) if shots >= 20 else -1.0
+	# accuracy counts in every combat mission (holding fire and letting the
+	# wingmen do the work scores 0); only a mission marked no_accuracy (the
+	# training patrol) leaves it out
+	var rd0: Dictionary = m.get("rating", {})
+	if rd0.get("no_accuracy", false):
+		parts["acc"] = -1.0
+	else:
+		parts["acc"] = clampf(float(st.get("hits", 0)) / float(shots) / 0.3, 0.0, 1.0) if shots >= 20 else 0.0
 	var bt := int(st.get("bonus_total", 0))
 	parts["bonus"] = float(st.get("bonus_done", 0)) / bt if bt > 0 else -1.0
-	var w := {"time": 0.3, "hull": 0.35, "acc": 0.15, "bonus": 0.2}
+	var w := {"time": 0.25, "hull": 0.3, "acc": 0.25, "bonus": 0.2}
 	var sum := 0.0
 	var wsum := 0.0
 	for k: String in w:

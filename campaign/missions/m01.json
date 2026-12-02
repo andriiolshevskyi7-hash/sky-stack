@@ -102,5 +102,8 @@
 			"seconds": 600
 		}
 	],
-	"temp_note": "C_TEMP_M01"
+	"temp_note": "C_TEMP_M01",
+	"rating": {
+		"no_accuracy": true
+	}
 }

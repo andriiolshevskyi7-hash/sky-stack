@@ -97,6 +97,7 @@ var _frame := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	FlightTuning.load_file()
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60
 	pv = PixelView.new()
@@ -366,9 +367,6 @@ func _parse_args() -> void:
 			_god = true
 		elif a == "--fight":
 			_fight_test = true
-		elif a.begins_with("--chase="):
-			Save.settings["chase_dist"] = float(a.substr(8))
-			apply_settings("")
 		elif a == "--aimdemo":
 			_aim_demo = true
 		elif a == "--splitdemo":
@@ -535,9 +533,6 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
-	cam.chase_k = float(def.get("chase_k", 1.0))
-	cam.chase_h = float(def.get("chase_h", 0.0))
-	cam.chase_tilt = float(def.get("chase_tilt", 0.0))
 	pv.set_style(int(def.get("pixel_h", 0)))
 	pv.set_post("tone_levels", 15.0 if mt else 0.0)
 	# fly over the peaks: start / cruise at the map's altitude
@@ -1116,7 +1111,7 @@ func start_match() -> void:
 	jet.shots_hit = 0
 	kill_feed.clear()
 	_clear_pilot()
-	jet.pilot = Profile.player_name()
+	jet.pilot = tr("C_NAME_INIY") if match_rules.mode == Match.CAMPAIGN else Profile.player_name()
 	_life_kills = 0
 	_low_acc = 0.0
 	_dodges_seen = missiles.dodges
@@ -1843,8 +1838,9 @@ func apply_settings(key: String) -> void:
 	missiles.max_missiles = plane_missiles()
 	missiles.reload_time = st["reload"]
 	var sc := int(st["scheme"])
-	controls.scheme = Controls.STICK if sc == 2 else Controls.AIM
-	controls.aim_joy = sc == 0
+	controls.scheme = Controls.STICK if sc <= 1 else Controls.AIM
+	controls.assisted = sc != 1
+	controls.aim_joy = sc != 3
 	controls.aim_speed = float(st["aim_speed"])
 	controls.aim_sens = float(st["aim_sens"])
 	if key == "missiles" or key == "":
@@ -1856,8 +1852,6 @@ func apply_settings(key: String) -> void:
 		fleet.plane_cfg[k] = st[k]
 	enemy_jets = int(st["enemy_jets"])
 	cam.transition = st["view_change"]
-	cam.chase_dist = st["chase_dist"]
-	cam.chase_height = st["chase_height"]
 	cam.shake_mult = st["shake"]
 	if key == "view" or key == "":
 		cam.mode = int(st.get("view", 1)) as GameCamera.Mode
@@ -2306,7 +2300,7 @@ func test_hook(t: Node) -> Array:
 	cam._since_switch = 0.0
 	await t.get_tree().create_timer(2.5).timeout
 	if jet.visible or cam.cockpit_blend < 0.9:
-		errs.append("cockpit view did not engage (blend %.2f, jet visible %s)" % [cam.cockpit_blend, jet.visible])
+		errs.append("cockpit view did not engage (blend %.2f, jet visible %s alive %s y %.0f state %d)" % [cam.cockpit_blend, jet.visible, jet.alive, jet.position.y, state])
 	# Phase E: player settings page, debug page, no SKINS on the main menu
 	settings_ui.debug_page = false
 	var pk: Array = []

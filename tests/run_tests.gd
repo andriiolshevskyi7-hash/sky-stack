@@ -192,6 +192,10 @@ func test_campaign() -> void:
 	var st := {"time": 1300, "par": 600, "hull": 0.1, "shots": 300, "hits": 6, "bonus_done": 0, "bonus_total": 2}
 	check(int(Campaign.rate(Campaign.mission("m04"), st)["rating"]) >= 6 and int(Campaign.rate(Campaign.mission("m18"), st)["rating"]) >= 9, "story minimums: mission 4 >= 6, mission 18 >= 9")
 	check(int(Campaign.rate(Campaign.mission("m19"), st)["rating"]) == 10 and int(Campaign.rate(Campaign.mission("m08"), st)["rating"]) == 0, "mission 19 always 10, mission 8 without a rating")
+	var lazy := {"time": 300, "par": 540, "hull": 1.0, "shots": 0, "hits": 0, "bonus_done": 2, "bonus_total": 2}
+	var lz := Campaign.rate(Campaign.mission("m03"), lazy)
+	check(float(lz["parts"]["acc"]) == 0.0 and int(lz["rating"]) < 10, "combat mission without firing: accuracy counts as 0 (rating %d)" % int(lz["rating"]))
+	check(float(Campaign.rate(Campaign.mission("m01"), lazy)["parts"]["acc"]) < 0.0, "the training patrol leaves accuracy out")
 	var all_keys := true
 	for r in range(1, 11):
 		for v in 2:
@@ -239,6 +243,92 @@ func test_campaign_run(main: Node) -> void:
 	Profile.data["campaign"] = keep
 	Profile.save()
 	main.world_map.apply(map_keep)
+	main._to_title()
+
+
+## Stick flying (config/flight_tuning.cfg) and the chase camera: small
+## stick = small bank, the roll builds up gradually, released = back to
+## level, full stick = a flip; manual holds the bank; the plane stays in
+## frame about a fifth of the screen wide, the camera above the ground.
+func test_flight_feel(main: Node) -> void:
+	print("[flight feel]")
+	main.start_game()
+	main.between_t = 99.0
+	main.tutorial.step = 99
+	main.wave_queue.clear()
+	main.fleet.process_mode = Node.PROCESS_MODE_DISABLED
+	var j: Jet = main.jet
+	var c: Controls = main.controls
+	c.scheme = Controls.STICK
+	c.assisted = true
+	j.position = Vector3(0, 2500, 0)
+	j.set_attitude(0.0)
+	j.speed = j.base_speed()
+	j.invuln = 999.0
+	j.stick_override = Vector2(1, 0)
+	await get_tree().create_timer(0.1).timeout
+	var rr_max := deg_to_rad(FlightTuning.roll_rate_deg) * 1.35
+	check(absf(j._roll_rate) < rr_max * 0.6, "the roll builds up gradually (%.2f rad/s after 0.1 s)" % absf(j._roll_rate))
+	j.set_attitude(0.0)
+	j._roll_rate = 0.0
+	j.stick_override = Vector2(0.3, 0)
+	var top_rate := 0.0
+	for i in 30:
+		await get_tree().physics_frame
+		top_rate = maxf(top_rate, absf(j._roll_rate))
+	await get_tree().create_timer(1.5).timeout
+	var b_small := rad_to_deg(absf(j.roll))
+	check(b_small > 8.0 and b_small < 35.0, "small stick = small bank (%.0f deg)" % b_small)
+	j.stick_override = Vector2.ZERO
+	await get_tree().create_timer(4.0).timeout
+	check(rad_to_deg(absf(j.roll)) < 6.0, "released: back to wings level (%.1f deg)" % rad_to_deg(absf(j.roll)))
+	j.position.y = 2500.0
+	j.stick_override = Vector2(1, 0)
+	var inverted := false
+	for i in 150:
+		await get_tree().physics_frame
+		inverted = inverted or absf(j.roll) > deg_to_rad(120.0)
+		top_rate = maxf(top_rate, absf(j._roll_rate))
+	check(inverted, "full stick keeps rolling (a flip)")
+	check(top_rate <= rr_max + 0.01, "roll rate stays under the tuned top (%.2f <= %.2f rad/s)" % [top_rate, rr_max])
+	j.stick_override = Vector2.ZERO
+	await get_tree().create_timer(5.0).timeout
+	check(absf(j.roll) < deg_to_rad(10.0), "released after a flip: upright again (%.0f deg)" % rad_to_deg(absf(j.roll)))
+	# camera: the plane in frame, about a fifth of the screen wide
+	var cam: GameCamera = main.cam
+	cam.mode = GameCamera.Mode.CHASE
+	j.stick_override = Vector2(0.9, 0.8)
+	var in_frame := true
+	for i in 120:
+		await get_tree().physics_frame
+		var sp := cam.unproject_position(j.position)
+		var vs := Vector2(main.pv.low)
+		if cam.is_position_behind(j.position) or not Rect2(vs * 0.1, vs * 0.8).has_point(sp):
+			in_frame = false
+	check(in_frame, "hard turn: the plane never leaves the frame")
+	j.stick_override = Vector2.ZERO
+	await get_tree().create_timer(2.0).timeout
+	var half: float = j.span_units() * 0.5
+	var r := j.orient.x
+	var w := absf(cam.unproject_position(j.position + r * half).x - cam.unproject_position(j.position - r * half).x) / float(main.pv.low.x)
+	check(w > 0.12 and w < 0.3, "the plane is about a fifth of the screen wide (%.2f)" % w)
+	check(cam.global_position.distance_to(j.position) > j.span_units(), "the camera stays outside the plane")
+	j.position.y = 60.0
+	await get_tree().create_timer(0.3).timeout
+	check(cam.global_position.y > 0.0, "the camera stays above the ground / sea")
+	# manual: the bank holds when the stick is released
+	c.assisted = false
+	j.position.y = 2500.0
+	j.set_attitude(0.0)
+	j._roll_rate = 0.0
+	j.stick_override = Vector2(0.6, 0)
+	await get_tree().create_timer(0.6).timeout
+	j.stick_override = Vector2.ZERO
+	await get_tree().create_timer(1.5).timeout
+	check(absf(j.roll) > deg_to_rad(12.0), "manual: the bank holds when released (%.0f deg)" % rad_to_deg(absf(j.roll)))
+	c.assisted = true
+	j.stick_override = Vector2.INF
+	main.fleet.process_mode = Node.PROCESS_MODE_INHERIT
 	main._to_title()
 
 
@@ -530,7 +620,7 @@ func test_touch(main: Node) -> void:
 	check(main.state == main.State.PLAY, "touch on lobby START starts the game")
 	check(not main.menu.visible and not main.screens.visible, "menus closed after START")
 	var c: Controls = main.controls
-	check(c.scheme == Controls.AIM, "aim scheme is the default")
+	check(c.scheme == Controls.STICK and c.assisted, "assisted stick flying is the default")
 	# --- classic stick scheme
 	c.scheme = Controls.STICK
 	# drag steering anywhere: drag right + down = turn right + climb
@@ -540,7 +630,7 @@ func test_touch(main: Node) -> void:
 	await _frames(1)
 	_drag(jp + Vector2(80, 80), 1)
 	await _frames(2)
-	check(c.stick.x > 0.5 and c.stick.y > 0.5, "drag steers: right turns, down climbs (stick=%s)" % c.stick)
+	check(c.stick.x > 0.3 and c.stick.y > 0.3, "drag steers: right turns, down climbs (stick=%s)" % c.stick)
 	# FIRE + throttle into the afterburner zone with two more fingers
 	_touch(c.button_center("fire"), true, 2)
 	_touch(c.throttle_point(0.5), true, 3)
@@ -768,5 +858,6 @@ func test_launch() -> void:
 		for e in errs:
 			check(false, e)
 	await test_campaign_run(main)
+	await test_flight_feel(main)
 	main.queue_free()
 	await get_tree().process_frame
