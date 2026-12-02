@@ -244,7 +244,7 @@ func _ready() -> void:
 	settings_ui = SettingsScreen.new()
 	layer.add_child(settings_ui)
 	settings_ui.changed.connect(func(k: String) -> void: apply_settings(k))
-	settings_ui.closed.connect(_open_pause)
+	settings_ui.closed.connect(_settings_closed)
 	intel.closed.connect(func() -> void:
 		if state == State.PAUSE and not menu.visible:
 			_resume())
@@ -687,6 +687,9 @@ func _update_border(delta: float) -> void:
 ## (CONTINUE once there is progress), the hangar, the settings.
 func _to_title() -> void:
 	state = State.TITLE
+	_in_mission = false
+	settings_ui.visible = false
+	intel.visible = false
 	get_tree().paused = false
 	jet.autopilot = false
 	controls.enabled = false
@@ -744,7 +747,21 @@ func _open_hangar() -> void:
 
 func _open_settings_from_title() -> void:
 	menu.close()
+	_settings_from = "title"
 	settings_ui.open()
+
+
+## Where the settings were opened: "title" (main menu) or "pause" (a
+## mission). Closing them goes back there, never into a flight.
+var _settings_from := "title"
+
+
+func _settings_closed() -> void:
+	Save.store()
+	if _settings_from == "pause" and _in_mission:
+		_open_pause()
+	else:
+		_to_title()
 
 
 ## Missiles per load for the mission's plane: its rack scaled by the
@@ -775,6 +792,7 @@ func apply_player_plane() -> void:
 func _open_campaign(act: int = -1) -> void:
 	get_tree().paused = false
 	state = State.TITLE
+	_in_mission = false
 	menu.close()
 	campaign.stop()
 	fleet.clear_bots()
@@ -828,6 +846,7 @@ func _quit_mission() -> void:
 ## CampaignRun is done (won or lost): save the progress, show the result.
 func campaign_finished(res: Dictionary) -> void:
 	state = State.RESULTS
+	_in_mission = false
 	menu.close()
 	match_rules.running = false
 	controls.enabled = false
@@ -854,6 +873,7 @@ func campaign_finished(res: Dictionary) -> void:
 ## on the first objective at cruise speed, the camera right behind.
 func start_match() -> void:
 	menu.close()
+	_in_mission = true
 	state = State.PLAY
 	get_tree().paused = false
 	controls.enabled = false # wakes up when the countdown ends
@@ -1149,7 +1169,7 @@ func _on_missile() -> void:
 
 
 func _on_intel() -> void:
-	if state == State.PLAY:
+	if state == State.PLAY and _in_mission:
 		state = State.PAUSE
 		get_tree().paused = true
 		controls.reset()
@@ -1196,11 +1216,7 @@ func _notification(what: int) -> void:
 func _go_back() -> void:
 	if settings_ui.visible:
 		settings_ui.visible = false
-		Save.store()
-		if state == State.PAUSE:
-			_open_pause()
-		else:
-			_to_title()
+		_settings_closed()
 	elif intel.visible:
 		intel.visible = false
 		_open_pause()
@@ -1223,13 +1239,23 @@ func _go_back() -> void:
 
 
 func _on_pause() -> void:
+	if not _in_mission:
+		return
 	if state == State.PLAY:
 		_open_pause()
 	elif state == State.PAUSE:
 		_resume()
 
 
+## True from «До бою» (start_match) until the mission ends or is left:
+## pause / resume / intel only exist inside a mission.
+var _in_mission := false
+
+
 func _open_pause() -> void:
+	if not _in_mission:
+		_to_title()
+		return
 	state = State.PAUSE
 	get_tree().paused = true
 	controls.reset()
@@ -1249,6 +1275,7 @@ func _open_pause() -> void:
 
 func _open_settings() -> void:
 	menu.close()
+	_settings_from = "pause" if _in_mission else "title"
 	settings_ui.open()
 
 
@@ -1324,6 +1351,9 @@ func touch_buttons_visible() -> bool:
 
 
 func _resume() -> void:
+	if not _in_mission:
+		_to_title()
+		return
 	menu.close()
 	controls.reset()
 	controls.enabled = true

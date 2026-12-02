@@ -19,6 +19,8 @@ static var path_gain := 1.6
 static var turn_assist := 1.8
 static var push_g := -0.3
 static var dive_assist_g := 2.5
+static var dive_rate_deg := 22.0
+static var slice_bank_deg := 75.0
 # [roll]
 static var roll_rate_deg := 110.0
 static var roll_accel_deg := 300.0
@@ -66,6 +68,8 @@ static func load_file() -> void:
 	turn_assist = cf.get_value("steer", "turn_assist", turn_assist)
 	push_g = cf.get_value("steer", "push_g", push_g)
 	dive_assist_g = cf.get_value("steer", "dive_assist_g", dive_assist_g)
+	dive_rate_deg = cf.get_value("steer", "dive_rate_deg", dive_rate_deg)
+	slice_bank_deg = cf.get_value("steer", "slice_bank_deg", slice_bank_deg)
 	roll_rate_deg = cf.get_value("roll", "roll_rate_deg", roll_rate_deg)
 	roll_accel_deg = cf.get_value("roll", "roll_accel_deg", roll_accel_deg)
 	roll_gain = cf.get_value("roll", "roll_gain", roll_gain)

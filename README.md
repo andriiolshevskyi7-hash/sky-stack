@@ -29,7 +29,7 @@ One way to fly: the stick is a direction on the screen (acrobatics only with the
 
 | Touch | Keyboard / mouse (desktop testing) |
 | --- | --- |
-| **Joystick, bottom left** (fixed, always drawn; the ring = full deflection) is a **direction on the screen**: right = turn right, up = climb, down = descend, a diagonal = both, however the plane is banked. How far = how hard: full to the side = a ~75° bank and a ~25°/s level turn. The plane picks its own bank and pull, never rolls over, never pushes negative G in a turn; let go and it levels wings and nose without a wobble. Settings → *Invert up / down* swaps up and down | A/D or arrows turn, W/Up climb, S/Down descend |
+| **Joystick, bottom left** (fixed, always drawn; the ring = full deflection) is a **direction on the screen**: right = turn right, up = climb, down = descend, a diagonal = both, however the plane is banked. How far = how hard: full to the side = a ~75° bank and a ~30°/s level turn; full down-left / down-right = a *slice*: the plane rolls past 90° (belly to the upper side, never a full flip) and pulls down and sideways with positive G. The plane picks its own bank and pull, never does a barrel roll, never pushes negative G in a turn; let go and it levels wings and nose without a wobble. Settings → *Invert up / down* swaps up and down | A/D or arrows turn, W/Up climb, S/Down descend |
 | **Right side free area**: drag to look around; it returns when you let go | hold Q / E, middle mouse drag |
 | **Right edge**: THROTTLE lever (stays where you leave it; the top zone is the afterburner) | T / G, Shift, mouse wheel |
 | **Double tap** anywhere free: **flares** | R |

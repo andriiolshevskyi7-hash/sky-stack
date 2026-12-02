@@ -485,7 +485,7 @@ func step(delta: float) -> void:
 		# rest, up to dive_assist_g, so "down" on the screen goes down
 		var dv := (_sp_want - a_perp).dot(_sp_up)
 		if dv < 0.0:
-			a_perp += _sp_up * maxf(dv, -FlightTuning.dive_assist_g * G)
+			a_perp += _sp_up * maxf(dv, -FlightTuning.dive_assist_g * G * (1.0 - 0.7 * _sp_diag))
 	speed = maxf(4.0, speed + a_par * delta)
 	# turn the flight path (and the plane with it) by the perpendicular accel
 	var w := f.cross(a_perp) / V
@@ -557,6 +557,7 @@ func step(delta: float) -> void:
 ## to level. Sets _sp_n (G) and _sp_rate (roll rate, rad/s).
 var _sp_n := 1.0
 var _sp_rate := 0.0
+var _sp_diag := 0.0 # 1 = a full down-diagonal (the slice)
 var _sp_want := Vector3.ZERO # the path bend the stick asks for (accel)
 var _sp_up := Vector3.UP # the path's vertical (perpendicular to it)
 var _alt_hold := NAN
@@ -579,23 +580,28 @@ func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vecto
 	var sx := clampf(stick.x, -1.0, 1.0)
 	var sy := clampf(stick.y, -1.0, 1.0)
 	# climb / descend: a target flight-path angle; centred = hold the height
+	# a full down-diagonal is a "slice": the plane rolls past 90 deg (belly to
+	# the upper side) and pulls down and sideways with positive G
+	var diag := clampf(-sy / 0.6, 0.0, 1.0) * clampf(absf(sx) / 0.6, 0.0, 1.0)
 	var gt := sy * deg_to_rad(FlightTuning.climb_deg if sy >= 0.0 else FlightTuning.dive_deg)
+	gt = lerpf(gt, -deg_to_rad(FlightTuning.dive_deg), diag)
 	if absf(sy) < 0.02:
 		if is_nan(_alt_hold):
 			_alt_hold = position.y
 		gt += clampf((_alt_hold - position.y) * 0.004, -0.12, 0.12)
 	else:
 		_alt_hold = NAN
-	var pr := deg_to_rad(FlightTuning.pitch_rate_deg)
+	var pr := deg_to_rad(FlightTuning.pitch_rate_deg if gt >= gam else FlightTuning.dive_rate_deg)
 	var w_v := clampf((gt - gam) * FlightTuning.path_gain, -pr, pr)
 	var w_h := sx * deg_to_rad(FlightTuning.turn_rate_deg)
 	_sp_want = (rh * w_h + up_p * w_v) * V
 	_sp_up = up_p
+	_sp_diag = diag
 	# the lift that bends the path that way (per unit mass, before the assist)
 	var lh := V * w_h / K
 	var lv := V * w_v / K + G * cos(gam)
-	var bmax := deg_to_rad(FlightTuning.bank_max_deg)
-	var ang := clampf(atan2(lh, maxf(lv, 0.25 * G)), -bmax, bmax)
+	var bmax := deg_to_rad(lerpf(FlightTuning.bank_max_deg, FlightTuning.slice_bank_deg, diag))
+	var ang := clampf(atan2(lh, maxf(lv, lerpf(0.25, -6.0, diag) * G)), -bmax, bmax)
 	var u_t := (up_p * cos(ang) + rh * sin(ang)).normalized()
 	# G: the wanted lift along the wings' actual up; a light push only with
 	# the wings level and no turn asked, never negative in a turn

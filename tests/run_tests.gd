@@ -28,6 +28,17 @@ func _ready() -> void:
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
+	if OS.get_cmdline_user_args().has("--menu-only"):
+		# quick loop: the main menu never starts a flight by itself
+		var mm: Node = load("res://main.tscn").instantiate()
+		get_tree().root.add_child(mm)
+		await get_tree().process_frame
+		get_tree().root.size = Vector2i(1344, 648)
+		await _frames(2)
+		await test_menu_flow(mm)
+		print("== %d passed, %d failed ==" % [passes, failures])
+		get_tree().quit(1 if failures > 0 else 0)
+		return
 	test_scripts_compile()
 	test_locale()
 	test_stacks()
@@ -298,7 +309,7 @@ func test_flight_feel(main: Node) -> void:
 	await _fly(j, Vector2(1, 0), 5.0, lg)
 	var t1 := rad_to_deg(_turned)
 	print("    full right 5 s: turned %.0f deg, bank max %.0f deg, height %+.0f, G %.1f..%.1f, speed %.0f -> %.0f km/h" % [t1, rad_to_deg(lg["bank_max"]), j.position.y - y0, lg["g_min"], lg["g_max"], j.base_speed() * 3.6, j.speed * 3.6])
-	check(t1 >= 100.0 and t1 <= 125.0, "full stick to the side, 5 s: a %.0f deg turn (100-125)" % t1)
+	check(t1 >= 135.0 and t1 <= 170.0, "full stick to the side, 5 s: a %.0f deg turn (135-170)" % t1)
 	check(lg["bank_max"] < deg_to_rad(80.0), "no roll / flip: bank stays under 80 deg (%.0f)" % rad_to_deg(lg["bank_max"]))
 	check(absf(j.position.y - y0) < 40.0, "the turn holds the height (%+.0f units)" % (j.position.y - y0))
 	# 2. banked right, then stick down-right for 3 s
@@ -312,7 +323,21 @@ func test_flight_feel(main: Node) -> void:
 	var t2 := rad_to_deg(_turned)
 	print("    banked %.0f deg, down-right 3 s: turned %+.0f deg right, height %+.0f, G %.1f..%.1f, bank max %.0f deg" % [bank0, t2, j.position.y - y1, lg2["g_min"], lg2["g_max"], rad_to_deg(lg2["bank_max"])])
 	check(t2 > 20.0 and j.position.y < y1 - 30.0, "down-right: goes down (%+.0f) and right (%+.0f deg)" % [j.position.y - y1, t2])
-	check(lg2["g_min"] >= 0.0 and lg2["bank_max"] < deg_to_rad(80.0), "down-right: no negative G (min %.1f), no flip (bank max %.0f)" % [lg2["g_min"], rad_to_deg(lg2["bank_max"])])
+	check(lg2["g_min"] >= 0.0, "down-right: no negative G (min %.1f)" % lg2["g_min"])
+	check(lg2["bank_max"] > deg_to_rad(105.0) and lg2["bank_max"] < deg_to_rad(150.0), "full down-right: rolls past 90 deg, belly to the upper left, not a full flip (bank max %.0f)" % rad_to_deg(lg2["bank_max"]))
+	# the same from level flight, then let go: back to level, upright
+	_level(j)
+	_turned = 0.0
+	var y2 := j.position.y
+	var lg5 := {}
+	await _fly(j, Vector2(0.71, -0.71), 2.0, lg5)
+	var t5 := rad_to_deg(_turned)
+	var dy5 := j.position.y - y2
+	j.stick_override = Vector2.ZERO
+	await get_tree().create_timer(4.0).timeout
+	print("    level, down-right 2 s: turned %+.0f deg, height %+.0f, bank max %.0f deg, G %.1f..%.1f; released 4 s: bank %.0f deg, path %+.0f deg" % [t5, dy5, rad_to_deg(lg5["bank_max"]), lg5["g_min"], lg5["g_max"], rad_to_deg(j.roll), rad_to_deg(j.pitch)])
+	check(t5 > 15.0 and dy5 < -60.0 and lg5["g_min"] >= 0.0, "level, down-right: down (%+.0f) and right (%+.0f deg), positive G" % [dy5, t5])
+	check(absf(j.roll) < deg_to_rad(5.0) and j.orient.y.y > 0.9, "after the slice, let go: wings level, upright (bank %.0f)" % rad_to_deg(j.roll))
 	# 3. a small move to the side for 2 s, then let go
 	_level(j)
 	# a light touch: the finger a little to the side, through the curve
@@ -349,6 +374,12 @@ func test_flight_feel(main: Node) -> void:
 	var dive := rad_to_deg(j.pitch)
 	print("    up 2 s: path %+.0f deg; down 3 s: path %+.0f deg, G min %.1f" % [climb, dive, lg4["g_min"]])
 	check(climb > 15.0 and dive < -15.0, "stick up climbs (%+.0f deg), down dives (%+.0f deg)" % [climb, dive])
+	# straight down is quick: the nose is well down within a second
+	_level(j)
+	await _fly(j, Vector2(0, -1), 1.0, {})
+	var dive1 := rad_to_deg(j.pitch)
+	print("    down 1 s: path %+.0f deg" % dive1)
+	check(dive1 < -25.0 and absf(j.roll) < deg_to_rad(10.0), "stick down: a quick dive, wings level (%+.0f deg in 1 s)" % dive1)
 	# in the dive the camera keeps a strip of horizon on screen
 	await _fly(j, Vector2(0, -1), 1.5, {})
 	var cf := -cam.global_transform.basis.z
@@ -553,6 +584,120 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+## The main menu is on screen and no battle runs (nothing flies, no pause).
+func _on_title(main: Node) -> bool:
+	return main.state == main.State.TITLE and main.menu.visible and main.menu.title == "TITLE_NAME" \
+		and not main.match_rules.running and not main._in_mission and not main.controls.enabled \
+		and not get_tree().paused and not main.settings_ui.visible and not main.campaign_ui.visible
+
+
+## Tap a campaign screen button by its label (after the slide-in).
+func _tap_cui(main: Node, label: String) -> bool:
+	await _frames(40)
+	var cui: CampaignUI = main.campaign_ui
+	cui.queue_redraw()
+	await _frames(2)
+	for b in cui._buttons:
+		if b[1] == label:
+			var c: Vector2 = (b[0] as Rect2).get_center() + Vector2(0, UI.slide(cui._t, cui.s))
+			_touch(c, true)
+			await _frames(2)
+			_touch(c, false)
+			await _frames(4)
+			return true
+	return false
+
+
+## Tap a main menu button by its label.
+func _tap_menu(main: Node, label: String) -> bool:
+	for i in main.menu.items.size():
+		if str(main.menu.items[i][0]) == label or (label == "C_CAMPAIGN" and str(main.menu.items[i][0]) == "C_CONTINUE"):
+			var c: Vector2 = main.menu.button_center(i)
+			_touch(c, true)
+			await _frames(2)
+			_touch(c, false)
+			await _frames(4)
+			return true
+	return false
+
+
+## Every way back out of the main menu's screens lands on the main menu;
+## only the briefing's «До бою» starts a flight.
+func test_menu_flow(main: Node) -> void:
+	print("[menu flow]")
+	check(_on_title(main), "start: the main menu, no battle")
+	# main menu -> settings -> DONE -> main menu
+	check(await _tap_menu(main, "SETTINGS"), "main menu has SETTINGS")
+	check(main.settings_ui.visible and not main.menu.visible, "SETTINGS opens the settings")
+	var su: SettingsScreen = main.settings_ui
+	su._layout()
+	var done_c: Vector2 = su._done.get_center()
+	_touch(done_c, true)
+	await _frames(2)
+	_touch(done_c, false)
+	await _frames(30)
+	check(_on_title(main), "settings -> DONE: back on the main menu, no battle (state %d, running %s)" % [main.state, main.match_rules.running])
+	# settings -> Android back -> main menu
+	await _tap_menu(main, "SETTINGS")
+	main._go_back()
+	await _frames(30)
+	check(_on_title(main), "settings -> back gesture: the main menu, no battle")
+	# the pause / intel / resume inputs do nothing on the main menu
+	main._on_pause()
+	main._on_intel()
+	main._resume()
+	main._open_pause()
+	await _frames(20)
+	check(_on_title(main), "pause / resume / intel on the main menu: still the main menu, no battle")
+	# hangar -> back
+	check(await _tap_menu(main, "HANGAR"), "main menu has HANGAR")
+	check(main.campaign_ui.visible and main.campaign_ui.page == "hangar", "HANGAR opens Ліда's hangar")
+	check(await _tap_cui(main, "C_BACK"), "the hangar has a back button")
+	await _frames(20)
+	check(_on_title(main), "hangar -> back: the main menu, no battle")
+	# campaign -> back
+	await _tap_menu(main, "C_CAMPAIGN")
+	check(main.campaign_ui.visible and main.campaign_ui.page == "campaign" and not main._in_mission, "CAMPAIGN opens the campaign screen, no battle")
+	check(await _tap_cui(main, "C_BACK"), "the campaign screen has a back button")
+	await _frames(20)
+	check(_on_title(main), "campaign -> back: the main menu, no battle")
+	# campaign -> briefing -> back -> campaign -> back gesture -> title
+	await _tap_menu(main, "C_CAMPAIGN")
+	main._open_briefing("m01")
+	await _frames(4)
+	check(main.campaign_ui.page == "briefing" and not main._in_mission and not main.match_rules.running, "the briefing alone starts no battle")
+	check(await _tap_cui(main, "C_BACK"), "the briefing has a back button")
+	await _frames(10)
+	check(main.campaign_ui.page == "campaign" and not main._in_mission, "briefing -> back: the campaign screen, no battle")
+	main._go_back()
+	await _frames(20)
+	check(_on_title(main), "campaign -> back gesture: the main menu, no battle")
+	# only «До бою» starts the mission
+	await _tap_menu(main, "C_CAMPAIGN")
+	main._open_briefing("m01")
+	await _frames(4)
+	check(await _tap_cui(main, "C_TO_BATTLE"), "the briefing has «До бою»")
+	await _frames(4)
+	check(main._in_mission and main.state == main.State.PLAY and main.match_rules.running, "«До бою» starts the mission")
+	# in a mission: pause -> settings -> DONE -> back in the pause
+	main._open_pause()
+	await _frames(2)
+	await _tap_menu(main, "SETTINGS")
+	check(main.settings_ui.visible, "pause -> SETTINGS opens the settings")
+	_touch(done_c, true)
+	await _frames(2)
+	_touch(done_c, false)
+	await _frames(10)
+	check(main.state == main.State.PAUSE and main.menu.visible and main.menu.title == "PAUSED" and main._in_mission, "settings from the pause -> DONE: back in the pause")
+	# leave the mission -> campaign screen -> title
+	main._quit_mission()
+	await _frames(4)
+	check(not main._in_mission and not main.match_rules.running and main.campaign_ui.page == "campaign", "leaving the mission: the campaign screen, no battle")
+	main._to_title()
+	await _frames(10)
+	check(_on_title(main), "back on the main menu")
+
+
 ## Simulated touches on every piece of touch UI.
 func test_touch(main: Node) -> void:
 	print("[touch]")
@@ -565,6 +710,7 @@ func test_touch(main: Node) -> void:
 		labels.append(str(it[0]))
 	check(labels.size() == 3 and (labels[0] == "C_CAMPAIGN" or labels[0] == "C_CONTINUE") and labels[1] == "HANGAR" and labels[2] == "SETTINGS", "main menu: campaign, hangar, settings %s" % [labels])
 	check(main.airfield != null and main.airfield.built and main.airfield.plane != null, "the menu shows the airfield with the number 7 fighter")
+	await test_menu_flow(main)
 	var start: Vector2 = main.menu.button_center(0)
 	_touch(start, true)
 	await _frames(3)
