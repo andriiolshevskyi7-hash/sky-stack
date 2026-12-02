@@ -17,6 +17,7 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
 uniform float size = 24000.0;
+uniform float hn = 1024.0; // heightmap texels per side
 uniform float snowline = 950.0;
 uniform float fields_h = 300.0;
 uniform float k = 1.3; // scale of the ground detail
@@ -71,13 +72,17 @@ void fragment() {
 	// footprint (grazing views stretch it one way only)
 	float px = max(sqrt(length(dFdx(wpos.xz)) * length(dFdy(wpos.xz))), 0.05);
 	float h = wpos.y;
-	float e = size / 512.0;
+	float e = size / hn;
 	float hl = H(wpos.xz - vec2(e, 0.0));
 	float hr = H(wpos.xz + vec2(e, 0.0));
 	float hd = H(wpos.xz - vec2(0.0, e));
 	float hu = H(wpos.xz + vec2(0.0, e));
 	vec3 n0 = normalize(vec3(hl - hr, 2.0 * e, hd - hu));
 	vec3 n = n0;
+	// curvature over a wider stencil: > 0 in gullies and hollows (snow
+	// collects), < 0 on ridges and buttresses (the wind scours them)
+	float e2 = e * 2.5;
+	float curv = (H(wpos.xz + vec2(e2, 0.0)) + H(wpos.xz - vec2(e2, 0.0)) + H(wpos.xz + vec2(0.0, e2)) + H(wpos.xz - vec2(0.0, e2)) - 4.0 * H(wpos.xz)) / (e2 * 4.0);
 	// rocky relief: broad bumps everywhere above the valley floor, finer
 	// ones only while they are several pixels big
 	float relief = smoothstep(fields_h - 60.0, fields_h + 60.0, h);
@@ -98,8 +103,8 @@ void fragment() {
 	float var1 = texture(detail, wpos.xz / (3100.0 * k)).b;
 	float var2 = texture(detail, wpos.xz / (610.0 * k)).b;
 	float grain = mix(0.5, texture(detail, wpos.xz / (17.0 * k)).b, k4);
-	vec3 SNOW_W = mix(vec3(0.76, 0.8, 0.88), vec3(0.85, 0.88, 0.94), grain);
-	vec3 ROCK_W = mix(vec3(0.2, 0.21, 0.25), vec3(0.34, 0.32, 0.33), var2);
+	vec3 SNOW_W = mix(vec3(0.82, 0.85, 0.91), vec3(0.88, 0.9, 0.95), grain);
+	vec3 ROCK_W = mix(vec3(0.14, 0.15, 0.18), vec3(0.24, 0.245, 0.26), var2); // cool dark granite
 	// rock strata: bands 36 units apart, faded out once a band is under ~3 px
 	float py = max(fwidth(wpos.y), 0.05);
 	float strata_k = 1.0 - smoothstep(6.0, 12.0, py);
@@ -147,18 +152,46 @@ void fragment() {
 			col = mix(col, rd, cover(11.0 - d_road, px));
 		}
 	} else {
-		// slopes: conifers thick low down, thinning up to the treeline, in
-		// patches; dark rock ribs on the steep faces, snow on the ledges
+		// slopes. Snow lies where the ground is gentle enough to hold it
+		// (up to ~35 deg), slides off the steep faces, fills gullies and
+		// hollows, is blown off the ridges; on steep ground it runs in
+		// streaks down the fall line between ribs of bare rock.
+		float slope_y = n0.y;
+		vec2 down = normalize(n0.xz + vec2(1e-5));
+		vec2 across = vec2(-down.y, down.x);
+		float fu = dot(wpos.xz, across);
+		float fv = dot(wpos.xz, down);
+		// streaks: narrow across the slope, long down it; the fine set only
+		// while it is a few pixels wide
+		float ks = 1.0 - smoothstep(10.0, 22.0, px);
+		float kf = 1.0 - smoothstep(4.0, 9.0, px);
+		float streak = mix(0.5, vnoise(vec2(fu / 38.0, fv / 260.0)), ks) * 0.65
+			+ mix(0.5, vnoise(vec2(fu / 13.0, fv / 90.0) + 31.0), kf) * 0.35;
+		float patches = vnoise(wpos.xz / 700.0) * 0.6 + vnoise(wpos.xz / 2100.0 + 9.0) * 0.4;
+		float hold = slope_y
+			+ clamp(curv * 0.9, -0.16, 0.2)
+			+ (streak - 0.5) * 0.34 * (1.0 - smoothstep(0.86, 0.95, slope_y))
+			+ (patches - 0.5) * 0.12
+			+ 0.1 * smoothstep(1600.0, 3200.0, h); // snow plastered on the high faces
+		float snow = smoothstep(0.57, 0.65, hold);
+		// couloirs: thin lines of snow running down the steep rock faces
+		float coul = vnoise(vec2(fu / 24.0, fv / 320.0) + 57.0);
+		snow = max(snow, 0.9 * smoothstep(0.64, 0.7, coul) * smoothstep(0.28, 0.44, slope_y) * ks);
+		// a dusting on the rock between the streaks
+		snow = max(snow, 0.22 * smoothstep(0.42, 0.57, hold) * kf);
+		float rock_tone = 0.85 + 0.3 * vnoise(vec2(fu / 60.0, fv / 140.0) + 7.0);
+		vec3 rock = ROCK_W * rock_tone;
+		col = mix(rock, SNOW_W, snow);
+		// conifers low down where the snow lies, thinning to the treeline
 		float dens = smoothstep(0.3, 0.62, var1 * 0.55 + var2 * 0.6) * (1.0 - smoothstep(treeline - 350.0, treeline + 150.0, h));
-		dens = max(dens, 0.25 * (1.0 - smoothstep(treeline - 600.0, treeline, h)));
 		dens = max(dens, 0.8 * (1.0 - smoothstep(600.0, 1700.0, h)) * smoothstep(0.22, 0.48, var2 + var1 * 0.4));
+		dens *= smoothstep(0.62, 0.8, slope_y);
 		float tc = tree_cov(wpos.xz, 0.79 - dens * 0.36, px);
-		col = mix(col, mix(CONIFER, SNOW_W, 0.12 * step(0.6, grain)), tc);
-		float steep_w = 1.0 - smoothstep(0.62, 0.82, n.y);
-		float bare = steep_w * smoothstep(0.28, 0.52, var2 + steep_w * 0.35 + (grain - 0.5) * 0.35);
-		bare *= 1.0 - 0.45 * (1.0 - smoothstep(0.08, 0.24, strata)) * smoothstep(0.25, 0.45, n.y) * strata_k; // a little snow on the ledges
-		col = mix(col, ROCK_W, bare);
+		col = mix(col, mix(CONIFER, SNOW_W, 0.12 * step(0.6, grain)), tc * dens);
+		// snow is smooth: the rocky relief only shows on the rock
+		n = normalize(mix(n0, n, 1.0 - snow * 0.85));
 	}
+	if (h < fields_h) n = normalize(mix(n0, n, 0.25));
 
 	// sunlight with marched shadows
 	vec3 sd = normalize(sun_dir);

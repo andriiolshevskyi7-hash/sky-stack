@@ -5,11 +5,14 @@ extends Node3D
 ## river valley (shaders/mountain_terrain.gdshader), the river
 ## (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
 ## puffs (shaders/cloud_puff.gdshader). height() is the ground under a point
-## for collisions and the AI. The heightmap is cached in user://cache.
+## for collisions and the AI. The heightmaps are baked offline with droplet
+## erosion (tools/bake_mountains.gd -> assets/terrain); a map without a baked
+## one is generated (no erosion) and cached in user://cache.
 
-const VERSION := 3
+const VERSION := 4
 const SIZE := 36000.0
-const HN := 512
+const HN := 1024 # heightmap texels: the shader's normals and shadows
+const MESH_N := 512 # terrain mesh quads per side
 const WATER_Y := 60.0
 ## Valley axis (the river runs along it, towards the sun's azimuth).
 const AX := Vector2(-0.5667, -0.8239)
@@ -42,13 +45,16 @@ func build(p_seed: int, p_coast_x: float = -1e9) -> void:
 		terrain.name = "MountainTerrain"
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(SIZE, SIZE)
-		pm.subdivide_width = HN - 1
-		pm.subdivide_depth = HN - 1
+		pm.subdivide_width = MESH_N - 1
+		pm.subdivide_depth = MESH_N - 1
 		terrain.mesh = pm
 		tmat = ShaderMaterial.new()
 		tmat.shader = preload("res://shaders/mountain_terrain.gdshader")
-		tmat.set_shader_parameter("detail", Stacks.water_nrm_tex)
+		# (the autoload looked up at run time: the offline bake tool loads this
+		# script without autoloads)
+		tmat.set_shader_parameter("detail", get_node("/root/Stacks").water_nrm_tex)
 		tmat.set_shader_parameter("size", SIZE)
+		tmat.set_shader_parameter("hn", float(HN))
 		tmat.set_shader_parameter("snowline", 1150.0)
 		tmat.set_shader_parameter("fields_h", 330.0)
 		tmat.set_shader_parameter("k", 1.3)
@@ -89,8 +95,22 @@ func valley_point(a: float, c: float) -> Vector2:
 	return AX * a + Vector2(-AX.y, AX.x) * c
 
 
+func bake_key() -> String:
+	return "mountains_v%d_%d%s" % [VERSION, _seed, "" if coast_x <= -SIZE else "_c%d" % int(-coast_x)]
+
+
+static func asset_path(key: String) -> String:
+	return "res://assets/terrain/%s.res" % key
+
+
 func _load_or_make_heightmap() -> void:
-	var path := "user://cache/mountains_v%d_%d%s.bin" % [VERSION, _seed, "" if coast_x <= -SIZE else "_c%d" % int(coast_x)]
+	var key := bake_key()
+	if ResourceLoader.exists(asset_path(key)):
+		var img = load(asset_path(key))
+		if img is Image and img.get_width() == HN:
+			hmap = img.get_data().to_float32_array()
+			return
+	var path := "user://cache/%s.bin" % key
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open(path, FileAccess.READ)
 		if f != null:
@@ -98,27 +118,57 @@ func _load_or_make_heightmap() -> void:
 			if b.size() == HN * HN * 4:
 				hmap = b.to_float32_array()
 				return
+	hmap = shape(base_heights(_seed))
+	DirAccess.make_dir_recursive_absolute("user://cache")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_buffer(hmap.to_byte_array())
+
+
+static func _mass_noise(sd: int) -> Image:
+	var mn := FastNoiseLite.new()
+	mn.seed = sd + 5
+	mn.frequency = 1.0 / 340.0
+	mn.fractal_octaves = 2
+	return mn.get_image(HN, HN)
+
+
+## The mountains alone (no valley, river or sea): broad massifs carved by
+## warped ridges into sharp crests and pyramidal peaks.
+static func base_heights(sd: int) -> PackedFloat32Array:
 	var rn := FastNoiseLite.new()
-	rn.seed = _seed
+	rn.seed = sd
 	rn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	rn.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	rn.fractal_octaves = 6
-	rn.frequency = 1.0 / 70.0
+	rn.frequency = 1.0 / 230.0
+	rn.domain_warp_enabled = true
+	rn.domain_warp_amplitude = 30.0
+	rn.domain_warp_frequency = 1.0 / 300.0
 	var ri := rn.get_image(HN, HN)
-	var mn := FastNoiseLite.new()
-	mn.seed = _seed + 5
-	mn.frequency = 1.0 / 170.0
-	mn.fractal_octaves = 2
-	var mi := mn.get_image(HN, HN)
-	hmap.resize(HN * HN)
+	var mi := _mass_noise(sd)
+	var h := PackedFloat32Array()
+	h.resize(HN * HN)
+	for y in HN:
+		for x in HN:
+			var r := ri.get_pixel(x, y).r
+			var m := mi.get_pixel(x, y).r
+			h[y * HN + x] = 4400.0 * (0.22 + 0.78 * m * m) * pow(r, 1.7)
+	return h
+
+
+## The valley with its river (and the sea on a coast map) laid over the
+## mountains: the floor flattens, the slopes rise out of it.
+func shape(base: PackedFloat32Array) -> PackedFloat32Array:
+	var mi := _mass_noise(_seed)
+	var out := PackedFloat32Array()
+	out.resize(HN * HN)
 	for y in HN:
 		for x in HN:
 			var wx := (x + 0.5) / HN * SIZE - SIZE * 0.5
 			var wz := (y + 0.5) / HN * SIZE - SIZE * 0.5
-			var r := ri.get_pixel(x, y).r
 			var m := mi.get_pixel(x, y).r
-			# broad massifs (m) carved by sharp ridges (r)
-			var h := 3600.0 * (0.2 + 0.8 * m * m) * pow(r, 1.25)
+			var h := base[y * HN + x]
 			var a := wx * AX.x + wz * AX.y
 			var c := -wx * AX.y + wz * AX.x
 			var d := absf(c - river_c(a))
@@ -129,19 +179,16 @@ func _load_or_make_heightmap() -> void:
 			if d < rw * 1.6:
 				h = lerpf(44.0, h, smoothstep(rw * 0.45, rw * 1.6, d))
 			if coast_x > -SIZE:
-				h = _coast(wx, wz, h, r, m)
-			hmap[y * HN + x] = h
-	DirAccess.make_dir_recursive_absolute("user://cache")
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f != null:
-		f.store_buffer(hmap.to_byte_array())
+				h = _coast(wx, wz, h, base[y * HN + x], m)
+			out[y * HN + x] = h
+	return out
 
 
 ## The sea west of coast_x: the mountains run down into it in headlands
 ## and inlets (the coastline wanders by the broad noise), cliffs where a
 ## ridge meets the water, a shelf that drops into deep water, a few rocky
 ## islets offshore.
-func _coast(wx: float, wz: float, h: float, r: float, m: float) -> float:
+func _coast(wx: float, wz: float, h: float, hb: float, m: float) -> float:
 	var cx := coast_x + 1300.0 * (m - 0.5) * 2.0 + 500.0 * sin(wz / 1900.0) + 350.0 * sin(wz / 640.0 + 2.0)
 	var t := (wx - cx) / 900.0 # < 0 at sea
 	if t >= 1.0:
@@ -151,7 +198,7 @@ func _coast(wx: float, wz: float, h: float, r: float, m: float) -> float:
 	var out := lerpf(sea, h, land)
 	if t < 0.0:
 		# islets: the highest ridge tops survive offshore
-		var isle := (r - 0.82) * 2600.0 * smoothstep(-4.0, -0.6, t)
+		var isle := (hb / (4400.0 * (0.22 + 0.78 * m * m)) - 0.6) * 2400.0 * smoothstep(-4.0, -0.6, t)
 		out = maxf(out, minf(isle, 260.0 * m + 40.0))
 	return out
 
