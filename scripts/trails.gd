@@ -56,7 +56,9 @@ func _process(_d: float) -> void:
 			any = true
 	if not any:
 		return
-	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_vc.clear()
+	_vu.clear()
+	_vp.clear()
 	for i in COUNT:
 		var n := _len[i]
 		var pts := _pts[i]
@@ -85,10 +87,23 @@ func _process(_d: float) -> void:
 			_v(ca, Vector2(0, ua), a - side)
 			_v(cb, Vector2(1, ub), b + side)
 			_v(cb, Vector2(0, ub), b - side)
+	# every segment may be faded out (or degenerate): no empty surface
+	if _vp.is_empty():
+		return
+	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in _vp.size():
+		_im.surface_set_color(_vc[k])
+		_im.surface_set_uv(_vu[k])
+		_im.surface_add_vertex(_vp[k])
 	_im.surface_end()
 
 
+var _vc := PackedColorArray()
+var _vu := PackedVector2Array()
+var _vp := PackedVector3Array()
+
+
 func _v(c: Color, uv: Vector2, p: Vector3) -> void:
-	_im.surface_set_color(c)
-	_im.surface_set_uv(uv)
-	_im.surface_add_vertex(p)
+	_vc.append(c)
+	_vu.append(uv)
+	_vp.append(p)

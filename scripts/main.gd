@@ -47,6 +47,10 @@ var fleet: Fleet
 var match_rules: Match
 var bases: Bases
 var screens: Screens
+## story campaign: the screens and the running mission
+var campaign_ui: CampaignUI
+var campaign: CampaignRun
+var _camp_id := ""
 var _player_respawn := -1.0
 var _last_results := {}
 var kill_feed: Array = [] # [text, age, color]
@@ -261,6 +265,11 @@ func _ready() -> void:
 		return [Vector3(base.x + rng.randf_range(-200, 200), world_map.spawn_alt(), base.z + rng.randf_range(-200, 200)), rng.randf() * TAU]
 	fleet.plane_killed.connect(_on_plane_killed)
 	fleet.plane_killed.connect(func(v: Jet, k: Jet, _a: Jet) -> void: match_rules.on_kill(v, k))
+	campaign = CampaignRun.new()
+	campaign.name = "Campaign"
+	campaign.game = self
+	add_child(campaign)
+	fleet.plane_killed.connect(func(v: Jet, k: Jet, _a: Jet) -> void: campaign.on_plane_killed(v, k))
 	combat.fleet = fleet
 	combat.bases = bases
 	bases.game = self
@@ -287,6 +296,8 @@ func _ready() -> void:
 	layer.add_child(intel)
 	screens = Screens.new()
 	layer.add_child(screens)
+	campaign_ui = CampaignUI.new()
+	layer.add_child(campaign_ui)
 	settings_ui = SettingsScreen.new()
 	layer.add_child(settings_ui)
 	settings_ui.changed.connect(func(k: String) -> void: apply_settings(k))
@@ -373,6 +384,25 @@ func _parse_args() -> void:
 			screens.mtab = 1
 		elif a == "--profile":
 			_open_profile()
+		elif a.begins_with("--campaign"):
+			# --campaign | --campaign=brief,m04 | --campaign=play,m04[,phase]
+			# | --campaign=result,m04,rating (a sample result screen)
+			var cv := a.substr(11).split(",") if a.length() > 11 else PackedStringArray()
+			var cpage := cv[0] if cv.size() > 0 else ""
+			var cid := cv[1] if cv.size() > 1 else "m01"
+			match cpage:
+				"brief":
+					_open_briefing(cid)
+				"play":
+					start_campaign(cid, int(cv[2]) if cv.size() > 2 else 0)
+				"result":
+					var rt := int(cv[2]) if cv.size() > 2 else 7
+					campaign_finished.call_deferred({"id": cid, "ok": rt > 0, "reason": "C_FAIL_CRASHED", "phase": 1, "phases": 3,
+						"rating": rt, "variant": 0, "parts": {"time": 0.8, "hull": 0.55, "acc": 0.6, "bonus": 0.5},
+						"stats": {"time": 486.0, "hull": 0.55, "shots": 420, "hits": 76, "bonus_done": 1, "bonus_total": 2},
+						"bonus": [[tr("C_BONUS_HULL") % 60, false], [tr("C_BONUS_TIME") % "10:00", true]]})
+				_:
+					_open_campaign()
 		elif a == "--skins":
 			_open_hangar()
 			screens.page = "skins"
@@ -822,12 +852,14 @@ func _to_title() -> void:
 	jet.autopilot = true
 	controls.enabled = false
 	screens.close()
+	campaign_ui.close()
+	campaign.stop()
 	fleet.clear_bots()
 	bases.clear()
 	match_rules.running = false
 	match_rules.mode = Match.CITY
 	menu.open("SKY STACK", "Offline air combat",
-		[["PLAY", _open_mode_menu], ["HANGAR", _open_hangar, func() -> bool: return Profile.has_new_plane() or Profile.has_new_skin()],
+		[["C_CAMPAIGN", _open_campaign], ["PLAY", _open_mode_menu], ["HANGAR", _open_hangar, func() -> bool: return Profile.has_new_plane() or Profile.has_new_skin()],
 		["MISSIONS", _open_missions, Profile.has_claimable], ["PROFILE", _open_profile], ["SETTINGS", _open_settings_from_title]],
 		[], 0.25, false, true)
 	Profile.flush()
@@ -931,6 +963,8 @@ var _debug_skin := 0
 
 func apply_player_plane() -> void:
 	var p := Profile.plane_index() if _debug_plane < 0 else _debug_plane
+	if match_rules != null and match_rules.mode == Match.CAMPAIGN and _camp_id != "":
+		p = Campaign.plane_index(Campaign.mission(_camp_id))
 	var lv := Profile.levels(p)
 	jet.apply_plane(p, lv, Profile.skin_of(p) if _debug_plane < 0 else _debug_skin)
 	var st := Planes.stats(p, lv)
@@ -956,6 +990,88 @@ func _open_lobby(mode: int, duel_skill: float = 0.5) -> void:
 		"mode_name": Match.MODE_NAMES[mode], "mode_info": Match.MODE_INFO[mode], "map_name": world_map.current()["name"], "map_info": world_map.current()["info"],
 		"roster": match_rules.roster, "on_start": start_match, "on_back": _open_mode_menu,
 	})
+
+
+# ------------------------------------------------------------------ campaign
+
+## The campaign screen (acts, days, missions); act -1 = the current one.
+func _open_campaign(act: int = -1) -> void:
+	get_tree().paused = false
+	state = State.TITLE
+	menu.close()
+	screens.close()
+	campaign.stop()
+	fleet.clear_bots()
+	bases.clear()
+	match_rules.running = false
+	controls.enabled = false
+	jet.autopilot = true
+	var inf := {"on_open": _open_briefing, "on_back": _to_title}
+	if act >= 0:
+		inf["act"] = act
+	campaign_ui.show_page("campaign", inf)
+
+
+## Дід's briefing board for a mission (loads its map first).
+func _open_briefing(id: String) -> void:
+	_camp_id = id
+	menu.close()
+	screens.close()
+	var m := Campaign.mission(id)
+	world_map.apply(Campaign.map_index(m))
+	apply_settings("time")
+	campaign_ui.show_page("briefing", {
+		"mission": m, "mw": mountains if mountains != null and mountains.visible else null, "half": world_map.half,
+		"on_start": func() -> void: start_campaign(id, 0),
+		"on_back": func() -> void: _open_campaign(Campaign.act_of(id)),
+	})
+
+
+var _camp_phase := 0
+
+
+func start_campaign(id: String, from_phase: int = 0) -> void:
+	get_tree().paused = false
+	campaign.stop()
+	_camp_id = id
+	_camp_phase = from_phase
+	var m := Campaign.mission(id)
+	world_map.apply(Campaign.map_index(m))
+	match_rules.configure(Match.CAMPAIGN, 1, rank_skill())
+	campaign_ui.close()
+	start_match()
+
+
+func _quit_mission() -> void:
+	menu.close()
+	get_tree().paused = false
+	campaign.stop()
+	match_rules.running = false
+	_open_campaign(Campaign.act_of(_camp_id))
+
+
+## CampaignRun is done (won or lost): save the progress, show the result.
+func campaign_finished(res: Dictionary) -> void:
+	state = State.RESULTS
+	menu.close()
+	match_rules.running = false
+	controls.enabled = false
+	controls.reset()
+	Sfx.set_engine(false, 0.0)
+	Sfx.play("clear" if res["ok"] else "gameover")
+	var id: String = res["id"]
+	if res["ok"]:
+		res["new_best"] = Campaign.record(id, int(res["rating"]))
+	var nxt := Campaign.next_id(id)
+	var inf := {
+		"res": res,
+		"on_back": func() -> void: _open_campaign(Campaign.act_of(id)),
+		"on_retry": func() -> void: start_campaign(id, 0),
+		"on_retry_phase": func() -> void: start_campaign(id, int(res.get("phase", 0))),
+	}
+	if res["ok"] and nxt != "":
+		inf["on_next"] = func() -> void: _open_briefing(nxt)
+	campaign_ui.show_page("result", inf)
 
 
 func start_game() -> void:
@@ -1039,12 +1155,16 @@ func start_match() -> void:
 			for p in bases.outpost_spots(t, 3, int(world_map.current()["seed"])):
 				bases.build_outpost(t, p)
 		bases.passive = match_rules.mode != Match.BASE
-	if world_map.current().get("world", "") == "mountains" and mountains != null:
+	var camp := match_rules.mode == Match.CAMPAIGN
+	var camp_m := Campaign.mission(_camp_id) if camp else {}
+	if camp and camp_m.get("time", "day") == "night":
+		pass # night on the mountain maps comes with stage 6 (Campaign data keeps it)
+	if world_map.current().get("world", "") == "mountains" and mountains != null and camp_m.get("ground", "war") != "none":
 		# winter front: tanks, pillboxes, AA pits, guns and convoys in the valley; the
 		# targets in BASE STRIKE, a ground war going on below otherwise
 		bases.build_ground(mountains, int(world_map.current()["seed"]))
-		bases.passive = match_rules.mode != Match.BASE
-	if match_rules.mode == Match.BASE:
+		bases.passive = match_rules.mode != Match.BASE and not camp
+	if match_rules.mode == Match.BASE or camp:
 		if not bases.naval and not military and not bases.has_ground():
 			bases.build(0, Bases.find_land(Vector3(0, 0, 3200)), 0.0)
 			bases.build(1, Bases.find_land(Vector3(0, 0, -3200)), PI)
@@ -1056,6 +1176,10 @@ func start_match() -> void:
 	var sp: Array = match_rules.spawn_point(0)
 	jet.reset(sp[0], sp[1])
 	jet.position = sp[0]
+	if camp:
+		campaign.begin(_camp_id, _camp_phase)
+		show_banner(tr("C_MISSION_N") % int(camp_m.get("num", 0)), "«" + tr(camp_m.get("title", "")) + "»", 3.0)
+		return
 	for t in 2:
 		var bots: Array = match_rules.roster[t].filter(func(e: Dictionary) -> bool: return not e.get("player", false))
 		var prev: Jet = null
@@ -1653,6 +1777,10 @@ func _go_back() -> void:
 		_resume()
 	elif screens.visible and screens.page == "skins":
 		screens.page = "hangar"
+	elif campaign_ui.visible and campaign_ui.page == "briefing":
+		_open_campaign()
+	elif campaign_ui.visible and campaign_ui.page == "result":
+		_open_campaign()
 	elif screens.visible or state == State.LOBBY or state == State.RESULTS or state == State.OVER:
 		_to_title()
 	elif menu.visible and menu.title != "SKY STACK":
@@ -1676,6 +1804,18 @@ func _open_pause() -> void:
 	controls.reset()
 	controls.enabled = false
 	Sfx.set_engine(false, 0.0)
+	if match_rules.mode == Match.CAMPAIGN:
+		menu.open("PAUSED", "", [
+			["RESUME", _resume],
+			["SETTINGS", _open_settings],
+			["INTEL", func() -> void:
+				menu.close()
+				intel.open(controls.touch_seen)],
+			[func() -> String: return tr("VIEW: ") + tr(GameCamera.MODE_NAMES[cam.mode]), _on_cam],
+			["C_RETRY", func() -> void: start_campaign(_camp_id, 0)],
+			["C_QUIT_MISSION", _quit_mission],
+		])
+		return
 	menu.open("PAUSED", "", [
 		["RESUME", _resume],
 		["SETTINGS", _open_settings],
@@ -1809,6 +1949,10 @@ func _toggle_snap() -> void:
 
 func _on_jet_died() -> void:
 	if state != State.PLAY:
+		return
+	if match_rules.mode == Match.CAMPAIGN:
+		show_banner("SHOT DOWN", "", 2.0)
+		campaign.on_player_died()
 		return
 	if match_rules.is_team_mode():
 		_player_respawn = match_rules.respawn_delay(0)

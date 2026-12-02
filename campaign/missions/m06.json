@@ -1,0 +1,72 @@
+{
+	"id": "m06",
+	"num": 6,
+	"day": 9,
+	"title": "C_M06",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "winter",
+	"map_wanted": "mountains",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "crossing",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 4,
+					"skill": 0.35,
+					"role": "attacker"
+				},
+				{
+					"team": 1,
+					"count": 2,
+					"skill": 0.4,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "protect",
+					"text": "C_OBJ_PROTECT_CONVOY",
+					"targets": {
+						"team": 0,
+						"group": "convoy"
+					},
+					"max_lost": 2,
+					"mark": [
+						1038,
+						3978
+					]
+				},
+				{
+					"type": "survive",
+					"text": "C_OBJ_SURVIVE",
+					"seconds": 300
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M06"
+}

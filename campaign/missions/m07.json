@@ -1,0 +1,89 @@
+{
+	"id": "m07",
+	"num": 7,
+	"day": 12,
+	"title": "C_M07",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "winter",
+	"map_wanted": "mountains_capital",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "route1",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_REACH",
+					"at": [
+						-2500,
+						-2500
+					],
+					"radius": 700,
+					"mark": [
+						-2500,
+						-2500
+					]
+				}
+			]
+		},
+		{
+			"id": "attack",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 3,
+					"skill": 0.35,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_KILL",
+					"count": 3
+				}
+			]
+		},
+		{
+			"id": "route2",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_REACH",
+					"at": [
+						-5000,
+						2500
+					],
+					"radius": 700,
+					"mark": [
+						-5000,
+						2500
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M07"
+}

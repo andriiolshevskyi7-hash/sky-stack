@@ -57,6 +57,9 @@ class Unit extends Bases.Structure:
 	var a1 := 0.0
 	var gun_cd := 0.0
 	var front := false
+	## where it stands: front, battery, aa_rear, depot or convoy (missions
+	## pick their targets by it)
+	var group := ""
 	var burst := 0
 	var barrel := 0
 
@@ -235,12 +238,16 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 		for i in tanks.size():
 			var p = _spot(s * rng.randf_range(1350, 1650), cs[i])
 			if p != null:
-				_add_unit(team, tanks[i], p, face + rng.randf_range(-0.25, 0.25)).front = true
+				var u := _add_unit(team, tanks[i], p, face + rng.randf_range(-0.25, 0.25))
+				u.front = true
+				u.group = "front"
 		var line := [["pillbox", -900.0], ["aa", -580.0], ["pillbox", 440.0], ["aa", 760.0], ["pillbox", 1050.0]]
 		for e: Array in line:
 			var p = _spot(s * rng.randf_range(1050, 1200), e[1])
 			if p != null:
-				_add_unit(team, e[0], p, face + rng.randf_range(-0.2, 0.2)).front = true
+				var u := _add_unit(team, e[0], p, face + rng.randf_range(-0.2, 0.2))
+				u.front = true
+				u.group = "front"
 		# howitzer battery
 		var bp = _spot(s * 3200.0, 650.0)
 		if bp != null:
@@ -248,12 +255,12 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 				var off := Vector2(-MountainWorld.AX.y, MountainWorld.AX.x) * (i - 1) * 110.0
 				var q: Vector2 = bp + off
 				if mw.height(q.x, q.y) > MountainWorld.WATER_Y + 6.0:
-					_add_unit(team, "howitzer", q, face + rng.randf_range(-0.1, 0.1))
+					_add_unit(team, "howitzer", q, face + rng.randf_range(-0.1, 0.1)).group = "battery"
 		# AA pits around the battery and the depot
 		for ac in [[3000.0, -520.0], [3450.0, 980.0], [5200.0, -620.0], [5650.0, 700.0]]:
 			var p = _spot(s * ac[0], ac[1])
 			if p != null:
-				_add_unit(team, "aa", p, face + rng.randf_range(-0.6, 0.6))
+				_add_unit(team, "aa", p, face + rng.randf_range(-0.6, 0.6)).group = "aa_rear"
 		# depot: parked trucks and jeeps, a heavy tank on guard
 		var dp = _spot(s * 5600.0, 520.0)
 		if dp != null:
@@ -263,7 +270,7 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 			for i in park.size():
 				var q: Vector2 = dp + row * (i - 2.5) * 62.0 + MountainWorld.AX * rng.randf_range(-10, 10)
 				if mw.height(q.x, q.y) > MountainWorld.WATER_Y + 6.0:
-					_add_unit(team, park[i], q, face + PI * 0.5 + rng.randf_range(-0.15, 0.15))
+					_add_unit(team, park[i], q, face + PI * 0.5 + rng.randf_range(-0.15, 0.15)).group = "depot"
 		# supply convoy on the road: jeep in front, trucks, a tank at the back
 		var col := ["jeep", "truck", "truck", "truck", "truck", "tank_m"]
 		var a0 := s * 7800.0
@@ -275,6 +282,7 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 		for i in col.size():
 			var u := _add_unit(team, col[i], _road(lead), face)
 			u.convoy = true
+			u.group = "convoy"
 			u.a0 = a0
 			u.a1 = a1
 			u.dir = signf(a1 - a0)

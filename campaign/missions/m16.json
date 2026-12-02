@@ -1,0 +1,65 @@
+{
+	"id": "m16",
+	"num": 16,
+	"day": 45,
+	"title": "C_M16",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "plain",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "base",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_BASE",
+					"targets": {
+						"team": 1,
+						"group": "depot"
+					},
+					"mark": [
+						-1710,
+						-5618
+					]
+				},
+				{
+					"type": "destroy",
+					"text": "C_OBJ_BATTERY",
+					"targets": {
+						"team": 1,
+						"group": "battery"
+					},
+					"mark": [
+						-574,
+						-3488
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M16",
+	"plane_label": "C_PLANE_BOMBER"
+}

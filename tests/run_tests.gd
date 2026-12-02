@@ -26,6 +26,7 @@ func _ready() -> void:
 	test_world_gen()
 	test_city_layout()
 	test_winter()
+	test_campaign()
 	await test_launch()
 	print("== %d passed, %d failed ==" % [passes, failures])
 	if failures == 0:
@@ -164,6 +165,83 @@ func test_winter() -> void:
 
 
 ## Every script must compile, even ones nothing loads yet.
+## Story campaign: the data is complete and consistent, missions open one
+## after another, Дід's rating follows the stats and the story overrides.
+func test_campaign() -> void:
+	print("[campaign]")
+	var errs := Campaign.validate()
+	check(errs.is_empty(), "campaign data is valid %s" % [errs])
+	var ids := Campaign.mission_ids()
+	check(ids.size() == 19 and Campaign.acts().size() == 5, "5 acts, 19 missions (%d)" % ids.size())
+	var nums: Array = []
+	for id: String in ids:
+		nums.append(int(Campaign.mission(id).get("num", 0)))
+	check(nums == range(1, 20), "missions numbered 1..19 in story order")
+	check(Campaign.mission("m01")["missiles"] == "rockets" and Campaign.mission("m02")["missiles"] == "rockets" and Campaign.mission("m03")["missiles"] == "homing", "rockets in missions 1-2, Albatros homing missiles from mission 3")
+	var keep: Variant = Profile.data.get("campaign", {}).duplicate(true)
+	Profile.data["campaign"] = {"done": {}, "best": {}}
+	check(Campaign.is_unlocked("m01") and not Campaign.is_unlocked("m02") and Campaign.current_id() == "m01", "only mission 1 is open at the start")
+	Campaign.record("m01", 5)
+	check(Campaign.is_unlocked("m02") and Campaign.current_id() == "m02" and Campaign.best("m01") == 5, "finishing a mission opens the next one")
+	check(not Campaign.record("m01", 3) and Campaign.best("m01") == 5 and Campaign.record("m01", 8), "the best rating is kept")
+	Profile.data["campaign"] = keep
+	var m := {"par_time": 600}
+	var good := Campaign.rate(m, {"time": 400, "par": 600, "hull": 1.0, "shots": 200, "hits": 80, "bonus_done": 2, "bonus_total": 2})
+	var bad := Campaign.rate(m, {"time": 1300, "par": 600, "hull": 0.1, "shots": 300, "hits": 6, "bonus_done": 0, "bonus_total": 2})
+	check(int(good["rating"]) == 10 and int(bad["rating"]) <= 2, "rating follows time, hull, accuracy and bonus (%d / %d)" % [good["rating"], bad["rating"]])
+	var st := {"time": 1300, "par": 600, "hull": 0.1, "shots": 300, "hits": 6, "bonus_done": 0, "bonus_total": 2}
+	check(int(Campaign.rate(Campaign.mission("m04"), st)["rating"]) >= 6 and int(Campaign.rate(Campaign.mission("m18"), st)["rating"]) >= 9, "story minimums: mission 4 >= 6, mission 18 >= 9")
+	check(int(Campaign.rate(Campaign.mission("m19"), st)["rating"]) == 10 and int(Campaign.rate(Campaign.mission("m08"), st)["rating"]) == 0, "mission 19 always 10, mission 8 without a rating")
+	var all_keys := true
+	for r in range(1, 11):
+		for v in 2:
+			var k := Campaign.comment_key(r, v)
+			all_keys = all_keys and TranslationServer.translate(k) != k
+	check(all_keys, "Дід has two comments for every rating 1..10")
+
+
+## A campaign mission in the running game: briefing opens, the mission
+## starts, its objectives complete (or the player is shot down) and the
+## result screen shows with the progress saved.
+func test_campaign_run(main: Node) -> void:
+	print("[campaign run]")
+	var keep: Variant = Profile.data.get("campaign", {}).duplicate(true)
+	var map_keep: int = main.world_map.index
+	Profile.data["campaign"] = {"done": {"m01": true, "m02": true, "m03": true}, "best": {}}
+	main._open_campaign()
+	check(main.campaign_ui.visible and main.campaign_ui.page == "campaign", "campaign screen opens")
+	main._open_briefing("m04")
+	check(main.campaign_ui.page == "briefing" and main.world_map.current()["id"] == "winter", "briefing loads the mission's map")
+	main.start_campaign("m04")
+	await get_tree().process_frame
+	var cr: CampaignRun = main.campaign
+	check(main.state == main.State.PLAY and main.match_rules.mode == Match.CAMPAIGN and cr.active, "mission 4 starts")
+	check(cr.objs.size() == 1 and int(cr.objs[0]["need"]) >= 4, "its objective: the enemy convoy (%d vehicles)" % (int(cr.objs[0]["need"]) if not cr.objs.is_empty() else 0))
+	var allies := 0
+	for j: Jet in main.fleet.planes:
+		if j.team == 0 and not j.is_player:
+			allies += 1
+	check(allies == 2, "Дід and Пельмень fly with you (%d)" % allies)
+	if not cr.objs.is_empty():
+		for u in cr.objs[0]["set"]:
+			u.take_damage(9999.0, main.jet)
+	main.jet.health = main.jet.max_health
+	await get_tree().create_timer(7.5).timeout
+	check(main.campaign_ui.visible and main.campaign_ui.page == "result" and Campaign.is_done("m04"), "convoy destroyed: mission done, result shown")
+	var res: Dictionary = main.campaign_ui.info.get("res", {})
+	check(int(res.get("rating", 0)) >= 6 and Campaign.is_unlocked("m05"), "Дід's rating %d (story minimum 6), mission 5 opens" % int(res.get("rating", 0)))
+	main.start_campaign("m05")
+	await get_tree().create_timer(3.4).timeout
+	main.jet.damage(9999.0)
+	await get_tree().create_timer(3.4).timeout
+	res = main.campaign_ui.info.get("res", {})
+	check(main.campaign_ui.page == "result" and not res.get("ok", true) and res.get("reason", "") == "C_FAIL_CRASHED" and not Campaign.is_done("m05"), "shot down: mission failed, can retry")
+	Profile.data["campaign"] = keep
+	Profile.save()
+	main.world_map.apply(map_keep)
+	main._to_title()
+
+
 func test_scripts_compile() -> void:
 	print("[scripts]")
 	var bad: Array = []
@@ -185,6 +263,8 @@ func test_locale() -> void:
 	print("[locale]")
 	var prev := TranslationServer.get_locale()
 	var keys := PackedStringArray()
+	var en := {} # key -> English text (the placeholders' reference)
+	var bad_rows: Array = [] # a comma outside quotes splits a row
 	var f := FileAccess.open("res://locale/strings.csv", FileAccess.READ)
 	var have_csv := f != null
 	if have_csv:
@@ -193,6 +273,9 @@ func test_locale() -> void:
 			var row := f.get_csv_line()
 			if row.size() >= 3 and row[0] != "":
 				keys.append(row[0])
+				en[row[0]] = row[1]
+			if row.size() > 1 and row.size() != 3:
+				bad_rows.append(row[0])
 	TranslationServer.set_locale("uk")
 	var missing := 0
 	var bad_fmt: Array = []
@@ -202,12 +285,13 @@ func test_locale() -> void:
 		var u := String(TranslationServer.translate(k))
 		if u == k and k.to_upper() != k.to_lower():
 			missing += 1
-		for ph in ["%d", "%02d", "%07d", "%s"]:
-			if k.count(ph) != u.count(ph):
+		for ph in ["%d", "%02d", "%07d", "%s", "%.1f"]:
+			if String(en.get(k, k)).count(ph) != u.count(ph):
 				bad_fmt.append(k)
 		for i in u.length():
 			if u[i] != " " and not font.has_char(u.unicode_at(i)):
 				no_glyph += 1
+	check(bad_rows.is_empty(), "every strings.csv row has key, en, uk %s" % [bad_rows])
 	check(String(TranslationServer.translate("PLAY")) == "ГРАТИ", "Ukrainian translation loaded (PLAY -> %s)" % TranslationServer.translate("PLAY"))
 	check(missing < 12, "Ukrainian covers the keys (%d of %d untranslated)" % [missing, keys.size()])
 	check(bad_fmt.is_empty(), "placeholders match in every translation %s" % [bad_fmt])
@@ -415,7 +499,7 @@ func test_touch(main: Node) -> void:
 	for it in main.menu.items:
 		labels.append(str(it[0]))
 	check(not labels.has("SKINS") and labels.has("HANGAR"), "main menu: no SKINS button (skins live in the hangar)")
-	var start: Vector2 = main.menu.button_center(0)
+	var start: Vector2 = main.menu.button_center(maxi(0, labels.find("PLAY")))
 	_touch(start, true)
 	await _frames(3)
 	_touch(start, false)
@@ -683,5 +767,6 @@ func test_launch() -> void:
 		var errs: Array = await main.test_hook(self)
 		for e in errs:
 			check(false, e)
+	await test_campaign_run(main)
 	main.queue_free()
 	await get_tree().process_frame

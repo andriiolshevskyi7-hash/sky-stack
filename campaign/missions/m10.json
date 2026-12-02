@@ -1,0 +1,89 @@
+{
+	"id": "m10",
+	"num": 10,
+	"day": 26,
+	"title": "C_M10",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "winter",
+	"map_wanted": "plain",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "escort1",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_REACH",
+					"at": [
+						-3000,
+						-3000
+					],
+					"radius": 700,
+					"mark": [
+						-3000,
+						-3000
+					]
+				}
+			]
+		},
+		{
+			"id": "escort2",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 2,
+					"skill": 0.3,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_KILL",
+					"count": 2
+				}
+			]
+		},
+		{
+			"id": "escort3",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_RETURN",
+					"at": [
+						2500,
+						4000
+					],
+					"radius": 900,
+					"mark": [
+						2500,
+						4000
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M10"
+}

@@ -1,0 +1,70 @@
+{
+	"id": "m13",
+	"num": 13,
+	"day": 34,
+	"title": "C_M13",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "plain",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "food",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_FOOD",
+					"targets": {
+						"team": 1,
+						"group": "convoy"
+					},
+					"mark": [
+						-1914,
+						-6007
+					]
+				}
+			]
+		},
+		{
+			"id": "ambush",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 4,
+					"skill": 0.5,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_KILL",
+					"count": 4
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M13"
+}

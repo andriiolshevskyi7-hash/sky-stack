@@ -1,0 +1,60 @@
+{
+	"id": "m11",
+	"num": 11,
+	"day": 27,
+	"title": "C_M11",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "winter",
+	"map_wanted": "plain",
+	"time": "day",
+	"weather": "clouds",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "ambush",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 4,
+					"skill": 0.45,
+					"role": "dogfighter"
+				},
+				{
+					"team": 1,
+					"count": 2,
+					"skill": 0.5,
+					"role": "interceptor"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_KILL",
+					"count": 6
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M11",
+	"plane_label": "C_PLANE_GUNNER"
+}

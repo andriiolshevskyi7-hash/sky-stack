@@ -82,6 +82,8 @@ func _draw() -> void:
 		_draw_missile_arrow(vs)
 		_draw_popups()
 		_draw_boss(vs)
+		if game.match_rules.mode == Match.CAMPAIGN:
+			_draw_campaign_marks(vs)
 	if c != null and game.state == game.State.PLAY and game.touch_buttons_visible():
 		_draw_touch(c)
 	if game.state == game.State.PLAY:
@@ -281,6 +283,9 @@ func _draw_boss(vs: Vector2) -> void:
 
 ## Team score bar + timer (team modes).
 func _draw_team_bar(vs: Vector2, mr: Match) -> void:
+	if mr.mode == Match.CAMPAIGN:
+		_draw_campaign_bar(vs, mr)
+		return
 	var w := 520.0 * s
 	var h := 40.0 * s
 	var x0 := vs.x * 0.5 - w * 0.5
@@ -302,6 +307,57 @@ func _draw_team_bar(vs: Vector2, mr: Match) -> void:
 		ctext(vs.x * 0.5, vs.y * 0.45, str(ceili(mr.countdown)), 96, Color(1, 0.9, 0.4))
 	if game._player_respawn > 0.0:
 		ctext(vs.x * 0.5, vs.y * 0.84, tr("RESPAWN %d") % ceili(game._player_respawn), 32, Color(1, 1, 1, 0.9))
+
+
+## Campaign mission: the time (or the phase's time limit, red) and the
+## current phase's objectives with their progress under it.
+func _draw_campaign_bar(vs: Vector2, mr: Match) -> void:
+	var cr: CampaignRun = game.campaign
+	var lines: Array = cr.hud_lines()
+	var w := 520.0 * s
+	var h := 40.0 * s
+	var x0 := vs.x * 0.5 - w * 0.5
+	var y0 := 18.0 * s
+	_panel(Rect2(Vector2(x0, y0), Vector2(w, h)))
+	var tl := cr.time_left()
+	var tcol := Color(1, 0.95, 0.7) if tl < 0.0 else (Color(1, 0.4, 0.35) if tl < 30.0 else Color(1, 0.75, 0.45))
+	ctext(vs.x * 0.5, y0 + 29 * s, Campaign.fmt_time(tl if tl >= 0.0 else cr.t), 22, tcol)
+	if cr.phase_count() > 1:
+		text(Vector2(x0 + 14 * s, y0 + 28 * s), tr("C_PHASE_N") % (cr.phase_i + 1), 14, Color(1, 1, 1, 0.7))
+	var y := y0 + h + 20 * s
+	for l: Array in lines:
+		ctext(vs.x * 0.5, y, ("+ " if l[1] else "") + str(l[0]), 16, Color(0.5, 0.95, 0.55, 0.9) if l[1] else Color(1, 1, 1, 0.9))
+		y += 24 * s
+	if mr.countdown > 0.0:
+		ctext(vs.x * 0.5, vs.y * 0.45, str(ceili(mr.countdown)), 96, Color(1, 0.9, 0.4))
+
+
+## Campaign objective markers: a diamond with the distance on the reach
+## point and on the targets still standing (red) / the ones to protect (blue).
+func _draw_campaign_marks(vs: Vector2) -> void:
+	var cam: Camera3D = game.cam
+	for mk: Array in game.campaign.marks():
+		var p: Vector3 = mk[0]
+		var col := Color(1.0, 0.85, 0.35) if mk[1] == "reach" else (Color(0.45, 0.8, 1.0) if mk[1] == "protect" else Color(1.0, 0.45, 0.4))
+		var behind := cam.is_position_behind(p)
+		var sp := _screen(p)
+		var r := Rect2(Vector2(40, 90) * s, vs - Vector2(80, 180) * s)
+		if behind or not r.has_point(sp):
+			# off screen: an arrow on the edge towards it
+			var c := vs * 0.5
+			var d := (sp - c) * (-1.0 if behind else 1.0)
+			if d.length() < 1.0:
+				d = Vector2(0, -1)
+			d = d.normalized()
+			var e := c + d * minf(r.size.x * 0.5 / maxf(absf(d.x), 0.01), r.size.y * 0.5 / maxf(absf(d.y), 0.01))
+			var n := Vector2(-d.y, d.x)
+			draw_colored_polygon(PackedVector2Array([e + d * 14 * s, e - d * 6 * s + n * 10 * s, e - d * 6 * s - n * 10 * s]), col)
+			continue
+		var k := 12.0 * s
+		var pts := PackedVector2Array([sp + Vector2(0, -k), sp + Vector2(k, 0), sp + Vector2(0, k), sp + Vector2(-k, 0), sp + Vector2(0, -k)])
+		draw_polyline(pts, col, maxf(2.0, 2.0 * s))
+		var dist: float = game.jet.position.distance_to(p)
+		ctext(sp.x, sp.y + k + 18 * s, tr("C_HUD_DIST") % (dist / 1000.0), 13, col)
 
 
 ## Heading-up minimap: planes (blue/red), bases, your jet in the middle.

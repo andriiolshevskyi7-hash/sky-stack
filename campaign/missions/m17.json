@@ -1,0 +1,54 @@
+{
+	"id": "m17",
+	"num": 17,
+	"day": 48,
+	"title": "C_M17",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "winter",
+	"map_wanted": "mountains",
+	"time": "day",
+	"weather": "clear",
+	"ground": "none",
+	"par_time": 540,
+	"allies": [],
+	"phases": [
+		{
+			"id": "duel",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 1,
+					"skill": 0.95,
+					"role": "dogfighter",
+					"tag": "baron",
+					"at": [
+						0,
+						-2500
+					],
+					"name": "C_NAME_BARON"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_BARON",
+					"tag": "baron"
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M17"
+}

@@ -1,0 +1,59 @@
+{
+	"version": 1,
+	"acts": [
+		{
+			"id": "act1",
+			"title": "C_ACT1",
+			"days": "0–5",
+			"missions": [
+				"m01",
+				"m02",
+				"m03",
+				"m04"
+			]
+		},
+		{
+			"id": "act2",
+			"title": "C_ACT2",
+			"days": "8–15",
+			"missions": [
+				"m05",
+				"m06",
+				"m07",
+				"m08"
+			]
+		},
+		{
+			"id": "act3",
+			"title": "C_ACT3",
+			"days": "22–34",
+			"missions": [
+				"m09",
+				"m10",
+				"m11",
+				"m12",
+				"m13"
+			]
+		},
+		{
+			"id": "act4",
+			"title": "C_ACT4",
+			"days": "38–48",
+			"missions": [
+				"m14",
+				"m15",
+				"m16",
+				"m17"
+			]
+		},
+		{
+			"id": "act5",
+			"title": "C_ACT5",
+			"days": "55–56",
+			"missions": [
+				"m18",
+				"m19"
+			]
+		}
+	]
+}

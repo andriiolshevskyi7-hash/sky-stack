@@ -5,17 +5,19 @@ extends Node
 ##  DOGFIGHT  - team deathmatch: first to N kills or most kills at the timer
 ##  BASE      - destroy the enemy base (AA, radar, bunkers, hangars, airfield)
 ##  DUEL      - 1v1 against a bot of chosen skill, first to 5 kills
+##  CAMPAIGN  - a story mission (CampaignRun decides how it ends)
 ## Holds the lobby roster, timer, team score, respawn rules and builds the
 ## results (per-pilot stats, MVP, XP and coins).
 
-enum { CITY, DOGFIGHT, BASE, DUEL }
-const MODE_NAMES := ["CITY DEFENCE", "TEAM DOGFIGHT", "BASE STRIKE", "DUEL"]
-const MODE_KEYS := ["city", "dogfight", "base", "duel"]
+enum { CITY, DOGFIGHT, BASE, DUEL, CAMPAIGN }
+const MODE_NAMES := ["CITY DEFENCE", "TEAM DOGFIGHT", "BASE STRIKE", "DUEL", "C_CAMPAIGN"]
+const MODE_KEYS := ["city", "dogfight", "base", "duel", "campaign"]
 const MODE_INFO := [
 	"Defend the city from endless waves.",
 	"First team to the kill target wins.",
 	"Destroy the enemy base, defend yours.",
 	"One on one against a bot.",
+	"",
 ]
 const SPAWN_DIST := 2400.0
 const NAVAL_SPAWN_AHEAD := 1100.0 # world units ahead of the own carrier group
@@ -50,6 +52,8 @@ func respawn_delay(t: int) -> float:
 			return 8.0
 		DUEL:
 			return 3.0
+		CAMPAIGN:
+			return 10.0 if t == 0 else -1.0 # wingmen come back, enemies do not
 	return 12.0 if t == 0 else -1.0
 
 
@@ -73,6 +77,11 @@ func configure(p_mode: int, p_team_size: int, p_skill_center: float, p_duel_skil
 	BotNames.reset()
 	roster = [[], []]
 	if mode == CITY:
+		return
+	if mode == CAMPAIGN:
+		roster[0].append({"name": Profile.player_name(), "skill": 1.0, "role": BotBrain.DOGFIGHTER, "player": true})
+		duration = 0.0
+		kill_target = 999
 		return
 	var n := 1 if mode == DUEL else team_size
 	for t in 2:
@@ -141,6 +150,10 @@ func update(delta: float) -> void:
 		return
 	elapsed += delta
 	if mode == CITY:
+		return
+	if mode == CAMPAIGN:
+		time_left = elapsed
+		game.campaign.update(delta)
 		return
 	time_left -= delta
 	if mode == BASE:

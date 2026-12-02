@@ -64,6 +64,8 @@ func _defaults() -> Dictionary:
 		"missions": {"day": "", "daily": [], "reroll_used": false, "week": "", "weekly": []},
 		"ach": {}, # achievement id -> highest tier claimed (-1 none)
 		"ach_seen": {}, # achievement id -> highest tier already announced
+		# story campaign (Campaign): mission id -> done / best rating 1..10
+		"campaign": {"done": {}, "best": {}},
 	}
 
 
