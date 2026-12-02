@@ -2,14 +2,14 @@ class_name MountainWorld
 extends Node3D
 ## The winter mountain map's world (replaces the islands, city and the
 ## volumetric clouds while active): a heightmap of snowy ridges around a
-## river valley (shaders/mountain_terrain.gdshader), the river
-## (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
+## snowed-over valley (shaders/mountain_terrain.gdshader), the sea on a
+## coast map (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
 ## puffs (shaders/cloud_puff.gdshader). height() is the ground under a point
 ## for collisions and the AI. The heightmaps are baked offline with droplet
 ## erosion (tools/bake_mountains.gd -> assets/terrain); a map without a baked
 ## one is generated (no erosion) and cached in user://cache.
 
-const VERSION := 4
+const VERSION := 5
 const SIZE := 36000.0
 const HN := 1024 # heightmap texels: the shader's normals and shadows
 const MESH_N := 512 # terrain mesh quads per side
@@ -157,7 +157,7 @@ static func base_heights(sd: int) -> PackedFloat32Array:
 	return h
 
 
-## The valley with its river (and the sea on a coast map) laid over the
+## The snowed-over valley (and the sea on a coast map) laid over the
 ## mountains: the floor flattens, the slopes rise out of it.
 func shape(base: PackedFloat32Array) -> PackedFloat32Array:
 	var mi := _mass_noise(_seed)
@@ -174,10 +174,8 @@ func shape(base: PackedFloat32Array) -> PackedFloat32Array:
 			var d := absf(c - river_c(a))
 			var valley := smoothstep(200.0, 3800.0, d)
 			h = lerpf(105.0 + 50.0 * m, h, valley * valley)
-			# the river: a shallow bed with gently sloping banks
-			var rw := 150.0 + 80.0 * sin(a / 1700.0)
-			if d < rw * 1.6:
-				h = lerpf(44.0, h, smoothstep(rw * 0.45, rw * 1.6, d))
+			# no lakes or rivers inland: basins stay above the water
+			h = maxf(h, WATER_Y + 25.0 + 30.0 * m)
 			if coast_x > -SIZE:
 				h = _coast(wx, wz, h, base[y * HN + x], m)
 			out[y * HN + x] = h

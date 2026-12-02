@@ -1,7 +1,6 @@
 // Winter mountain terrain (MountainWorld) from a heightmap: deep snow,
-// dark conifer woods (big masses in the valley, thinning up the slopes),
-// bare rock ribs on the steep faces with snow on the ledges, the valley
-// road and the front trenches; lit by the sun in soft bands with shadows
+// bare rock ribs on the steep faces with snow on the ledges and in the
+// gullies, the valley road and the front trenches; lit by the sun in soft bands with shadows
 // marched across the heightmap, sky fill, cloud shadows, haze.
 //
 // Rendered at a low pixel resolution, so everything small is band-limited
@@ -23,11 +22,8 @@ uniform float fields_h = 300.0;
 uniform float k = 1.3; // scale of the ground detail
 uniform float top_h = 4600.0; // highest peak: shadow rays stop above it
 uniform bool winter = true; // (the only style this world has)
-uniform float treeline = 2300.0;
 
 varying vec3 wpos;
-
-const vec3 CONIFER = vec3(0.065, 0.12, 0.125);
 
 float H(vec2 xz) {
 	return texture(hmap, xz / size + 0.5).r;
@@ -46,19 +42,24 @@ float vnoise(vec2 p) {
 	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// Conifer cover 0..1 at a point: two octaves of value noise (no texture,
-// so no repeating grid) cut at `thr` (0.5 = half the ground under trees,
-// lower = denser), the cut antialiased over a pixel. Once the speckles get
-// smaller than a few pixels the pattern fades into its expected coverage
-// (measured: a logistic in thr), so a wood far away is an even tone.
-float tree_cov(vec2 xz, float thr, float px) {
-	float kf = 1.0 - smoothstep(2.0, 4.5, px); // the fine octave still shows
-	vec2 r2 = mat2(vec2(0.45, -0.89), vec2(0.89, 0.45)) * xz;
-	float v = 0.62 * vnoise(xz / 9.0) + 0.38 * mix(0.5, vnoise(r2 / 3.6 + 40.0), kf);
-	float w = fwidth(v) * 0.75 + 0.01;
-	float sharp = smoothstep(thr - w, thr + w, v);
-	float avg = 1.0 / (1.0 + exp((thr - 0.5) / 0.095));
-	return mix(avg, sharp, 1.0 - smoothstep(6.0, 14.0, px));
+// Streaks running straight down a slope: value noise in (across the face,
+// height), narrow across and long down. A face looking along x spans z and
+// one looking along z spans x; both are blended by the face's direction, so
+// nothing swirls where the slope turns. Each octave fades into its average
+// once a cell gets near a pixel across (measured on the coordinate itself,
+// so steep faces seen edge-on fade too).
+float streak1(float u, float y, vec2 per, float off) {
+	vec2 q = vec2(u, y) / per;
+	vec2 fw = fwidth(q);
+	float kb = 1.0 - smoothstep(0.18, 0.4, max(fw.x, fw.y));
+	return kb > 0.0 ? mix(0.5, vnoise(q + off), kb) : 0.5;
+}
+
+float streaks(vec2 xz, float y, float wx, float wz, vec2 per, float off) {
+	float s = 0.0;
+	if (wx > 0.02) s += wx * streak1(xz.y, y, per, off);
+	if (wz > 0.02) s += wz * streak1(xz.x, y, per, off + 13.0);
+	return s + 0.5 * (1.0 - step(0.02, wx) * wx - step(0.02, wz) * wz);
 }
 
 void vertex() {
@@ -68,11 +69,15 @@ void vertex() {
 }
 
 void fragment() {
-	// one screen pixel on the ground (world units): the size of its
-	// footprint (grazing views stretch it one way only)
-	float px = max(sqrt(length(dFdx(wpos.xz)) * length(dFdy(wpos.xz))), 0.05);
+	// one screen pixel on the surface (world units): the size of its
+	// footprint in 3D, so steep faces seen edge-on count their real size
+	float px = max(sqrt(length(dFdx(wpos)) * length(dFdy(wpos))), 0.05);
+	float pxg = max(sqrt(length(dFdx(wpos.xz)) * length(dFdy(wpos.xz))), 0.05);
 	float h = wpos.y;
-	float e = size / hn;
+	// slope from the heightmap, over at least a pixel: far away the
+	// normal (and the snow it decides) is the average over the pixel, not
+	// one texel picked at random each frame
+	float e = max(size / hn, pxg * 0.75);
 	float hl = H(wpos.xz - vec2(e, 0.0));
 	float hr = H(wpos.xz + vec2(e, 0.0));
 	float hd = H(wpos.xz - vec2(0.0, e));
@@ -81,7 +86,7 @@ void fragment() {
 	vec3 n = n0;
 	// curvature over a wider stencil: > 0 in gullies and hollows (snow
 	// collects), < 0 on ridges and buttresses (the wind scours them)
-	float e2 = e * 2.5;
+	float e2 = max(size / hn * 2.5, pxg * 1.5);
 	float curv = (H(wpos.xz + vec2(e2, 0.0)) + H(wpos.xz - vec2(e2, 0.0)) + H(wpos.xz + vec2(0.0, e2)) + H(wpos.xz - vec2(0.0, e2)) - 4.0 * H(wpos.xz)) / (e2 * 4.0);
 	// rocky relief: broad bumps everywhere above the valley floor, finer
 	// ones only while they are several pixels big
@@ -104,10 +109,12 @@ void fragment() {
 	float var2 = texture(detail, wpos.xz / (610.0 * k)).b;
 	float grain = mix(0.5, texture(detail, wpos.xz / (17.0 * k)).b, k4);
 	vec3 SNOW_W = mix(vec3(0.82, 0.85, 0.91), vec3(0.88, 0.9, 0.95), grain);
+	SNOW_W *= 0.97 + 0.05 * var1; // broad wind-packed / fresh drifts
 	vec3 ROCK_W = mix(vec3(0.14, 0.15, 0.18), vec3(0.24, 0.245, 0.26), var2); // cool dark granite
-	// rock strata: bands 36 units apart, faded out once a band is under ~3 px
+	// rock strata on the cliffs only (on gentler rock they would draw
+	// contour lines): bands 36 units apart, faded out under ~3 px
 	float py = max(fwidth(wpos.y), 0.05);
-	float strata_k = 1.0 - smoothstep(6.0, 12.0, py);
+	float strata_k = (1.0 - smoothstep(6.0, 12.0, py)) * steep0;
 	float strata = fract(wpos.y / 36.0 + texture(detail, tp / 340.0).b * 0.9);
 	ROCK_W *= mix(0.97, 0.9 + 0.14 * smoothstep(0.3, 0.7, strata), strata_k);
 	vec3 col = SNOW_W;
@@ -120,21 +127,6 @@ void fragment() {
 		float vc = -wpos.x * AX.y + wpos.z * AX.x;
 		float dc = vc - (1500.0 * sin(va / 3400.0) + 600.0 * sin(va / 1150.0 + 1.0));
 		float d_road = abs(dc - 380.0);
-		// snowed-over fields
-		vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wpos.xz;
-		vec2 fsz = vec2(240.0, 170.0) * k;
-		vec2 cell = floor(q / fsz);
-		col *= 0.975 + 0.04 * hash12(cell);
-		// woods: big masses with ragged edges, never on the road or the
-		// river banks
-		float clump = vnoise(wpos.xz / 900.0) * 0.55 + vnoise(wpos.xz / 2300.0 + 17.0) * 0.45 + vnoise(wpos.xz / 170.0) * 0.16;
-		clump -= 0.3 * (1.0 - smoothstep(40.0, 140.0, d_road)) + 0.4 * (1.0 - smoothstep(250.0, 420.0, abs(dc)));
-		float wood = smoothstep(0.58, 0.74, clump);
-		float thr = mix(0.77, 0.47, wood);
-		float tc = tree_cov(wpos.xz, thr, px);
-		// crowns: dark needles, a lighter top where the fine texture is high
-		vec3 crown = CONIFER * mix(1.0, 1.35, smoothstep(0.55, 0.75, grain) * (1.0 - smoothstep(4.0, 9.0, px)));
-		col = mix(col, crown, tc);
 		// zigzag fire trenches in front of each side's pillboxes
 		for (int side = -1; side <= 1; side += 2) {
 			float zig = abs(fract(vc / 84.0) - 0.5) * 2.0 * 20.0 + 14.0 * sin(vc / 260.0 + float(side));
@@ -157,37 +149,29 @@ void fragment() {
 		// hollows, is blown off the ridges; on steep ground it runs in
 		// streaks down the fall line between ribs of bare rock.
 		float slope_y = n0.y;
-		vec2 down = normalize(n0.xz + vec2(1e-5));
-		vec2 across = vec2(-down.y, down.x);
-		float fu = dot(wpos.xz, across);
-		float fv = dot(wpos.xz, down);
-		// streaks: narrow across the slope, long down it; the fine set only
-		// while it is a few pixels wide
-		float ks = 1.0 - smoothstep(10.0, 22.0, px);
-		float kf = 1.0 - smoothstep(4.0, 9.0, px);
-		float streak = mix(0.5, vnoise(vec2(fu / 38.0, fv / 260.0)), ks) * 0.65
-			+ mix(0.5, vnoise(vec2(fu / 13.0, fv / 90.0) + 31.0), kf) * 0.35;
+		float wx = n0.x * n0.x;
+		float wz = n0.z * n0.z;
+		float ws = wx + wz + 1e-4;
+		wx /= ws;
+		wz /= ws;
+		float streak = streaks(wpos.xz, h, wx, wz, vec2(38.0, 260.0), 0.0) * 0.65
+			+ streaks(wpos.xz, h, wx, wz, vec2(13.0, 90.0), 31.0) * 0.35;
 		float patches = vnoise(wpos.xz / 700.0) * 0.6 + vnoise(wpos.xz / 2100.0 + 9.0) * 0.4;
 		float hold = slope_y
 			+ clamp(curv * 0.9, -0.16, 0.2)
 			+ (streak - 0.5) * 0.34 * (1.0 - smoothstep(0.86, 0.95, slope_y))
 			+ (patches - 0.5) * 0.12
 			+ 0.1 * smoothstep(1600.0, 3200.0, h); // snow plastered on the high faces
-		float snow = smoothstep(0.57, 0.65, hold);
+		// the snow line antialiased over a pixel
+		float hw = max(fwidth(hold) * 0.6, 0.04);
+		float snow = smoothstep(0.61 - hw, 0.61 + hw, hold);
 		// couloirs: thin lines of snow running down the steep rock faces
-		float coul = vnoise(vec2(fu / 24.0, fv / 320.0) + 57.0);
-		snow = max(snow, 0.9 * smoothstep(0.64, 0.7, coul) * smoothstep(0.28, 0.44, slope_y) * ks);
-		// a dusting on the rock between the streaks
-		snow = max(snow, 0.22 * smoothstep(0.42, 0.57, hold) * kf);
-		float rock_tone = 0.85 + 0.3 * vnoise(vec2(fu / 60.0, fv / 140.0) + 7.0);
+		float coul = streaks(wpos.xz, h, wx, wz, vec2(24.0, 320.0), 57.0);
+		float cw = max(fwidth(coul) * 0.6, 0.03);
+		snow = max(snow, 0.9 * smoothstep(0.67 - cw, 0.67 + cw, coul) * smoothstep(0.28, 0.44, slope_y));
+		float rock_tone = 0.85 + 0.3 * streaks(wpos.xz, h, wx, wz, vec2(60.0, 140.0), 7.0);
 		vec3 rock = ROCK_W * rock_tone;
 		col = mix(rock, SNOW_W, snow);
-		// conifers low down where the snow lies, thinning to the treeline
-		float dens = smoothstep(0.3, 0.62, var1 * 0.55 + var2 * 0.6) * (1.0 - smoothstep(treeline - 350.0, treeline + 150.0, h));
-		dens = max(dens, 0.8 * (1.0 - smoothstep(600.0, 1700.0, h)) * smoothstep(0.22, 0.48, var2 + var1 * 0.4));
-		dens *= smoothstep(0.62, 0.8, slope_y);
-		float tc = tree_cov(wpos.xz, 0.79 - dens * 0.36, px);
-		col = mix(col, mix(CONIFER, SNOW_W, 0.12 * step(0.6, grain)), tc * dens);
 		// snow is smooth: the rocky relief only shows on the rock
 		n = normalize(mix(n0, n, 1.0 - snow * 0.85));
 	}

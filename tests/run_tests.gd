@@ -86,9 +86,9 @@ func test_winter() -> void:
 		hi = maxf(hi, h)
 		lo = minf(lo, h)
 	check(hi > 2000.0 and hi < 6000.0, "mountains rise to %.0f" % hi)
-	check(lo >= MountainWorld.WATER_Y, "ground never below the river (%.0f)" % lo)
+	check(lo >= MountainWorld.WATER_Y, "ground never below the water (%.0f)" % lo)
 	var g := mw.valley_point(0.0, mw.river_c(0.0))
-	check(mw.height(g.x, g.y) < 400.0, "the river valley is low (%.0f)" % mw.height(g.x, g.y))
+	check(mw.height(g.x, g.y) < 400.0, "the valley is low (%.0f)" % mw.height(g.x, g.y))
 	# ground war in the valley
 	for uk: String in VoxelUnit.KINDS:
 		var ums := VoxelUnit.meshes(uk)
@@ -109,7 +109,7 @@ func test_winter() -> void:
 			dry = false
 	check(per[0] >= 24 and per[1] >= 24, "both sides field a ground force (%d / %d units)" % [per[0], per[1]])
 	check(kinds.size() == VoxelUnit.KINDS.size(), "every unit type is on the field (%s)" % str(kinds.keys()))
-	check(dry, "no unit stands in the river")
+	check(dry, "no unit stands in water")
 	var nbox := [0, 0]
 	var npit := [0, 0]
 	for u in gf.units:
