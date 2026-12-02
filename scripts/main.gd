@@ -507,6 +507,7 @@ func set_world_style(def: Dictionary) -> void:
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
 	cam.chase_k = float(def.get("chase_k", 1.0))
 	cam.chase_h = float(def.get("chase_h", 0.0))
+	cam.chase_tilt = float(def.get("chase_tilt", 0.0))
 	pv.set_style(int(def.get("pixel_h", 0)))
 	pv.set_post("tone_levels", 15.0 if mt else 0.0)
 	# fly over the peaks: start / cruise at the map's altitude
@@ -579,7 +580,7 @@ func _gview_cam() -> void:
 	var at := Vector3.ZERO
 	var n := 0
 	var yaw0 := 0.0
-	for u in bases.ground.units + bases.ground.scenery:
+	for u in bases.ground.units:
 		if (u.team == team or u.team < 0) and (u.uk == k or (k == "front" and u.front) or (k == "convoy" and u.convoy)):
 			at += u.xf.origin
 			yaw0 = u.yaw

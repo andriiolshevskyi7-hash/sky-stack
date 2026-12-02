@@ -109,6 +109,9 @@ func set_quality(q: int) -> void:
 ## Map art style: a lower render height for chunky painted pixels (0 = off).
 func set_style(h: int) -> void:
 	style_h = h
+	# the painted-pixel maps: 4x MSAA in the low-res render, so silhouettes
+	# (ridges, planes) do not crawl a pixel at a time as the camera moves
+	world_vp.msaa_3d = Viewport.MSAA_4X if h > 0 else Viewport.MSAA_DISABLED
 	_apply_h()
 
 

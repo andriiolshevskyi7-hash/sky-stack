@@ -40,7 +40,7 @@ const PAL := [
 
 class Unit extends Bases.Structure:
 	var uk := "tank_m"
-	var ki := 0 # index in VoxelUnit.ALL
+	var ki := 0 # index in VoxelUnit.KINDS
 	var yaw := 0.0
 	var xf := Transform3D()
 	var turret := 0.0 # turret yaw relative to the hull
@@ -67,13 +67,6 @@ class Unit extends Bases.Structure:
 
 
 var units: Array[Unit] = []
-## Village houses, barns and churches along the road: drawn like the units,
-## never targets.
-var scenery: Array[Unit] = []
-## Villages along the valley road (valley coordinate a; the terrain shader
-## clears the forest around the same spots). The middle one, in no-man's
-## land, is burnt out.
-const VILLAGES := [-4300.0, -150.0, 3900.0]
 var bases: Bases
 var mw: MountainWorld
 var fx: Fx
@@ -90,7 +83,6 @@ var _built := false
 
 func clear() -> void:
 	units.clear()
-	scenery.clear()
 	_impacts.clear()
 	_built = false
 	visible = false
@@ -111,7 +103,7 @@ func _ensure_draw() -> void:
 	_omat.shader = preload("res://shaders/voxel_outline.gdshader")
 	_omat.set_shader_parameter("model_scale", VoxelUnit.SCALE)
 	_omat.set_shader_parameter("depth_push", 0.4)
-	for k: String in VoxelUnit.ALL:
+	for k: String in VoxelUnit.KINDS:
 		var per: Array = []
 		for lo in [false, true]:
 			var ms := VoxelUnit.meshes(k, lo)
@@ -193,7 +185,7 @@ func _spot(a: float, c: float) -> Variant:
 func _add_unit(team: int, k: String, p: Vector2, yaw: float) -> Unit:
 	var u := Unit.new()
 	u.uk = k
-	u.ki = VoxelUnit.ALL.find(k)
+	u.ki = VoxelUnit.KINDS.find(k)
 	u.kind = BKIND[k]
 	u.team = team
 	u.bases = bases
@@ -232,10 +224,8 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 	rng.seed = seed_v * 31 + 7
 	_ensure_draw()
 	units.clear()
-	scenery.clear()
 	_impacts.clear()
 	visible = true
-	_villages()
 	for team in 2:
 		var s := side(team)
 		var face := _facing(team)
@@ -288,51 +278,6 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 			u.road_a = lead - u.dir * i * 75.0
 			_drive(u, 0.0)
 	_built = true
-
-
-func _scenery(k: String, p: Vector2, yaw: float, burnt: bool) -> void:
-	if mw.height(p.x, p.y) < MountainWorld.WATER_Y + 6.0:
-		return
-	var room := 60.0 if k == "barn" else 34.0
-	for o in scenery:
-		if Vector2(o.xf.origin.x, o.xf.origin.z).distance_to(p) < room:
-			return
-	var u := Unit.new()
-	u.uk = k
-	u.ki = VoxelUnit.ALL.find(k)
-	u.yaw = yaw
-	u.active = true
-	u.wreck = 0.7 if burnt else 0.0
-	u.xf = _ground_xf(p, yaw)
-	u.pos = u.xf.origin
-	scenery.append(u)
-
-
-## Houses on both sides of the road, gables to the street, barns behind,
-## a church in the middle; the village on the front line is burnt out.
-func _villages() -> void:
-	for va: float in VILLAGES:
-		var burnt := absf(va) < 1000.0
-		var side_v := Vector2(-MountainWorld.AX.y, MountainWorld.AX.x)
-		for i in range(-6, 7):
-			var a := va + i * 58.0 + rng.randf_range(-8, 8)
-			var rp := _road(a)
-			var along := (_road(a + 5.0) - rp).normalized()
-			var across := Vector2(-along.y, along.x)
-			for sd in [-1.0, 1.0]:
-				if rng.randf() < 0.18 and not (i == 0 and sd > 0.0):
-					continue
-				if i == 0 and sd > 0.0:
-					# the church, set back from the street
-					var cp: Vector2 = rp + across * sd * 95.0
-					_scenery("church", cp, _yaw_to(rp - cp), burnt)
-					continue
-				var hp: Vector2 = rp + across * sd * rng.randf_range(44.0, 56.0)
-				var k := "ruin" if burnt and rng.randf() < 0.8 else "house"
-				_scenery(k, hp, _yaw_to(rp - hp) + rng.randf_range(-0.08, 0.08) + PI, burnt)
-				if rng.randf() < 0.45:
-					var bp: Vector2 = hp + across * sd * rng.randf_range(65.0, 85.0) + along * rng.randf_range(-15, 15)
-					_scenery("barn", bp, _yaw_to(rp - bp) + PI * 0.5, burnt)
 
 
 func _road(a: float) -> Vector2:
@@ -581,7 +526,7 @@ static func _pack(xs: Array, cus: Array, cap: int) -> PackedFloat32Array:
 func _render(cam: Camera3D) -> void:
 	var cp := cam.global_position
 	var planes := cam.get_frustum()
-	var nk := VoxelUnit.ALL.size()
+	var nk := VoxelUnit.KINDS.size()
 	var cap: Array[int] = []
 	cap.resize(nk)
 	# per kind, per lod: [xforms body, turret, gun], custom
@@ -590,7 +535,7 @@ func _render(cam: Camera3D) -> void:
 	for b in nk * 2:
 		xs.append([[], [], []])
 		cus.append([])
-	for u in units + scenery:
+	for u in units:
 		cap[u.ki] += 1
 		var dist := u.xf.origin.distance_to(cp)
 		if dist > VIEW_FAR:

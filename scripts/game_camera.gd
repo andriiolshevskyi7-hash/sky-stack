@@ -46,6 +46,9 @@ var chase_height := 25.0
 var chase_k := 1.0
 ## Map override of the chase camera's height angle (degrees, 0 = setting).
 var chase_h := 0.0
+## Map framing: tilt the chase view up by this many degrees, so the plane
+## sits lower on the screen (0 = centred framing).
+var chase_tilt := 0.0
 var transition := 1.4 # seconds for a view change
 var shake_mult := 1.0
 ## Cockpit head look (x = yaw, + = left; y = pitch, + = up), radians:
@@ -128,6 +131,8 @@ func _target(m: int, jet: Node3D) -> Transform3D:
 				roll_k *= 1.0 - k
 			var tr := Transform3D(Basis.IDENTITY, p).looking_at(t, cam_up)
 			tr.basis = tr.basis * Basis(Vector3.BACK, -jet.roll * roll_k)
+			if chase_tilt != 0.0:
+				tr.basis = tr.basis * Basis(Vector3.RIGHT, deg_to_rad(chase_tilt))
 			return tr
 		_:
 			var b: Basis = jet.visual_basis()
