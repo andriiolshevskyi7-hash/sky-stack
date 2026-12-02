@@ -268,6 +268,9 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 		var col := ["jeep", "truck", "truck", "truck", "truck", "tank_m"]
 		var a0 := s * 7800.0
 		var a1 := s * 2300.0
+		# the road's far end must be on land (the coast map's sea)
+		while absf(a0) > absf(a1) + 1000.0 and not _road_dry(a0):
+			a0 -= s * 200.0
 		var lead := lerpf(a0, a1, rng.randf_range(0.25, 0.75))
 		for i in col.size():
 			var u := _add_unit(team, col[i], _road(lead), face)
@@ -278,6 +281,14 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 			u.road_a = lead - u.dir * i * 75.0
 			_drive(u, 0.0)
 	_built = true
+
+
+func _road_dry(a: float) -> bool:
+	for k in 5:
+		var p := _road(a + k * 60.0)
+		if mw.height(p.x, p.y) < MountainWorld.WATER_Y + 6.0:
+			return false
+	return true
 
 
 func _road(a: float) -> Vector2:

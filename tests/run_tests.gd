@@ -40,7 +40,41 @@ func test_winter() -> void:
 	for i in Maps.LIST.size():
 		if Maps.LIST[i]["id"] == "winter":
 			idx = i
-	check(idx == Maps.LIST.size() - 1, "winter map appended last (saves keep their map index)")
+	check(idx == 5 and Maps.LIST[6]["id"] == "coast", "winter map keeps its index, the coast map is appended after it (saves keep their map)")
+	# the coast map: the same mountains, the sea on the left 30%
+	var cm := MountainWorld.new()
+	cm._seed = 11
+	cm.coast_x = float(Maps.LIST[6]["coast_x"])
+	cm._load_or_make_heightmap()
+	var half := float(Maps.LIST[6]["half"])
+	var wet := 0
+	var wet_left := 0
+	var n_left := 0
+	for k in 4000:
+		var p := Vector2(randf_range(-half, half), randf_range(-half, half))
+		var w := cm.is_water(p.x, p.y) and cm.height_raw(p.x, p.y) < MountainWorld.WATER_Y - 40.0
+		if p.x < -half + half * 2.0 * 0.3:
+			n_left += 1
+			if w:
+				wet_left += 1
+		elif w:
+			wet += 1
+	check(float(wet_left) / n_left > 0.7 and wet < 4000 * 0.04, "coast map: the left 30%% is sea (%.0f%% wet), the rest land (%d wet points)" % [100.0 * wet_left / n_left, wet])
+	var bsc := Bases.new()
+	bsc.build_ground(cm, 11)
+	var dry_c := true
+	for u in bsc.ground.units:
+		if cm.height_raw(u.xf.origin.x, u.xf.origin.z) < MountainWorld.WATER_Y + 3.0:
+			dry_c = false
+	for i in 200:
+		for u in bsc.ground.units:
+			if u.convoy:
+				bsc.ground._drive(u, 1.0)
+				if cm.height_raw(u.xf.origin.x, u.xf.origin.z) < MountainWorld.WATER_Y:
+					dry_c = false
+	check(dry_c and bsc.ground.units.size() > 40, "coast map: the ground war and its convoys stay on land")
+	bsc.free()
+	cm.free()
 	var mw := MountainWorld.new()
 	mw._seed = 3
 	mw._load_or_make_heightmap()

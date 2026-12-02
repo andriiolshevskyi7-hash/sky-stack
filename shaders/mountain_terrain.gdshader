@@ -156,7 +156,7 @@ void fragment() {
 		col = mix(col, mix(CONIFER, SNOW_W, 0.12 * step(0.6, grain)), tc);
 		float steep_w = 1.0 - smoothstep(0.62, 0.82, n.y);
 		float bare = steep_w * smoothstep(0.28, 0.52, var2 + steep_w * 0.35 + (grain - 0.5) * 0.35);
-		bare *= 1.0 - (1.0 - smoothstep(0.12, 0.2, strata)) * step(0.3, n.y) * strata_k;
+		bare *= 1.0 - 0.45 * (1.0 - smoothstep(0.08, 0.24, strata)) * smoothstep(0.25, 0.45, n.y) * strata_k; // a little snow on the ledges
 		col = mix(col, ROCK_W, bare);
 	}
 

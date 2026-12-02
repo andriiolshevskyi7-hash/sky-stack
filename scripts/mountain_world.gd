@@ -20,12 +20,19 @@ var water: MeshInstance3D
 var clouds: MultiMeshInstance3D
 var tmat: ShaderMaterial
 var _seed := -1
+## Coastline x (world units): ocean west of it (the map's left side as the
+## blue team flies), none when <= -SIZE.
+var coast_x := -1e9
+var _built_key := ""
 
 
-func build(p_seed: int) -> void:
-	if p_seed == _seed:
+func build(p_seed: int, p_coast_x: float = -1e9) -> void:
+	var key := "%d:%d" % [p_seed, int(p_coast_x)]
+	if key == _built_key:
 		return
+	_built_key = key
 	_seed = p_seed
+	coast_x = p_coast_x
 	var t0 := Time.get_ticks_msec()
 	_load_or_make_heightmap()
 	var img := Image.create_from_data(HN, HN, false, Image.FORMAT_RF, hmap.to_byte_array())
@@ -83,7 +90,7 @@ func valley_point(a: float, c: float) -> Vector2:
 
 
 func _load_or_make_heightmap() -> void:
-	var path := "user://cache/mountains_v%d_%d.bin" % [VERSION, _seed]
+	var path := "user://cache/mountains_v%d_%d%s.bin" % [VERSION, _seed, "" if coast_x <= -SIZE else "_c%d" % int(coast_x)]
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open(path, FileAccess.READ)
 		if f != null:
@@ -121,11 +128,32 @@ func _load_or_make_heightmap() -> void:
 			var rw := 150.0 + 80.0 * sin(a / 1700.0)
 			if d < rw * 1.6:
 				h = lerpf(44.0, h, smoothstep(rw * 0.45, rw * 1.6, d))
+			if coast_x > -SIZE:
+				h = _coast(wx, wz, h, r, m)
 			hmap[y * HN + x] = h
 	DirAccess.make_dir_recursive_absolute("user://cache")
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f != null:
 		f.store_buffer(hmap.to_byte_array())
+
+
+## The sea west of coast_x: the mountains run down into it in headlands
+## and inlets (the coastline wanders by the broad noise), cliffs where a
+## ridge meets the water, a shelf that drops into deep water, a few rocky
+## islets offshore.
+func _coast(wx: float, wz: float, h: float, r: float, m: float) -> float:
+	var cx := coast_x + 1300.0 * (m - 0.5) * 2.0 + 500.0 * sin(wz / 1900.0) + 350.0 * sin(wz / 640.0 + 2.0)
+	var t := (wx - cx) / 900.0 # < 0 at sea
+	if t >= 1.0:
+		return h
+	var land := smoothstep(-0.15, 1.0, t)
+	var sea := lerpf(-420.0, 20.0, smoothstep(-2.5, 0.0, t))
+	var out := lerpf(sea, h, land)
+	if t < 0.0:
+		# islets: the highest ridge tops survive offshore
+		var isle := (r - 0.82) * 2600.0 * smoothstep(-4.0, -0.6, t)
+		out = maxf(out, minf(isle, 260.0 * m + 40.0))
+	return out
 
 
 ## Ground height under a world point (bilinear, like the GPU).
@@ -143,6 +171,20 @@ func height(x: float, z: float) -> float:
 	var c := hmap[(y0 + 1) * HN + x0]
 	var d := hmap[(y0 + 1) * HN + x0 + 1]
 	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy), WATER_Y)
+
+
+## Is this point open water (sea or river)?
+func is_water(x: float, z: float) -> bool:
+	return height_raw(x, z) < WATER_Y
+
+
+## Height without the water clamp (the sea floor under the sea).
+func height_raw(x: float, z: float) -> float:
+	if hmap.is_empty():
+		return 0.0
+	var u := clampi(int((x / SIZE + 0.5) * HN), 0, HN - 1)
+	var v := clampi(int((z / SIZE + 0.5) * HN), 0, HN - 1)
+	return hmap[v * HN + u]
 
 
 # ------------------------------------------------------------ clouds

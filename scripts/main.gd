@@ -494,7 +494,7 @@ func set_world_style(def: Dictionary) -> void:
 		mountains.name = "Mountains"
 		world.add_child(mountains)
 	if mt:
-		mountains.build(int(def["seed"]))
+		mountains.build(int(def["seed"]), float(def.get("coast_x", -1e9)))
 		VoxelPlane.prepare_all() # start voxelising the fighters in the background
 	if mountains != null:
 		mountains.visible = mt
@@ -720,7 +720,7 @@ func _process(delta: float) -> void:
 			daynight.ground_albedo = Vector3(0.36, 0.24, 0.14)
 		"snow":
 			daynight.ground_albedo = Vector3(0.5, 0.55, 0.62)
-		"winter":
+		"winter", "coast":
 			daynight.ground_albedo = Vector3(0.42, 0.46, 0.52)
 		_:
 			daynight.ground_albedo = Vector3(0.05, 0.16, 0.3)
