@@ -53,7 +53,7 @@ const TONES := {
 ## SPINNER, SPIN_TIP]. Valdmark (team 0): white-blue winter camouflage;
 ## Korven (team 1): sand and brown. The greys (later) keep TONES.
 const SIDES := {
-	0: [Color(0.84, 0.87, 0.92), Color(0.27, 0.4, 0.64), Color(0.62, 0.71, 0.83), Color(0.5, 0.6, 0.76), Color(0.18, 0.3, 0.55), Color(0.9, 0.92, 0.95)],
+	0: [Color(0.76, 0.8, 0.86), Color(0.22, 0.34, 0.56), Color(0.56, 0.65, 0.78), Color(0.42, 0.52, 0.68), Color(0.16, 0.27, 0.5), Color(0.86, 0.88, 0.92)],
 	1: [Color(0.76, 0.64, 0.44), Color(0.46, 0.34, 0.22), Color(0.68, 0.64, 0.54), Color(0.6, 0.49, 0.33), Color(0.33, 0.23, 0.15), Color(0.82, 0.72, 0.52)],
 }
 

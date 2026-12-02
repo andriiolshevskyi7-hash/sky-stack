@@ -292,6 +292,11 @@ func _parse_args() -> void:
 			_crash_test = true
 		elif a == "--stickdemo":
 			_stick_demo = true
+		elif a.begins_with("--stick="):
+			# screenshots: hold the joystick at x,y (-1..1, y + = down)
+			var sv := a.substr(8).split(",")
+			_stick_demo = true
+			_stick_at = Vector2(float(sv[0]), float(sv[1]))
 		elif a == "--god":
 			_god = true
 		elif a.begins_with("--orbit="):
@@ -390,6 +395,7 @@ func _bot_probe() -> void:
 var _fight_test := false
 var _crash_test := false
 var _stick_demo := false
+var _stick_at := Vector2(0.55, -0.35)
 var _stall_warn := 0.0
 var _was_locked := false
 
@@ -535,7 +541,7 @@ func _shot_tick() -> void:
 	_fight_tick()
 	if _stick_demo:
 		controls.dragging = true
-		controls.drag_pos = controls.drag_start + Vector2(0.55, -0.35) * controls.drag_radius
+		controls.drag_pos = controls.drag_start + _stick_at * controls.drag_radius
 		controls.pressed["fire"] = true
 	if _crash_test and _frame == 30 and state == State.PLAY:
 		jet.position.y = 320.0
@@ -1550,18 +1556,15 @@ func test_hook(t: Node) -> Array:
 	jet.speed = jet.base_speed()
 	jet.invuln = 99.0
 	controls.reset()
-	jet.stick_override = Vector2(0, 1) # full pull, wings level
+	jet.stick_override = Vector2(1, 0) # full stick to the side: hard level turn
 	var v0 := jet.speed
 	var gmax := 0.0
-	for i in 60:
+	for i in 240:
 		await t.get_tree().physics_frame
 		gmax = maxf(gmax, jet.g_load)
-	if gmax < float(jet.phys["max_g"]) * 0.8:
-		errs.append("full pull should reach high G (%.1f)" % gmax)
-	jet.stick_override = Vector2(1, 1) # hard banked turn
-	for i in 180:
-		await t.get_tree().physics_frame
-	if jet.speed > v0 - 15.0:
+	if gmax < 3.5:
+		errs.append("a full-stick turn should pull hard (%.1f G)" % gmax)
+	if jet.speed > v0 - 8.0:
 		errs.append("a hard turn should bleed speed (%.0f -> %.0f)" % [v0, jet.speed])
 	if jet.gloc > 0.46:
 		errs.append("grey-out must never become a full blackout")
@@ -1581,17 +1584,17 @@ func test_hook(t: Node) -> Array:
 		await t.get_tree().physics_frame
 	if jet.speed >= vc:
 		errs.append("climbing should lose speed (%.0f -> %.0f)" % [vc, jet.speed])
-	# slow + nose up = stall
+	# too slow to hold the height = stall
 	jet.position.y = 3500.0
 	jet.set_attitude(0.0, 0.3)
 	jet.speed = float(jet.phys["vs"]) * 0.6
-	jet.stick_override = Vector2(0, 1)
+	jet.stick_override = Vector2(0, 0.5)
 	var stalled := false
 	for i in 40:
 		await t.get_tree().physics_frame
 		stalled = stalled or jet.stalling
 	if not stalled:
-		errs.append("flying below stall speed with the stick back should stall")
+		errs.append("flying below stall speed should stall")
 	jet.stick_override = Vector2.INF
 	fleet.process_mode = Node.PROCESS_MODE_INHERIT
 	# --- leaving the battle area turns the plane back

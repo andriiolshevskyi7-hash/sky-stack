@@ -68,7 +68,7 @@ textures/vram_compression/import_etc2_astc=true
 
 plane_ambient={
 "type": "float",
-"value": 1.5
+"value": 1.25
 }
 plane_sun={
 "type": "float",
@@ -76,7 +76,7 @@ plane_sun={
 }
 plane_rim={
 "type": "float",
-"value": 0.25
+"value": 0.12
 }
 plane_outline={
 "type": "float",

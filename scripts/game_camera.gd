@@ -44,6 +44,7 @@ var override_look := Vector3(0, 4, 0)
 var _fs := Vector3.ZERO
 var _up := Vector3.UP
 var _side := Vector3.RIGHT
+var _free := 0.0 # 1 = the view follows a loop freely (no dive / climb limit)
 var transition := 1.4 # seconds for a view change
 var shake_mult := 1.0
 ## Cockpit head look (x = yaw, + = left; y = pitch, + = up), radians:
@@ -125,28 +126,38 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 			_fs = _fs.slerp(want, k).normalized()
 		# up: mostly the sky's, a little of the plane's bank; the plane's own
 		# up takes over going vertical (loops) so the view rolls through
-		var vert := smoothstep(0.55, 0.9, absf(_fs.y))
+		var vert := smoothstep(0.55, 0.9, absf(_fs.y)) * _free
 		var kr := maxf(FlightTuning.roll_follow, vert)
 		var up_t := Vector3.UP * (1.0 - kr) + plane_up * kr
 		if up_t.length_squared() < 1e-4:
 			up_t = plane_up
 		_up = _up.lerp(up_t.normalized(), 1.0 - exp(-delta * FlightTuning.up_follow)).normalized()
-	var side := _fs.cross(_up)
+	# the view's own direction: the flight direction, but in a dive (or a
+	# climb) it looks no steeper than view_down / view_up, so a strip of
+	# the horizon stays on screen; loops (the LOOP button) roll freely
+	var free_k := 1.0 if (jet.has_method("in_maneuver") and jet.in_maneuver()) else 0.0
+	_free = move_toward(_free, free_k, delta * 2.0) if delta > 0.0 else free_k
+	var vf := _fs
+	var fl := Vector3(_fs.x, 0.0, _fs.z)
+	if fl.length_squared() > 1e-4 and _free < 1.0:
+		var pc := clampf(asin(clampf(_fs.y, -1.0, 1.0)), -deg_to_rad(FlightTuning.view_down_deg), deg_to_rad(FlightTuning.view_up_deg))
+		vf = _fs.slerp(fl.normalized() * cos(pc) + Vector3.UP * sin(pc), 1.0 - _free).normalized()
+	var side := vf.cross(_up)
 	if side.length_squared() > 1e-6:
 		_side = side.normalized()
-	var up_o := _side.cross(_fs).normalized()
+	var up_o := _side.cross(vf).normalized()
 	# the horizon tilts at most roll_max_deg (more while going vertical)
-	var lvl := Vector3.UP - _fs * _fs.dot(Vector3.UP)
+	var lvl := Vector3.UP - vf * vf.dot(Vector3.UP)
 	if lvl.length_squared() > 1e-4:
 		lvl = lvl.normalized()
-		var ang := lvl.signed_angle_to(up_o, _fs)
-		var lim := lerpf(deg_to_rad(FlightTuning.roll_max_deg), PI, smoothstep(0.55, 0.9, absf(_fs.y)))
+		var ang := lvl.signed_angle_to(up_o, vf)
+		var lim := lerpf(deg_to_rad(FlightTuning.roll_max_deg), PI, smoothstep(0.55, 0.9, absf(vf.y)))
 		if absf(ang) > lim:
-			up_o = lvl.rotated(_fs, signf(ang) * lim)
+			up_o = lvl.rotated(vf, signf(ang) * lim)
 	var d := chase_distance(jet)
 	var el := deg_to_rad(FlightTuning.height_deg)
-	var p := jp - _fs * d * cos(el) + up_o * d * sin(el)
-	var t := jp + _fs * d * FlightTuning.look_ahead
+	var p := jp - vf * d * cos(el) + up_o * d * sin(el)
+	var t := jp + vf * d * FlightTuning.look_ahead
 	if look != Vector2.ZERO:
 		# free look: orbit around the plane
 		var off := p - jp

@@ -9,15 +9,21 @@ const PATH := "res://config/flight_tuning.cfg"
 # [stick]
 static var dead_zone := 0.08
 static var curve := 2.2
+# [steer] (the stick is a direction on the screen)
+static var turn_rate_deg := 26.0
+static var bank_max_deg := 75.0
+static var climb_deg := 30.0
+static var dive_deg := 45.0
+static var pitch_rate_deg := 22.0
+static var path_gain := 1.6
+static var turn_assist := 1.8
+static var push_g := -0.3
+static var dive_assist_g := 2.5
 # [roll]
-static var bank_max_deg := 70.0
-static var flip_stick := 0.96
-static var roll_rate_deg := 105.0
-static var roll_accel_deg := 240.0
-static var bank_gain := 2.2
-static var auto_level := 1.1
+static var roll_rate_deg := 110.0
+static var roll_accel_deg := 300.0
+static var roll_gain := 3.0
 # [pitch]
-static var nose_level := 0.9
 static var g_response := 0.8
 static var turn_bleed := 1.3
 # [camera]
@@ -25,15 +31,17 @@ static var screen_fraction := 0.33
 static var height_deg := 12.0
 static var look_ahead := 0.6
 static var tilt_deg := 6.0
+static var view_down_deg := 22.0
+static var view_up_deg := 40.0
 static var follow := 6.0
 static var up_follow := 4.0
 static var roll_follow := 0.18
 static var roll_max_deg := 22.0
 static var ground_clearance := 14.0
 # [plane_look]
-static var plane_ambient := 1.5
+static var plane_ambient := 1.25
 static var plane_sun := 1.15
-static var plane_rim := 0.25
+static var plane_rim := 0.12
 static var outline_light := 0.45
 
 static var _loaded := false
@@ -49,13 +57,18 @@ static func load_file() -> void:
 		return
 	dead_zone = cf.get_value("stick", "dead_zone", dead_zone)
 	curve = cf.get_value("stick", "curve", curve)
-	bank_max_deg = cf.get_value("roll", "bank_max_deg", bank_max_deg)
-	flip_stick = cf.get_value("roll", "flip_stick", flip_stick)
+	turn_rate_deg = cf.get_value("steer", "turn_rate_deg", turn_rate_deg)
+	bank_max_deg = cf.get_value("steer", "bank_max_deg", bank_max_deg)
+	climb_deg = cf.get_value("steer", "climb_deg", climb_deg)
+	dive_deg = cf.get_value("steer", "dive_deg", dive_deg)
+	pitch_rate_deg = cf.get_value("steer", "pitch_rate_deg", pitch_rate_deg)
+	path_gain = cf.get_value("steer", "path_gain", path_gain)
+	turn_assist = cf.get_value("steer", "turn_assist", turn_assist)
+	push_g = cf.get_value("steer", "push_g", push_g)
+	dive_assist_g = cf.get_value("steer", "dive_assist_g", dive_assist_g)
 	roll_rate_deg = cf.get_value("roll", "roll_rate_deg", roll_rate_deg)
 	roll_accel_deg = cf.get_value("roll", "roll_accel_deg", roll_accel_deg)
-	bank_gain = cf.get_value("roll", "bank_gain", bank_gain)
-	auto_level = cf.get_value("roll", "auto_level", auto_level)
-	nose_level = cf.get_value("pitch", "nose_level", nose_level)
+	roll_gain = cf.get_value("roll", "roll_gain", roll_gain)
 	g_response = cf.get_value("pitch", "g_response", g_response)
 	turn_bleed = cf.get_value("pitch", "turn_bleed", turn_bleed)
 	screen_fraction = cf.get_value("camera", "screen_fraction", screen_fraction)
@@ -67,6 +80,8 @@ static func load_file() -> void:
 	roll_follow = cf.get_value("camera", "roll_follow", roll_follow)
 	roll_max_deg = cf.get_value("camera", "roll_max_deg", roll_max_deg)
 	ground_clearance = cf.get_value("camera", "ground_clearance", ground_clearance)
+	view_down_deg = cf.get_value("camera", "view_down_deg", view_down_deg)
+	view_up_deg = cf.get_value("camera", "view_up_deg", view_up_deg)
 	plane_ambient = cf.get_value("plane_look", "ambient", plane_ambient)
 	plane_sun = cf.get_value("plane_look", "sun", plane_sun)
 	plane_rim = cf.get_value("plane_look", "rim", plane_rim)

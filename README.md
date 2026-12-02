@@ -25,11 +25,11 @@ game. The campaign is the whole game (other modes may come after it).
 
 ## Controls
 
-One way to fly: **assisted stick**.
+One way to fly: the stick is a direction on the screen (acrobatics only with the LOOP button).
 
 | Touch | Keyboard / mouse (desktop testing) |
 | --- | --- |
-| **Joystick, bottom left** (fixed, always drawn; the ring = full deflection): up = nose up, down = nose down, sideways = bank and turn. Small moves are gentle (dead zone + curve), a hard bank or a roll only at full deflection; let go and the plane levels wings and nose by itself. Settings → *Invert up / down* swaps up and down (pilot style) | A/D or arrows bank, W/Up nose up, S/Down nose down |
+| **Joystick, bottom left** (fixed, always drawn; the ring = full deflection) is a **direction on the screen**: right = turn right, up = climb, down = descend, a diagonal = both, however the plane is banked. How far = how hard: full to the side = a ~75° bank and a ~25°/s level turn. The plane picks its own bank and pull, never rolls over, never pushes negative G in a turn; let go and it levels wings and nose without a wobble. Settings → *Invert up / down* swaps up and down | A/D or arrows turn, W/Up climb, S/Down descend |
 | **Right side free area**: drag to look around; it returns when you let go | hold Q / E, middle mouse drag |
 | **Right edge**: THROTTLE lever (stays where you leave it; the top zone is the afterburner) | T / G, Shift, mouse wheel |
 | **Double tap** anywhere free: **flares** | R |

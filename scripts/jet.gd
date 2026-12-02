@@ -268,6 +268,7 @@ func reset(pos: Vector3, p_yaw: float) -> void:
 	g_load = 1.0
 	_n = 1.0
 	_roll_rate = 0.0
+	_alt_hold = NAN
 	gloc = 0.0
 	redout = 0.0
 	heat = 0.0
@@ -423,8 +424,6 @@ func step(delta: float) -> void:
 	var agile: float = phys.get("agile", 4.0)
 	var n_avail := (V / vs) * (V / vs)
 	var soft := clampf((V / vs - 0.7) / 0.6, 0.15, 1.0) # controls go soft near the stall
-	var cos_g := sqrt(maxf(0.0, 1.0 - f.y * f.y))
-	var bank := atan2(orient.x.y, orient.y.y)
 	var roll_cmd := 0.0
 	var n_cmd := 1.0
 	match man:
@@ -442,24 +441,24 @@ func step(delta: float) -> void:
 				roll_cmd = -stick.x
 				n_cmd = stick.y * max_g if stick.y >= 0.0 else stick.y * 2.5
 			else:
-				_stick_roll_pitch(stick, f, bank, cos_g, turn_k, max_g)
-				roll_cmd = _sp_roll
+				_screen_steer(stick, f, V, max_g, _roll_limits(soft, agile))
 				n_cmd = _sp_n
 	# roll with inertia
 	if man == M_NONE and not _direct:
-		# the player's stick (and the autopilot): a tuned top roll rate and a
-		# limited roll acceleration, so a roll starts and stops with weight
-		var rr_max := deg_to_rad(FlightTuning.roll_rate_deg) * clampf(float(phys.get("roll", 3.0)) / 3.2, 0.7, 1.35) * soft
-		var acc := deg_to_rad(FlightTuning.roll_accel_deg) * clampf(agile / 4.0, 0.7, 1.3)
-		_roll_rate = move_toward(_roll_rate, roll_cmd * rr_max, acc * delta)
+		# the player's stick (and the autopilot): the steering picks a roll
+		# rate that stops right on the wanted bank (no overshoot, no wobble);
+		# a tuned top rate and a limited roll acceleration give it weight
+		var rl := _roll_limits(soft, agile)
+		_roll_rate = move_toward(_roll_rate, clampf(_sp_rate, -rl.x, rl.x), rl.y * delta)
 	else:
 		var roll_max: float = float(phys.get("roll", 3.0)) * soft * (1.0 + 0.5 * assist)
 		_roll_rate = lerpf(_roll_rate, roll_cmd * roll_max, 1.0 - exp(-delta * agile * 1.6))
 	orient = orient.rotated(f, -_roll_rate * delta) # positive rate rolls left wing down
 	# G with inertia, limited by lift available at this speed and by the airframe
 	var n_lim := minf(max_g, n_avail)
-	# stall only when really slow AND pulling hard; ease off = quick recovery
-	stalling = n_cmd > n_avail and V < vs and n_cmd > 1.2
+	# stall only when really slow AND asking for more lift than there is
+	# (holding the height counts); ease off = quick recovery
+	stalling = n_cmd > n_avail and V < vs and n_cmd > 0.9
 	if stalling:
 		n_lim = n_avail * 0.75 # past the critical angle: lift collapses
 		soft = maxf(soft, 0.5)
@@ -469,11 +468,24 @@ func step(delta: float) -> void:
 	# visual angle of attack
 	aoa = lerpf(aoa, clampf(_n / maxf(n_avail, 0.2), -0.3, 1.2) * 0.22, 1.0 - exp(-delta * 6.0))
 	# forces per unit mass
-	var drag := _cd * V * V + _ki * float(cfg.get("bleed", 0.6)) * FlightTuning.turn_bleed * _n * _n / (V * V)
+	# induced drag from the lift that really bends the path (stick flying:
+	# the turn assist's share too, so a hard turn still costs speed)
+	var n_drag := _n * (FlightTuning.turn_assist if (not _direct and man == M_NONE) else 1.0)
+	var drag := _cd * V * V + _ki * float(cfg.get("bleed", 0.6)) * FlightTuning.turn_bleed * n_drag * n_drag / (V * V)
 	var up := orient.y
 	var grav := Vector3(0, -G, 0)
 	var a_par := thrust - drag + grav.dot(f)
 	var a_perp := up * (_n * G * turn_k) + (grav - f * grav.dot(f))
+	if not _direct and man == M_NONE:
+		# stick flying: the turn assist scales the lift and the gravity bend
+		# together (1 G still flies level; a 75 deg bank turns ~25 deg/s)
+		a_perp = (up * (_n * G) + (grav - f * grav.dot(f))) * FlightTuning.turn_assist
+		# going down: the lift alone (never negative in a turn, never past
+		# bank_max) bends the path down only slowly; the dive assist adds the
+		# rest, up to dive_assist_g, so "down" on the screen goes down
+		var dv := (_sp_want - a_perp).dot(_sp_up)
+		if dv < 0.0:
+			a_perp += _sp_up * maxf(dv, -FlightTuning.dive_assist_g * G)
 	speed = maxf(4.0, speed + a_par * delta)
 	# turn the flight path (and the plane with it) by the perpendicular accel
 	var w := f.cross(a_perp) / V
@@ -534,40 +546,66 @@ func step(delta: float) -> void:
 	_guns_and_effects(delta)
 
 
-## Stick flying (player, autopilot): roll command and G for this frame.
-## The stick asks for a bank angle (soft for small moves, see
-## FlightTuning.axis); near full deflection the plane keeps rolling (a
-## flip); released, it rolls back to wings level and the nose eases back to
-## the horizon. Bank = turn: the pilot pulls the G a level turn needs, stick
-## Y adds / removes G.
-var _sp_roll := 0.0
+## Stick flying (player, autopilot), relative to the SCREEN (its horizon):
+## the stick is the direction the flight path should move - right = turn
+## right, up = climb, down = descend, a diagonal = both; how far = how hard.
+## The plane picks its own bank and G for it: the wanted turn (stick X:
+## a horizontal turn rate) and climb (stick Y: a target flight-path angle;
+## centred = hold the height) become a lift vector; the bank leans the lift
+## at most bank_max off the vertical (never a roll or a flip from the stick)
+## and the pull never goes negative in a turn. Released: wings and nose back
+## to level. Sets _sp_n (G) and _sp_rate (roll rate, rad/s).
 var _sp_n := 1.0
+var _sp_rate := 0.0
+var _sp_want := Vector3.ZERO # the path bend the stick asks for (accel)
+var _sp_up := Vector3.UP # the path's vertical (perpendicular to it)
+var _alt_hold := NAN
 
 
-func _stick_roll_pitch(stick: Vector2, f: Vector3, bank: float, cos_g: float, turn_k: float, max_g: float) -> void:
-	var sx := stick.x
-	var sy := stick.y
-	var released := absf(sx) < 0.02 and absf(sy) < 0.02
-	if absf(f.y) > 0.96:
-		_sp_roll = -sx # straight up / down: plain roll
-	elif absf(sx) >= FlightTuning.flip_stick:
-		_sp_roll = -signf(sx) # full deflection: keep rolling (flip)
+## Top roll rate (x) and roll acceleration (y), rad/s and rad/s^2.
+func _roll_limits(soft: float, agile: float) -> Vector2:
+	return Vector2(deg_to_rad(FlightTuning.roll_rate_deg) * clampf(float(phys.get("roll", 3.0)) / 3.2, 0.7, 1.35) * soft,
+		deg_to_rad(FlightTuning.roll_accel_deg) * clampf(agile / 4.0, 0.7, 1.3))
+
+
+func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vector2) -> void:
+	var K := FlightTuning.turn_assist
+	var rh := f.cross(Vector3.UP)
+	if rh.length_squared() < 1e-4:
+		rh = orient.x # straight up / down (a loop exit): the wings' line
+	rh = rh.normalized()
+	var up_p := rh.cross(f).normalized()
+	var gam := asin(clampf(f.y, -1.0, 1.0))
+	var sx := clampf(stick.x, -1.0, 1.0)
+	var sy := clampf(stick.y, -1.0, 1.0)
+	# climb / descend: a target flight-path angle; centred = hold the height
+	var gt := sy * deg_to_rad(FlightTuning.climb_deg if sy >= 0.0 else FlightTuning.dive_deg)
+	if absf(sy) < 0.02:
+		if is_nan(_alt_hold):
+			_alt_hold = position.y
+		gt += clampf((_alt_hold - position.y) * 0.004, -0.12, 0.12)
 	else:
-		# a hard pull needs more bank for a level turn (acos 1/n): full stick +
-		# full pull = a hard, level turn rather than a climbing spiral
-		var bank_lim := maxf(deg_to_rad(FlightTuning.bank_max_deg), acos(1.0 / maxf(_n, 1.0)) + 0.06)
-		var target := -sx / FlightTuning.flip_stick * bank_lim
-		var gain := FlightTuning.auto_level if absf(sx) < 0.02 else FlightTuning.bank_gain
-		_sp_roll = clampf(wrapf(target - bank, -PI, PI) * gain, -1.0, 1.0)
-	var n_level := cos_g / (maxf(cos(bank), 0.35) * turn_k) if absf(bank) < PI * 0.5 else 0.0
-	if released and absf(bank) < PI * 0.5:
-		# the nose eases back to the horizon
-		n_level -= asin(clampf(f.y, -1.0, 1.0)) * FlightTuning.nose_level
-		_sp_n = maxf(n_level, -0.5)
-	elif sy >= 0.0:
-		_sp_n = n_level + sy * (max_g - n_level)
-	else:
-		_sp_n = n_level + sy * (n_level + 2.5)
+		_alt_hold = NAN
+	var pr := deg_to_rad(FlightTuning.pitch_rate_deg)
+	var w_v := clampf((gt - gam) * FlightTuning.path_gain, -pr, pr)
+	var w_h := sx * deg_to_rad(FlightTuning.turn_rate_deg)
+	_sp_want = (rh * w_h + up_p * w_v) * V
+	_sp_up = up_p
+	# the lift that bends the path that way (per unit mass, before the assist)
+	var lh := V * w_h / K
+	var lv := V * w_v / K + G * cos(gam)
+	var bmax := deg_to_rad(FlightTuning.bank_max_deg)
+	var ang := clampf(atan2(lh, maxf(lv, 0.25 * G)), -bmax, bmax)
+	var u_t := (up_p * cos(ang) + rh * sin(ang)).normalized()
+	# G: the wanted lift along the wings' actual up; a light push only with
+	# the wings level and no turn asked, never negative in a turn
+	var bank_now := absf(orient.y.signed_angle_to(up_p, f))
+	var n_min := FlightTuning.push_g * clampf(1.0 - 2.0 * absf(sx), 0.0, 1.0) * clampf(1.0 - bank_now / 0.5, 0.0, 1.0)
+	_sp_n = clampf((rh * lh + up_p * lv).dot(orient.y) / G, n_min, max_g)
+	# roll onto the wanted bank: the fastest rate that still stops on it
+	var err := orient.y.signed_angle_to(u_t, f)
+	var mag := minf(rl.x, minf(sqrt(2.0 * rl.y * absf(err)) * 0.9, absf(err) * FlightTuning.roll_gain))
+	_sp_rate = -signf(err) * mag
 
 
 ## Natural loops / flips (for tricks, missions): nose up past vertical, over

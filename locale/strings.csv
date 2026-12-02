@@ -639,9 +639,9 @@ C_UP_GUNS,Набої,Набої
 C_UP_MISSILES,Ракети,Ракети
 C_HANGAR_TEMP,"апгрейди Ліди за очки оцінок з'являться пізніше (етап 8).","апгрейди Ліди за очки оцінок з'являться пізніше (етап 8)."
 JOYSTICK,JOYSTICK,ДЖОЙСТИК
-"Joystick bottom left: up = nose up, down = nose down, sideways = bank and turn","Joystick bottom left: up = nose up, down = nose down, sideways = bank and turn","Джойстик унизу ліворуч: вгору — ніс вгору, вниз — ніс вниз, убік — нахил і поворот"
+"Joystick bottom left = a direction on the screen: right turns right, up climbs, down descends, a diagonal does both","Joystick bottom left = a direction on the screen: right turns right, up climbs, down descends, a diagonal does both","Джойстик унизу ліворуч — це напрямок на екрані: праворуч — поворот праворуч, вгору — набір, вниз — зниження, діагональ — обидва"
 GENTLE,GENTLE,ПЛАВНО
-Small moves are gentle; a hard bank or a roll only at full deflection,Small moves are gentle; a hard bank or a roll only at full deflection,Малі рухи м'які; сильний нахил чи переворот лише на повному відхиленні
+How far = how hard. The plane banks and pulls by itself and never rolls over,How far = how hard. The plane banks and pulls by itself and never rolls over,"Сила відхилення — наскільки різко. Літак сам нахиляється й тягне, ніколи не перевертається"
 LET GO,LET GO,ВІДПУСТИВ
 Let go and the plane levels its wings and nose by itself,Let go and the plane levels its wings and nose by itself,Відпустив — і літак сам вирівнює крила й ніс
 INVERT,INVERT,ІНВЕРСІЯ

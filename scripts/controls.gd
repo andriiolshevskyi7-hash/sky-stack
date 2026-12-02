@@ -3,10 +3,11 @@ extends Node
 ## Touch controls for a landscape phone. One way to fly (assisted stick,
 ## Jet._stick_roll_pitch):
 ##  LEFT  - a FIXED joystick in the bottom-left corner, always drawn (ring =
-##         full deflection). Up = nose up, down = nose down (Settings ->
-##         "Invert up / down" swaps them, pilot style), sideways = bank and
-##         turn. Small moves are soft (FlightTuning curve); let go and the
-##         plane levels itself.
+##         full deflection). It is a direction ON THE SCREEN: right = turn
+##         right, up = climb, down = descend, a diagonal = both, however the
+##         plane is banked (Settings -> "Invert up / down" swaps up and
+##         down). The plane picks its own bank and pull (Jet._screen_steer);
+##         let go and it levels itself.
 ##  RIGHT free area - drag = free look (the view turns, springs back).
 ##  Right edge THROTTLE lever (stays where left, top = afterburner),
 ##  FIRE / MISSILE / LOOP icon buttons in an arc, VIEW / PAUSE / INTEL at the
@@ -301,8 +302,11 @@ func _process(delta: float) -> void:
 		throttle = maxf(0.0, throttle - 0.6 * delta)
 	# per-axis dead zone + response curve (config/flight_tuning.cfg): small
 	# moves are soft, full deflection is full
+	# the curve works on how far the stick is out, not per axis: a full
+	# diagonal is full strength both ways (a climbing / diving turn)
 	var d := deflection()
-	var raw := Vector2(FlightTuning.axis(d.x), FlightTuning.axis(d.y)) if k == Vector2.ZERO else k
+	var dm := d.length()
+	var raw := (d / dm * FlightTuning.axis(dm) if dm > 0.0 else Vector2.ZERO) if k == Vector2.ZERO else k.limit_length(1.0)
 	# finger up = nose up (+y = pull); invert: finger down = nose up
 	stick = Vector2(raw.x, raw.y if invert else -raw.y)
 	# free look: drag on the right side (or middle mouse); one screen height

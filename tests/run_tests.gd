@@ -19,6 +19,15 @@ func check(cond: bool, msg: String) -> void:
 func _ready() -> void:
 	print("== Sky Stack tests ==")
 	await get_tree().process_frame
+	if OS.get_cmdline_user_args().has("--flight-only"):
+		# quick tuning loop: only the flight feel checks
+		var main: Node = load("res://main.tscn").instantiate()
+		get_tree().root.add_child(main)
+		await get_tree().process_frame
+		await test_flight_feel(main)
+		print("== %d passed, %d failed ==" % [passes, failures])
+		get_tree().quit(1 if failures > 0 else 0)
+		return
 	test_scripts_compile()
 	test_locale()
 	test_stacks()
@@ -240,60 +249,130 @@ func test_campaign_run(main: Node) -> void:
 	main._to_title()
 
 
-## Stick flying (config/flight_tuning.cfg) and the chase camera: small
-## stick = small bank, the roll builds up gradually, released = back to
-## level, full stick = a flip; the plane stays in frame about a third of
-## the screen wide, below the reticle, the camera above the ground.
+## Stick flying relative to the screen (config/flight_tuning.cfg) and the
+## chase camera, the three cases from the phone video: full stick to the
+## side = a steady hard turn (no roll, no height lost); banked right, stick
+## down-right = down and right (no negative G, no flip); a small move and
+## let go = a gentle turn, then level without a wobble. The plane stays in
+## frame a third of the screen wide, below the reticle; in a dive the
+## horizon stays on screen.
+var _turned := 0.0
+var _last_yaw := 0.0
+
+
+func _fly(j: Jet, stick: Vector2, sec: float, log: Dictionary) -> void:
+	j.stick_override = stick
+	var n := int(sec * 60.0)
+	for i in n:
+		await get_tree().physics_frame
+		_turned += wrapf(_last_yaw - j.yaw, -PI, PI) # + = to the right
+		_last_yaw = j.yaw
+		log["bank_max"] = maxf(log.get("bank_max", 0.0), absf(j.roll))
+		log["g_min"] = minf(log.get("g_min", 9.0), j.g_load)
+		log["g_max"] = maxf(log.get("g_max", -9.0), j.g_load)
+
+
+func _level(j: Jet) -> void:
+	j.position = Vector3(0, 3500, 0)
+	j.set_attitude(0.0)
+	j.speed = j.base_speed()
+	j._roll_rate = 0.0
+	j._n = 1.0
+	j._alt_hold = NAN
+	_turned = 0.0
+	_last_yaw = j.yaw
+
+
 func test_flight_feel(main: Node) -> void:
 	print("[flight feel]")
 	main.test_sandbox()
 	main.fleet.process_mode = Node.PROCESS_MODE_DISABLED
 	var j: Jet = main.jet
-	j.position = Vector3(0, 3500, 0)
-	j.set_attitude(0.0)
-	j.speed = j.base_speed()
 	j.invuln = 999.0
+	var cam: GameCamera = main.cam
+	cam.mode = GameCamera.Mode.CHASE
+	# 1. full stick to the side for 5 s
+	_level(j)
+	var lg := {}
+	var y0 := j.position.y
+	await _fly(j, Vector2(1, 0), 5.0, lg)
+	var t1 := rad_to_deg(_turned)
+	print("    full right 5 s: turned %.0f deg, bank max %.0f deg, height %+.0f, G %.1f..%.1f, speed %.0f -> %.0f km/h" % [t1, rad_to_deg(lg["bank_max"]), j.position.y - y0, lg["g_min"], lg["g_max"], j.base_speed() * 3.6, j.speed * 3.6])
+	check(t1 >= 100.0 and t1 <= 125.0, "full stick to the side, 5 s: a %.0f deg turn (100-125)" % t1)
+	check(lg["bank_max"] < deg_to_rad(80.0), "no roll / flip: bank stays under 80 deg (%.0f)" % rad_to_deg(lg["bank_max"]))
+	check(absf(j.position.y - y0) < 40.0, "the turn holds the height (%+.0f units)" % (j.position.y - y0))
+	# 2. banked right, then stick down-right for 3 s
+	_level(j)
+	await _fly(j, Vector2(1, 0), 1.0, {})
+	var bank0 := rad_to_deg(j.roll)
+	_turned = 0.0
+	var y1 := j.position.y
+	var lg2 := {}
+	await _fly(j, Vector2(0.71, -0.71), 3.0, lg2)
+	var t2 := rad_to_deg(_turned)
+	print("    banked %.0f deg, down-right 3 s: turned %+.0f deg right, height %+.0f, G %.1f..%.1f, bank max %.0f deg" % [bank0, t2, j.position.y - y1, lg2["g_min"], lg2["g_max"], rad_to_deg(lg2["bank_max"])])
+	check(t2 > 20.0 and j.position.y < y1 - 30.0, "down-right: goes down (%+.0f) and right (%+.0f deg)" % [j.position.y - y1, t2])
+	check(lg2["g_min"] >= 0.0 and lg2["bank_max"] < deg_to_rad(80.0), "down-right: no negative G (min %.1f), no flip (bank max %.0f)" % [lg2["g_min"], rad_to_deg(lg2["bank_max"])])
+	# 3. a small move to the side for 2 s, then let go
+	_level(j)
+	# a light touch: the finger a little to the side, through the curve
+	await _fly(j, Vector2(FlightTuning.axis(0.45), 0), 2.0, {})
+	var t3 := rad_to_deg(_turned)
+	var b3 := rad_to_deg(-j.roll)
+	j.stick_override = Vector2.ZERO
+	var over := 0.0
+	var flips := 0
+	var prev := signf(j.roll)
+	for i in 300:
+		await get_tree().physics_frame
+		if signf(j.roll) != prev and absf(j.roll) > deg_to_rad(0.5):
+			flips += 1
+			prev = signf(j.roll)
+		if j.roll > 0.0: # right turn: positive roll = left wing down = past level
+			over = maxf(over, rad_to_deg(j.roll))
+	print("    small right 2 s: turned %.0f deg at %.0f deg bank; released: overshoot %.1f deg, %d sign changes, bank after 5 s %.1f deg" % [t3, b3, over, flips, rad_to_deg(j.roll)])
+	check(t3 > 3.0 and b3 > 5.0 and b3 < 35.0, "small stick: a gentle turn (%.0f deg, bank %.0f)" % [t3, b3])
+	check(over < 2.0 and flips <= 1 and absf(j.roll) < deg_to_rad(2.0), "released: back to level without a wobble (overshoot %.1f deg)" % over)
+	# the roll builds up gradually (weight)
+	_level(j)
 	j.stick_override = Vector2(1, 0)
 	await get_tree().create_timer(0.1).timeout
 	var rr_max := deg_to_rad(FlightTuning.roll_rate_deg) * 1.35
 	check(absf(j._roll_rate) < rr_max * 0.6, "the roll builds up gradually (%.2f rad/s after 0.1 s)" % absf(j._roll_rate))
-	j.set_attitude(0.0)
-	j._roll_rate = 0.0
-	j.stick_override = Vector2(0.3, 0)
-	var top_rate := 0.0
-	for i in 30:
-		await get_tree().physics_frame
-		top_rate = maxf(top_rate, absf(j._roll_rate))
-	await get_tree().create_timer(1.5).timeout
-	var b_small := rad_to_deg(absf(j.roll))
-	check(b_small > 8.0 and b_small < 35.0, "small stick = small bank (%.0f deg)" % b_small)
+	# screen up = climb, down = descend, with the wings level
+	_level(j)
+	await _fly(j, Vector2(0, 1), 2.0, {})
+	var climb := rad_to_deg(j.pitch)
+	_level(j)
+	var lg4 := {}
+	await _fly(j, Vector2(0, -1), 3.0, lg4)
+	var dive := rad_to_deg(j.pitch)
+	print("    up 2 s: path %+.0f deg; down 3 s: path %+.0f deg, G min %.1f" % [climb, dive, lg4["g_min"]])
+	check(climb > 15.0 and dive < -15.0, "stick up climbs (%+.0f deg), down dives (%+.0f deg)" % [climb, dive])
+	# in the dive the camera keeps a strip of horizon on screen
+	await _fly(j, Vector2(0, -1), 1.5, {})
+	var cf := -cam.global_transform.basis.z
+	var hz := cam.global_position + Vector3(cf.x, 0.0, cf.z).normalized() * 6000.0
+	hz.y = cam.global_position.y
+	var hy := cam.unproject_position(hz).y
+	print("    dive %.0f deg: horizon at %.0f of %d px" % [rad_to_deg(j.pitch), hy, main.pv.low.y])
+	check(not cam.is_position_behind(hz) and hy > main.pv.low.y * 0.08 and hy < main.pv.low.y * 0.9, "dive: the horizon stays on screen (%.0f px)" % hy)
 	j.stick_override = Vector2.ZERO
-	await get_tree().create_timer(4.0).timeout
-	check(rad_to_deg(absf(j.roll)) < 6.0, "released: back to wings level (%.1f deg)" % rad_to_deg(absf(j.roll)))
-	j.position.y = 3500.0
-	j.stick_override = Vector2(1, 0)
-	var inverted := false
-	for i in 150:
-		await get_tree().physics_frame
-		inverted = inverted or absf(j.roll) > deg_to_rad(120.0)
-		top_rate = maxf(top_rate, absf(j._roll_rate))
-	check(inverted, "full stick keeps rolling (a flip)")
-	check(top_rate <= rr_max + 0.01, "roll rate stays under the tuned top (%.2f <= %.2f rad/s)" % [top_rate, rr_max])
-	j.stick_override = Vector2.ZERO
-	await get_tree().create_timer(5.0).timeout
-	check(absf(j.roll) < deg_to_rad(10.0), "released after a flip: upright again (%.0f deg)" % rad_to_deg(absf(j.roll)))
+	_level(j)
 	# camera: the plane in frame, about a third of the screen wide
-	var cam: GameCamera = main.cam
-	cam.mode = GameCamera.Mode.CHASE
-	j.stick_override = Vector2(0.9, 0.8)
-	var in_frame := true
-	for i in 120:
-		await get_tree().physics_frame
-		var sp := cam.unproject_position(j.position)
-		var vs := Vector2(main.pv.low)
-		if cam.is_position_behind(j.position) or not Rect2(vs * 0.05, vs * 0.9).has_point(sp):
-			in_frame = false
-	check(in_frame, "hard turn: the plane never leaves the frame")
+	cam.snap_behind(j)
+	await _frames(2)
+	var out_at := ""
+	for st: Vector2 in [Vector2(1, 0), Vector2(0.71, 0.71), Vector2(-0.71, -0.71), Vector2(0, -1)]:
+		j.stick_override = st
+		for i in 90:
+			await get_tree().physics_frame
+			var sp := cam.unproject_position(j.position)
+			var vs := Vector2(main.pv.low)
+			if out_at == "" and (cam.is_position_behind(j.position) or not Rect2(vs * 0.05, vs * 0.9).has_point(sp)):
+				out_at = "stick %s, frame %d at %s of %s" % [st, i, sp, vs]
+		j.position.y = 3500.0
+	check(out_at == "", "hard turns, climbs and dives: the plane never leaves the frame %s" % out_at)
 	j.stick_override = Vector2.ZERO
 	j.position.y = 3500.0
 	await get_tree().create_timer(3.0).timeout
