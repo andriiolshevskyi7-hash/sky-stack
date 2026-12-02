@@ -126,7 +126,7 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 			_fs = _fs.slerp(want, k).normalized()
 		# up: mostly the sky's, a little of the plane's bank; the plane's own
 		# up takes over going vertical (loops) so the view rolls through
-		var vert := smoothstep(0.55, 0.9, absf(_fs.y)) * _free
+		var vert := smoothstep(0.55, 0.9, absf(_fs.y)) * maxf(_free, _pitch_locked())
 		var kr := maxf(FlightTuning.roll_follow, vert)
 		var up_t := Vector3.UP * (1.0 - kr) + plane_up * kr
 		if up_t.length_squared() < 1e-4:
@@ -139,7 +139,7 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	_free = move_toward(_free, free_k, delta * 2.0) if delta > 0.0 else free_k
 	var vf := _fs
 	var fl := Vector3(_fs.x, 0.0, _fs.z)
-	if fl.length_squared() > 1e-4 and _free < 1.0:
+	if fl.length_squared() > 1e-4 and _free < 1.0 and _pitch_locked() < 1.0:
 		var pc := clampf(asin(clampf(_fs.y, -1.0, 1.0)), -deg_to_rad(FlightTuning.view_down_deg), deg_to_rad(FlightTuning.view_up_deg))
 		vf = _fs.slerp(fl.normalized() * cos(pc) + Vector3.UP * sin(pc), 1.0 - _free).normalized()
 	var side := vf.cross(_up)
@@ -176,6 +176,12 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	if FlightTuning.tilt_deg != 0.0:
 		tr.basis = tr.basis * Basis(Vector3.RIGHT, deg_to_rad(FlightTuning.tilt_deg))
 	return tr
+
+
+## 1 = the view pitches with the nose all the way (view_down / view_up at
+## 85 deg or more): a dive looks down, a climb looks up.
+func _pitch_locked() -> float:
+	return 1.0 if FlightTuning.view_down_deg >= 85.0 and FlightTuning.view_up_deg >= 85.0 else 0.0
 
 
 ## Put the camera right behind the plane at once (mission start, respawn):

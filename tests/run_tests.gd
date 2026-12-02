@@ -380,14 +380,22 @@ func test_flight_feel(main: Node) -> void:
 	var dive1 := rad_to_deg(j.pitch)
 	print("    down 1 s: path %+.0f deg" % dive1)
 	check(dive1 < -25.0 and absf(j.roll) < deg_to_rad(10.0), "stick down: a quick dive, wings level (%+.0f deg in 1 s)" % dive1)
-	# in the dive the camera keeps a strip of horizon on screen
+	# the camera is tied to the nose: a dive looks down with it
 	await _fly(j, Vector2(0, -1), 1.5, {})
 	var cf := -cam.global_transform.basis.z
-	var hz := cam.global_position + Vector3(cf.x, 0.0, cf.z).normalized() * 6000.0
-	hz.y = cam.global_position.y
-	var hy := cam.unproject_position(hz).y
-	print("    dive %.0f deg: horizon at %.0f of %d px" % [rad_to_deg(j.pitch), hy, main.pv.low.y])
-	check(not cam.is_position_behind(hz) and hy > main.pv.low.y * 0.08 and hy < main.pv.low.y * 0.9, "dive: the horizon stays on screen (%.0f px)" % hy)
+	var cam_pitch := rad_to_deg(asin(clampf(cf.y, -1.0, 1.0)))
+	print("    dive %.0f deg: the camera looks %.0f deg" % [rad_to_deg(j.pitch), cam_pitch])
+	check(cam_pitch < rad_to_deg(j.pitch) * 0.7 and absf(cam_pitch - rad_to_deg(j.pitch)) < 20.0, "dive: the camera looks down with the nose (%.0f vs %.0f deg)" % [cam_pitch, rad_to_deg(j.pitch)])
+	var sp_d := cam.unproject_position(j.position)
+	var vs_d := Vector2(main.pv.low)
+	check(Rect2(vs_d * 0.2, vs_d * 0.6).has_point(sp_d), "dive: the plane stays in the middle of the screen (%s of %s)" % [sp_d, vs_d])
+	# and a climb looks up
+	_level(j)
+	await _fly(j, Vector2(0, 1), 2.5, {})
+	cf = -cam.global_transform.basis.z
+	cam_pitch = rad_to_deg(asin(clampf(cf.y, -1.0, 1.0)))
+	print("    climb %.0f deg: the camera looks %+.0f deg" % [rad_to_deg(j.pitch), cam_pitch])
+	check(cam_pitch > rad_to_deg(j.pitch) * 0.5, "climb: the camera looks up with the nose (%.0f vs %.0f deg)" % [cam_pitch, rad_to_deg(j.pitch)])
 	j.stick_override = Vector2.ZERO
 	_level(j)
 	# camera: the plane in frame, about a third of the screen wide
