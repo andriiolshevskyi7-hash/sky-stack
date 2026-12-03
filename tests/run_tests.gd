@@ -1237,7 +1237,11 @@ func test_touch(main: Node) -> void:
 		await _frames(25)
 		var looked: float = main.cam.look.x
 		_touch(free + Vector2(-300, 0), false, 5)
-		await _frames(60)
+		# the view swings back gently (headless frames run faster than real time)
+		for k in 600:
+			await get_tree().process_frame
+			if absf(main.cam.look.x) < 0.1:
+				break
 		check(main.cam.mode == md and looked > 0.3 and absf(main.cam.look.x) < 0.1,
 			"right-side drag looks left (%.2f rad) in view %d, then springs back (%.2f)" % [looked, md, main.cam.look.x])
 	main.cam.mode = mode_before
