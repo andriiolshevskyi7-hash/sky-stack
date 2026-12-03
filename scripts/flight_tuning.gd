@@ -65,7 +65,7 @@ const PARAMS := [
 	["camera", "view_up_deg", "view_up_deg", 90.0, 0.0, 90.0, 1.0, "Обмеження в наборі: наскільки камера дивиться вгору разом із носом (90 = повністю)"],
 	["camera", "ground_clearance", "ground_clearance", 14.0, 2.0, 60.0, 1.0, "Найменша висота камери над землею"],
 	["controls", "stick_size", "stick_size", 0.25, 0.12, 0.45, 0.01, "Діаметр кола джойстика як частка висоти екрана"],
-	["controls", "stick_full", "stick_full", 0.75, 0.3, 1.0, 0.05, "Повне відхилення на такій частці радіуса кола (менше = коротший рух пальця)"],
+	["controls", "stick_full", "stick_full", 0.9, 0.3, 1.0, 0.05, "Повне відхилення на такій частці радіуса кола (0,9 = біля краю; відхилення завжди рахується від розміру кола, тож більше коло = точніше)"],
 	["plane_look", "ambient", "plane_ambient", 1.25, 0.5, 2.0, 0.05, "Яскравість літака: розсіяне світло неба"],
 	["plane_look", "sun", "plane_sun", 1.15, 0.5, 2.0, 0.05, "Сонце на моделі літака"],
 	["plane_look", "rim", "plane_rim", 0.12, 0.0, 0.6, 0.01, "Світле підсвічування контуру"],
@@ -135,7 +135,7 @@ static var view_up_deg: float = 90.0
 static var ground_clearance: float = 14.0
 # [controls]
 static var stick_size: float = 0.25
-static var stick_full: float = 0.75
+static var stick_full: float = 0.9
 # [plane_look]
 static var plane_ambient: float = 1.25
 static var plane_sun: float = 1.15

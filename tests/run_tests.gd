@@ -27,6 +27,7 @@ func _ready() -> void:
 		if not OS.get_cmdline_user_args().has("--wt-only"):
 			await test_flight_feel(main)
 		await test_flight_wt(main)
+		await test_fixes(main)
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
@@ -38,6 +39,17 @@ func _ready() -> void:
 		await _frames(3)
 		var herrs: Array = await hm.test_hook(self)
 		check(herrs.is_empty(), "in-game checks %s" % [herrs])
+		print("== %d passed, %d failed ==" % [passes, failures])
+		get_tree().quit(1 if failures > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--fixes-only"):
+		# quick loop: the five fixes after the first phone test
+		var fm: Node = load("res://main.tscn").instantiate()
+		get_tree().root.add_child(fm)
+		await get_tree().process_frame
+		get_tree().root.size = Vector2i(1344, 648)
+		await _frames(2)
+		await test_fixes(fm)
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
@@ -408,14 +420,14 @@ func test_flight_feel(main: Node) -> void:
 	await _fly(j, Vector2(0, -1), 3.0, lg5)
 	print("    5) down 3 s: path %+.0f deg, speed %.0f -> %.0f km/h, G min %.1f" % [rad_to_deg(j.pitch), v5 * 3.6, j.speed * 3.6, lg5["g_min"]])
 	check(j.pitch < deg_to_rad(-50.0) and j.speed > v5, "5) down: a dive (%+.0f deg), faster (%.0f km/h)" % [rad_to_deg(j.pitch), j.speed * 3.6])
-	# let go in the dive: a gentle pull-out, still speeding up at first
+	# let go in the dive: the auto-level only rolls the wings, the dive goes on
 	var v5b := j.speed
+	var p5b := j.pitch
 	var lg5b := {}
 	await _fly(j, Vector2.ZERO, 2.0, lg5b)
 	var v5c := j.speed
-	await _fly(j, Vector2.ZERO, 7.0, lg5b)
-	print("    5) let go in the dive: speed %.0f -> %.0f km/h in 2 s, G max %.1f, path %+.0f deg after 9 s" % [v5b * 3.6, v5c * 3.6, lg5b["g_max"], rad_to_deg(j.pitch)])
-	check(v5c > v5b and lg5b["g_max"] < 4.5 and absf(j.pitch) < deg_to_rad(10.0), "5) let go in a dive: eases out gently (G max %.1f), keeps speeding up at first, level again" % lg5b["g_max"])
+	print("    5) let go in the dive: speed %.0f -> %.0f km/h in 2 s, G max %.1f, path %+.0f -> %+.0f deg" % [v5b * 3.6, v5c * 3.6, lg5b["g_max"], rad_to_deg(p5b), rad_to_deg(j.pitch)])
+	check(v5c > v5b and lg5b["g_max"] < 3.0 and absf(j.pitch - p5b) < deg_to_rad(5.0), "5) let go in a dive: the dive goes on (%+.0f -> %+.0f deg), no pull-out, only the nose's own swing stops (G max %.1f)" % [rad_to_deg(p5b), rad_to_deg(j.pitch), lg5b["g_max"]])
 	# 6. camera: a level horizon at 85 deg bank; in a -60 deg dive it looks down with the nose
 	_level(j)
 	cam.snap_behind(j)
@@ -477,11 +489,11 @@ func test_flight_feel(main: Node) -> void:
 	print("    camera: wingspan %.2f of the screen width, the plane at %.2f of the height" % [w, py])
 	check(w > 0.22 and w < 0.29, "the plane is about a quarter of the screen wide (%.2f)" % w)
 	check(py > 0.68 and py < 0.78, "the plane sits below the centre, ~73%% down (%.2f)" % py)
-	# the static reticle (screen centre) is where the nose points, clear above the plane
-	var ret := cam.unproject_position(j.position + j.forward3() * 3000.0)
+	# the screen centre (the reticle in level flight) is the guns' point ahead of the nose, clear above the plane
+	var ret := cam.unproject_position(j.position + j.forward3() * Combat.CONVERGE)
 	var ctr := Vector2(main.pv.low) * 0.5
 	var top := cam.unproject_position(j.position + j.orient.y * 4.0)
-	check(ret.distance_to(ctr) < main.pv.low.y * 0.03 and ctr.y < top.y - main.pv.low.y * 0.05, "the centre reticle is where the nose points, clear above the plane (%s vs %s)" % [ret, ctr])
+	check(ret.distance_to(ctr) < main.pv.low.y * 0.03 and ctr.y < top.y - main.pv.low.y * 0.05, "level flight: the screen centre is the guns' point ahead of the nose, clear above the plane (%s vs %s)" % [ret, ctr])
 	check(cam.global_position.distance_to(j.position) > j.span_units() * 0.8, "the camera stays outside the plane")
 	j.position.y = Jet.ground.height(j.position.x, j.position.z) + 30.0
 	await get_tree().create_timer(0.3).timeout
@@ -1300,5 +1312,175 @@ func test_launch() -> void:
 	await test_campaign_run(main)
 	await test_flight_feel(main)
 	await test_flight_wt(main)
+	await test_fixes(main)
 	main.queue_free()
 	await get_tree().process_frame
+
+
+
+## The five fixes after the first phone test: the reticle on the nose's
+## gun point, the free look without jerks, real gun rounds, auto-level
+## that only levels the wings, a joystick measured in its own ring.
+func test_fixes(main: Node) -> void:
+	print("[fixes after the phone test]")
+	get_tree().root.size = Vector2i(1344, 648)
+	await _frames(3)
+	var mode0 := FlightTuning.steer_mode
+	var follow0 := FlightTuning.follow
+	FlightTuning.steer_mode = 1
+	main.test_sandbox()
+	main.fleet.process_mode = Node.PROCESS_MODE_DISABLED
+	var j: Jet = main.jet
+	j.invuln = 999.0
+	var cam: GameCamera = main.cam
+	cam.mode = GameCamera.Mode.CHASE
+	var lg := {}
+	var mid: Vector2 = cam.get_viewport().get_visible_rect().size * 0.5
+
+	# 1) the reticle = the guns' convergence point ahead of the nose
+	_level(j)
+	cam.snap_behind(j)
+	await _fly(j, Vector2.ZERO, 1.0, lg)
+	await get_tree().process_frame
+	var nose_pt := j.position + j.forward3() * Combat.CONVERGE
+	var rs := cam.unproject_position(j.aim_point)
+	print("    1) level: reticle %s, screen centre %s, aim point %.1f m off the nose point" % [rs, mid, j.aim_point.distance_to(nose_pt)])
+	check(j.aim_point.distance_to(nose_pt) < 1.0 and absf(Combat.CONVERGE - 350.0) < 51.0, "1) the reticle is the gun convergence point %.0f m ahead of the nose" % Combat.CONVERGE)
+	check(rs.distance_to(mid) < 2.0, "1) level flight: the reticle is in the screen centre (%.1f px off)" % rs.distance_to(mid))
+	var muzzle := j.position + j.forward3() * 16.0 + j.right() * 4.0
+	check(j.gun_dir(muzzle).angle_to(j.aim_point - muzzle) < 0.001, "1) the rounds fly to the reticle's point")
+	for fol in [FlightTuning.follow, 3.0]:
+		FlightTuning.follow = fol
+		_level(j)
+		cam.snap_behind(j)
+		await _fly(j, _clock(90.0), 1.5, lg)
+		await get_tree().process_frame
+		var aim_s := cam.unproject_position(j.aim_point)
+		var nose_s := cam.unproject_position(j.position + j.forward3() * Combat.CONVERGE)
+		print("    1) hard right, camera follow %.1f: reticle %.0f px off the centre, %.2f px off the nose's point" % [fol, aim_s.distance_to(mid), aim_s.distance_to(nose_s)])
+		check(aim_s.distance_to(nose_s) < 0.5 and aim_s.distance_to(mid) > 3.0, "1) in a turn (follow %.1f) the reticle moves with the nose, off the centre (%.0f px)" % [fol, aim_s.distance_to(mid)])
+	FlightTuning.follow = follow0
+
+	# 2) free look: no jerks, smooth back behind the tail, one side only
+	_level(j)
+	j.stick_override = Vector2.ZERO
+	cam.snap_behind(j)
+	await _frames(10)
+	var vs: Vector2 = main.get_viewport().get_visible_rect().size
+	var c: Controls = main.controls
+	var p0 := Vector2(vs.x * 0.75, vs.y * 0.45)
+	_touch(p0, true, 3)
+	var last := Vector2.INF
+	var jump := 0.0
+	var behind_frames := 0
+	for i in 240:
+		var t := i / 60.0
+		# a small wiggle, then a long drag (looking straight back) where the
+		# finger keeps wobbling
+		var off := Vector2(sin(t * 7.0) * vs.y * 0.12, cos(t * 5.0) * vs.y * 0.05) if i < 120 else Vector2(-vs.y * 1.31 + sin(t * 9.0) * vs.y * 0.04, 0.0)
+		_drag(p0 + off, 3)
+		await get_tree().process_frame
+		if cam.is_position_behind(j.position):
+			behind_frames += 1
+			last = Vector2.INF
+			continue
+		var sp := cam.unproject_position(j.position)
+		if last != Vector2.INF:
+			jump = maxf(jump, sp.distance_to(last))
+		last = sp
+	_touch(p0 + Vector2(-vs.y * 1.31, 0.0), false, 3)
+	var back_jump := 0.0
+	last = Vector2.INF
+	var back_frames := 0
+	for i in 3000:
+		await get_tree().process_frame
+		back_frames += 1
+		if cam.look == Vector2.ZERO:
+			break
+		if cam.is_position_behind(j.position):
+			last = Vector2.INF
+			continue
+		var sp := cam.unproject_position(j.position)
+		if last != Vector2.INF:
+			back_jump = maxf(back_jump, sp.distance_to(last))
+		last = sp
+	await _frames(3)
+	var ps := cam.unproject_position(j.position)
+	print("    2) look: biggest jump %.1f px while the finger wobbles, %.1f px on the way back (%d frames); plane at %s (centre %s), look %s" % [jump, back_jump, back_frames, ps, mid, cam.look])
+	check(jump < 10.0 and behind_frames == 0, "2) the free look turns round the plane without jerks, even wobbling at 180 deg (%.1f px a frame)" % jump)
+	check(back_jump < 10.0 and cam.look == Vector2.ZERO and absf(ps.x - mid.x) < 2.0, "2) let go: the view comes back behind the tail smoothly (%.1f px a frame)" % back_jump)
+	# the look zone is only on the side away from the joystick
+	var sides := []
+	for right in [false, true]:
+		c.stick_right = right
+		for x in [vs.x * 0.3, vs.x * 0.7]:
+			var tp := Vector2(x, vs.y * 0.22)
+			_touch(tp, true, 4)
+			await _frames(1)
+			sides.append(c._look_index == 4)
+			_touch(tp, false, 4)
+			await _frames(1)
+	c.stick_right = false
+	check(sides == [false, true, true, false], "2) the look zone is only the half away from the joystick, for both stick sides %s" % [sides])
+
+	# 3) the rounds: 850 m/s plus the plane's own velocity; a thin short tracer
+	_level(j)
+	j.speed = 160.0
+	main.combat.clear()
+	var f := j.forward3()
+	main.combat.shoot(j, j.position + f * 16.0, f, j.speed)
+	var bv: Vector3 = main.combat.vel[main.combat.n - 1]
+	var trail := float(Combat.TRACER_SIZES.size() - 1) * Combat.TRACER_STEP * bv.length()
+	print("    3) round: %.0f m/s along the nose (plane %.0f m/s), tracer %.1f m long, dots %.1f-%.1f m" % [bv.dot(f), j.speed, trail, Combat.TRACER_SIZES.min(), Combat.TRACER_SIZES.max()])
+	check(absf(Combat.PLAYER_SPEED - 850.0) < 1.0 and absf(bv.dot(f) - (850.0 + j.speed)) < 1.0 and (bv - f * bv.dot(f)).length() < 1.0, "3) a round flies 850 m/s + the plane's speed (%.0f m/s)" % bv.dot(f))
+	check(Combat.TRACER_SIZES.max() <= 1.0 and trail < 10.0, "3) the tracer is thin (%.1f m) and short (%.1f m)" % [Combat.TRACER_SIZES.max(), trail])
+	main.combat.clear()
+
+	# 4) auto-level rolls the wings only: the nose stays where it was
+	var cases := [["dive", _clock(180.0), 1.6], ["climb", _clock(0.0), 1.2], ["turn", _clock(90.0), 2.0], ["down-right", _clock(135.0), 1.5]]
+	for cs in cases:
+		_level(j)
+		j.speed = j.base_speed() * 1.15
+		await _fly(j, cs[1], cs[2], lg)
+		var g0 := rad_to_deg(asin(clampf(j.forward3().y, -1.0, 1.0)))
+		var b0 := rad_to_deg(j.bank_angle())
+		await _fly(j, Vector2.ZERO, 0.4, lg)
+		var g1 := rad_to_deg(asin(clampf(j.forward3().y, -1.0, 1.0)))
+		await _fly(j, Vector2.ZERO, 2.6, lg)
+		var g2 := rad_to_deg(asin(clampf(j.forward3().y, -1.0, 1.0)))
+		var b2 := rad_to_deg(j.bank_angle())
+		print("    4) %s, let go: bank %.0f -> %.1f deg, nose %.1f -> %.1f -> %.1f deg (0 / 0.4 / 3 s)" % [cs[0], b0, b2, g0, g1, g2])
+		check(absf(b2) < 3.0, "4) %s: let go, the wings come level (%.1f deg)" % [cs[0], b2])
+		check(absf(g2 - g1) < 3.0 and absf(g1 - g0) < 6.0, "4) %s: let go, the nose stays (%.1f -> %.1f deg)" % [cs[0], g0, g2])
+		if cs[0] == "dive":
+			check(g2 < -20.0, "4) let go in a dive: still diving (%.1f deg)" % g2)
+		if cs[0] == "climb":
+			check(g2 > 15.0, "4) let go in a climb: still climbing (%.1f deg)" % g2)
+	j.stick_override = Vector2.INF
+
+	# 5) the joystick: the deflection is a share of the ring, at any size
+	var size0 := FlightTuning.stick_size
+	var res := []
+	for sz in [0.15, 0.4]:
+		FlightTuning.stick_size = sz
+		c._layout()
+		var r := c.drag_radius
+		var row := [snappedf(r, 1.0)]
+		for k in [0.45, 0.9, 1.3]:
+			var hp: Vector2 = c.button_center("stick")
+			_touch(hp, true, 5)
+			await _frames(1)
+			_drag(hp + Vector2(r * k, 0.0), 5)
+			await _frames(1)
+			row.append(snappedf(c.deflection().x, 0.01))
+			_touch(hp, false, 5)
+			await _frames(1)
+		res.append(row)
+	FlightTuning.stick_size = size0
+	c._layout()
+	print("    5) joystick [radius px, deflection at 45%% / 90%% / 130%% of the radius]: %s" % [res])
+	var ok5 := true
+	for row in res:
+		ok5 = ok5 and absf(row[1] - 0.5) < 0.02 and absf(row[2] - 1.0) < 0.01 and absf(row[3] - 1.0) < 0.01
+	check(ok5 and res[1][0] > res[0][0] * 2.0, "5) full deflection at 90%% of the ring, half halfway, for a small and a big joystick %s" % [res])
+	FlightTuning.steer_mode = mode0

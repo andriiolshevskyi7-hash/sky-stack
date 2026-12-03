@@ -5,9 +5,16 @@ extends Node3D
 
 enum { BULLET, FLAK, BOMB, BLD_SHOT }
 const MAX := 400
-const PLAYER_SPEED := 430.0
-## Gun convergence past the plane: the chase-view reticle sits this far out.
-const CONVERGE := 600.0
+## Muzzle velocity of the machine guns (m/s, like the real ones); the
+## shooter's own velocity is added on top.
+const PLAYER_SPEED := 850.0
+## Gun convergence ahead of the nose (m): the rounds from both wings meet
+## there, and the reticle shows that point.
+const CONVERGE := 350.0
+## The player's tracer: dots along the flight line, hot at the head.
+const TRACER_STEP := 0.0018 # s between the dots (~1.8 m at 1000 m/s)
+const TRACER_SIZES := [0.9, 0.8, 0.7, 0.6, 0.5]
+const TRACER_COLS := [Color(1.0, 1.0, 0.75), Color(1.0, 0.92, 0.5), Color(1.0, 0.8, 0.35), Color(1.0, 0.68, 0.25), Color(1.0, 0.55, 0.2)]
 const GROUND_TRACER := -2 # `target` tag: ground fire, drawn as long tracer streaks
 
 var pos := PackedVector3Array()
@@ -76,7 +83,8 @@ func shoot(shooter: Jet, p: Vector3, dir: Vector3, base_speed: float) -> void:
 		var err: float = shooter.brain.aim_error()
 		d = (d + Vector3(randf_range(-err, err), randf_range(-err, err) * 0.6, randf_range(-err, err))).normalized()
 	var dmg_shot: float = float(shooter.cfg.get("gun_dmg", 1.0))
-	_spawn(p, d * (PLAYER_SPEED + base_speed), 0.95, dmg_shot, shooter.team == 1, BULLET, -1, shooter)
+	# muzzle velocity along the barrels plus the plane's own velocity
+	_spawn(p, d * PLAYER_SPEED + shooter.forward3() * base_speed, 0.95, dmg_shot, shooter.team == 1, BULLET, -1, shooter)
 	if fx != null:
 		fx.muzzle(p)
 	if shooter.is_player:
@@ -188,10 +196,9 @@ func _process(delta: float) -> void:
 					for q in 4:
 						batch.push(p - vel[i] * (0.008 * q), 3.4 - q * 0.5, c)
 				elif owner_enemy[i] == 0:
-					# tracer streak
-					batch.push(p, 2.2, Color(1.0, 1.0, 0.7))
-					batch.push(p - vel[i] * 0.006, 1.8, Color(1.0, 0.85, 0.35))
-					batch.push(p - vel[i] * 0.012, 1.4, Color(1.0, 0.6, 0.2))
+					# tracer: a thin short streak (~7 m) behind the round
+					for q in TRACER_SIZES.size():
+						batch.push(p - vel[i] * (TRACER_STEP * q), TRACER_SIZES[q], TRACER_COLS[q])
 				else:
 					batch.push(p, 2.5, Color(1.0, 0.25, 0.3))
 			FLAK:

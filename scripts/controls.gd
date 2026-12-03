@@ -156,8 +156,11 @@ func reset() -> void:
 	throttle = Jet.THR_MIL
 
 
-## Joystick deflection, raw (x + = right, y + = finger down), length 0..1:
-## full a short way out (stick_full of the ring), past that still full.
+## Joystick deflection, raw (x + = right, y + = finger down), length 0..1,
+## measured in the ring's own size (never in pixels or mm): full with the
+## finger at stick_full of the radius (0.9 = near the edge), half halfway
+## there, whatever the joystick's size; past that still full. A big ring =
+## finer control, a small one = quicker.
 func deflection() -> Vector2:
 	if not dragging:
 		return Vector2.ZERO

@@ -386,10 +386,11 @@ func _draw_lock(_vs: Vector2) -> void:
 		text(p + Vector2(-half, half + 22 * s), "LOCK", 15, col, HORIZONTAL_ALIGNMENT_CENTER, half * 2.0)
 
 
-## The gun reticle: in the chase view a static one in the screen centre
-## (the rounds converge there, Jet.gun_dir), in the cockpit where the nose
-## points; with the gun lead marker on the nearest enemy ahead (red when the
-## reticle is on it).
+## The gun reticle: in the chase view the guns' convergence point ahead of
+## the nose (Jet.aim_point, where the rounds go), projected on the screen:
+## the centre in level flight, off it with the nose in a manoeuvre; in the
+## cockpit where the nose points; with the gun lead marker on the nearest
+## enemy ahead (red when the reticle is on it).
 func _draw_aim(vs: Vector2) -> void:
 	var jet: Jet = game.jet
 	if not jet.alive:
@@ -398,8 +399,9 @@ func _draw_aim(vs: Vector2) -> void:
 	var lw := maxf(2.0, roundf(2.0 * s))
 	var nose := Vector2.INF
 	if game.cam.cockpit_blend < 0.5 and jet.aim_point != Vector3.INF:
-		# chase view: a static reticle in the screen centre (the rounds go there)
-		nose = Vector2(game.pv.low) * 0.5 * game.pv.pixel_scale + game.pv.display.position
+		# chase view: the convergence point, wherever the nose has it
+		if not cam.is_position_behind(jet.aim_point):
+			nose = _screen(jet.aim_point)
 	else:
 		var nose_w := jet.position + jet.forward3() * 1500.0
 		if not cam.is_position_behind(nose_w):

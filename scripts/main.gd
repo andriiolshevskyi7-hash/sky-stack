@@ -622,10 +622,11 @@ func _process(delta: float) -> void:
 			if _player_respawn <= 0.0:
 				_respawn_player()
 	cam.update_cam(delta, jet, jet.speed_ratio())
-	# the static reticle: the screen centre, about a gun range past the plane
-	if cam.cockpit_blend < 0.5 and cam.look == Vector2.ZERO:
-		var cfw := -cam.global_transform.basis.z
-		jet.aim_point = cam.global_position + cfw * (cam.global_position.distance_to(jet.position) + Combat.CONVERGE)
+	# the reticle: the guns' convergence point ahead of the nose (where the
+	# rounds really go); in level flight the camera centres it, in a
+	# manoeuvre it moves with the nose
+	if cam.cockpit_blend < 0.5:
+		jet.aim_point = jet.position + jet.forward3() * Combat.CONVERGE
 	else:
 		jet.aim_point = Vector3.INF
 	# in the cockpit the own plane stays hidden (the 3D cockpit replaces it)

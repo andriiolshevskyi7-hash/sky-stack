@@ -657,8 +657,11 @@ func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vecto
 		sag = deg_to_rad(FlightTuning.sag_deg) * sin(ab) * sin(ab)
 	var gt := 0.0
 	var pg := FlightTuning.path_gain * FlightTuning.response
-	if absf(sy) < 0.02 and not lvl:
-		gt = gam # no auto-level: the climb / dive angle stays
+	if absf(sy) < 0.02 and (not lvl or _keeps_nose()):
+		# the player let go: the climb / dive angle stays as it was (the
+		# auto-level only rolls the wings level); no auto-level: the same
+		gt = gam
+		sag = 0.0
 		_alt_hold = NAN
 	elif absf(sy) >= 0.02:
 		gt = sy * deg_to_rad(FlightTuning.climb_deg if sy >= 0.0 else FlightTuning.dive_deg)
@@ -692,6 +695,13 @@ func _set_load(f: Vector3, max_g: float) -> void:
 	var need := _sp_want - (Vector3(0, -G, 0) - f * (-G * f.y))
 	_sp_load = need.length() / G
 	_sp_n = clampf(need.dot(orient.y) / G, -1.5, max_g) # a push never reds out
+
+
+## The player's own let-go keeps the nose where it was (the auto-level
+## rolls the wings only); bots, the autopilot and the way home still ease
+## the nose back to the horizon.
+func _keeps_nose() -> bool:
+	return is_player and not autopilot and not steer_home and not steer_classic
 
 
 ## Bots that fly the player's stick (free-flight targets) keep the classic
@@ -807,8 +817,9 @@ func _wt_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vector2, 
 
 
 ## WT, stick let go: the wings roll level the shortest way (from any
-## attitude, inverted too), the bank still turns the plane while it rolls,
-## the nose eases back to the horizon (then the height holds). With
+## attitude, inverted too), the bank still turns the plane while it rolls;
+## the nose stays where it was (a dive goes on down, a climb goes on up).
+## Bots / the autopilot also ease the nose back to the horizon. With
 ## auto-level off everything stays as it was left.
 func _wt_release(f: Vector3, rh: Vector3, up_p: Vector3, gam: float, bank: float, V: float, rl: Vector2, delta: float) -> void:
 	var lvl := FlightTuning.auto_level == 1
@@ -823,7 +834,7 @@ func _wt_release(f: Vector3, rh: Vector3, up_p: Vector3, gam: float, bank: float
 		_sp_rate = 0.0
 	var w_h := signf(bank) * deg_to_rad(FlightTuning.wt_pull_rate_deg) * FlightTuning.wt_turn_gain * pow(sin(ab), FlightTuning.turn_shape)
 	var gt := gam
-	if lvl:
+	if lvl and not _keeps_nose():
 		var sag := deg_to_rad(FlightTuning.sag_deg) * sin(ab) * sin(ab)
 		if sag > 0.03:
 			_alt_hold = NAN
@@ -868,13 +879,14 @@ func _track_loop() -> void:
 		_loop_state = 0
 
 
-## The player's static reticle (the screen centre in the chase view): set
-## each frame by the game, INF = none (bots, the cockpit view).
+## The player's reticle: the guns' convergence point ahead of the nose
+## (Combat.CONVERGE), set each frame by the game; INF = none (bots, the
+## cockpit view).
 var aim_point := Vector3.INF
 
 
 ## Where the rounds go: along the nose, or (the player in the chase view)
-## onto the reticle at the screen centre when it is close to the nose.
+## onto the convergence point the reticle shows.
 func gun_dir(muzzle: Vector3) -> Vector3:
 	var f := forward3()
 	if aim_point == Vector3.INF:

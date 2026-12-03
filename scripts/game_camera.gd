@@ -53,6 +53,12 @@ var look := Vector2.ZERO
 var look_target := Vector2.ZERO
 const LOOK_MAX := Vector2(2.0, 1.2) # ~115 deg to the side: the seat blocks the view further back
 const LOOK_MIN_PITCH := -0.45
+## Chase free look: how far round the plane (rad), how quickly the view
+## follows the finger, and how gently it comes back behind the tail.
+const CHASE_LOOK_MAX := 3.05
+const LOOK_FOLLOW := 10.0
+const LOOK_RETURN := 4.0
+const LOOK_MAX_RATE := 3.0 # rad/s
 
 
 func _ready() -> void:
@@ -156,14 +162,19 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 			up_o = lvl.rotated(vf, signf(ang) * lim)
 	var d := chase_distance(jet)
 	# behind and above, looking along the view direction: the plane sits at
-	# plane_screen_y of the screen height, the screen centre (the gun
-	# reticle) is where the nose points, far ahead; height_deg raises the
-	# camera and tips the view down by as much (the plane stays put on
-	# screen, seen more from above)
+	# plane_screen_y of the screen height
 	var el := atan(2.0 * (FlightTuning.plane_screen_y - 0.5) * tan(deg_to_rad(FOV[Mode.CHASE]) * 0.5))
 	var hh := deg_to_rad(FlightTuning.cam_height_deg)
-	var p := jp - vf * d * cos(el + hh) + up_o * d * sin(el + hh)
-	var t := p + (vf * cos(hh) - up_o * sin(hh)) * 4000.0
+	# the screen centre is the guns' convergence point (Combat.CONVERGE
+	# ahead along the view direction, i.e. the nose in steady flight): the
+	# camera rises by e so the plane still sits el under that line
+	var e := el
+	for _i in 4:
+		e = el + atan(d * sin(e) / (d * cos(e) + Combat.CONVERGE))
+	var p := jp - vf * d * cos(e + hh) + up_o * d * sin(e + hh)
+	# (height_deg raises the camera further: the plane sits lower, seen
+	# more from above, and the centre stays on the convergence point)
+	var t := p + (jp + vf * Combat.CONVERGE - p).normalized() * 4000.0
 	if look != Vector2.ZERO:
 		# free look: orbit around the plane
 		var off := p - jp
@@ -172,7 +183,11 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 		if right.length_squared() > 0.5:
 			off = Basis(right, clampf(-look.y, -0.9, 1.1)) * off
 		p = jp + off
-		t = t.lerp(jp, clampf(look.length() * 2.0, 0.0, 1.0))
+		# turn the gaze from far ahead onto the plane by the angle (sliding
+		# the point along the line jerked the view as it neared the camera)
+		var d_far := (t - p).normalized()
+		var d_jet := (jp - p).normalized()
+		t = p + d_far.slerp(d_jet, smoothstep(0.0, 0.6, look.length())) * 4000.0
 	# never under the ground (or the sea)
 	var gy := 0.0
 	if Jet.ground != null:
@@ -215,8 +230,16 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 		look_target = Vector2.ZERO
 	var lt := Vector2(clampf(look_target.x, -LOOK_MAX.x, LOOK_MAX.x), clampf(look_target.y, LOOK_MIN_PITCH, LOOK_MAX.y))
 	if mode == Mode.CHASE:
-		lt = Vector2(wrapf(look_target.x, -PI, PI), clampf(look_target.y, -0.9, 1.1))
-	look = look.lerp(lt, 1.0 - exp(-delta * 9.0))
+		# round the plane up to (nearly) straight back, never wrapped: a
+		# wrap at 180 deg flung the view round the plane the other way each
+		# time the finger wobbled across it
+		lt = Vector2(clampf(look_target.x, -CHASE_LOOK_MAX, CHASE_LOOK_MAX), clampf(look_target.y, -0.9, 1.1))
+	# the finger on: the view swings after it; let go: back behind the tail
+	# more gently
+	# (at most LOOK_MAX_RATE: a quick flick of the finger still turns the
+	# view round smoothly, never in a jump)
+	var step := (lt - look) * (1.0 - exp(-delta * (LOOK_FOLLOW if look_target != Vector2.ZERO else LOOK_RETURN)))
+	look += step.limit_length(LOOK_MAX_RATE * delta)
 	if look.length() < 0.002 and lt == Vector2.ZERO:
 		look = Vector2.ZERO
 	if _first or (mode != Mode.COCKPIT and _pos.distance_to(jet.position) > chase_distance(jet) * 4.0):
