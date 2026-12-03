@@ -455,7 +455,9 @@ func test_flight_feel(main: Node) -> void:
 			var vs := Vector2(main.pv.low)
 			if out_at == "" and (cam.is_position_behind(j.position) or not Rect2(vs * 0.05, vs * 0.9).has_point(sp)):
 				out_at = "stick %s, frame %d at %s of %s" % [st, i, sp, vs]
+		# back up to the test height: a teleport, so the camera jumps with it
 		j.position.y = 3500.0
+		cam.snap_behind(j)
 	check(out_at == "", "hard turns, climbs and dives: the plane never leaves the frame %s" % out_at)
 	j.stick_override = Vector2.ZERO
 	j.position.y = 3500.0
