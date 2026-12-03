@@ -1429,6 +1429,7 @@ func test_hook(t: Node) -> Array:
 	var tgt := fleet.spawn_bot(1, 0.1, BotBrain.DOGFIGHTER, jet.position + jet.forward3() * 320.0, jet.yaw)
 	tgt.speed = jet.speed
 	tgt.health = 3.0
+	tgt.flares = 0 # no decoys: this checks the missile itself (flares: below)
 	await t.get_tree().create_timer(1.2).timeout
 	if not missiles.locked:
 		errs.append("no missile lock on an enemy straight ahead (lock_t %.2f)" % missiles.lock_t)

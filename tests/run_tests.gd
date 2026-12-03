@@ -28,6 +28,17 @@ func _ready() -> void:
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
+	if OS.get_cmdline_user_args().has("--hook-only"):
+		# quick loop: the game's own in-battle checks (Main.test_hook)
+		var hm: Node = load("res://main.tscn").instantiate()
+		get_tree().root.add_child(hm)
+		get_tree().root.size = Vector2i(1344, 648)
+		await _frames(3)
+		var herrs: Array = await hm.test_hook(self)
+		check(herrs.is_empty(), "in-game checks %s" % [herrs])
+		print("== %d passed, %d failed ==" % [passes, failures])
+		get_tree().quit(1 if failures > 0 else 0)
+		return
 	if OS.get_cmdline_user_args().has("--menu-only"):
 		# quick loop: the main menu never starts a flight by itself
 		var mm: Node = load("res://main.tscn").instantiate()
