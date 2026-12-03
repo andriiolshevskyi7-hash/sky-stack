@@ -603,6 +603,12 @@ func _process(delta: float) -> void:
 			if _player_respawn <= 0.0:
 				_respawn_player()
 	cam.update_cam(delta, jet, jet.speed_ratio())
+	# the static reticle: the screen centre, about a gun range past the plane
+	if cam.cockpit_blend < 0.5 and cam.look == Vector2.ZERO:
+		var cfw := -cam.global_transform.basis.z
+		jet.aim_point = cam.global_position + cfw * (cam.global_position.distance_to(jet.position) + Combat.CONVERGE)
+	else:
+		jet.aim_point = Vector3.INF
 	# in the cockpit the own plane stays hidden (the 3D cockpit replaces it)
 	cam.look_target = controls.look
 	jet.visible = jet.alive and cam.cockpit_blend < 0.6
@@ -1286,6 +1292,7 @@ func apply_settings(key: String) -> void:
 	for k in ["speed", "boost", "turn", "bank", "cruise", "ceiling", "clearance", "crashes", "cannon", "reload", "assist", "g_tol", "bleed"]:
 		jet.cfg[k] = st[k]
 	controls.invert = bool(st["invert"])
+	controls.stick_right = int(st.get("stick_side", 0)) == 1
 	missiles.max_missiles = plane_missiles()
 	missiles.reload_time = st["reload"]
 	if key == "missiles" or key == "":
@@ -1491,7 +1498,7 @@ func test_hook(t: Node) -> Array:
 	var pk: Array = []
 	for r in settings_ui.page_rows():
 		pk.append(r[1])
-	if pk != ["lang", "quality", "volume", "music", "invert", "vibration"]:
+	if pk != ["lang", "quality", "volume", "music", "stick_side", "invert", "vibration"]:
 		errs.append("player settings page shows %s" % [pk])
 	settings_ui.debug_page = true
 	if settings_ui.page_rows().size() < 25:

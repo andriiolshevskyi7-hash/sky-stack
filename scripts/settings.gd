@@ -18,6 +18,7 @@ const SCHEMA := [
 	["FLIGHT", "ceiling", "Ceiling (highest it climbs)", "f", 3000.0, 400.0, 6000.0, 100.0],
 	["FLIGHT", "clearance", "Ground clearance (lowest it skims)", "f", 4.0, 2.0, 80.0, 1.0],
 	["FLIGHT", "invert", "invert_updown", "b", false],
+	["FLIGHT", "stick_side", "stick_side", "c", 0, ["side_left", "side_right"]],
 	["FLIGHT", "crashes", "Crashes (dive into the ground to eject)", "b", true],
 	["FLIGHT FEEL (DEBUG)", "assist", "Turn assist (0 = simulator)", "f", 0.7, 0.0, 1.0, 0.05],
 	["FLIGHT FEEL (DEBUG)", "g_tol", "G tolerance (grey-out starts)", "f", 8.0, 5.0, 12.0, 0.5],
@@ -79,6 +80,7 @@ const PLAYER := [
 	["GRAPHICS", "quality", "Graphics quality"],
 	["SOUND", "volume", "Sound volume"],
 	["SOUND", "music", "Music volume"],
+	["CONTROLS", "stick_side", "stick_side"],
 	["CONTROLS", "invert", "invert_updown"],
 	["CONTROLS", "vibration", "Vibration"],
 ]

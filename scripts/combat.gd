@@ -6,6 +6,8 @@ extends Node3D
 enum { BULLET, FLAK, BOMB, BLD_SHOT }
 const MAX := 400
 const PLAYER_SPEED := 430.0
+## Gun convergence past the plane: the chase-view reticle sits this far out.
+const CONVERGE := 600.0
 const GROUND_TRACER := -2 # `target` tag: ground fire, drawn as long tracer streaks
 
 var pos := PackedVector3Array()

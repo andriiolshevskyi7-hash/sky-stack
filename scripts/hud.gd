@@ -83,7 +83,7 @@ func _draw() -> void:
 	# banner
 	if game.banner_time > 0.0 and game.banner != "":
 		var a := clampf(game.banner_time, 0.0, 1.0)
-		# above the reticle (it sits a little below the middle of the screen)
+		# above the reticle (the middle of the screen)
 		var by := vs.y * 0.26
 		ctext(vs.x * 0.5, by, game.banner, 40, Color(1, 0.95, 0.6, a))
 		if game.banner_sub != "":
@@ -386,32 +386,36 @@ func _draw_lock(_vs: Vector2) -> void:
 		text(p + Vector2(-half, half + 22 * s), "LOCK", 15, col, HORIZONTAL_ALIGNMENT_CENTER, half * 2.0)
 
 
-## Aim scheme reticles (chase and cockpit):
-##  NOSE - where the plane points now (a small winged cross), with the gun
-##         lead marker on the nearest enemy ahead (red when the nose is on it)
-##  AIM  - the circle the pilot drags around; the instructor flies the nose
-##         onto it. Off-screen it becomes an arrow on the screen edge.
-## Plus the instructor's PULL UP warning and the flares counter.
+## The gun reticle: in the chase view a static one in the screen centre
+## (the rounds converge there, Jet.gun_dir), in the cockpit where the nose
+## points; with the gun lead marker on the nearest enemy ahead (red when the
+## reticle is on it).
 func _draw_aim(vs: Vector2) -> void:
 	var jet: Jet = game.jet
 	if not jet.alive:
 		return
 	var cam: Camera3D = game.cam
 	var lw := maxf(2.0, roundf(2.0 * s))
-	var nose_w := jet.position + jet.forward3() * 1500.0
 	var nose := Vector2.INF
-	if not cam.is_position_behind(nose_w):
-		nose = _screen(nose_w)
-		var r := 9.0 * s
-		for pass_i in 2:
-			# dark outline first, then the bright symbol
-			var col := Color(0.0, 0.08, 0.04, 0.55) if pass_i == 0 else Color(0.6, 1.0, 0.7, 1.0)
-			var w := lw + 2.0 * s if pass_i == 0 else lw
-			draw_arc(nose, r, 0, TAU, 20, col, w)
-			draw_line(nose + Vector2(-r * 2.6, 0), nose + Vector2(-r, 0), col, w)
-			draw_line(nose + Vector2(r, 0), nose + Vector2(r * 2.6, 0), col, w)
-			draw_line(nose + Vector2(0, -r), nose + Vector2(0, -r * 1.9), col, w)
-		_draw_lead(nose, lw)
+	if game.cam.cockpit_blend < 0.5 and jet.aim_point != Vector3.INF:
+		# chase view: a static reticle in the screen centre (the rounds go there)
+		nose = Vector2(game.pv.low) * 0.5 * game.pv.pixel_scale + game.pv.display.position
+	else:
+		var nose_w := jet.position + jet.forward3() * 1500.0
+		if not cam.is_position_behind(nose_w):
+			nose = _screen(nose_w)
+	if nose == Vector2.INF:
+		return
+	var r := 9.0 * s
+	for pass_i in 2:
+		# dark outline first, then the bright symbol
+		var col := Color(0.0, 0.08, 0.04, 0.55) if pass_i == 0 else Color(0.6, 1.0, 0.7, 1.0)
+		var w := lw + 2.0 * s if pass_i == 0 else lw
+		draw_arc(nose, r, 0, TAU, 20, col, w)
+		draw_line(nose + Vector2(-r * 2.6, 0), nose + Vector2(-r, 0), col, w)
+		draw_line(nose + Vector2(r, 0), nose + Vector2(r * 2.6, 0), col, w)
+		draw_line(nose + Vector2(0, -r), nose + Vector2(0, -r * 1.9), col, w)
+	_draw_lead(nose, lw)
 
 
 ## Gun lead marker: where to put the nose so the rounds meet the nearest

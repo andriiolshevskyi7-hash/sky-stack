@@ -155,9 +155,12 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 		if absf(ang) > lim:
 			up_o = lvl.rotated(vf, signf(ang) * lim)
 	var d := chase_distance(jet)
-	var el := deg_to_rad(FlightTuning.height_deg)
+	# behind and above, looking along the view direction: the plane sits at
+	# plane_screen_y of the screen height, the screen centre (the gun
+	# reticle) is where the nose points, far ahead
+	var el := atan(2.0 * (FlightTuning.plane_screen_y - 0.5) * tan(deg_to_rad(FOV[Mode.CHASE]) * 0.5))
 	var p := jp - vf * d * cos(el) + up_o * d * sin(el)
-	var t := jp + vf * d * FlightTuning.look_ahead
+	var t := p + vf * 4000.0
 	if look != Vector2.ZERO:
 		# free look: orbit around the plane
 		var off := p - jp
@@ -172,10 +175,7 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	if Jet.ground != null:
 		gy = Jet.ground.height(p.x, p.z)
 	p.y = maxf(p.y, gy + FlightTuning.ground_clearance)
-	var tr := Transform3D(Basis.IDENTITY, p).looking_at(t, up_o)
-	if FlightTuning.tilt_deg != 0.0:
-		tr.basis = tr.basis * Basis(Vector3.RIGHT, deg_to_rad(FlightTuning.tilt_deg))
-	return tr
+	return Transform3D(Basis.IDENTITY, p).looking_at(t, up_o)
 
 
 ## 1 = the view pitches with the nose all the way (view_down / view_up at

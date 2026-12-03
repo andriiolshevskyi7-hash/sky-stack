@@ -1,14 +1,14 @@
 class_name Controls
 extends Node
 ## Touch controls for a landscape phone. One way to fly (assisted stick,
-## Jet._stick_roll_pitch):
-##  LEFT  - a FIXED joystick in the bottom-left corner, always drawn (ring =
-##         full deflection). It is a direction ON THE SCREEN: right = turn
-##         right, up = climb, down = descend, a diagonal = both, however the
-##         plane is banked (Settings -> "Invert up / down" swaps up and
-##         down). The plane picks its own bank and pull (Jet._screen_steer);
-##         let go and it levels itself.
-##  RIGHT free area - drag = free look (the view turns, springs back).
+## Jet._screen_steer):
+##  JOYSTICK - bottom left (Settings -> "Joystick left / right" moves it to
+##         the right and FIRE / MISSILE / LOOP to the left), always drawn
+##         (ring = full deflection; a finger past the ring drags the ring
+##         along). Side = bank, in proportion (the bank turns the plane by
+##         itself); up = nose up, down = nose down against the horizon
+##         ("Invert up / down" swaps them). Let go and it levels itself.
+##  The other half of the screen - drag = free look (springs back).
 ##  Right edge THROTTLE lever (stays where left, top = afterburner),
 ##  FIRE / MISSILE / LOOP icon buttons in an arc, VIEW / PAUSE / INTEL at the
 ##  top. DOUBLE TAP anywhere off the buttons = release FLARES.
@@ -36,14 +36,22 @@ var ui_scale := 1.0
 var invert := false
 var enabled := true
 var helper_buttons := true
+## The joystick on the right (FIRE / MISSILE / LOOP move to the left).
+var stick_right := false:
+	set(v):
+		stick_right = v
+		if is_inside_tree():
+			_layout()
 
 ## Button shapes in screen px. Round buttons store their bounding square.
 var btn := {} # name -> Rect2
 const ROUND := ["fire", "missile", "loop"]
 var throttle_rect := Rect2()
-## The fixed joystick: centre and radius (= full deflection) in screen px.
-## drag_start is the centre, drag_pos the finger while it is held.
+## The joystick: centre and radius (= full deflection) in screen px.
+## drag_home is where it rests, drag_start its centre now (it follows a
+## finger dragged past the ring), drag_pos the finger while it is held.
 var drag_radius := 92.0
+var drag_home := Vector2.ZERO
 var drag_start := Vector2.ZERO
 var drag_pos := Vector2.ZERO
 var dragging := false
@@ -87,21 +95,40 @@ func _layout() -> void:
 	var tw := 78.0 * u
 	throttle_rect = Rect2(Vector2(s.x - m - tw, 132.0 * u), Vector2(tw, s.y - m - 132.0 * u))
 	# icon buttons on an arc around the right thumb, left of the throttle
+	# (mirrored to the left thumb when the joystick is on the right)
 	var c := Vector2(throttle_rect.position.x - 56.0 * u, s.y - m)
 	var r := 215.0 * u
+	var arc := {"fire": [198.0, 66.0], "missile": [236.0, 52.0], "loop": [270.0, 46.0]}
 	btn = {
-		"fire": _round(c + Vector2(cos(deg_to_rad(198.0)), sin(deg_to_rad(198.0))) * r, 66.0 * u),
-		"missile": _round(c + Vector2(cos(deg_to_rad(236.0)), sin(deg_to_rad(236.0))) * r, 52.0 * u),
-		"loop": _round(c + Vector2(cos(deg_to_rad(270.0)), sin(deg_to_rad(270.0))) * r, 46.0 * u),
 		"pause": Rect2(Vector2(s.x - m - 64.0 * u, m), Vector2(64.0 * u, 56.0 * u)),
 		"view": Rect2(Vector2(s.x - m - 64.0 * u * 2.0 - 14.0 * u, m), Vector2(64.0 * u, 56.0 * u)),
 		"intel": Rect2(Vector2(s.x - m - 64.0 * u * 2.0 - 14.0 * u * 2.0 - 120.0 * u, m), Vector2(120.0 * u, 56.0 * u)),
 	}
-	# the joystick: bottom-left, clear of the screen edge
-	drag_radius = 92.0 * u
-	drag_start = Vector2(m + drag_radius + 46.0 * u, s.y - m - drag_radius - 34.0 * u)
+	for n in arc:
+		var bc: Vector2 = c + Vector2(cos(deg_to_rad(arc[n][0])), sin(deg_to_rad(arc[n][0]))) * r
+		if stick_right:
+			bc.x = s.x - bc.x
+		btn[n] = _round(bc, float(arc[n][1]) * u)
+	# the joystick: a quarter of the screen height across, bottom left (or
+	# bottom right, left of the throttle), clear of the screen edges
+	drag_radius = FlightTuning.stick_size * s.y * 0.5
+	var sx := m + drag_radius + 46.0 * u
+	if stick_right:
+		sx = throttle_rect.position.x - 24.0 * u - drag_radius
+	drag_home = Vector2(sx, s.y - m - drag_radius - 34.0 * u)
 	if not dragging:
+		drag_start = drag_home
 		drag_pos = drag_start
+
+
+## Floating centre: a finger past the ring pulls the ring along, so it
+## never slips off the stick (the deflection stays full that way).
+func _follow_finger() -> void:
+	if not FlightTuning.stick_follow:
+		return
+	var off := drag_pos - drag_start
+	if off.length() > drag_radius:
+		drag_start = drag_pos - off.normalized() * drag_radius
 
 
 func _round(center: Vector2, radius: float) -> Rect2:
@@ -113,7 +140,7 @@ func button_center(n: String) -> Vector2:
 	if n == "throttle":
 		return throttle_rect.get_center()
 	if n == "stick":
-		return drag_start
+		return drag_home
 	return btn[n].get_center()
 
 
@@ -128,6 +155,7 @@ func reset() -> void:
 	_drag_index = -1
 	_look_index = -1
 	dragging = false
+	drag_start = drag_home
 	drag_pos = drag_start
 	stick = Vector2.ZERO
 	_look_drag = Vector2.ZERO
@@ -205,15 +233,17 @@ func _input(event: InputEvent) -> void:
 			_touch_last[e.index] = e.position
 			_touch_max[e.index] = 0.0
 			var vw := get_viewport().get_visible_rect().size.x
-			var on_stick := e.position.distance_to(drag_start) < drag_radius * GRAB
+			var on_stick := e.position.distance_to(drag_home) < drag_radius * GRAB
 			if b != "":
 				_touch_role[e.index] = b
 			elif on_stick and _drag_index < 0:
 				_drag_index = e.index
 				_touch_role[e.index] = "drag"
+				drag_start = drag_home
 				drag_pos = e.position
+				_follow_finger()
 				dragging = true
-			elif e.position.x > vw * 0.5 and _look_index < 0:
+			elif (e.position.x < vw * 0.5 if stick_right else e.position.x > vw * 0.5) and _look_index < 0:
 				_touch_role[e.index] = "look"
 				_look_index = e.index
 				_look_drag = Vector2.ZERO
@@ -230,6 +260,7 @@ func _input(event: InputEvent) -> void:
 			if e.index == _drag_index:
 				_drag_index = -1
 				dragging = false
+				drag_start = drag_home
 				drag_pos = drag_start
 			if e.index == _look_index:
 				_look_index = -1
@@ -245,6 +276,7 @@ func _input(event: InputEvent) -> void:
 			_look_drag = e.position - _touch_p0.get(e.index, e.position)
 		elif e.index == _drag_index:
 			drag_pos = e.position
+			_follow_finger()
 		_touch_last[e.index] = e.position
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
