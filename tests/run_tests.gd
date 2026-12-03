@@ -955,6 +955,13 @@ func test_free_flight(main: Node) -> void:
 	pp.write_res = false # never rewrite the shipped config from a test
 	await _tap_at(pp.button_rect().get_center())
 	check(pp.open, "«ФІЗИКА» opens the panel")
+	var no_hint: Array = []
+	for g in PhysicsPanel.GROUPS:
+		for r in g[1]:
+			for v in (r if r is Array else [r]):
+				if str(PhysicsPanel.HINTS.get(v, "")).length() < 20 or not PhysicsPanel.NAMES.has(v):
+					no_hint.append(v)
+	check(no_hint.is_empty(), "every Physics panel slider has a name and a hint line %s" % [no_hint])
 	# a slider: roll rate to its top, at once; the panel touch is not the guns' or the view's
 	pp._layout()
 	var ri := -1
