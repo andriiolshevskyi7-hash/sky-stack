@@ -1,0 +1,895 @@
+{
+	"pool": {
+		"player_kill": [
+			{
+				"who": "DID",
+				"lines": [
+					"D_POOL_PLAYER_KILL_DID_1",
+					"D_POOL_PLAYER_KILL_DID_2",
+					"D_POOL_PLAYER_KILL_DID_3"
+				]
+			},
+			{
+				"who": "PELMEN",
+				"lines": [
+					"D_POOL_PLAYER_KILL_PELMEN_1",
+					"D_POOL_PLAYER_KILL_PELMEN_2",
+					"D_POOL_PLAYER_KILL_PELMEN_3"
+				]
+			}
+		],
+		"pelmen_kill": [
+			{
+				"who": "PELMEN",
+				"lines": [
+					"D_POOL_PELMEN_KILL_PELMEN_1",
+					"D_POOL_PELMEN_KILL_PELMEN_2",
+					"D_POOL_PELMEN_KILL_PELMEN_3"
+				]
+			}
+		],
+		"player_hit": [
+			{
+				"who": "DID",
+				"lines": [
+					"D_POOL_PLAYER_HIT_DID_1",
+					"D_POOL_PLAYER_HIT_DID_2"
+				]
+			},
+			{
+				"who": "PELMEN",
+				"lines": [
+					"D_POOL_PLAYER_HIT_PELMEN_1",
+					"D_POOL_PLAYER_HIT_PELMEN_2"
+				]
+			}
+		],
+		"hull_low": [
+			{
+				"who": "DID",
+				"lines": [
+					"D_POOL_HULL_LOW_DID_1"
+				]
+			},
+			{
+				"who": "INIY",
+				"lines": [
+					"D_POOL_HULL_LOW_INIY_1",
+					"D_POOL_HULL_LOW_INIY_2"
+				]
+			}
+		],
+		"fuel_low": [
+			{
+				"who": "DID",
+				"lines": [
+					"D_POOL_FUEL_LOW_DID_1"
+				]
+			}
+		],
+		"missile_out": [
+			{
+				"who": "INIY",
+				"lines": [
+					"D_POOL_MISSILE_OUT_INIY_1"
+				]
+			}
+		],
+		"enemy_on_tail": [
+			{
+				"who": "DID",
+				"lines": [
+					"D_POOL_ENEMY_ON_TAIL_DID_1",
+					"D_POOL_ENEMY_ON_TAIL_DID_2"
+				]
+			},
+			{
+				"who": "PELMEN",
+				"lines": [
+					"D_POOL_ENEMY_ON_TAIL_PELMEN_1"
+				]
+			}
+		],
+		"saved_by_pelmen": [
+			{
+				"who": "PELMEN",
+				"lines": [
+					"D_POOL_SAVED_BY_PELMEN_PELMEN_1"
+				]
+			}
+		],
+		"low_altitude": [
+			{
+				"who": "DID",
+				"lines": [
+					"D_POOL_LOW_ALTITUDE_DID_1",
+					"D_POOL_LOW_ALTITUDE_DID_2"
+				]
+			}
+		],
+		"mission_failed": [
+			{
+				"who": "DID",
+				"lines": [
+					"D_POOL_MISSION_FAILED_DID_1"
+				]
+			}
+		],
+		"player_crashed": [
+			{
+				"who": "PELMEN",
+				"lines": [
+					"D_POOL_PLAYER_CRASHED_PELMEN_1"
+				]
+			}
+		]
+	},
+	"lida": {
+		"upgrade_screen_open": [
+			"D_LIDA_UPGRADE_SCREEN_OPEN_1",
+			"D_LIDA_UPGRADE_SCREEN_OPEN_2"
+		],
+		"upgrade_armor": [
+			"D_LIDA_UPGRADE_ARMOR_1"
+		],
+		"upgrade_missiles": [
+			"D_LIDA_UPGRADE_MISSILES_1"
+		],
+		"upgrade_guns": [
+			"D_LIDA_UPGRADE_GUNS_1"
+		],
+		"upgrade_engine": [
+			"D_LIDA_UPGRADE_ENGINE_1"
+		],
+		"upgrade_not_enough": [
+			"D_LIDA_UPGRADE_NOT_ENOUGH_1"
+		],
+		"upgrade_leave_none": [
+			"D_LIDA_UPGRADE_LEAVE_NONE_1"
+		]
+	},
+	"cutscenes": {
+		"prologue": [
+			{
+				"dir": "D_CS_PROLOGUE_1"
+			},
+			{
+				"who": "WATCH",
+				"text": "D_CS_PROLOGUE_2"
+			},
+			{
+				"who": "CAPTAIN_GORDIY",
+				"text": "D_CS_PROLOGUE_3"
+			},
+			{
+				"dir": "D_CS_PROLOGUE_4"
+			},
+			{
+				"who": "WATCH",
+				"text": "D_CS_PROLOGUE_5"
+			},
+			{
+				"who": "CAPTAIN_GORDIY",
+				"text": "D_CS_PROLOGUE_6"
+			},
+			{
+				"dir": "D_CS_PROLOGUE_7"
+			},
+			{
+				"who": "GREY_VOICE",
+				"text": "D_CS_PROLOGUE_8",
+				"note": "D_NOTE_1"
+			},
+			{
+				"dir": "D_CS_PROLOGUE_9"
+			},
+			{
+				"who": "LIDA",
+				"text": "D_CS_PROLOGUE_10"
+			},
+			{
+				"dir": "D_CS_PROLOGUE_11"
+			}
+		],
+		"airfield_morning": [
+			{
+				"dir": "D_CS_AIRFIELD_MORNING_1"
+			},
+			{
+				"who": "DID",
+				"text": "D_CS_AIRFIELD_MORNING_2"
+			},
+			{
+				"who": "INIY",
+				"text": "D_CS_AIRFIELD_MORNING_3"
+			},
+			{
+				"who": "DID",
+				"text": "D_CS_AIRFIELD_MORNING_4"
+			},
+			{
+				"who": "PELMEN",
+				"text": "D_CS_AIRFIELD_MORNING_5"
+			},
+			{
+				"who": "DID",
+				"text": "D_CS_AIRFIELD_MORNING_6"
+			},
+			{
+				"who": "PELMEN",
+				"text": "D_CS_AIRFIELD_MORNING_7"
+			},
+			{
+				"dir": "D_CS_AIRFIELD_MORNING_8"
+			},
+			{
+				"who": "VARGA",
+				"text": "D_CS_AIRFIELD_MORNING_9"
+			},
+			{
+				"who": "INIY",
+				"text": "D_CS_AIRFIELD_MORNING_10"
+			},
+			{
+				"who": "VARGA",
+				"text": "D_CS_AIRFIELD_MORNING_11"
+			},
+			{
+				"who": "DID",
+				"text": "D_CS_AIRFIELD_MORNING_12"
+			},
+			{
+				"who": "VARGA",
+				"text": "D_CS_AIRFIELD_MORNING_13"
+			},
+			{
+				"dir": "D_CS_AIRFIELD_MORNING_14"
+			},
+			{
+				"who": "LIDA",
+				"text": "D_CS_AIRFIELD_MORNING_15"
+			}
+		],
+		"m01_after": [
+			{
+				"dir": "D_CS_M01_AFTER_1"
+			},
+			{
+				"who": "LIDA",
+				"text": "D_CS_M01_AFTER_2"
+			},
+			{
+				"who": "PELMEN",
+				"text": "D_CS_M01_AFTER_3"
+			},
+			{
+				"who": "DID",
+				"text": "D_CS_M01_AFTER_4"
+			}
+		],
+		"siren": [
+			{
+				"dir": "D_CS_SIREN_1"
+			},
+			{
+				"who": "RADIO_KORVEN",
+				"text": "D_CS_SIREN_2"
+			},
+			{
+				"dir": "D_CS_SIREN_3"
+			},
+			{
+				"who": "VARGA",
+				"text": "D_CS_SIREN_4"
+			},
+			{
+				"who": "DID",
+				"text": "D_CS_SIREN_5"
+			},
+			{
+				"who": "PELMEN",
+				"text": "D_CS_SIREN_6"
+			},
+			{
+				"who": "DID",
+				"text": "D_CS_SIREN_7",
+				"note": "D_NOTE_2"
+			}
+		],
+		"bullet": [
+			{
+				"dir": "D_CS_BULLET_1"
+			},
+			{
+				"who": "LIDA",
+				"text": "D_CS_BULLET_2"
+			},
+			{
+				"dir": "D_CS_BULLET_3"
+			},
+			{
+				"who": "LIDA",
+				"text": "D_CS_BULLET_4"
+			},
+			{
+				"dir": "D_CS_BULLET_5"
+			}
+		]
+	},
+	"missions": {
+		"m01": {
+			"briefing": [
+				{
+					"who": "DID",
+					"text": "D_M01_B_1"
+				},
+				{
+					"who": "PELMEN",
+					"text": "D_M01_B_2"
+				},
+				{
+					"who": "DID",
+					"text": "D_M01_B_3"
+				},
+				{
+					"who": "DID",
+					"text": "D_M01_B_4"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_START"
+					}
+				],
+				"tut_turn": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_TUT_TURN"
+					}
+				],
+				"tut_turn_done": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_TUT_TURN_DONE"
+					}
+				],
+				"tut_throttle": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_TUT_THROTTLE"
+					}
+				],
+				"tut_targets": [
+					{
+						"who": "PELMEN",
+						"text": "D_M01_R_TUT_TARGETS"
+					}
+				],
+				"tut_targets_done": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_TUT_TARGETS_DONE"
+					}
+				],
+				"tut_missile": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_TUT_MISSILE"
+					}
+				],
+				"heater_break": [
+					{
+						"who": "INIY",
+						"text": "D_M01_R_HEATER_BREAK"
+					},
+					{
+						"who": "DID",
+						"text": "D_M01_R_HEATER_BREAK_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M01_R_HEATER_BREAK_3"
+					}
+				],
+				"cold_mid": [
+					{
+						"who": "INIY",
+						"text": "D_M01_R_COLD_MID"
+					}
+				],
+				"grey_appear": [
+					{
+						"who": "PELMEN",
+						"text": "D_M01_R_GREY_APPEAR"
+					},
+					{
+						"who": "DID",
+						"text": "D_M01_R_GREY_APPEAR_2"
+					}
+				],
+				"grey_pass": [
+					{
+						"who": "PELMEN",
+						"text": "D_M01_R_GREY_PASS"
+					}
+				],
+				"grey_gone": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_GREY_GONE"
+					}
+				],
+				"return_to_base": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_RETURN_TO_BASE"
+					}
+				],
+				"landing_done": [
+					{
+						"who": "DID",
+						"text": "D_M01_R_LANDING_DONE"
+					}
+				]
+			}
+		},
+		"m02": {
+			"briefing": [
+				{
+					"who": "VARGA",
+					"text": "D_M02_B_1"
+				},
+				{
+					"who": "DID",
+					"text": "D_M02_B_2"
+				},
+				{
+					"who": "INIY",
+					"text": "D_M02_B_3"
+				},
+				{
+					"who": "DID",
+					"text": "D_M02_B_4"
+				},
+				{
+					"who": "LIDA",
+					"text": "D_M02_B_5"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DID",
+						"text": "D_M02_R_START"
+					}
+				],
+				"first_barge": [
+					{
+						"who": "PELMEN",
+						"text": "D_M02_R_FIRST_BARGE"
+					},
+					{
+						"who": "DID",
+						"text": "D_M02_R_FIRST_BARGE_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M02_R_FIRST_BARGE_3"
+					}
+				],
+				"half_barges": [
+					{
+						"who": "KORNIYCHUK",
+						"text": "D_M02_R_HALF_BARGES"
+					}
+				],
+				"enemy_fighters": [
+					{
+						"who": "DID",
+						"text": "D_M02_R_ENEMY_FIGHTERS"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M02_R_ENEMY_FIGHTERS_2"
+					}
+				],
+				"flagship_hit": [
+					{
+						"who": "KORNIYCHUK",
+						"text": "D_M02_R_FLAGSHIP_HIT"
+					}
+				],
+				"flagship_lost": [
+					{
+						"who": "DID",
+						"text": "D_M02_R_FLAGSHIP_LOST",
+						"note": "D_NOTE_3"
+					}
+				],
+				"barges_near_shore": [
+					{
+						"who": "DID",
+						"text": "D_M02_R_BARGES_NEAR_SHORE"
+					}
+				],
+				"last_barge": [
+					{
+						"who": "INIY",
+						"text": "D_M02_R_LAST_BARGE"
+					},
+					{
+						"who": "DID",
+						"text": "D_M02_R_LAST_BARGE_2"
+					}
+				],
+				"victory": [
+					{
+						"who": "PELMEN",
+						"text": "D_M02_R_VICTORY"
+					},
+					{
+						"who": "DID",
+						"text": "D_M02_R_VICTORY_2"
+					}
+				],
+				"defeat": [
+					{
+						"who": "DID",
+						"text": "D_M02_R_DEFEAT"
+					}
+				]
+			}
+		},
+		"m03": {
+			"briefing": [
+				{
+					"who": "DID",
+					"text": "D_M03_B_1"
+				},
+				{
+					"who": "VARGA",
+					"text": "D_M03_B_2"
+				},
+				{
+					"who": "PELMEN",
+					"text": "D_M03_B_3"
+				},
+				{
+					"who": "DID",
+					"text": "D_M03_B_4"
+				},
+				{
+					"who": "PELMEN",
+					"text": "D_M03_B_5"
+				},
+				{
+					"who": "LIDA",
+					"text": "D_M03_B_6"
+				},
+				{
+					"who": "INIY",
+					"text": "D_M03_B_7"
+				},
+				{
+					"who": "LIDA",
+					"text": "D_M03_B_8"
+				},
+				{
+					"who": "VARGA",
+					"text": "D_M03_B_9"
+				},
+				{
+					"who": "DID",
+					"text": "D_M03_B_10"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DID",
+						"text": "D_M03_R_START"
+					}
+				],
+				"bomber_down": [
+					{
+						"who": "DID",
+						"text": "D_M03_R_BOMBER_DOWN_1"
+					}
+				],
+				"baron_intro": [
+					{
+						"who": "BARON",
+						"text": "D_M03_R_BARON_INTRO"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M03_R_BARON_INTRO_2"
+					},
+					{
+						"who": "BARON",
+						"text": "D_M03_R_BARON_INTRO_3"
+					}
+				],
+				"baron_attacks_player": [
+					{
+						"who": "BARON",
+						"text": "D_M03_R_BARON_ATTACKS_PLAYER"
+					}
+				],
+				"baron_on_tail": [
+					{
+						"who": "DID",
+						"text": "D_M03_R_BARON_ON_TAIL"
+					}
+				],
+				"baron_missile": [
+					{
+						"who": "PELMEN",
+						"text": "D_M03_R_BARON_MISSILE"
+					}
+				],
+				"player_chases_baron": [
+					{
+						"who": "DID",
+						"text": "D_M03_R_PLAYER_CHASES_BARON"
+					}
+				],
+				"bomb_on_city": [
+					{
+						"who": "VARGA",
+						"text": "D_M03_R_BOMB_ON_CITY",
+						"note": "D_NOTE_4",
+						"noise": true
+					}
+				],
+				"half_bombers": [
+					{
+						"who": "DID",
+						"text": "D_M03_R_HALF_BOMBERS"
+					}
+				],
+				"last_bomber": [
+					{
+						"who": "INIY",
+						"text": "D_M03_R_LAST_BOMBER"
+					}
+				],
+				"baron_retreat": [
+					{
+						"who": "BARON",
+						"text": "D_M03_R_BARON_RETREAT"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M03_R_BARON_RETREAT_2"
+					}
+				],
+				"victory": [
+					{
+						"who": "DID",
+						"text": "D_M03_R_VICTORY"
+					}
+				],
+				"defeat": [
+					{
+						"who": "DID",
+						"text": "D_M03_R_DEFEAT"
+					}
+				]
+			},
+			"moments": {
+				"baron_appears": "D_M03_R_BARON_APPEARS"
+			}
+		},
+		"m04": {
+			"briefing": [
+				{
+					"who": "VARGA",
+					"text": "D_M04_B_1"
+				},
+				{
+					"who": "DID",
+					"text": "D_M04_B_2"
+				},
+				{
+					"who": "PELMEN",
+					"text": "D_M04_B_3"
+				},
+				{
+					"who": "DID",
+					"text": "D_M04_B_4"
+				},
+				{
+					"who": "VARGA",
+					"text": "D_M04_B_5"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DID",
+						"text": "D_M04_R_START"
+					}
+				],
+				"head_destroyed": [
+					{
+						"who": "DID",
+						"text": "D_M04_R_HEAD_DESTROYED"
+					}
+				],
+				"tail_destroyed": [
+					{
+						"who": "DID",
+						"text": "D_M04_R_TAIL_DESTROYED"
+					}
+				],
+				"aa_fire": [
+					{
+						"who": "PELMEN",
+						"text": "D_M04_R_AA_FIRE"
+					}
+				],
+				"fuel_truck_destroyed": [
+					{
+						"who": "PELMEN",
+						"text": "D_M04_R_FUEL_TRUCK_DESTROYED"
+					}
+				],
+				"pelmen_claims": [
+					{
+						"who": "PELMEN",
+						"text": "D_M04_R_PELMEN_CLAIMS"
+					},
+					{
+						"who": "DID",
+						"text": "D_M04_R_PELMEN_CLAIMS_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M04_R_PELMEN_CLAIMS_3"
+					}
+				],
+				"enemy_fighters": [
+					{
+						"who": "DID",
+						"text": "D_M04_R_ENEMY_FIGHTERS"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M04_R_ENEMY_FIGHTERS_2"
+					}
+				],
+				"grey_burst": [
+					{
+						"who": "INIY",
+						"text": "D_M04_R_GREY_BURST_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "D_M04_R_GREY_BURST_3"
+					},
+					{
+						"who": "DID",
+						"text": "D_M04_R_GREY_BURST_4"
+					}
+				],
+				"column_escaping": [
+					{
+						"who": "DID",
+						"text": "D_M04_R_COLUMN_ESCAPING"
+					}
+				],
+				"victory": [
+					{
+						"who": "DID",
+						"text": "D_M04_R_VICTORY"
+					}
+				],
+				"defeat": [
+					{
+						"who": "DID",
+						"text": "D_M04_R_DEFEAT"
+					}
+				]
+			},
+			"moments": {
+				"grey_burst": "D_M04_R_GREY_BURST"
+			},
+			"after_landing": [
+				{
+					"who": "DID",
+					"text": "D_M04_AFTER_1"
+				},
+				{
+					"who": "PELMEN",
+					"text": "D_M04_AFTER_2"
+				},
+				{
+					"who": "DID",
+					"text": "D_M04_AFTER_3"
+				}
+			]
+		}
+	},
+	"korven": {
+		"m02_after": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "D_M02_KORVEN_1"
+			}
+		],
+		"m03_after": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "D_M03_KORVEN_1"
+			},
+			{
+				"who": "RADIO_KORVEN",
+				"text": "D_M03_KORVEN_2"
+			}
+		],
+		"act1_end": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "D_KORVEN_ACT1_END_1"
+			}
+		]
+	},
+	"ratings": {
+		"1": [
+			"C_RATE_1_A",
+			"C_RATE_1_B"
+		],
+		"2": [
+			"C_RATE_2_A",
+			"C_RATE_2_B"
+		],
+		"3": [
+			"C_RATE_3_A",
+			"C_RATE_3_B"
+		],
+		"4": [
+			"C_RATE_4_A",
+			"C_RATE_4_B"
+		],
+		"5": [
+			"C_RATE_5_A",
+			"C_RATE_5_B"
+		],
+		"6": [
+			"C_RATE_6_A",
+			"C_RATE_6_B"
+		],
+		"7": [
+			"C_RATE_7_A",
+			"C_RATE_7_B"
+		],
+		"8": [
+			"C_RATE_8_A",
+			"C_RATE_8_B"
+		],
+		"9": [
+			"C_RATE_9_A",
+			"C_RATE_9_B"
+		],
+		"10": [
+			"C_RATE_10_A",
+			"C_RATE_10_B"
+		]
+	},
+	"speakers": {
+		"DID": "C_NAME_DID",
+		"PELMEN": "C_NAME_PELMEN",
+		"INIY": "C_NAME_INIY",
+		"LIDA": "C_NAME_LIDA",
+		"VARGA": "C_NAME_VARGA",
+		"BARON": "C_NAME_BARON",
+		"KORNIYCHUK": "C_NAME_KORNIYCHUK",
+		"RADIO_KORVEN": "C_NAME_RADIO_KORVEN",
+		"WATCH": "C_NAME_WATCH",
+		"CAPTAIN_GORDIY": "C_NAME_CAPTAIN_GORDIY",
+		"GREY_VOICE": "C_NAME_GREY_VOICE"
+	}
+}

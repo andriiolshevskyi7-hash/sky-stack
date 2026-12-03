@@ -53,6 +53,18 @@ func _ready() -> void:
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
+	if OS.get_cmdline_user_args().has("--radio-only"):
+		# quick loop: the radio and the dialogue texts (stage 3)
+		var rm: Node = load("res://main.tscn").instantiate()
+		get_tree().root.add_child(rm)
+		await get_tree().process_frame
+		get_tree().root.size = Vector2i(1344, 648)
+		await _frames(2)
+		await test_radio(rm)
+		await test_campaign_run(rm)
+		print("== %d passed, %d failed ==" % [passes, failures])
+		get_tree().quit(1 if failures > 0 else 0)
+		return
 	if OS.get_cmdline_user_args().has("--menu-only"):
 		# quick loop: the main menu never starts a flight by itself
 		var mm: Node = load("res://main.tscn").instantiate()
@@ -270,14 +282,15 @@ func test_campaign_run(main: Node) -> void:
 		for u in cr.objs[0]["set"]:
 			u.take_damage(9999.0, main.jet)
 	main.jet.health = main.jet.max_health
-	await get_tree().create_timer(7.5).timeout
+	# (the end waits for the radio's story lines too)
+	await _wait_until(func() -> bool: return main.campaign_ui.visible and main.campaign_ui.page == "result", 20.0)
 	check(main.campaign_ui.visible and main.campaign_ui.page == "result" and Campaign.is_done("m04"), "convoy destroyed: mission done, result shown")
 	var res: Dictionary = main.campaign_ui.info.get("res", {})
 	check(int(res.get("rating", 0)) >= 6 and Campaign.is_unlocked("m05"), "Дід's rating %d (story minimum 6), mission 5 opens" % int(res.get("rating", 0)))
 	main.start_campaign("m05")
 	await get_tree().create_timer(3.4).timeout
 	main.jet.damage(9999.0)
-	await get_tree().create_timer(3.4).timeout
+	await _wait_until(func() -> bool: return main.campaign_ui.page == "result", 20.0)
 	res = main.campaign_ui.info.get("res", {})
 	check(main.campaign_ui.page == "result" and not res.get("ok", true) and res.get("reason", "") == "C_FAIL_CRASHED" and not Campaign.is_done("m05"), "shot down: mission failed, can retry")
 	Profile.data["campaign"] = keep
@@ -827,6 +840,13 @@ func _drag(pos: Vector2, index: int = 0) -> void:
 	Input.parse_input_event(ev)
 
 
+## Real time until cond() holds (or sec run out).
+func _wait_until(cond: Callable, sec: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	while not cond.call() and Time.get_ticks_msec() - t0 < int(sec * 1000.0):
+		await get_tree().process_frame
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
@@ -1313,6 +1333,7 @@ func test_launch() -> void:
 		var errs: Array = await main.test_hook(self)
 		for e in errs:
 			check(false, e)
+	await test_radio(main)
 	await test_campaign_run(main)
 	await test_flight_feel(main)
 	await test_flight_wt(main)
@@ -1488,3 +1509,175 @@ func test_fixes(main: Node) -> void:
 		ok5 = ok5 and absf(row[1] - 0.5) < 0.02 and absf(row[2] - 1.0) < 0.01 and absf(row[3] - 1.0) < 0.01
 	check(ok5 and res[1][0] > res[0][0] * 2.0, "5) full deflection at 90%% of the ring, half halfway, for a small and a big joystick %s" % [res])
 	FlightTuning.steer_mode = mode0
+
+
+## Stage 3: the radio and the dialogue texts. Every line of DIALOGUES.md
+## sections 0..2 is in the locale word for word; the radio queues lines
+## without overlaps, keeps story lines and drops pool lines when busy,
+## times them by length, crackles «(з землі)»; the battle's triggers and
+## the mission's start / victory / defeat play; the briefing talk.
+func test_radio(main: Node) -> void:
+	print("[radio and dialogues]")
+	var d := Radio.load_data()
+	# --- the texts: word for word, every key and speaker present
+	var md := FileAccess.get_file_as_string("res://docs/campaign/DIALOGUES.md")
+	var body := md.substr(md.find("## 0."), md.find("## 3.") - md.find("## 0."))
+	var re := RegEx.new()
+	re.compile("«([^»]*)»")
+	var have := {}
+	for k in _dialogue_keys(d):
+		have[TranslationServer.translate(k)] = true
+	for r in range(1, 11):
+		for v in 2:
+			have[TranslationServer.translate(Campaign.comment_key(r, v))] = true
+	for i in range(1, 5):
+		have[TranslationServer.translate("C_M%02d" % i)] = true # the missions' titles
+	var missing: Array = []
+	var n_lines := 0
+	for mt in re.search_all(body):
+		var q := mt.get_string(1)
+		if q in ["Гордий", "ГОРДОГО", "Перший сніг", "Аеродром, ранок", "Сирена", "Куля"]:
+			continue # titles, not lines
+		n_lines += 1
+		if not have.has(q):
+			missing.append(q)
+	check(n_lines > 180 and missing.is_empty(), "all %d lines of DIALOGUES.md 0..act 1 are in the locale word for word %s" % [n_lines, missing.slice(0, 3)])
+	var bad_keys: Array = []
+	for k in _dialogue_keys(d):
+		if TranslationServer.translate(k) == k:
+			bad_keys.append(k)
+	for sid in d.get("speakers", {}):
+		if TranslationServer.translate("C_NAME_" + sid) == "C_NAME_" + sid:
+			bad_keys.append("C_NAME_" + sid)
+	check(bad_keys.is_empty(), "every dialogue key and speaker name translates %s" % [bad_keys.slice(0, 5)])
+	var pool: Dictionary = d.get("pool", {})
+	check(pool.size() == 11 and pool.has("enemy_on_tail") and pool.has("player_crashed"), "the common radio pool: 11 triggers (%d)" % pool.size())
+	var ms := true
+	for id in ["m01", "m02", "m03", "m04"]:
+		var mm := Radio.mission(id)
+		ms = ms and not mm.get("briefing", []).is_empty() and mm.get("radio", {}).has("start")
+	check(ms, "missions 1-4 have their briefing talk and radio")
+	check(d.get("cutscenes", {}).size() == 5 and d.get("korven", {}).size() == 3 and d.get("lida", {}).size() == 7, "act 1 cutscenes, Радіо Корвен and Ліда's lines are in")
+	var city: Dictionary = Radio.mission("m03")["radio"]["bomb_on_city"][0]
+	check(city.get("who", "") == "VARGA" and city.get("noise", false) and Radio.speaker_label(city) == "ВАРГА (з землі)", "«(з землі)» lines crackle: %s" % Radio.speaker_label(city))
+
+	# --- the queue (driven by hand, no battle)
+	var rd: Radio = main.radio
+	rd.begin("")
+	check(is_equal_approx(Radio.duration("Чисто."), 2.0) and is_equal_approx(Radio.duration("x".repeat(60)), 4.0) and is_equal_approx(Radio.duration("x".repeat(200)), 6.0), "on screen ~1 s per 15 letters, 2..6 s")
+	rd.say_lines(Radio.mission("m02")["radio"]["victory"])
+	check(rd.say_pool("player_kill", ["DID"]) == "", "a pool line is dropped while the radio is busy")
+	var shown: Array = []
+	var overlap := false
+	var on := 0.0
+	for i in 200:
+		var before: Dictionary = rd.cur
+		rd._process(0.05)
+		if not rd.cur.is_empty() and rd.cur != before:
+			if not before.is_empty():
+				overlap = true # a new line with no gap after the old one
+			shown.append(rd.cur["text"])
+		if not rd.cur.is_empty():
+			on += 0.05
+	check(shown == ["D_M02_R_VICTORY", "D_M02_R_VICTORY_2"] and not overlap, "story lines play in order, one at a time, a gap between %s" % [shown])
+	var want_on := Radio.duration(tr("D_M02_R_VICTORY")) + Radio.duration(tr("D_M02_R_VICTORY_2"))
+	check(absf(on - want_on) < 0.2, "each stays its time (%.1f s of %.1f)" % [on, want_on])
+	var last := ""
+	var rep := false
+	for i in 30:
+		rd.clear()
+		var k := rd.say_pool("player_kill", ["DID"])
+		rep = rep or k == last
+		last = k
+	check(not rep, "a pool line never repeats twice in a row")
+	rd.clear()
+	rd.hold = true
+	rd.say_lines(Radio.mission("m01")["radio"]["start"])
+	rd._process(0.5)
+	check(rd.cur.is_empty(), "the radio waits through the countdown")
+	rd.hold = false
+	rd.clear()
+
+	# --- in a mission
+	main.start_campaign("m02")
+	main.match_rules.countdown = 0.0
+	await _frames(4)
+	check(rd.mission_id == "m02" and (rd.played.has("D_M02_R_START") or str(rd.cur.get("text", "")) == "D_M02_R_START"), "mission 2 starts with Дід on the radio")
+	var foe: Jet = null
+	for pl: Jet in main.fleet.planes:
+		if pl.team != main.jet.team:
+			foe = pl
+			break
+	if foe == null:
+		foe = main.fleet.spawn_bot(1, 0.5, BotBrain.DOGFIGHTER, main.jet.position + Vector3(0, 0, 400), 0.0)
+	rd.clear()
+	rd.on_plane_killed(foe, main.jet)
+	var kq: String = rd.queue[0]["text"] if not rd.queue.is_empty() else ""
+	check(kq.begins_with("D_POOL_PLAYER_KILL_"), "a kill: Дід or Пельмень says so (%s)" % kq)
+	# an enemy close behind, nose on the player
+	var me: Jet = main.jet
+	foe.position = me.position - me.forward3() * 300.0
+	foe.set_attitude(me.yaw, 0.0)
+	var behind := rd.on_tail(foe)
+	foe.position = me.position + me.forward3() * 300.0
+	check(behind and not rd.on_tail(foe), "an enemy on the tail is seen (and one ahead is not)")
+	# the end: the victory talk plays before the result screen
+	rd.clear()
+	rd.on_campaign_event("victory")
+	check(rd.story_busy() and rd.queue.size() == 2, "victory: the mission's two lines queue up")
+	var cr: CampaignRun = main.campaign
+	cr.result = "done"
+	cr._end_t = 0.01
+	cr.update(0.1)
+	check(cr.active, "the mission end waits for the radio's story lines")
+	cr.result = ""
+	rd.clear()
+	# defeat with no line of the mission's own: the pool's
+	rd.mission_id = "m01"
+	rd.on_campaign_event("defeat")
+	check(not rd.queue.is_empty() and str(rd.queue[0]["text"]) == "D_POOL_MISSION_FAILED_DID_1", "a defeat with no line of its own: «Відбій. Повертаємось...»")
+	rd.clear()
+	rd.queue.append({"who": "DID", "text": "D_POOL_PLAYER_HIT_DID_1", "story": false})
+	rd.on_player_died()
+	var crash_ok := rd.queue.size() == 1 and str(rd.queue[0]["text"]) == "D_POOL_PLAYER_CRASHED_PELMEN_1"
+	check(crash_ok or not rd.allies_alive().has("PELMEN"), "shot down: Пельмень calls «Іній?!», the chatter is dropped")
+	main.campaign.stop()
+	main.match_rules.running = false
+	rd.end()
+
+	# --- the briefing talk
+	var ui: CampaignUI = main.campaign_ui
+	ui.show_page("briefing", {"mission": Campaign.mission("m01")})
+	ui.queue_redraw()
+	await _frames(2)
+	var nl: int = ui.talk_lines().size()
+	var ok_talk := nl == 4 and ui.talk_i == 0
+	for i in nl:
+		ui.queue_redraw()
+		await _frames(1)
+		var nb: Array = ui._buttons.filter(func(b: Array) -> bool: return b[1] == "C_TALK_NEXT")
+		if nb.is_empty():
+			ok_talk = false
+			break
+		nb[0][2].call()
+	ui.queue_redraw()
+	await _frames(1)
+	var again: Array = ui._buttons.filter(func(b: Array) -> bool: return b[1] == "C_TALK")
+	check(ok_talk and ui.talk_i == nl and again.size() == 1, "briefing: the talk goes line by line (%d), then a TALK button replays it" % nl)
+	ui.close()
+
+
+## Every locale key the dialogue data names.
+func _dialogue_keys(v: Variant) -> Array:
+	var out: Array = []
+	if v is Dictionary:
+		for k in v:
+			if k in ["who", "noise", "speakers"]:
+				continue
+			out += _dialogue_keys(v[k])
+	elif v is Array:
+		for x in v:
+			out += _dialogue_keys(x)
+	elif v is String and (v.begins_with("D_") or v.begins_with("C_")):
+		out.append(v)
+	return out

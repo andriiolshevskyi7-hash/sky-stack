@@ -5,7 +5,9 @@ extends Control
 ##             locked, Дід's best rating per mission
 ##  briefing - Дід's board: the map of the battle area with the start and
 ##             the objectives marked, the mission's plane, time of day,
-##             objectives by phase, bonus objectives; BACK / TO BATTLE
+##             objectives by phase, bonus objectives; BACK / TO BATTLE; the
+##             briefing talk (DIALOGUES.md) in a strip over the board's foot:
+##             a tap = the next line, SKIP; then a TALK button replays it
 ##  result   - mission done / failed; Дід's rating 1..10 with his comment and
 ##             what it was made of (time, hull, accuracy, bonus objectives);
 ##             NEXT / RETRY / RETRY FROM PHASE / TO CAMPAIGN
@@ -20,6 +22,7 @@ var act := 0
 var _buttons: Array = [] # [Rect2, key, Callable]
 var _t := 0.0
 var _maps := {} # map key -> ImageTexture (briefing board)
+var talk_i := 0 # the briefing talk: the line on screen (>= size = done)
 
 const BOARD := Color(0.11, 0.2, 0.17, 0.97) # Дід's chalkboard
 const BOARD_EDGE := Color(0.45, 0.32, 0.2)
@@ -37,6 +40,7 @@ func show_page(p: String, p_info: Dictionary) -> void:
 	page = p
 	info = p_info
 	_t = 0.0
+	talk_i = 0
 	visible = true
 	if p == "campaign":
 		var cur := Campaign.act_of(Campaign.current_id())
@@ -306,6 +310,32 @@ func _draw_briefing(vs: Vector2) -> void:
 	var bw := 240.0 * s
 	_button(Rect2(Vector2(vs.x - 40 * s - bw, vs.y - 74 * s), Vector2(bw, 54 * s)), "C_TO_BATTLE", info.get("on_start", Callable()), UI.PRIMARY, 24)
 	_button(Rect2(Vector2(vs.x - 60 * s - bw * 2.0 + 40 * s, vs.y - 74 * s), Vector2(bw - 40 * s, 54 * s)), "C_BACK", info.get("on_back", Callable()))
+	_draw_talk(vs, Vector2(40 * s, vs.x - 60 * s - bw * 2.0 + 40 * s - 20 * s))
+
+
+## The briefing talk: one line at a time in a strip at the foot of the
+## board (x0..x1); a tap anywhere on it = the next line.
+func talk_lines() -> Array:
+	var m: Dictionary = info.get("mission", {})
+	return Radio.mission(str(m.get("id", ""))).get("briefing", [])
+
+
+func _draw_talk(vs: Vector2, xs: Vector2) -> void:
+	var lines := talk_lines()
+	if lines.is_empty():
+		return
+	if talk_i >= lines.size():
+		_button(Rect2(Vector2(xs.x, vs.y - 74 * s), Vector2(200 * s, 54 * s)), "C_TALK", func() -> void: talk_i = 0)
+		return
+	var r := Rect2(Vector2(xs.x, vs.y - 168 * s), Vector2(xs.y - xs.x, 148 * s))
+	var e: Dictionary = lines[talk_i]
+	Radio.draw_line_box(self, r, e, s * 1.25, 1.0, 0.0, 3)
+	# tap the strip = next; SKIP
+	_buttons.append([r, "C_TALK_NEXT", func() -> void: talk_i += 1])
+	var sk := Rect2(Vector2(r.end.x - 190 * s, r.end.y - 46 * s), Vector2(180 * s, 38 * s))
+	_buttons.push_front([sk, "C_TALK_SKIP", func() -> void: talk_i = lines.size()])
+	UI.button(self, sk, tr("C_TALK_SKIP"), s, UI.NORMAL, 15, "C_TALK_SKIP")
+	_txt(Vector2(sk.position.x - 260 * s, sk.end.y - 12 * s), tr("C_TALK_HINT") % [talk_i + 1, lines.size()], 13, UI.MUTED, 250 * s, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 # ------------------------------------------------------------------ result

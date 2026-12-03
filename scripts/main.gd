@@ -44,6 +44,7 @@ var bases: Bases
 ## story campaign: the screens and the running mission
 var campaign_ui: CampaignUI
 var campaign: CampaignRun
+var radio: Radio
 var _camp_id := ""
 var _player_respawn := -1.0
 var kill_feed: Array = [] # [text, age, color]
@@ -240,6 +241,12 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.game = self
 	layer.add_child(hud)
+	radio = Radio.new()
+	radio.name = "Radio"
+	radio.game = self
+	layer.add_child(radio)
+	campaign.event.connect(radio.on_campaign_event)
+	fleet.plane_killed.connect(func(v: Jet, k: Jet, _a: Jet) -> void: radio.on_plane_killed(v, k))
 	menu = Menu.new()
 	layer.add_child(menu)
 	intel = Intel.new()
@@ -274,6 +281,7 @@ func _ready() -> void:
 		if state == State.PLAY:
 			show_banner(n, "", 0.8))
 	jet.died.connect(_on_jet_died)
+	jet.damaged.connect(func(a: float) -> void: radio.on_player_hit(a))
 	jet.damaged.connect(func(a: float) -> void:
 		flash = minf(0.8, flash + 0.25 + a * 0.02)
 		Controls.haptic(35 + int(minf(a, 30.0) * 2.0), 0.7))
@@ -600,6 +608,13 @@ func _process(delta: float) -> void:
 			controls.enabled = false
 		elif not controls.enabled and jet.alive:
 			controls.enabled = true
+	# the radio: waits through the countdown, listens to the battle; quiet
+	# outside a mission
+	if state == State.PLAY and _in_mission:
+		radio.hold = match_rules.countdown > 0.0
+		radio.scan(delta)
+	elif not _in_mission and radio.mission_id != "":
+		radio.end()
 	controls.blocked = physics_ui.blocked()
 	var frozen := _free_flight and _ff_paused
 	if state != State.TITLE and not frozen:
@@ -944,6 +959,7 @@ func start_match() -> void:
 	fleet.spawn_point = match_rules.spawn_point
 	var sp: Array = match_rules.spawn_point(0)
 	_spawn_player(sp[0], campaign.first_target(camp_m, _camp_phase))
+	radio.begin(_camp_id)
 	campaign.begin(_camp_id, _camp_phase)
 	show_banner(tr("C_MISSION_N") % int(camp_m.get("num", 0)), "«" + tr(camp_m.get("title", "")) + "»", 3.0)
 
@@ -1412,6 +1428,7 @@ func _on_jet_died() -> void:
 		_player_respawn = 3.0
 		return
 	show_banner("SHOT DOWN", "", 2.0)
+	radio.on_player_died()
 	campaign.on_player_died()
 
 

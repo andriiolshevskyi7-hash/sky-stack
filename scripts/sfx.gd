@@ -52,6 +52,8 @@ func _ready() -> void:
 	streams["tone"] = _wav(_beep(2000.0, 0.12))
 	streams["warn"] = _wav(_beep(900.0, 0.09))
 	streams["flare"] = _wav(_flare())
+	streams["radio_on"] = _wav(_radio_click())
+	streams["radio_static"] = _wav(_radio_static())
 	_make_buses()
 	for i in 16:
 		var p := AudioStreamPlayer.new()
@@ -321,6 +323,37 @@ func _bomb() -> PackedFloat32Array:
 		var t := float(i) / RATE
 		ph += (1300.0 - t * 1400.0) / RATE
 		b[i] = sin(ph * TAU) * 0.15 * minf(1.0, t * 10.0)
+	return b
+
+
+## Radio: the press-to-talk click with a short squelch hiss.
+func _radio_click() -> PackedFloat32Array:
+	var b := _buf(0.12)
+	var lp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var click := _sq(t * 1800.0) * 0.2 * exp(-t * 160.0)
+		lp += (_rng.randf_range(-1, 1) - lp) * 0.45
+		b[i] = click + lp * 0.18 * exp(-t * 22.0)
+	return b
+
+
+## Radio: a crackling burst of static (lines «з землі» / «по радіо»).
+func _radio_static() -> PackedFloat32Array:
+	var b := _buf(0.5)
+	var lp := 0.0
+	var hp := 0.0
+	for i in b.size():
+		var t := float(i) / RATE
+		var n := _rng.randf_range(-1, 1)
+		lp += (n - lp) * 0.6
+		var band := lp - hp
+		hp += (lp - hp) * 0.08
+		var crackle := 0.0
+		if _rng.randf() < 0.004:
+			crackle = _rng.randf_range(-0.6, 0.6)
+		var env := minf(1.0, t * 30.0) * minf(1.0, (0.5 - t) * 6.0)
+		b[i] = (band * 0.28 + crackle) * env * (0.7 + 0.3 * sin(t * 37.0))
 	return b
 
 

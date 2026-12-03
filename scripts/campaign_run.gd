@@ -11,6 +11,8 @@ signal event(name: String)
 
 const END_DELAY_OK := 2.5
 const END_DELAY_FAIL := 2.8
+## The end waits at most this long (s) for the radio's last story lines.
+const RADIO_WAIT_MAX := 12.0
 
 var game: Node
 var id := ""
@@ -26,6 +28,7 @@ var bonus: Array = []
 var result := "" # "", "done", "failed"
 var fail_reason := ""
 var _end_t := 0.0
+var _radio_wait := 0.0
 var _tags := {} # bot instance id -> tag
 var _rng := RandomNumberGenerator.new()
 
@@ -47,6 +50,7 @@ func begin(p_id: String, from_phase: int = 0) -> void:
 	active = true
 	result = ""
 	fail_reason = ""
+	_radio_wait = 0.0
 	t = 0.0
 	_tags.clear()
 	start_phase = clampi(from_phase, 0, maxi(0, phase_count() - 1))
@@ -247,6 +251,10 @@ func update(delta: float) -> void:
 	if not active:
 		return
 	if result != "":
+		# the radio finishes its story lines first (victory / defeat talk)
+		if "radio" in game and game.radio != null and game.radio.story_busy() and _radio_wait < RADIO_WAIT_MAX:
+			_radio_wait += delta
+			return
 		_end_t -= delta
 		if _end_t <= 0.0:
 			active = false
