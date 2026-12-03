@@ -506,18 +506,17 @@ func _draw_touch(c: Controls) -> void:
 
 
 ## The fixed joystick, always drawn: a dark disc with a clear ring (= full
-## deflection), faint cross hairs, an inner ring where the stick goes from
-## a gentle bank to a hard one, and the knob where the finger holds it.
+## the finger's reach), an inner ring = full deflection, faint cross hairs, and the knob where the finger holds it.
 func _draw_joystick(c: Controls) -> void:
 	var base := c.drag_start.round()
 	var r := c.drag_radius
-	var d := c.deflection() * r
+	var d := c.knob_offset() * r
 	var held := c.dragging
 	var lw := maxf(1.0, roundf(2.0 * s))
 	draw_circle(base, r, Color(0.04, 0.07, 0.14, 0.34 if held else 0.24))
 	draw_arc(base, r, 0, TAU, 64, Color(0, 0, 0, 0.45), lw + 2.0 * s)
 	draw_arc(base, r, 0, TAU, 64, Color(0.92, 0.96, 1.0, 0.9 if held else 0.6), lw + 1.0)
-	draw_arc(base, r * 0.5, 0, TAU, 40, Color(0.85, 0.92, 1.0, 0.22), lw)
+	draw_arc(base, r * clampf(FlightTuning.stick_full, 0.3, 1.0), 0, TAU, 40, Color(0.85, 0.92, 1.0, 0.3), lw)
 	var cc := Color(0.85, 0.92, 1.0, 0.18)
 	draw_line(base - Vector2(r * 0.86, 0), base + Vector2(r * 0.86, 0), cc, lw)
 	draw_line(base - Vector2(0, r * 0.86), base + Vector2(0, r * 0.86), cc, lw)

@@ -209,15 +209,34 @@ func apply_plane(p: int, lv: Dictionary, p_skin: int) -> void:
 ## Derive the drag polar and thrust from the plane's traits so that the
 ## plane really tops out at vmil (military) / vab (afterburner) in level
 ## flight: D/m = cd*V^2 + ki*n^2/V^2,  T_mil/m = tw*g.
+## The tuning's engine numbers scale it (top_speed: vmil / vab; thrust:
+## more push and the same parasite drag balance, so mostly quicker
+## acceleration). refresh_physics() re-applies them (the Physics panel).
 func set_physics(ph: Dictionary) -> void:
-	phys = ph
-	var vs: float = ph["vs"]
-	var vmil: float = ph["vmil"]
-	var vab: float = ph["vab"]
-	_ki = G * float(ph["ind"]) * vs * vs
-	_t_mil = float(ph["tw"]) * G
+	_phys_base = ph
+	phys = ph.duplicate()
+	var ts := FlightTuning.top_speed
+	phys["vmil"] = float(ph["vmil"]) * ts
+	phys["vab"] = float(ph["vab"]) * ts
+	var vs: float = phys["vs"]
+	var vmil: float = phys["vmil"]
+	var vab: float = phys["vab"]
+	_ki = G * float(phys["ind"]) * vs * vs
+	_t_mil = float(phys["tw"]) * G
 	_cd = maxf(1e-6, (_t_mil - _ki / (vmil * vmil)) / (vmil * vmil))
 	_t_ab = _cd * vab * vab + _ki / (vab * vab)
+	var th := FlightTuning.thrust
+	_t_mil *= th
+	_t_ab *= th
+	_cd *= th
+
+
+var _phys_base := {}
+
+
+func refresh_physics() -> void:
+	if not _phys_base.is_empty():
+		set_physics(_phys_base)
 
 
 func forward() -> Vector3:
@@ -301,7 +320,7 @@ func speed_ratio() -> float:
 
 
 func in_maneuver() -> bool:
-	return man != M_NONE
+	return man != M_NONE or _wt_loop
 
 
 # ------------------------------------------------------------------ tricks
@@ -420,7 +439,7 @@ func step(delta: float) -> void:
 	var assist := float(cfg.get("assist", 0.7))
 	var turn_k := 1.0 + 0.5 * assist # assisted turn rate at the same G
 	var vs: float = float(phys.get("vs", 55.0)) * (1.0 - 0.2 * assist)
-	var max_g: float = phys.get("max_g", 7.0)
+	var max_g: float = float(phys.get("max_g", 7.0)) * FlightTuning.g_mult
 	var agile: float = phys.get("agile", 4.0)
 	var n_avail := (V / vs) * (V / vs)
 	var soft := clampf((V / vs - 0.7) / 0.6, 0.15, 1.0) # controls go soft near the stall
@@ -464,7 +483,7 @@ func step(delta: float) -> void:
 		n_lim = n_avail * 0.75 # past the critical angle: lift collapses
 		soft = maxf(soft, 0.5)
 	n_cmd = clampf(n_cmd, -minf(max_g * 0.45, n_avail * 0.6), n_lim)
-	_n = lerpf(_n, n_cmd, 1.0 - exp(-delta * agile * 1.3 * (1.0 if _direct else FlightTuning.g_response)))
+	_n = lerpf(_n, n_cmd, 1.0 - exp(-delta * agile * 1.3 * (1.0 if _direct else FlightTuning.g_response * FlightTuning.response)))
 	g_load = _n
 	# visual angle of attack
 	aoa = lerpf(aoa, clampf(_n / maxf(n_avail, 0.2), -0.3, 1.2) * 0.22, 1.0 - exp(-delta * 6.0))
@@ -478,7 +497,11 @@ func step(delta: float) -> void:
 	var drag := _cd * V * V + _ki * float(cfg.get("bleed", 0.6)) * FlightTuning.turn_bleed * n_drag * n_drag / (V * V)
 	var up := orient.y
 	var grav := Vector3(0, -G, 0)
-	var a_par := thrust - drag + grav.dot(f)
+	# mass: thrust and drag push a heavier plane slower (top speed stays);
+	# a climb costs / a dive gives speed by the tuning's multipliers
+	var gpar := grav.dot(f)
+	gpar *= FlightTuning.climb_bleed if gpar < 0.0 else FlightTuning.dive_gain
+	var a_par := (thrust - drag) / maxf(0.2, FlightTuning.mass) + gpar
 	var a_perp := up * (_n * G * turn_k) + (grav - f * grav.dot(f))
 	if stick_fly:
 		# stick flying: the path bends the way the steering asks (the bank
@@ -498,6 +521,16 @@ func step(delta: float) -> void:
 		orient = orient.rotated(w / wl, wl * delta).orthonormalized()
 		if man == M_LOOP:
 			_loop_turned += absf(w.dot(orient.x)) * delta
+	# too slow to fly (a hammerhead, the top of a slow loop): the nose
+	# falls through towards the ground and the plane picks up speed again,
+	# it never hangs on its propeller
+	var v_fall := vs * 0.85
+	if V < v_fall:
+		var ax := f.cross(Vector3.DOWN)
+		if ax.length_squared() < 0.01:
+			ax = orient.x
+		var kf := (1.0 - V / v_fall) * 3.5
+		orient = orient.rotated(ax.normalized(), kf * delta).orthonormalized()
 	turn_rate = w.y
 	_derive_angles()
 	position += forward3() * speed * delta
@@ -570,7 +603,12 @@ var _alt_hold := NAN
 ## Top roll rate (x) and roll acceleration (y), rad/s and rad/s^2.
 func _roll_limits(soft: float, agile: float) -> Vector2:
 	return Vector2(deg_to_rad(FlightTuning.roll_rate_deg) * clampf(float(phys.get("roll", 3.0)) / 3.2, 0.7, 1.35) * soft,
-		deg_to_rad(FlightTuning.roll_accel_deg) * clampf(agile / 4.0, 0.7, 1.3))
+		deg_to_rad(FlightTuning.roll_accel_deg) * clampf(agile / 4.0, 0.7, 1.3) / maxf(0.2, FlightTuning.inertia))
+
+
+## Nose (path) acceleration limit, rad/s^2.
+func _pitch_accel() -> float:
+	return deg_to_rad(FlightTuning.pitch_accel_deg) / maxf(0.2, FlightTuning.inertia)
 
 
 ## Bank angle against the horizon, rad (+ = right wing down).
@@ -584,6 +622,10 @@ func bank_angle() -> float:
 
 
 func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vector2, delta: float = 1.0 / 60.0) -> void:
+	if FlightTuning.wt_mode() and not steer_classic and not autopilot and not steer_home:
+		_wt_steer(stick, f, V, max_g, rl, delta)
+		return
+	_wt_loop = false
 	var rh := f.cross(Vector3.UP)
 	if rh.length_squared() < 1e-4:
 		rh = orient.x # straight up / down (a loop exit): the wings' line
@@ -596,11 +638,14 @@ func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vecto
 	var bmax := deg_to_rad(FlightTuning.bank_max_deg)
 	var held_x := absf(sx) >= 0.02
 	# ---- bank: in proportion to the stick; let go = back to level, slower
-	var phi_t := sx * bmax
+	var phi_t := signf(sx) * pow(absf(sx), FlightTuning.roll_curve) * bmax
+	var lvl := FlightTuning.auto_level == 1
+	if not held_x and not lvl:
+		phi_t = bank # no auto-level: the bank stays where it was left
 	var u_t := (up_p * cos(phi_t) + rh * sin(phi_t)).normalized()
 	var err := orient.y.signed_angle_to(u_t, f)
 	var rr := rl.x if held_x else minf(rl.x, deg_to_rad(FlightTuning.level_rate_deg))
-	var gain := FlightTuning.roll_gain if held_x else FlightTuning.level_gain
+	var gain := (FlightTuning.roll_gain if held_x else FlightTuning.level_gain) * FlightTuning.response
 	var mag := minf(rr, minf(sqrt(2.0 * rl.y * absf(err)) * 0.9, absf(err) * gain))
 	_sp_rate = -signf(err) * mag
 	# ---- the bank turns the plane (full bank = turn_rate_deg)
@@ -611,12 +656,15 @@ func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vecto
 	if not held_x:
 		sag = deg_to_rad(FlightTuning.sag_deg) * sin(ab) * sin(ab)
 	var gt := 0.0
-	var pg := FlightTuning.path_gain
-	if absf(sy) >= 0.02:
+	var pg := FlightTuning.path_gain * FlightTuning.response
+	if absf(sy) < 0.02 and not lvl:
+		gt = gam # no auto-level: the climb / dive angle stays
+		_alt_hold = NAN
+	elif absf(sy) >= 0.02:
 		gt = sy * deg_to_rad(FlightTuning.climb_deg if sy >= 0.0 else FlightTuning.dive_deg)
 		_alt_hold = NAN
 	else:
-		pg = FlightTuning.release_gain
+		pg = FlightTuning.release_gain * FlightTuning.response
 		if sag > 0.03:
 			_alt_hold = NAN
 		if is_nan(_alt_hold):
@@ -632,13 +680,168 @@ func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vecto
 	var pr := deg_to_rad(lerpf(FlightTuning.release_rate_deg, FlightTuning.pitch_rate_deg, clampf(absf(sy) * 1.5, 0.0, 1.0)))
 	# the fastest rate that still stops right on the angle (no overshoot)
 	var pe := gt - gam
-	var wv_t := signf(pe) * minf(pr, minf(sqrt(2.0 * deg_to_rad(FlightTuning.pitch_accel_deg) * absf(pe)) * 0.85, absf(pe) * pg))
-	_sp_wv = move_toward(_sp_wv, wv_t, deg_to_rad(FlightTuning.pitch_accel_deg) * delta)
+	var pa := _pitch_accel()
+	var wv_t := signf(pe) * minf(pr, minf(sqrt(2.0 * pa * absf(pe)) * 0.85, absf(pe) * pg))
+	_sp_wv = move_toward(_sp_wv, wv_t, pa * delta)
 	_sp_want = (rh * w_h + up_p * _sp_wv) * V
-	# ---- the G that takes: the lift along the wings' up
+	_set_load(f, max_g)
+
+
+## The G that takes for _sp_want: the lift along the wings' up.
+func _set_load(f: Vector3, max_g: float) -> void:
 	var need := _sp_want - (Vector3(0, -G, 0) - f * (-G * f.y))
 	_sp_load = need.length() / G
 	_sp_n = clampf(need.dot(orient.y) / G, -1.5, max_g) # a push never reds out
+
+
+## Bots that fly the player's stick (free-flight targets) keep the classic
+## steering whatever the player's mode is.
+var steer_classic := false
+## WT steering state: in a loop (stick held up past the vertical), pushing
+## (stick down: the nose goes down without a roll), the eased path rate.
+var _wt_loop := false
+var _wt_push := false
+var _wt_w := Vector3.ZERO
+
+
+## Stick direction -> bank (as a clock hand): up = wings level, up-right =
+## ~45, right = bank_side (~88), down-right = bank_low (~132, half on the
+## back), further round = on towards inverted; straight down from level =
+## the nose down, no roll (push). How far the stick is = how hard it pulls
+## (the path turns towards the cockpit's top at up to pull_rate, once the
+## bank is close to the wanted one: it rolls first, then pulls). Height
+## holds by itself (the pull is the whole bend). Held up: the nose goes on
+## past the vertical into a full loop. Let go: wings level (the shortest
+## way, from any attitude) and the nose eases back to the horizon.
+func _wt_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vector2, delta: float) -> void:
+	var rh := f.cross(Vector3.UP)
+	if rh.length_squared() < 1e-4:
+		rh = orient.x
+	rh = rh.normalized()
+	var up_p := rh.cross(f).normalized()
+	var gam := asin(clampf(f.y, -1.0, 1.0))
+	var bank := up_p.signed_angle_to(orient.y, f)
+	var s := stick.limit_length(1.0)
+	var m := s.length()
+	var pa := _pitch_accel()
+	var resp := FlightTuning.response
+	var want := Vector3.ZERO
+	if m < 0.02:
+		_wt_loop = false
+		_wt_push = false
+		_wt_release(f, rh, up_p, gam, bank, V, rl, delta)
+		_wt_w = _sp_want / maxf(V, 1.0)
+		_set_load(f, max_g)
+		return
+	var th := atan2(s.x, s.y) # 0 = up, +90 = right, 180 = down
+	var at := absf(th)
+	var sector := deg_to_rad(50.0)
+	# ---- the loop: stick up past the vertical = pull on through, no roll
+	if at < sector and f.y > 0.8:
+		_wt_loop = true
+	if _wt_loop and (at >= sector or (orient.y.y > 0.5 and f.y < 0.5)):
+		_wt_loop = false
+	var w_rate := deg_to_rad(FlightTuning.wt_pull_rate_deg) * m
+	if _wt_loop:
+		_sp_rate = 0.0
+		want = orient.y * w_rate
+	else:
+		# ---- pull (bank to the stick's clock angle) or push (straight down)
+		if _wt_push:
+			_wt_push = at > deg_to_rad(125.0)
+		else:
+			_wt_push = at > deg_to_rad(150.0) and absf(bank) < deg_to_rad(100.0)
+		var side := deg_to_rad(FlightTuning.wt_bank_side_deg)
+		var low := deg_to_rad(FlightTuning.wt_bank_low_deg)
+		var phi := 0.0
+		if _wt_push:
+			phi = signf(th) * (PI - at) * 0.3
+		elif at <= PI * 0.5:
+			phi = at / (PI * 0.5) * side
+		elif at <= PI * 0.75:
+			phi = side + (at - PI * 0.5) / (PI * 0.25) * (low - side)
+		else:
+			phi = low + (at - PI * 0.75) / (PI * 0.25) * (PI - low)
+		phi *= signf(th) if not _wt_push else 1.0
+		var u_t := (up_p * cos(phi) + rh * sin(phi)).normalized()
+		var err := orient.y.signed_angle_to(u_t, f)
+		var mag := minf(rl.x, minf(sqrt(2.0 * rl.y * absf(err)) * 0.9, absf(err) * FlightTuning.roll_gain * resp))
+		_sp_rate = -signf(err) * mag
+		if _wt_push:
+			# the nose down (and a little to the side), never past dive_max
+			var dmax := deg_to_rad(FlightTuning.wt_dive_max_deg)
+			var wp := deg_to_rad(FlightTuning.wt_push_rate_deg) * m
+			var vr := cos(th) * wp
+			if gam < -dmax:
+				vr = (-dmax - gam) * 2.0
+			else:
+				vr *= clampf((gam + dmax) / deg_to_rad(10.0), 0.0, 1.0)
+			want = up_p * vr + rh * sin(th) * wp
+		else:
+			# pull towards the cockpit's top as it is now (the clock angle
+			# of the real bank), once the bank is close to the wanted one
+			var ab := absf(bank)
+			var psi := 0.0
+			if ab <= side:
+				psi = ab / maxf(side, 0.1) * PI * 0.5
+			elif ab <= low:
+				psi = PI * 0.5 + (ab - side) / maxf(low - side, 0.01) * PI * 0.25
+			else:
+				psi = PI * 0.75 + (ab - low) / maxf(PI - low, 0.01) * PI * 0.25
+			# (up / down follows the stick's angle itself, so straight to
+			# the side the height holds while the bank is still rolling in)
+			var align := clampf(1.0 - rad_to_deg(absf(err)) / FlightTuning.wt_align_deg, 0.0, 1.0)
+			var gain := lerpf(1.0, FlightTuning.wt_turn_gain, absf(sin(psi)))
+			# a pull below the horizon (down-right) turns into a descending
+			# spiral no steeper than dive_max, never a vertical lock
+			var vr := cos(th) * w_rate * align
+			if vr < 0.0:
+				var dmx := deg_to_rad(FlightTuning.wt_dive_max_deg)
+				vr = (-dmx - gam) * 2.0 if gam < -dmx else vr * clampf((gam + dmx) / deg_to_rad(10.0), 0.0, 1.0)
+			want = up_p * vr + rh * sin(psi) * signf(bank) * gain * w_rate * align
+	_wt_w = _wt_w.move_toward(want, pa * resp * delta)
+	_sp_want = _wt_w * V
+	_sp_wv = _wt_w.dot(up_p)
+	_alt_hold = NAN
+	_set_load(f, max_g)
+
+
+## WT, stick let go: the wings roll level the shortest way (from any
+## attitude, inverted too), the bank still turns the plane while it rolls,
+## the nose eases back to the horizon (then the height holds). With
+## auto-level off everything stays as it was left.
+func _wt_release(f: Vector3, rh: Vector3, up_p: Vector3, gam: float, bank: float, V: float, rl: Vector2, delta: float) -> void:
+	var lvl := FlightTuning.auto_level == 1
+	var resp := FlightTuning.response
+	var ab := absf(bank)
+	if lvl:
+		var err := -bank
+		var rr := minf(rl.x, deg_to_rad(FlightTuning.wt_level_rate_deg))
+		var mag := minf(rr, minf(sqrt(2.0 * rl.y * absf(err)) * 0.9, absf(err) * FlightTuning.wt_level_gain * resp))
+		_sp_rate = signf(bank) * mag
+	else:
+		_sp_rate = 0.0
+	var w_h := signf(bank) * deg_to_rad(FlightTuning.wt_pull_rate_deg) * FlightTuning.wt_turn_gain * pow(sin(ab), FlightTuning.turn_shape)
+	var gt := gam
+	if lvl:
+		var sag := deg_to_rad(FlightTuning.sag_deg) * sin(ab) * sin(ab)
+		if sag > 0.03:
+			_alt_hold = NAN
+			gt = -sag
+		elif is_nan(_alt_hold):
+			gt = 0.0
+			if absf(gam) < deg_to_rad(1.5):
+				_alt_hold = position.y
+		if not is_nan(_alt_hold):
+			gt = clampf((_alt_hold - position.y) * 0.004, -0.12, 0.12)
+	else:
+		_alt_hold = NAN
+	var pa := _pitch_accel()
+	var pr := deg_to_rad(FlightTuning.wt_release_rate_deg)
+	var pe := gt - gam
+	var wv_t := signf(pe) * minf(pr, minf(sqrt(2.0 * pa * absf(pe)) * 0.85, absf(pe) * FlightTuning.release_gain * resp * 2.0))
+	_sp_wv = move_toward(_sp_wv, wv_t, pa * delta)
+	_sp_want = (rh * w_h + up_p * _sp_wv) * V
 
 
 ## Natural loops / flips (for tricks, missions): nose up past vertical, over

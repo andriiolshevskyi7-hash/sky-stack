@@ -105,7 +105,7 @@ func chase_distance(jet: Node3D) -> float:
 	var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
 	var aspect := vs.x / maxf(vs.y, 1.0)
 	var th := tan(deg_to_rad(FOV[Mode.CHASE]) * 0.5) * aspect
-	return span / maxf(0.05, FlightTuning.screen_fraction * 2.0 * th)
+	return span / maxf(0.05, FlightTuning.screen_fraction * 2.0 * th) * FlightTuning.cam_distance
 
 
 ## The chase camera for this frame (delta 0 = just look, no smoothing step).
@@ -157,10 +157,13 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	var d := chase_distance(jet)
 	# behind and above, looking along the view direction: the plane sits at
 	# plane_screen_y of the screen height, the screen centre (the gun
-	# reticle) is where the nose points, far ahead
+	# reticle) is where the nose points, far ahead; height_deg raises the
+	# camera and tips the view down by as much (the plane stays put on
+	# screen, seen more from above)
 	var el := atan(2.0 * (FlightTuning.plane_screen_y - 0.5) * tan(deg_to_rad(FOV[Mode.CHASE]) * 0.5))
-	var p := jp - vf * d * cos(el) + up_o * d * sin(el)
-	var t := p + vf * 4000.0
+	var hh := deg_to_rad(FlightTuning.cam_height_deg)
+	var p := jp - vf * d * cos(el + hh) + up_o * d * sin(el + hh)
+	var t := p + (vf * cos(hh) - up_o * sin(hh)) * 4000.0
 	if look != Vector2.ZERO:
 		# free look: orbit around the plane
 		var off := p - jp

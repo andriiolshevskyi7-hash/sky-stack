@@ -470,7 +470,6 @@ Fly %d loops,Fly %d loops,Петлі: %d
 Push the joystick UP to climb,Push the joystick UP to climb,Джойстик ВГОРУ — набір висоти
 Push the joystick DOWN to dive,Push the joystick DOWN to dive,Джойстик ВНИЗ — зниження
 AIM BY SWIPE,AIM BY SWIPE,ПРИЦІЛ СВАЙПОМ
-"Hold the floating joystick on the left: the circle keeps moving, further = faster","Hold the floating joystick on the left: the circle keeps moving, further = faster","Тримайте плаваючий джойстик ліворуч: коло рухається, далі — швидше"
 Settings: Controls - Aim + swipe drags the circle like a trackpad,Settings: Controls - Aim + swipe drags the circle like a trackpad,"Налаштування: Керування — Приціл + свайп рухає коло, як тачпад"
 Settings: Controls - Classic stick puts a stick on the left half,Settings: Controls - Classic stick puts a stick on the left half,Налаштування: Керування — Класична ручка ставить ручку ліворуч
 VIEW: chase or cockpit,VIEW: chase or cockpit,ВИД: ззаду або з кабіни
@@ -633,20 +632,24 @@ C_CONTINUE,ПРОДОВЖИТИ,ПРОДОВЖИТИ
 C_HANGAR_SUB,Майстерня Ліди,Майстерня Ліди
 C_NAME_LIDA,ЛІДА,ЛІДА
 C_NAME_LIDA_FULL,Ліда «Ключ»,Ліда «Ключ»
-C_HANGAR_LIDA,"Кожну дірку в обшивці я бачу. І кожну рахую.","Кожну дірку в обшивці я бачу. І кожну рахую."
+C_HANGAR_LIDA,Кожну дірку в обшивці я бачу. І кожну рахую.,Кожну дірку в обшивці я бачу. І кожну рахую.
 C_HANGAR_NUM7,"Номер 7, зимовий камуфляж Вальдмарку","Номер 7, зимовий камуфляж Вальдмарку"
-C_HANGAR_ATT,"Некеровані ракети по землі","Некеровані ракети по землі"
+C_HANGAR_ATT,Некеровані ракети по землі,Некеровані ракети по землі
 C_UP_ENGINE,Двигун,Двигун
 C_UP_ARMOR,Броня,Броня
 C_UP_GUNS,Набої,Набої
 C_UP_MISSILES,Ракети,Ракети
-C_HANGAR_TEMP,"апгрейди Ліди за очки оцінок з'являться пізніше (етап 8).","апгрейди Ліди за очки оцінок з'являться пізніше (етап 8)."
+C_HANGAR_TEMP,апгрейди Ліди за очки оцінок з'являться пізніше (етап 8).,апгрейди Ліди за очки оцінок з'являться пізніше (етап 8).
 JOYSTICK,JOYSTICK,ДЖОЙСТИК
-"Joystick: to the side = bank (the bank turns the plane by itself), up = nose up, down = nose down","Joystick: to the side = bank (the bank turns the plane by itself), up = nose up, down = nose down","Джойстик: вбік — нахил (у нахилі літак сам повертає), вгору — ніс вгору, вниз — ніс вниз"
+"Joystick direction = where the cockpit's top turns and pulls: up = climb (held = loop), right = turn right, down-right = diving turn, down = nose down","Joystick direction = where the cockpit's top turns and pulls: up = climb (held = loop), right = turn right, down-right = diving turn, down = nose down","Напрямок джойстика = куди повертається верх кабіни й тягне: вгору — набір (тримати — петля), праворуч — поворот, вниз-праворуч — поворот зі зниженням, вниз — ніс униз"
 GENTLE,GENTLE,ПЛАВНО
-"How far = how much bank, up to ~85 deg; never a roll. Past the ring the ring follows your finger","How far = how much bank, up to ~85 deg; never a roll. Past the ring the ring follows your finger","Наскільки відхилив — такий нахил, до ~85°; бочки не буває. За краєм кола коло йде за пальцем"
+How far = how hard it pulls. The ring stays put; full deflection is a short move inside it,How far = how hard it pulls. The ring stays put; full deflection is a short move inside it,Наскільки відхилено = як сильно тягне. Коло стоїть на місці; повне відхилення — короткий рух у межах кола
 LET GO,LET GO,ВІДПУСТИВ
 Let go and the plane levels its wings by itself in 2-3 s,Let go and the plane levels its wings by itself in 2-3 s,Відпустив — літак сам плавно вирівнюється за 2–3 с
 INVERT,INVERT,ІНВЕРСІЯ
 Settings: Invert up / down for a pilot's stick; Joystick left / right,Settings: Invert up / down for a pilot's stick; Joystick left / right,Налаштування: «Інверсія вгору/вниз» — як у льотчиків; «Джойстик» — ліворуч чи праворуч
 "W / up raises the nose, S / down lowers it","W / up raises the nose, S / down lowers it","W / вгору — ніс вгору, S / вниз — ніс вниз"
+FREE_FLIGHT,FREE FLIGHT,ВІЛЬНИЙ ПОЛІТ
+FF_PHYSICS,PHYSICS,ФІЗИКА
+FF_EXIT,EXIT TO MENU,ВИЙТИ В МЕНЮ
+FF_SUB,Tuning flight: no mission,Налаштування польоту: без місії

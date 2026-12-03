@@ -29,7 +29,7 @@ One way to fly: the stick is a direction on the screen (acrobatics only with the
 
 | Touch | Keyboard / mouse (desktop testing) |
 | --- | --- |
-| **Joystick, bottom left** (Settings → *Joystick* left / right; a quarter of the screen height across, always drawn; a finger past the ring drags the ring along) flies like War Thunder Mobile: **to the side = bank**, in proportion (half ≈ 28°, full ≈ 85°, never a roll), and the bank **turns the plane by itself** (~20°/s at full bank, the height holds, the speed bleeds ~18 km/h a second); **up = nose up, down = nose down** against the horizon, onto a new angle in about a second. Let go and the wings level in 2.5–3 s without overshoot (the nose sags a little out of a big bank). Settings → *Invert up / down* swaps up and down. Chase camera: behind and above, the horizon stays level, the view follows the nose up and down, the plane at ~73% of the screen height and ~1/4 of its width, the gun reticle fixed in the centre | A/D or arrows turn, W/Up climb, S/Down descend |
+| **Joystick, bottom left** (Settings → *Joystick* left / right; a quarter of the screen height across, always drawn, **fixed**: the ring never moves, full deflection is a short move inside it, a finger past the ring keeps full deflection). Two steering modes (free flight → *Physics*): **like War Thunder** (default) — the stick's direction is where the cockpit's top turns to and pulls, like a clock hand: up = wings level, pull up (held = a full loop); up-right ≈ 45° bank; right ≈ 88° bank, a level turn; down-right ≈ 135°, half on the back, a descending turn; straight down = nose down, no roll; how far = how hard it pulls. **Classic** — side = bank in proportion (full ≈ 85°), the bank turns the plane, up / down = nose against the horizon. Let go: wings level in 2.5–3 s from any attitude. Settings → *Invert up / down* swaps up and down. Chase camera: behind and above, the horizon stays level, the view follows the nose, the plane at ~73% of the screen height and ~1/4 of its width, the gun reticle fixed in the centre | A/D or arrows turn, W/Up climb, S/Down descend |
 | **Right side free area**: drag to look around; it returns when you let go | hold Q / E, middle mouse drag |
 | **Right edge**: THROTTLE lever (stays where you leave it; the top zone is the afterburner) | T / G, Shift, mouse wheel |
 | **Double tap** anywhere free: **flares** | R |
@@ -39,6 +39,14 @@ One way to fly: the stick is a direction on the screen (acrobatics only with the
 Every flight and camera number (roll rate, inertia, curve, levelling, camera
 distance and height, the plane's brightness) is in `config/flight_tuning.cfg`
 with comments in Ukrainian.
+
+**Free flight** (main menu, a temporary tuning mode): the winter mountains,
+no mission; the *Physics* button opens live sliders for all of those numbers
+(changes act at once), the steering mode switch, a pause switch and target
+bots; a data box shows speed, height, bank, G and turn rate. *Save as my
+preset* stores the numbers and copies them as `flight_tuning.cfg` text to the
+clipboard; *Apply for the whole game* keeps them (user://flight_tuning.cfg,
+read over the shipped file at every start); leaving without it restores them.
 
 ## Download & install the APK (from GitHub Actions)
 

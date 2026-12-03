@@ -24,7 +24,9 @@ func _ready() -> void:
 		var main: Node = load("res://main.tscn").instantiate()
 		get_tree().root.add_child(main)
 		await get_tree().process_frame
-		await test_flight_feel(main)
+		if not OS.get_cmdline_user_args().has("--wt-only"):
+			await test_flight_feel(main)
+		await test_flight_wt(main)
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
@@ -47,6 +49,7 @@ func _ready() -> void:
 		get_tree().root.size = Vector2i(1344, 648)
 		await _frames(2)
 		await test_menu_flow(mm)
+		await test_free_flight(mm)
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
@@ -302,12 +305,17 @@ func _level(j: Jet) -> void:
 	j._n = 1.0
 	j._alt_hold = NAN
 	j._sp_wv = 0.0
+	j._wt_w = Vector3.ZERO
+	j._wt_loop = false
+	j._wt_push = false
 	_turned = 0.0
 	_last_yaw = j.yaw
 
 
 func test_flight_feel(main: Node) -> void:
-	print("[flight feel]")
+	print("[flight feel: classic steering]")
+	var mode0 := FlightTuning.steer_mode
+	FlightTuning.steer_mode = 0
 	main.test_sandbox()
 	main.fleet.process_mode = Node.PROCESS_MODE_DISABLED
 	var j: Jet = main.jet
@@ -481,6 +489,175 @@ func test_flight_feel(main: Node) -> void:
 	check(cam.global_position.y > gy, "the camera stays above the ground")
 	j.stick_override = Vector2.INF
 	main.fleet.process_mode = Node.PROCESS_MODE_INHERIT
+	FlightTuning.steer_mode = mode0
+	main._to_title()
+
+
+## The stick at a clock angle (0 = up, 90 = right, 180 = down), length m.
+func _clock(deg: float, m: float = 1.0) -> Vector2:
+	return Vector2(sin(deg_to_rad(deg)), cos(deg_to_rad(deg))) * m
+
+
+## WT steering (FlightTuning.steer_mode 1): the stick's direction is where
+## the cockpit's top turns to and pulls.
+func test_flight_wt(main: Node) -> void:
+	print("[flight feel: WT steering]")
+	var mode0 := FlightTuning.steer_mode
+	FlightTuning.steer_mode = 1
+	main.test_sandbox()
+	main.fleet.process_mode = Node.PROCESS_MODE_DISABLED
+	var j: Jet = main.jet
+	j.invuln = 999.0
+	var cam: GameCamera = main.cam
+	cam.mode = GameCamera.Mode.CHASE
+	# A) right on the edge for 3 s: bank 85-90, a turn, the height holds
+	_level(j)
+	cam.snap_behind(j)
+	var lg := {}
+	var y0 := j.position.y
+	var v0 := j.speed
+	await _fly(j, _clock(90.0), 3.0, lg)
+	var bA := rad_to_deg(j.bank_angle())
+	var cb := cam.global_transform.basis
+	var hz := rad_to_deg(asin(clampf(cb.x.y, -1.0, 1.0)))
+	print("    A) right edge 3 s: bank %.0f deg (max %.0f), turned %.0f deg (%.0f deg/s at the end), height %+.1f m, speed %.0f -> %.0f km/h, G max %.1f, horizon tilt %.1f" % [bA, rad_to_deg(lg["bank_max"]), rad_to_deg(_turned), rad_to_deg(absf(j.turn_rate)), j.position.y - y0, v0 * 3.6, j.speed * 3.6, lg["g_max"], hz])
+	check(bA >= 84.0 and bA <= 91.0, "WT A) right: bank 85-90 deg (%.0f)" % bA)
+	check(rad_to_deg(_turned) > 40.0, "WT A) right: turns right (%.0f deg in 3 s)" % rad_to_deg(_turned))
+	check(absf(j.position.y - y0) < 15.0, "WT A) right: the height holds (%+.1f m)" % (j.position.y - y0))
+	check(absf(hz) < 1.0, "WT A) the horizon stays level (%.1f deg)" % hz)
+	# B) from the right edge, slide the finger round to down-right in 1 s:
+	# the bank grows to ~130-135, the nose goes down and right, no roll-over
+	var ramp := []
+	var b_max := 0.0
+	var mono := true
+	var prev_b := deg_to_rad(bA)
+	var yaw0 := j.yaw
+	var p0 := j.pitch
+	for i in 150:
+		var a := 90.0 + 45.0 * minf(1.0, (i + 1) / 60.0)
+		j.stick_override = _clock(a)
+		await get_tree().physics_frame
+		var bk := j.bank_angle()
+		b_max = maxf(b_max, absf(bk))
+		if bk < prev_b - 0.01 and i < 90:
+			mono = false
+		prev_b = bk
+		if i % 30 == 29:
+			ramp.append("%.0f" % rad_to_deg(bk))
+	var bB := rad_to_deg(j.bank_angle())
+	var turnB := rad_to_deg(wrapf(yaw0 - j.yaw, -PI, PI))
+	print("    B) right -> down-right in 1 s: bank every 0.5 s %s deg (max %.0f); nose %+.0f -> %+.0f deg, heading %+.0f deg right" % [", ".join(ramp), rad_to_deg(b_max), rad_to_deg(p0), rad_to_deg(j.pitch), turnB])
+	check(bB >= 125.0 and bB <= 140.0 and rad_to_deg(b_max) < 145.0, "WT B) down-right: bank ~130-135 (%.0f, max %.0f), no barrel roll" % [bB, rad_to_deg(b_max)])
+	check(mono, "WT B) the bank grows smoothly as the finger goes round")
+	check(j.pitch < p0 - deg_to_rad(8.0) and turnB > 10.0, "WT B) the nose goes down and right (%+.0f deg, %+.0f deg)" % [rad_to_deg(j.pitch), turnB])
+	# D) let go half on the back: wings level in 2.5-3 s, smoothly
+	j.stick_override = Vector2.ZERO
+	var t_lvl := -1.0
+	var over := 0.0
+	var sgn := signf(j.bank_angle())
+	var marks := []
+	var lgD := {}
+	for i in 360:
+		await get_tree().physics_frame
+		var bk := j.bank_angle()
+		lgD["g_max"] = maxf(lgD.get("g_max", 0.0), j.g_load)
+		over = maxf(over, -bk * sgn)
+		if i % 30 == 29:
+			marks.append("%.0f" % rad_to_deg(absf(bk)))
+		if t_lvl < 0.0 and absf(bk) < deg_to_rad(2.0):
+			t_lvl = (i + 1) / 60.0
+	print("    D) let go at %.0f deg (half on the back): level (<2 deg) in %.2f s, every 0.5 s: %s; past zero %.1f deg; G max %.1f; nose %+.0f deg after 6 s" % [bB, t_lvl, ", ".join(marks), rad_to_deg(over), lgD["g_max"], rad_to_deg(j.pitch)])
+	check(t_lvl >= 2.3 and t_lvl <= 3.2, "WT D) let go half inverted: wings level in 2.5-3 s (%.2f s)" % t_lvl)
+	check(over < deg_to_rad(1.5), "WT D) no overshoot past level (%.1f deg)" % rad_to_deg(over))
+	# C) up on the edge, held: a full loop
+	_level(j)
+	cam.snap_behind(j)
+	var yawC := j.yaw
+	var yC := j.position.y
+	var vC := j.speed
+	var top_inv := false
+	var t_loop := -1.0
+	var v_min := j.speed
+	var y_max := j.position.y
+	var stage := 0
+	var out_at := ""
+	for i in 1500:
+		j.stick_override = _clock(0.0)
+		await get_tree().physics_frame
+		v_min = minf(v_min, j.speed)
+		y_max = maxf(y_max, j.position.y)
+		var fy := j.forward3().y
+		if stage == 0 and fy > 0.95:
+			stage = 1
+		elif stage == 1 and j.orient.y.y < -0.8:
+			stage = 2
+			top_inv = true
+		elif stage == 2 and fy < -0.9:
+			stage = 3
+		elif stage == 3 and fy > -0.05 and j.orient.y.y > 0.9:
+			stage = 4
+			t_loop = (i + 1) / 60.0
+			break
+		var sp := cam.unproject_position(j.position)
+		var vs := Vector2(main.pv.low)
+		if out_at == "" and (cam.is_position_behind(j.position) or not Rect2(vs * 0.03, vs * 0.94).has_point(sp)):
+			out_at = "frame %d at %s" % [i, sp]
+	var dyaw := rad_to_deg(absf(wrapf(j.yaw - yawC, -PI, PI)))
+	print("    C) up held: loop stage %d, done in %.1f s, over the top inverted %s, heading off by %.0f deg, top %+.0f m, speed %.0f -> min %.0f -> %.0f km/h" % [stage, t_loop, top_inv, dyaw, y_max - yC, vC * 3.6, v_min * 3.6, j.speed * 3.6])
+	check(stage == 4 and top_inv and dyaw < 15.0, "WT C) up held: a full loop (stage %d, %.1f s, heading off %.0f deg)" % [stage, t_loop, dyaw])
+	check(out_at == "", "WT C) the plane stays in frame through the loop %s" % out_at)
+	# C2) up held on and on: loops until too slow, then the nose falls
+	# through and it flies on (never hangs on the propeller)
+	var slow_t := 0.0
+	var slow_max := 0.0
+	for i in 2400:
+		j.stick_override = _clock(0.0)
+		await get_tree().physics_frame
+		if j.speed * 3.6 < 120.0:
+			slow_t += 1.0 / 60.0
+			slow_max = maxf(slow_max, slow_t)
+		else:
+			slow_t = 0.0
+	print("    C2) up held 40 s more: longest time under 120 km/h %.1f s, speed now %.0f km/h" % [slow_max, j.speed * 3.6])
+	check(slow_max < 4.0 and j.alive, "WT C2) held up for long: never hangs slow (%.1f s under 120 km/h)" % slow_max)
+	# B2) down-right held long: a descending spiral, never stuck vertical
+	_level(j)
+	var lgB := {}
+	await _fly(j, _clock(135.0), 8.0, lgB)
+	var p_min := j.pitch
+	var hd := 0.0
+	var ly := j.yaw
+	for i in 120:
+		await get_tree().physics_frame
+		p_min = minf(p_min, j.pitch)
+		hd += wrapf(ly - j.yaw, -PI, PI)
+		ly = j.yaw
+	print("    B2) down-right 10 s: nose %+.0f deg (steepest %+.0f in the last 2 s), heading turns %.0f deg/s to the right, speed %.0f km/h" % [rad_to_deg(j.pitch), rad_to_deg(p_min), rad_to_deg(hd) / 2.0, j.speed * 3.6])
+	check(p_min > -deg_to_rad(FlightTuning.wt_dive_max_deg + 8.0) and hd > deg_to_rad(20.0), "WT B2) down-right held: a descending spiral to the right (%+.0f deg, %.0f deg/s), not a vertical lock" % [rad_to_deg(p_min), rad_to_deg(hd) / 2.0])
+	# E) straight down from level: the nose goes down, no roll
+	_level(j)
+	var lgE := {}
+	await _fly(j, _clock(180.0), 2.5, lgE)
+	print("    E) down 2.5 s: nose %+.0f deg, bank max %.0f deg, G min %.1f" % [rad_to_deg(j.pitch), rad_to_deg(lgE["bank_max"]), lgE["g_min"]])
+	check(j.pitch < deg_to_rad(-30.0) and lgE["bank_max"] < deg_to_rad(10.0), "WT E) down: the nose goes down without rolling over (%+.0f deg, bank max %.0f)" % [rad_to_deg(j.pitch), rad_to_deg(lgE["bank_max"])])
+	# F) up-right: ~45 bank, a climbing turn; half way out pulls softer
+	_level(j)
+	await _fly(j, _clock(45.0), 2.0, {})
+	var bF := rad_to_deg(j.bank_angle())
+	print("    F) up-right 2 s: bank %.0f deg, nose %+.0f deg, turned %.0f deg" % [bF, rad_to_deg(j.pitch), rad_to_deg(_turned)])
+	check(bF > 38.0 and bF < 52.0 and j.pitch > deg_to_rad(10.0) and _turned > deg_to_rad(10.0), "WT F) up-right: ~45 deg bank, climbing turn right (%.0f deg)" % bF)
+	_level(j)
+	await _fly(j, _clock(90.0, 0.5), 3.0, {})
+	var r_half := rad_to_deg(absf(j.turn_rate))
+	_level(j)
+	await _fly(j, _clock(90.0, 1.0), 3.0, {})
+	var r_full := rad_to_deg(absf(j.turn_rate))
+	print("    F) right half / full: turn %.1f / %.1f deg/s" % [r_half, r_full])
+	check(r_half < r_full * 0.75 and r_half > 2.0, "WT F) how far the stick is = how hard it pulls (%.1f vs %.1f deg/s)" % [r_half, r_full])
+	j.stick_override = Vector2.INF
+	_level(j)
+	main.fleet.process_mode = Node.PROCESS_MODE_INHERIT
+	FlightTuning.steer_mode = mode0
 	main._to_title()
 
 
@@ -757,6 +934,118 @@ func test_menu_flow(main: Node) -> void:
 	check(_on_title(main), "back on the main menu")
 
 
+func _tap_at(p: Vector2, index: int = 0) -> void:
+	_touch(p, true, index)
+	await _frames(2)
+	_touch(p, false, index)
+	await _frames(3)
+
+
+## «Вільний політ»: a flight with no mission, the live Physics panel.
+func test_free_flight(main: Node) -> void:
+	print("[free flight]")
+	var keep := FlightTuning.values()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FlightTuning.USER_PATH))
+	check(_on_title(main), "free flight: starts from the main menu")
+	check(await _tap_menu(main, "FREE_FLIGHT"), "the main menu has FREE FLIGHT")
+	await _frames(6)
+	var j: Jet = main.jet
+	check(main._free_flight and main.state == main.State.PLAY and not main._in_mission and not main.match_rules.running and main.fleet.planes.size() == 1 and main.world_map.current()["id"] == "winter", "free flight: flying over the mountains, no mission, no enemies")
+	var pp: PhysicsPanel = main.physics_ui
+	pp.write_res = false # never rewrite the shipped config from a test
+	await _tap_at(pp.button_rect().get_center())
+	check(pp.open, "«ФІЗИКА» opens the panel")
+	# a slider: roll rate to its top, at once; the panel touch is not the guns' or the view's
+	pp._layout()
+	var ri := -1
+	for i in pp._rows.size():
+		if pp._rows[i][1] == "row" and PhysicsPanel.row_var(pp._rows[i][2]) == "roll_rate_deg":
+			ri = i
+	var tr: Rect2 = pp._track(pp._rows[ri][0])
+	_touch(tr.end + Vector2(20, 0), true)
+	await _frames(2)
+	check(FlightTuning.roll_rate_deg == 400.0 and not main.controls.fire and not main.controls.looking, "a slider acts at once (roll rate %.0f), the touch is the panel's" % FlightTuning.roll_rate_deg)
+	_drag(tr.position + tr.size * Vector2(0.5, 0.5), 0)
+	await _frames(2)
+	_touch(tr.position + tr.size * Vector2(0.5, 0.5), false)
+	await _frames(2)
+	check(absf(FlightTuning.roll_rate_deg - 215.0) < 6.0, "dragging the slider sets it (%.0f)" % FlightTuning.roll_rate_deg)
+	# the steering mode switch
+	pp._layout()
+	var mode_r: Rect2 = pp._rows[0][0]
+	await _tap_at(pp._mode_rect(mode_r, 0).get_center())
+	check(FlightTuning.steer_mode == 0, "mode switch: classic")
+	await _tap_at(pp._mode_rect(mode_r, 1).get_center())
+	check(FlightTuning.steer_mode == 1, "mode switch: like WT")
+	# the joystick still flies while the panel is open
+	var jp: Vector2 = main.controls.button_center("stick")
+	_touch(jp, true, 1)
+	await _frames(1)
+	_drag(jp + Vector2(main.controls.drag_radius, 0), 1)
+	await _frames(2)
+	check(main.controls.stick.x > 0.9, "the joystick works with the panel open (%.2f)" % main.controls.stick.x)
+	_touch(jp, false, 1)
+	await _frames(2)
+	# targets on / off
+	pp._layout()
+	await _tap_at(pp._btn["targets"].get_center())
+	check(main.fleet.planes.size() == 4, "«Мішені»: three target planes (%d planes)" % main.fleet.planes.size())
+	await _frames(30)
+	var tb: Jet = main.fleet.planes[1] if main.fleet.planes[0] == j else main.fleet.planes[0]
+	check(tb.alive and tb.brain is TargetBrain and tb.shots_fired == 0, "targets fly and never shoot")
+	await _tap_at(pp._btn["targets"].get_center())
+	check(main.fleet.planes.size() == 1, "targets off")
+	# pause: everything stops, the panel still works
+	await _tap_at(pp._btn["pause"].get_center())
+	var p0 := j.position
+	await _frames(10)
+	check(j.position == p0 and pp.paused, "«Пауза»: the plane stops")
+	await _tap_at(pp._btn["pause"].get_center())
+	await _frames(5)
+	check(j.position != p0, "pause off: flying again")
+	# the data box shows what the plane does
+	check(pp.flying and pp.visible, "the live data box is on")
+	# save a preset (user:// + the clipboard)
+	await _tap_at(pp._btn["save"].get_center())
+	check(FileAccess.file_exists(FlightTuning.PRESET_PATH), "«Зберегти як мій пресет» writes the preset")
+	var txt := FileAccess.get_file_as_string(FlightTuning.PRESET_PATH)
+	check(txt.contains("roll_rate_deg = 215") and txt.contains("[camera]"), "the preset holds the numbers (cfg format)")
+	# leave without applying: the numbers go back
+	main._on_pause()
+	await _frames(2)
+	check(main.menu.visible and main.state == main.State.PAUSE, "pause in free flight: its own menu")
+	await _tap_menu(main, "FF_EXIT")
+	await _frames(10)
+	check(_on_title(main) and not main._free_flight, "«Вийти в меню»: back on the main menu")
+	check(FlightTuning.roll_rate_deg == float(keep["roll_rate_deg"]), "not applied: the numbers went back (%.0f)" % FlightTuning.roll_rate_deg)
+	# the preset loads back; «Застосувати для всієї гри» keeps them after the flight
+	main.start_free_flight()
+	await _frames(4)
+	await _tap_at(pp.button_rect().get_center())
+	pp._layout()
+	await _tap_at(pp._btn["load"].get_center())
+	check(FlightTuning.roll_rate_deg == 215.0, "«Мій пресет» loads the saved numbers")
+	await _tap_at(pp._btn["apply"].get_center())
+	check(FileAccess.file_exists(FlightTuning.USER_PATH), "«Застосувати для всієї гри» saves them")
+	main._to_title()
+	await _frames(4)
+	check(FlightTuning.roll_rate_deg == 215.0, "applied: they stay after the flight")
+	# «Скинути до стандартних»
+	main.start_free_flight()
+	await _frames(4)
+	await _tap_at(pp.button_rect().get_center())
+	pp._layout()
+	await _tap_at(pp._btn["reset"].get_center())
+	check(FlightTuning.roll_rate_deg == float(FlightTuning.defaults["roll_rate_deg"]), "«Скинути до стандартних» (%.0f)" % FlightTuning.roll_rate_deg)
+	main._to_title()
+	await _frames(4)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FlightTuning.USER_PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FlightTuning.PRESET_PATH))
+	FlightTuning.set_values(keep)
+	main._on_tuning_changed("")
+	check(_on_title(main), "free flight test: back on the main menu")
+
+
 ## Simulated touches on every piece of touch UI.
 func test_touch(main: Node) -> void:
 	print("[touch]")
@@ -767,9 +1056,10 @@ func test_touch(main: Node) -> void:
 	var labels: Array = []
 	for it in main.menu.items:
 		labels.append(str(it[0]))
-	check(labels.size() == 3 and (labels[0] == "C_CAMPAIGN" or labels[0] == "C_CONTINUE") and labels[1] == "HANGAR" and labels[2] == "SETTINGS", "main menu: campaign, hangar, settings %s" % [labels])
+	check(labels.size() == 4 and (labels[0] == "C_CAMPAIGN" or labels[0] == "C_CONTINUE") and labels[1] == "HANGAR" and labels[2] == "FREE_FLIGHT" and labels[3] == "SETTINGS", "main menu: campaign, hangar, free flight, settings %s" % [labels])
 	check(main.airfield != null and main.airfield.built and main.airfield.plane != null, "the menu shows the airfield with the number 7 fighter")
 	await test_menu_flow(main)
+	await test_free_flight(main)
 	var start: Vector2 = main.menu.button_center(0)
 	_touch(start, true)
 	await _frames(3)
@@ -819,17 +1109,20 @@ func test_touch(main: Node) -> void:
 	c.invert = false
 	# a quarter of the screen height across
 	check(absf(c.drag_radius * 2.0 - vs.y * 0.25) < 2.0, "the joystick is a quarter of the screen height across (%.0f of %.0f px)" % [c.drag_radius * 2.0, vs.y])
-	# floating centre: past the ring the ring follows the finger
+	# a static ring: past the ring = still full that way, the ring stays put;
+	# full deflection is a short move, inside the ring
 	_drag(jp + Vector2(c.drag_radius * 2.0, 0), 1)
 	await _frames(2)
-	var moved_c := c.drag_start.distance_to(jp)
-	check(moved_c > c.drag_radius * 0.9 and c.stick.x > 0.95, "past the ring: the ring follows the finger (moved %.0f px), still full right (%.2f)" % [moved_c, c.stick.x])
-	_drag(c.drag_start + Vector2(-c.drag_radius * 0.9, 0), 1)
+	check(c.drag_start == jp and c.stick.x > 0.95, "past the ring: full right, the ring stays where it is (%.2f)" % c.stick.x)
+	_drag(jp + Vector2(c.drag_radius * FlightTuning.stick_full, 0), 1)
 	await _frames(2)
-	check(c.stick.x < -0.6, "back the other way from the moved ring: left at once (%.2f)" % c.stick.x)
+	check(c.stick.x > 0.97, "full deflection inside the ring, at %.0f%% of its radius (%.2f)" % [FlightTuning.stick_full * 100.0, c.stick.x])
+	_drag(jp + Vector2(-c.drag_radius * 0.9, 0), 1)
+	await _frames(2)
+	check(c.stick.x < -0.95 and c.drag_start == jp, "back the other way: full left at once (%.2f)" % c.stick.x)
 	_touch(c.drag_pos, false, 1)
 	await _frames(2)
-	check(c.drag_start == jp and c.stick == Vector2.ZERO, "let go: the joystick goes home")
+	check(c.drag_start == jp and c.stick == Vector2.ZERO, "let go: centred")
 	# joystick on the right: FIRE / MISSILE / LOOP move to the left, look to the left half
 	main.settings_ui.set_value("stick_side", 1)
 	await _frames(2)
@@ -865,12 +1158,12 @@ func test_touch(main: Node) -> void:
 	# dead zone: a tiny wiggle does nothing; half deflection is gentler than linear
 	_touch(jp, true, 1)
 	await _frames(1)
-	_drag(jp + Vector2(c.drag_radius * 0.05, 0), 1)
+	_drag(jp + Vector2(c.drag_radius * FlightTuning.stick_full * FlightTuning.dead_zone * 0.6, 0), 1)
 	await _frames(2)
 	check(c.stick == Vector2.ZERO, "dead zone ignores tiny movements")
-	_drag(jp + Vector2(c.drag_radius * 0.5, 0), 1)
+	_drag(jp + Vector2(c.drag_radius * FlightTuning.stick_full * 0.5, 0), 1)
 	await _frames(2)
-	check(c.stick.x > 0.1 and c.stick.x < 0.35, "response curve: half deflection -> gentle bank (%.2f)" % c.stick.x)
+	check(c.stick.x > 0.1 and c.stick.x < 0.4, "response curve: half deflection -> gentle (%.2f)" % c.stick.x)
 	_touch(c.button_center("fire"), true, 2)
 	await _frames(2)
 	check(c.fire and c.stick.x > 0.1, "multitouch: steer + hold FIRE")
@@ -999,5 +1292,6 @@ func test_launch() -> void:
 			check(false, e)
 	await test_campaign_run(main)
 	await test_flight_feel(main)
+	await test_flight_wt(main)
 	main.queue_free()
 	await get_tree().process_frame

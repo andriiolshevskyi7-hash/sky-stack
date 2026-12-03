@@ -49,6 +49,11 @@ var _player_respawn := -1.0
 var kill_feed: Array = [] # [text, age, color]
 var intel: Intel
 var settings_ui: SettingsScreen
+var physics_ui: PhysicsPanel
+## Free flight («Вільний політ»): the tuning mode, no mission.
+var _free_flight := false
+var _ff_paused := false
+var _ff_snapshot := {}
 var banner := ""
 var banner_sub := ""
 var banner_time := 0.0
@@ -241,6 +246,13 @@ func _ready() -> void:
 	layer.add_child(intel)
 	campaign_ui = CampaignUI.new()
 	layer.add_child(campaign_ui)
+	physics_ui = PhysicsPanel.new()
+	physics_ui.game = self
+	layer.add_child(physics_ui)
+	physics_ui.changed.connect(_on_tuning_changed)
+	physics_ui.targets_toggled.connect(_ff_targets)
+	physics_ui.pause_toggled.connect(func(on: bool) -> void: _ff_paused = on)
+	physics_ui.applied.connect(func() -> void: _ff_snapshot = FlightTuning.values())
 	settings_ui = SettingsScreen.new()
 	layer.add_child(settings_ui)
 	settings_ui.changed.connect(func(k: String) -> void: apply_settings(k))
@@ -286,6 +298,11 @@ func _parse_args() -> void:
 		elif a == "--play":
 			start_campaign("m01")
 			match_rules.countdown = 0.0
+		elif a.begins_with("--free"):
+			# screenshots: free flight (--free=panel: with the Physics panel open)
+			start_free_flight()
+			if a == "--free=panel":
+				physics_ui.press("open")
 		elif a == "--botprobe":
 			_bot_probe.call_deferred()
 		elif a == "--crash":
@@ -583,10 +600,12 @@ func _process(delta: float) -> void:
 			controls.enabled = false
 		elif not controls.enabled and jet.alive:
 			controls.enabled = true
-	if state != State.TITLE:
+	controls.blocked = physics_ui.blocked()
+	var frozen := _free_flight and _ff_paused
+	if state != State.TITLE and not frozen:
 		jet.step(delta)
 	_update_pilot(delta)
-	if state == State.PLAY or state == State.OVER or state == State.RESULTS:
+	if (state == State.PLAY or state == State.OVER or state == State.RESULTS) and not frozen:
 		fleet.step(delta)
 	if state == State.PLAY:
 		_update_border(delta)
@@ -692,6 +711,7 @@ func _update_border(delta: float) -> void:
 ## number 7 fighter parked on it (Airfield). Buttons: the campaign
 ## (CONTINUE once there is progress), the hangar, the settings.
 func _to_title() -> void:
+	_leave_free_flight()
 	state = State.TITLE
 	_in_mission = false
 	settings_ui.visible = false
@@ -713,6 +733,7 @@ func _to_title() -> void:
 	menu.open("TITLE_NAME", "TITLE_SUB", [
 		["C_CONTINUE" if Campaign.has_progress() else "C_CAMPAIGN", _open_campaign],
 		["HANGAR", _open_hangar],
+		["FREE_FLIGHT", start_free_flight],
 		["SETTINGS", _open_settings_from_title],
 	], [], 0.0, false, true)
 	Profile.flush()
@@ -1214,7 +1235,10 @@ func _notification(what: int) -> void:
 		Profile.flush()
 		Save.store()
 		if state == State.PLAY:
-			_open_pause()
+			if _free_flight:
+				_open_free_pause()
+			else:
+				_open_pause()
 
 
 ## Back = one step back: closes overlays, pauses a battle, returns from
@@ -1226,6 +1250,12 @@ func _go_back() -> void:
 	elif intel.visible:
 		intel.visible = false
 		_open_pause()
+	elif _free_flight and physics_ui.open:
+		physics_ui.open = false
+	elif _free_flight and state == State.PLAY:
+		_open_free_pause()
+	elif _free_flight and state == State.PAUSE:
+		_resume_free()
 	elif state == State.PLAY:
 		_open_pause()
 	elif state == State.PAUSE:
@@ -1245,6 +1275,12 @@ func _go_back() -> void:
 
 
 func _on_pause() -> void:
+	if _free_flight:
+		if state == State.PLAY:
+			_open_free_pause()
+		elif state == State.PAUSE:
+			_resume_free()
+		return
 	if not _in_mission:
 		return
 	if state == State.PLAY:
@@ -1371,8 +1407,144 @@ func _resume() -> void:
 func _on_jet_died() -> void:
 	if state != State.PLAY:
 		return
+	if _free_flight:
+		_player_respawn = 3.0
+		return
 	show_banner("SHOT DOWN", "", 2.0)
 	campaign.on_player_died()
+
+
+# ------------------------------------------------------------------ free flight
+
+## «Вільний політ» (main menu, a temporary tuning mode): the winter
+## mountains, no mission, no enemies (target bots on request), the
+## «ФІЗИКА» panel and the live data box. Changes made there last until
+## the flight ends, unless «Застосувати для всієї гри».
+func start_free_flight() -> void:
+	menu.close()
+	campaign_ui.close()
+	campaign.stop()
+	get_tree().paused = false
+	_camp_id = ""
+	_in_mission = false
+	_free_flight = true
+	_ff_paused = false
+	_ff_snapshot = FlightTuning.values()
+	if world_map.current()["id"] != "winter":
+		world_map.apply(Maps.index_of("winter"))
+	apply_settings("")
+	match_rules.running = false
+	match_rules.countdown = 0.0
+	fleet.clear_bots()
+	bases.clear()
+	trails.clear()
+	contrails.clear()
+	wakes.clear()
+	combat.clear()
+	missiles.clear()
+	kill_feed.clear()
+	popups.clear()
+	_clear_pilot()
+	Engine.time_scale = 1.0
+	_player_respawn = -1.0
+	jet.pilot = tr("C_NAME_INIY")
+	apply_player_plane()
+	jet.autopilot = false
+	border_t = 0.0
+	jet.steer_home = false
+	daynight.t = world_map.time_of_day()
+	fleet.bound_half = world_map.half
+	fleet.extra_targets = func(_t: int) -> Array: return []
+	fleet.respawn_delay = [6.0, 6.0]
+	fleet.spawn_point = match_rules.spawn_point
+	var sp: Array = match_rules.spawn_point(0)
+	_spawn_player(sp[0], Vector3.INF)
+	state = State.PLAY
+	controls.reset()
+	controls.enabled = true
+	physics_ui.flying = true
+	physics_ui.open = false
+	physics_ui.paused = false
+	physics_ui.targets = false
+	physics_ui.visible = true
+	show_banner(tr("FREE_FLIGHT"), tr("FF_SUB"), 2.0)
+
+
+## Leaving free flight: numbers not applied for the whole game go back.
+func _leave_free_flight() -> void:
+	if not _free_flight:
+		return
+	_free_flight = false
+	_ff_paused = false
+	physics_ui.flying = false
+	physics_ui.open = false
+	physics_ui.queue_redraw()
+	if not _ff_snapshot.is_empty() and FlightTuning.values() != _ff_snapshot:
+		FlightTuning.set_values(_ff_snapshot)
+		_on_tuning_changed("")
+	_ff_snapshot = {}
+
+
+func _open_free_pause() -> void:
+	state = State.PAUSE
+	get_tree().paused = true
+	controls.reset()
+	controls.enabled = false
+	physics_ui.visible = false
+	Sfx.set_engine(false, 0.0)
+	menu.open("FREE_FLIGHT", "", [
+		["RESUME", _resume_free],
+		["FF_PHYSICS", func() -> void:
+			_resume_free()
+			physics_ui.press("open")],
+		[func() -> String: return tr("VIEW: ") + tr(GameCamera.MODE_NAMES[cam.mode]), func() -> void:
+			cam.cycle_mode()
+			Save.cam_mode = cam.mode
+			_open_free_pause()],
+		["FF_EXIT", _to_title],
+	])
+
+
+func _resume_free() -> void:
+	menu.close()
+	controls.reset()
+	controls.enabled = true
+	physics_ui.visible = true
+	state = State.PLAY
+	get_tree().paused = false
+
+
+## Target bots for free flight: three slow circling planes ahead.
+func _ff_targets(on: bool) -> void:
+	fleet.clear_bots()
+	if not on:
+		return
+	var f := jet.forward()
+	var r := jet.right()
+	for i in 3:
+		var p := jet.position + f * (1400.0 + i * 500.0) + r * (i - 1) * 600.0
+		p.y = maxf(p.y, (Jet.ground.height(p.x, p.z) if Jet.ground != null else 0.0) + 300.0)
+		var b := fleet.spawn_bot(1, 0.2, BotBrain.DOGFIGHTER, p, jet.yaw + PI * 0.5 * (i - 1))
+		var tb := TargetBrain.new(b, 1.0 if i % 2 == 0 else -1.0)
+		tb._home = p
+		b.brain = tb
+		b.cfg["cannon"] = 0
+
+
+## A number changed on the Physics panel ("" = all of them).
+func _on_tuning_changed(v: String) -> void:
+	if v == "" or v in ["thrust", "top_speed"]:
+		for p in fleet.planes + [jet]:
+			if is_instance_valid(p):
+				p.refresh_physics()
+	if v == "" or v == "steer_mode":
+		jet._wt_w = Vector3.ZERO
+		jet._wt_loop = false
+		jet._wt_push = false
+	if v == "" or v.begins_with("plane_") or v == "outline_light":
+		FlightTuning.apply_globals()
+	if v == "" or v == "stick_size" or v == "stick_full":
+		controls._layout()
 
 
 ## A quiet flight for the tests: mission 1's world without its story
