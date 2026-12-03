@@ -626,14 +626,19 @@ func _screen_steer(stick: Vector2, f: Vector3, V: float, max_g: float, rl: Vecto
 				_alt_hold = position.y
 		else:
 			gt = clampf((_alt_hold - position.y) * 0.004, -0.12, 0.12)
-	var pr := deg_to_rad(FlightTuning.pitch_rate_deg)
-	var wv_t := clampf((gt - gam) * pg, -pr, pr)
+	# held: the nose moves at up to pitch_rate; let go: the path eases back
+	# to level gently (no hard pull out of a dive)
+	# (how far the stick is = how quickly the nose moves)
+	var pr := deg_to_rad(lerpf(FlightTuning.release_rate_deg, FlightTuning.pitch_rate_deg, clampf(absf(sy) * 1.5, 0.0, 1.0)))
+	# the fastest rate that still stops right on the angle (no overshoot)
+	var pe := gt - gam
+	var wv_t := signf(pe) * minf(pr, minf(sqrt(2.0 * deg_to_rad(FlightTuning.pitch_accel_deg) * absf(pe)) * 0.85, absf(pe) * pg))
 	_sp_wv = move_toward(_sp_wv, wv_t, deg_to_rad(FlightTuning.pitch_accel_deg) * delta)
 	_sp_want = (rh * w_h + up_p * _sp_wv) * V
 	# ---- the G that takes: the lift along the wings' up
 	var need := _sp_want - (Vector3(0, -G, 0) - f * (-G * f.y))
 	_sp_load = need.length() / G
-	_sp_n = clampf(need.dot(orient.y) / G, -3.0, max_g)
+	_sp_n = clampf(need.dot(orient.y) / G, -1.5, max_g) # a push never reds out
 
 
 ## Natural loops / flips (for tricks, missions): nose up past vertical, over

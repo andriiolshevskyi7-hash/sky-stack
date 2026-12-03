@@ -19,6 +19,7 @@ static var pitch_rate_deg := 45.0
 static var pitch_accel_deg := 120.0
 static var path_gain := 2.6
 static var release_gain := 0.9
+static var release_rate_deg := 8.0
 static var sag_deg := 8.0
 # [roll]
 static var roll_rate_deg := 180.0
@@ -70,6 +71,7 @@ static func load_file() -> void:
 	pitch_accel_deg = cf.get_value("steer", "pitch_accel_deg", pitch_accel_deg)
 	path_gain = cf.get_value("steer", "path_gain", path_gain)
 	release_gain = cf.get_value("steer", "release_gain", release_gain)
+	release_rate_deg = cf.get_value("steer", "release_rate_deg", release_rate_deg)
 	sag_deg = cf.get_value("steer", "sag_deg", sag_deg)
 	roll_rate_deg = cf.get_value("roll", "roll_rate_deg", roll_rate_deg)
 	roll_accel_deg = cf.get_value("roll", "roll_accel_deg", roll_accel_deg)

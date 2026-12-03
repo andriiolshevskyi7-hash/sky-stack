@@ -389,6 +389,14 @@ func test_flight_feel(main: Node) -> void:
 	await _fly(j, Vector2(0, -1), 3.0, lg5)
 	print("    5) down 3 s: path %+.0f deg, speed %.0f -> %.0f km/h, G min %.1f" % [rad_to_deg(j.pitch), v5 * 3.6, j.speed * 3.6, lg5["g_min"]])
 	check(j.pitch < deg_to_rad(-50.0) and j.speed > v5, "5) down: a dive (%+.0f deg), faster (%.0f km/h)" % [rad_to_deg(j.pitch), j.speed * 3.6])
+	# let go in the dive: a gentle pull-out, still speeding up at first
+	var v5b := j.speed
+	var lg5b := {}
+	await _fly(j, Vector2.ZERO, 2.0, lg5b)
+	var v5c := j.speed
+	await _fly(j, Vector2.ZERO, 7.0, lg5b)
+	print("    5) let go in the dive: speed %.0f -> %.0f km/h in 2 s, G max %.1f, path %+.0f deg after 9 s" % [v5b * 3.6, v5c * 3.6, lg5b["g_max"], rad_to_deg(j.pitch)])
+	check(v5c > v5b and lg5b["g_max"] < 4.5 and absf(j.pitch) < deg_to_rad(10.0), "5) let go in a dive: eases out gently (G max %.1f), keeps speeding up at first, level again" % lg5b["g_max"])
 	# 6. camera: a level horizon at 85 deg bank; in a -60 deg dive it looks down with the nose
 	_level(j)
 	cam.snap_behind(j)
@@ -785,7 +793,7 @@ func test_touch(main: Node) -> void:
 	check(jp.x < vs.x * 0.3 and jp.y > vs.y * 0.55, "the joystick sits bottom left (%s)" % jp)
 	_touch(jp, true, 1)
 	await _frames(1)
-	_drag(jp + Vector2(c.drag_radius * 0.8, -c.drag_radius * 0.8), 1)
+	_drag(jp + Vector2(c.drag_radius * 0.65, -c.drag_radius * 0.65), 1)
 	await _frames(2)
 	check(c.stick.x > 0.2 and c.stick.y > 0.2, "joystick up-right: bank right, nose up (stick=%s)" % c.stick)
 	check(c.drag_start == jp, "the joystick stays where it is")
