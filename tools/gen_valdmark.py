@@ -438,6 +438,40 @@ class Map:
         A = fog * 255
         return np.stack([R, Gc, B, A], -1).round().astype(np.uint8)
 
+    def trees(self, h):
+        """Fir density 0..255 (FN x FN): woods on the lower slopes and the
+        valley floors, thick along the river, single trees among the fields;
+        none above the tree line, on cliffs, on water or on the flat sites."""
+        step = HN // FN
+        sl = (slice(step // 2, None, step), slice(step // 2, None, step))
+        X, Z = self.X[sl], self.Z[sl]
+        n = self.n
+        gz, gx = np.gradient(h, CELL)
+        ny = (1.0 / np.sqrt(1.0 + gx * gx + gz * gz))[sl]
+        hh = h[sl]
+        mass = 0.5 + 0.5 * fbm(n, X / 2600.0 + 31, Z / 2600.0 - 7, 3)
+        clump = 0.5 + 0.5 * fbm(n, X / 700.0 - 3, Z / 700.0 + 19, 2)
+        wood = smooth(0.36, 0.52, mass * 0.7 + clump * 0.3)
+        # slopes hold more forest than the open floors (the floors are farmed)
+        slope_k = smooth(0.5, 0.68, ny) * (0.7 + 0.3 * smooth(0.985, 0.94, ny))
+        line = 1.0 - smooth(900.0, 1450.0, hh + 150.0 * fbm(n, X / 1800.0, Z / 1800.0 + 3, 2))
+        d = wood * slope_k * line
+        # along the river: a belt of firs behind the banks
+        rd, rw = self.rd[sl], self.rw[sl]
+        belt = smooth(rw + 60.0, rw + 220.0, rd) * (1.0 - smooth(900.0, 1700.0, rd))
+        d = np.maximum(d, belt * smooth(0.35, 0.55, clump) * line * smooth(0.6, 0.75, ny))
+        # single trees and copses among the fields
+        d = np.maximum(d, 0.12 * smooth(0.55, 0.7, clump) * line * smooth(0.6, 0.75, ny))
+        d *= smooth(rw + 30.0, rw + 80.0, rd)  # never on the river
+        d *= hh > WATER_Y + 4.0
+        for (c, r, fh) in FLATS:
+            d *= smooth(r * 0.55, r * 0.8, np.hypot(X - wx(c[0]), Z - wx(c[1])))
+        # our airfield: a clearing for the runway and the buildings, the
+        # woods close round it (zone_01)
+        d *= smooth(650.0, 900.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
+        return np.clip(d * 255.0, 0, 255).round().astype(np.uint8)
+
+
 
 def erode(h, out_dir):
     exe = os.path.join(out_dir, "terrain_erode")
@@ -454,6 +488,11 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
     m = Map()
+    if "--trees-only" in sys.argv:
+        fin = np.fromfile(os.path.join(out, "height.f32"), np.float32).reshape(HN, HN).astype(np.float64)
+        m.trees(fin).tofile(os.path.join(out, "trees.u8"))
+        print("gen: trees done")
+        return
     base = m.mountains()
     print("gen: shape")
     pre = m.shape(base)
@@ -464,6 +503,7 @@ def main():
         fin = m.shape(erode(pre, out))
     fin.astype(np.float32).tofile(os.path.join(out, "height.f32"))
     m.features(fin).tofile(os.path.join(out, "feat.u8"))
+    m.trees(fin).tofile(os.path.join(out, "trees.u8"))
     print("gen: done, %.0f..%.0f m" % (fin.min(), fin.max()))
 
 

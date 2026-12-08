@@ -39,6 +39,9 @@ const LIST := [
 		"city": 0.0, "towns": 0.0, "time": 0.315, "clouds": 0.0, "half": 32000.0, "alt": 3400.0,
 		"carriers": false, "info": "The whole theatre of war: 64 x 64 km.",
 		"world": "mountains", "pixel_h": 450, "ceiling": 6500.0, "fog_far": 15000.0,
+		# the pixel-art style (PROMPT_MAP_STYLE): crisp edges (no MSAA, 2x if
+		# the ridges crawl), no dithered tone pass, no cloud shadows for now
+		"msaa": 0, "tone_dither": 0.0, "cloud_shadows": false,
 		"pal": {"deepest": Color(0.07, 0.30, 0.66), "deep": Color(0.12, 0.45, 0.85), "shallow": Color(0.25, 0.78, 0.92),
 			"sand": Color(0.86, 0.90, 0.95), "sand_wet": Color(0.74, 0.80, 0.88), "grass": Color(0.93, 0.95, 0.98),
 			"grass_light": Color(0.98, 0.99, 1.0), "forest": Color(0.26, 0.42, 0.34), "frozen": false},

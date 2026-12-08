@@ -303,6 +303,22 @@ func _ready() -> void:
 	_parse_args()
 
 
+## Debug (screenshots): an enemy fighter `dist` metres in front of the free
+## camera, side on, banked a little, its propeller turning.
+func _fc_plane_at(dist: float) -> void:
+	var k := VoxelPlane.kind_for_team(1)
+	while not VoxelPlane.prepare(k):
+		await get_tree().process_frame
+	var m := VoxelModel.new().setup(1, k)
+	world.add_child(m)
+	m.process_mode = Node.PROCESS_MODE_ALWAYS
+	var fwd := -free_cam.basis().z
+	m.global_position = free_cam.pos + fwd * dist
+	var dir := Vector3(fwd.z, 0.0, -fwd.x).normalized() # across the view
+	var b := Basis.looking_at(dir, Vector3.UP).rotated(dir, 0.35)
+	m.animate(b, 0.0)
+
+
 func _parse_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
@@ -319,12 +335,24 @@ func _parse_args() -> void:
 			if a.length() > 10:
 				var fv := a.substr(10).split(",")
 				free_cam.teleport(Vector2(float(fv[0]), float(fv[1])))
+				# (the camera stands on the point itself, not south of it)
+				var wp := MapGrid.to_world(Vector2(float(fv[0]), float(fv[1])), free_cam.half())
+				free_cam.pos.x = wp.x
+				free_cam.pos.z = wp.y
 				if fv.size() > 2:
 					free_cam.pos.y = free_cam.ground_y() + float(fv[2])
 				if fv.size() > 3:
 					free_cam.yaw = deg_to_rad(float(fv[3]))
 				if fv.size() > 4:
 					free_cam.pitch = deg_to_rad(float(fv[4]))
+		elif a.begins_with("--pixh="):
+			pixel_h_override = int(a.substr(7))
+			if state == State.FREECAM:
+				apply_settings("")
+		elif a.begins_with("--fcplane="):
+			# screenshots: an enemy fighter this far in front of the free
+			# camera, flying across the view (--fcplane=metres)
+			_fc_plane_at.call_deferred(float(a.substr(10)))
 		elif a == "--fcpoints":
 			free_cam.points_open = true
 		elif a.begins_with("--fctime="):
@@ -474,6 +502,11 @@ func _fight_tick() -> void:
 ## screen, stronger with the afterburner (post shader distortion).
 ## Map art style: the winter mountains (MountainWorld, voxel propeller
 ## fighters, painted pixels with a dithered tone pass) or the island world.
+## Developer: the pixel height of the mountain maps' render instead of the
+## map's own (free camera PIX button, --pixh=N), 0 = the map's.
+var pixel_h_override := 0
+
+
 func set_world_style(def: Dictionary) -> void:
 	var mt: bool = def.get("world", "") == "mountains"
 	if mt and mountains == null:
@@ -492,8 +525,10 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
-	pv.set_style(int(def.get("pixel_h", 0)))
+	pv.set_style(int(def.get("pixel_h", 0)) if pixel_h_override <= 0 or not mt else pixel_h_override, int(def.get("msaa", 4)))
 	pv.set_post("tone_levels", 15.0 if mt else 0.0)
+	pv.set_post("tone_dither", float(def.get("tone_dither", 0.6)))
+	daynight.cloud_shadows = bool(def.get("cloud_shadows", true))
 	# fly over the peaks: start / cruise at the map's altitude
 	var alt := float(def.get("alt", 0.0))
 	if jet != null and jet.cfg.has("cruise"):
@@ -611,6 +646,12 @@ func _shot_tick() -> void:
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 			fleet.planes.size(), OS.get_static_memory_usage() / 1048576])
+		if mountains != null and mountains.forest != null:
+			var f: FirForest = mountains.forest
+			var tn := 0
+			for k in f.tiles:
+				tn += int(f.tiles[k]["n"])
+			print("REVIEW trees=%d tiles=%d in tiles=%d jobs=%d" % [f.shown(), f.tiles.size(), tn, f._jobs.size()])
 		get_tree().quit()
 
 

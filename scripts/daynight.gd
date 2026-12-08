@@ -35,6 +35,8 @@ var cam_alt := 200.0
 ## Weather: Mie haze amount and overcast grey (G7 sets these).
 var haze := 1.0
 var overcast := 0.0
+## Cloud shadows on the ground (off on the Valdmark map for now).
+var cloud_shadows := true
 ## Far sea / land seen below the horizon (per map).
 var ground_albedo := Vector3(0.05, 0.16, 0.3)
 const EXPOSURE := 3.0
@@ -151,7 +153,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("sun_shift", Vector2(0.55, 0.8).normalized() * length)
 	cloud_offset += WIND * delta
 	RenderingServer.global_shader_parameter_set("cloud_offset", cloud_offset)
-	RenderingServer.global_shader_parameter_set("cloud_shadow", 0.32 * (1.0 - night))
+	RenderingServer.global_shader_parameter_set("cloud_shadow", 0.32 * (1.0 - night) if cloud_shadows else 0.0)
 	var sd := sun_dir()
 	if sky_mat != null:
 		sky_mat.set_shader_parameter("night", night)
@@ -177,6 +179,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("sun_dir", sd)
 	RenderingServer.global_shader_parameter_set("sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b) * (1.0 - night))
 	RenderingServer.global_shader_parameter_set("haze_k", haze * (1.0 + overcast * 0.6))
+	RenderingServer.global_shader_parameter_set("overcast", overcast)
 	if env != null:
 		env.background_color = SKY_DAY.lerp(SKY_NIGHT, night)
 	# a jump in time / weather (map start, debug): redo the whole table now

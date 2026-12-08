@@ -10,7 +10,9 @@ extends Control
 ##    the ground, speed
 ##  - POINTS: the MAP_SPEC key points (campaign/map_points.json), a tap
 ##    teleports there (the camera looks at the point from the south)
-##  - TIME (day / dawn / dusk / night) and FOG (normal / off / thick)
+##  - TIME (day / dawn / dusk / night / overcast) and FOG (normal / off / thick)
+##  - PIX: the render's pixel height, the map's own (448 on the Pixel 9 Pro
+##    XL) or bigger pixels (336); the readout shows FPS, firs, triangles
 ##  - HIDE: the interface disappears, a tap brings it back
 ##  - PHOTO: a clean frame (no interface) saved to the phone's gallery
 ##    (Pictures/Valdmark), on a desktop to user://screenshots
@@ -20,7 +22,9 @@ signal exit_requested
 
 const SPEED_MIN := 5.0
 const SPEED_MAX := 5000.0
-const TIMES := [["FC_DAY", 0.40], ["FC_DAWN", 0.27], ["FC_DUSK", 0.735], ["FC_NIGHT", 0.02]]
+const TIMES := [["FC_DAY", 0.40], ["FC_DAWN", 0.27], ["FC_DUSK", 0.735], ["FC_NIGHT", 0.02], ["FC_OVERCAST", 0.40]]
+## The render's pixel height (PIX button): the map's own, or the bigger pixels.
+const PIXELS := [0, 340]
 const FOGS := ["FC_FOG_ON", "FC_FOG_OFF", "FC_FOG_THICK"]
 const THICK_FOG := 3500.0
 const LOOK_K := 0.0045 # radians per screen pixel (at 720 px tall)
@@ -146,6 +150,7 @@ func step(delta: float) -> void:
 func _apply_time() -> void:
 	game.daynight.cycle = false
 	game.daynight.t = TIMES[time_i][1]
+	game.daynight.overcast = 1.0 if TIMES[time_i][0] == "FC_OVERCAST" else 0.0
 
 
 # ------------------------------------------------------------------ layout
@@ -183,6 +188,7 @@ func rects() -> Dictionary:
 	y += bh + g
 	r["fog"] = Rect2(vs.x - 24.0 * s - bw * 2.0, y, bw * 2.0, bh)
 	r["time"] = Rect2(vs.x - 24.0 * s - bw * 4.0 - g, y, bw * 2.0, bh)
+	r["pix"] = Rect2(vs.x - 24.0 * s - bw * 2.0, y + bh + g, bw * 2.0, bh)
 	var ub := 104.0 * s
 	r["up"] = Rect2(vs.x - 24.0 * s - ub, vs.y - 2.0 * ub - 44.0 * s, ub, ub)
 	r["down"] = Rect2(vs.x - 24.0 * s - ub, vs.y - ub - 24.0 * s, ub, ub)
@@ -345,6 +351,10 @@ func _button(b: String) -> void:
 			_apply_time()
 		"fog":
 			fog_i = (fog_i + 1) % FOGS.size()
+		"pix":
+			var i := (PIXELS.find(game.pixel_h_override) + 1) % PIXELS.size()
+			game.pixel_h_override = PIXELS[i]
+			game.apply_settings("")
 
 
 ## Back gesture: closes the point list, else leaves the free camera.
@@ -410,8 +420,9 @@ func _draw() -> void:
 		tr("FC_ALT") % roundi(pos.y),
 		tr("FC_AGL") % roundi(pos.y - gy),
 		tr("FC_SPEED") % roundi(speed()),
+		stats_line(),
 	]
-	var pr := Rect2(24 * s, 24 * s, 330 * s, (22.0 + 34.0 * lines.size()) * s)
+	var pr := Rect2(24 * s, 24 * s, 400 * s, (22.0 + 34.0 * lines.size()) * s)
 	UI.panel(self, pr, s)
 	for k in lines.size():
 		UI.text(self, pr.position + Vector2(16 * s, (44.0 + 34.0 * k) * s), lines[k], (24 if k == 0 else 18) * s, UI.GOLD if k == 0 else UI.TEXT)
@@ -419,6 +430,7 @@ func _draw() -> void:
 	var labels := {
 		"exit": tr("FC_EXIT"), "photo": tr("FC_PHOTO"), "hide": tr("FC_HIDE"), "points": tr("FC_POINTS"),
 		"time": tr("FC_TIME") + ": " + tr(TIMES[time_i][0]), "fog": tr("FC_FOG") + ": " + tr(FOGS[fog_i]),
+		"pix": tr("FC_PIX") % game.pv.low.y,
 		"up": tr("FC_UP"), "down": tr("FC_DOWN"),
 	}
 	for id: String in labels:
@@ -439,6 +451,17 @@ func _draw() -> void:
 	draw_circle(c + stick * stick_radius(), 34.0 * s, Color(1, 1, 1, 0.45 if stick == Vector2.ZERO else 0.75))
 	if points_open:
 		_draw_points()
+
+
+## Performance readout: frames a second, firs in view, triangles and draw
+## calls of the last frame, the render's pixel height.
+func stats_line() -> String:
+	var trees := 0
+	if game.mountains != null and game.mountains.forest != null:
+		trees = game.mountains.forest.shown()
+	var tris := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	return tr("FC_STATS") % [Engine.get_frames_per_second(), trees, tris / 1000, dc, game.pv.low.y]
 
 
 func _draw_points() -> void:

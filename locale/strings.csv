@@ -644,6 +644,9 @@ FC_DAY,DAY,ДЕНЬ
 FC_DAWN,DAWN,СВІТАНОК
 FC_DUSK,DUSK,СУТІНКИ
 FC_NIGHT,NIGHT,НІЧ
+FC_OVERCAST,OVERCAST,ПОХМУРО
+FC_PIX,PIXELS %d,ПІКСЕЛЬ %d
+FC_STATS,"FPS %d  TREES %d  TRIS %dk  DC %d  H %d","FPS %d  ДЕРЕВ %d  ТРИК %dk  DC %d  H %d"
 FC_FOG_ON,NORMAL,ЗВИЧАЙНИЙ
 FC_FOG_OFF,OFF,НЕМАЄ
 FC_FOG_THICK,THICK,ГУСТИЙ

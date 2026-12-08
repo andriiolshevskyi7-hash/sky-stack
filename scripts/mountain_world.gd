@@ -22,6 +22,7 @@ const VALDMARK_HN := 2560 # 31.25 m a texel
 const VALDMARK_FN := 1280 # the feature map (river, open water, sea fog)
 const VALDMARK_HEIGHT := "res://assets/terrain/valdmark_height.res"
 const VALDMARK_FEAT := "res://assets/terrain/valdmark_feat.res"
+const VALDMARK_TREES := "res://assets/terrain/valdmark_trees.res" # fir density
 ## Rings: RING_N cells a side each, the finest RING_S0 apart, each level
 ## twice as coarse and twice as wide (4, 8, 16, 32, 64 km).
 const RING_N := 128
@@ -46,6 +47,16 @@ var hn := HN
 ## The Valdmark map: rings of detail, a feature map, sea fog.
 var valdmark := false
 var feat_tex: ImageTexture
+## The pixel-art style's trial area (PROMPT_MAP_STYLE step 2): the main
+## base's valley round MAP_SPEC point 1 (62, 84), only there for now: the
+## firs 6 x 6 km, the ground 12 x 12 km (so the mountains round the valley
+## show the stone faces too).
+const STYLE_CENTRE := Vector2(7680.0, 21760.0)
+const STYLE_HALF := 6000.0
+const FOREST_HALF := 3000.0
+var trees_img: Image
+var trees_tex: ImageTexture
+var forest: FirForest
 var rings: Array[MeshInstance3D] = []
 
 
@@ -68,6 +79,8 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		cpu.convert(Image.FORMAT_RF)
 		hmap = cpu.get_data().to_float32_array()
 		feat_tex = ImageTexture.create_from_image(load(VALDMARK_FEAT))
+		trees_img = load(VALDMARK_TREES)
+		trees_tex = ImageTexture.create_from_image(trees_img)
 	else:
 		size = SIZE
 		hn = HN
@@ -114,6 +127,10 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("has_feat", valdmark)
 	tmat.set_shader_parameter("feat", feat_tex)
 	tmat.set_shader_parameter("rings", valdmark)
+	tmat.set_shader_parameter("style2", valdmark)
+	tmat.set_shader_parameter("trees_tex", trees_tex if valdmark else null)
+	tmat.set_shader_parameter("forest_rect", Vector4(STYLE_CENTRE.x - FOREST_HALF, STYLE_CENTRE.y - FOREST_HALF, STYLE_CENTRE.x + FOREST_HALF, STYLE_CENTRE.y + FOREST_HALF))
+	tmat.set_shader_parameter("style_rect", Vector4(STYLE_CENTRE.x - STYLE_HALF, STYLE_CENTRE.y - STYLE_HALF, STYLE_CENTRE.x + STYLE_HALF, STYLE_CENTRE.y + STYLE_HALF))
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)
 	wm.set_shader_parameter("size", size)
@@ -126,6 +143,13 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		_build_rings()
 	for r in rings:
 		r.visible = valdmark
+	if valdmark and forest == null:
+		forest = FirForest.new()
+		forest.name = "FirForest"
+		forest.process_mode = Node.PROCESS_MODE_ALWAYS # (the free camera pauses the game)
+		add_child(forest)
+	if forest != null:
+		forest.setup(self, Rect2(STYLE_CENTRE - Vector2.ONE * FOREST_HALF, Vector2.ONE * FOREST_HALF * 2.0) if valdmark else Rect2())
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))

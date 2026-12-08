@@ -150,6 +150,10 @@ fog_zone_size={
 "type": "float",
 "value": 0.0
 }
+overcast={
+"type": "float",
+"value": 0.0
+}
 sun_dir={
 "type": "vec3",
 "value": Vector3(-0.5, 0.6, -0.6)

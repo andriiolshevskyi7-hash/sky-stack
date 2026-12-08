@@ -24,6 +24,7 @@ global uniform float fog_far;
 // fog_zone_size square centred on the origin; size 0 = none.
 global uniform sampler2D fog_zone_tex : filter_linear, repeat_disable;
 global uniform float fog_zone_size;
+global uniform float overcast; // 0 clear .. 1 grey sky (DayNight)
 global uniform vec3 fog_color;
 global uniform vec3 fog_low;
 global uniform vec3 fog_sun;
@@ -102,7 +103,9 @@ vec3 lit(vec3 col, vec3 w) {
 // up high, so the far islands turn blue and the view from altitude is
 // clearer), coloured like the sky in that direction (horizon, looking down,
 // towards the sun). The world's edge always fades out.
-vec3 fogged(vec3 col, vec3 w) {
+// `q`: the haze in q hard steps (the pixel-art style: layers of distance,
+// as painted), 0 = smooth (fogged below).
+vec3 fogged_q(vec3 col, vec3 w, float q) {
 	if (fog_far <= 0.0) return col;
 	vec3 dv = w - cam_pos;
 	float d = length(dv);
@@ -124,7 +127,9 @@ vec3 fogged(vec3 col, vec3 w) {
 	vec2 vf = normalize(v.xz + vec2(1e-5));
 	float sunw = pow(max(dot(vf, sf), 0.0), 6.0) * (1.0 - clamp(-v.y * 2.0, 0.0, 1.0));
 	fc = mix(fc, fog_sun, sunw * 0.8);
-	vec3 r = mix(col, fc, clamp(a, 0.0, 0.97));
+	a = clamp(a, 0.0, 0.97);
+	if (q > 0.0) a = floor(a * q + 0.5) / q;
+	vec3 r = mix(col, fc, a);
 	if (fog_zone_size > 0.0) {
 		// a thick low bank: whatever lies in it (or is seen from inside it)
 		// sinks into grey-white within a few hundred metres
@@ -135,6 +140,9 @@ vec3 fogged(vec3 col, vec3 w) {
 		r = mix(r, fogw, clamp(zk, 0.0, 0.98));
 	}
 	return r;
+}
+vec3 fogged(vec3 col, vec3 w) {
+	return fogged_q(col, w, 0.0);
 }
 
 // Island height (manual bilinear, matches CityGen.island_h on the CPU).
