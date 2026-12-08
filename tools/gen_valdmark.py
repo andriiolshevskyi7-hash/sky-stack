@@ -1,0 +1,466 @@
+#!/usr/bin/env python3
+"""The Valdmark campaign map's heightmap, laid out by docs/campaign/MAP_SPEC.md.
+
+Run by tools/bake_valdmark.gd (which saves the result as Godot resources);
+by hand:  python3 tools/gen_valdmark.py <out_dir>
+
+Grid: MAP_SPEC's 0..100 is the 64 x 64 km battle area (1 unit = 640 m),
+x east, y south (world +z). The heightmap covers 80 x 80 km (8 km past
+every edge) at HN texels, 31.25 m apart. Heights are metres, the water
+plane is at WATER_Y.
+
+Steps: the mountains alone (ridged noise, zone masks) -> shape() lays the
+sea, coast, fjord, liman, river valley and gorge, the plains, flat sites,
+the pass, the Stone Tooth and its gorges, Wolf Ravine -> droplet erosion
+(tools/terrain_erode.c) -> shape() again, so everything the missions need
+is exact while the mountains keep their eroded look.
+
+Writes height.f32 (HN*HN float32) and feat.u8 (FN*FN RGBA):
+  R  distance to the river's centre line / 10 m (255 = far)
+  G  the river's half width / 4 m
+  B  open water in the river (0 = frozen solid, 255 = open channel)
+  A  sea fog (the north-west fog bank and the fjord)
+"""
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+HN = 2560
+TOTAL = 80000.0
+CELL = TOTAL / HN
+FN = 1280
+WATER_Y = 60.0
+G = 640.0  # metres per MAP_SPEC unit
+SEED = 21
+
+
+def grid_axes(n):
+    """World x / z of texel centres and the same in MAP_SPEC units."""
+    w = -TOTAL / 2 + (np.arange(n) + 0.5) * TOTAL / n
+    return w, (w + 32000.0) / G
+
+
+def wx(g):
+    return -32000.0 + g * G
+
+
+# ------------------------------------------------------------------ noise
+
+class Perlin:
+    def __init__(self, seed):
+        rng = np.random.default_rng(seed)
+        p = rng.permutation(256)
+        self.p = np.concatenate([p, p]).astype(np.int32)
+        a = rng.random(256) * 2 * np.pi
+        self.g = np.stack([np.cos(a), np.sin(a)], 1)
+
+    def __call__(self, x, y):
+        xi = np.floor(x).astype(np.int32)
+        yi = np.floor(y).astype(np.int32)
+        xf = x - xi
+        yf = y - yi
+        xi &= 255
+        yi &= 255
+        u = xf * xf * xf * (xf * (xf * 6 - 15) + 10)
+        v = yf * yf * yf * (yf * (yf * 6 - 15) + 10)
+        p, g = self.p, self.g
+
+        def dot(ix, iy, dx, dy):
+            h = p[p[ix] + iy] & 255
+            return g[h, 0] * dx + g[h, 1] * dy
+
+        n00 = dot(xi, yi, xf, yf)
+        n10 = dot(xi + 1, yi, xf - 1, yf)
+        n01 = dot(xi, yi + 1, xf, yf - 1)
+        n11 = dot(xi + 1, yi + 1, xf - 1, yf - 1)
+        a = n00 + u * (n10 - n00)
+        b = n01 + u * (n11 - n01)
+        return (a + v * (b - a)) * 1.41  # ~ -1..1
+
+
+def fbm(noise, x, y, octaves, gain=0.5, lac=2.0):
+    s = np.zeros_like(x)
+    amp, f, norm = 1.0, 1.0, 0.0
+    for i in range(octaves):
+        s += amp * noise(x * f + i * 17.3, y * f - i * 9.1)
+        norm += amp
+        amp *= gain
+        f *= lac
+    return s / norm
+
+
+def ridged(noise, x, y, octaves):
+    """Ridged multifractal, 0..1: sharp crests, the finer octaves riding on
+    the higher ground."""
+    s = np.zeros_like(x)
+    w = np.ones_like(x)
+    amp, f, norm = 1.0, 1.0, 0.0
+    for i in range(octaves):
+        r = 1.0 - np.abs(noise(x * f + i * 31.7, y * f + i * 7.3))
+        r = r * r
+        s += r * amp * w
+        w = np.clip(r * 1.6, 0, 1)
+        norm += amp
+        amp *= 0.5
+        f *= 2.03
+    return s / norm
+
+
+def smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+# ------------------------------------------------------------------ paths
+
+def catmull(pts, per=24):
+    """A smooth curve through the points (MAP_SPEC units) -> world metres."""
+    p = np.array([[wx(a), wx(b)] for a, b in pts], float)
+    p = np.vstack([p[0] * 2 - p[1], p, p[-1] * 2 - p[-2]])
+    out = []
+    for i in range(1, len(p) - 2):
+        p0, p1, p2, p3 = p[i - 1], p[i], p[i + 1], p[i + 2]
+        for t in np.linspace(0, 1, per, endpoint=False):
+            t2, t3 = t * t, t * t * t
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    out.append(p[-2])
+    return np.array(out)
+
+
+def path_dist(X, Z, path, extra=None, coarse=4):
+    """path_dist_full on every `coarse`-th texel, bilinearly upsampled."""
+    if coarse <= 1 or X.shape[0] % coarse:
+        return path_dist_full(X, Z, path, extra)
+    c = coarse
+    xs, zs = X[0, c // 2::c], Z[c // 2::c, 0]
+    r = path_dist_full(X[c // 2::c, c // 2::c], Z[c // 2::c, c // 2::c], path, extra)
+    return tuple(None if a is None else upsample(a, xs, zs, X[0], Z[:, 0]) for a in r)
+
+
+def upsample(a, xs, zs, xf, zf):
+    fx = np.clip((xf - xs[0]) / (xs[1] - xs[0]), 0, len(xs) - 1.000001)
+    fz = np.clip((zf - zs[0]) / (zs[1] - zs[0]), 0, len(zs) - 1.000001)
+    ix, iz = fx.astype(int), fz.astype(int)
+    tx, tz = (fx - ix)[None, :], (fz - iz)[:, None]
+    a00 = a[np.ix_(iz, ix)]
+    a10 = a[np.ix_(iz, ix + 1)]
+    a01 = a[np.ix_(iz + 1, ix)]
+    a11 = a[np.ix_(iz + 1, ix + 1)]
+    return (a00 * (1 - tx) + a10 * tx) * (1 - tz) + (a01 * (1 - tx) + a11 * tx) * tz
+
+
+def path_dist_full(X, Z, path, extra=None):
+    """Distance from every point to a polyline, and the position along it
+    (0..1) of the nearest point. `extra` (per vertex) is interpolated too."""
+    d = np.full(X.shape, np.inf)
+    s = np.zeros(X.shape)
+    e = np.zeros(X.shape) if extra is not None else None
+    seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    acc = np.concatenate([[0], np.cumsum(seg)])
+    L = acc[-1]
+    # only look near the path's bounding box (plus a margin) for speed
+    for i in range(len(path) - 1):
+        a, b = path[i], path[i + 1]
+        ab = b - a
+        t = np.clip(((X - a[0]) * ab[0] + (Z - a[1]) * ab[1]) / max(ab @ ab, 1e-9), 0, 1)
+        dx = X - (a[0] + ab[0] * t)
+        dz = Z - (a[1] + ab[1] * t)
+        di = np.sqrt(dx * dx + dz * dz)
+        m = di < d
+        d[m] = di[m]
+        s[m] = (acc[i] + seg[i] * t[m]) / L
+        if extra is not None:
+            e[m] = extra[i] + (extra[i + 1] - extra[i]) * t[m]
+    return d, s, e
+
+
+# MAP_SPEC 3: the river Siver from the east edge to its mouth, through the
+# three bridges, the pontoon and both ice fields (MAP_SPEC 3, 5)
+RIVER = [(113, 53.5), (106, 52.2), (100, 52.0), (96, 51.2), (92, 51.8), (88.5, 51.0),
+         (85, 50.2), (82, 49.6), (80, 50.0), (77, 51.3), (74.5, 51.6), (72, 51.0),
+         (68.5, 51.6), (65, 52.0), (61.5, 50.8), (58, 49.0), (54, 50.2), (50, 51.0),
+         (46.5, 50.6), (43, 49.6), (39.5, 50.4), (35, 50.6), (31.5, 50.2), (28.5, 50.0)]
+BRIDGES = [(50, 51), (65, 52), (80, 50)]
+ICE_FIELDS = [(72, 51.5), (43, 49.5)]  # MAP_SPEC points 14, 15: wide flat ice
+# the gorge through the eastern ridge (x 88..100): narrow and deep
+GORGE_X = (86.5, 101.0)
+# Cold Harbour's liman: the mouth widens south along the coast to the port
+LIMAN = [(30.6, 50.3), (32.2, 51.6), (33.3, 53.8), (33.9, 56.0), (34.2, 57.9)]
+HARBOUR = (34, 58)
+# the spit between the liman and the sea, open at the river mouth
+SPIT = [(29.8, 52.0), (30.0, 54.0), (30.4, 56.2), (31.2, 58.6), (31.0, 60.5)]
+# the fjord from the sea to the Citadel's cliff, the fog runs up it
+FJORD = [(24, 13.2), (28, 12.8), (31.5, 12.2), (35, 11.5), (38.2, 11.9)]
+CITADEL = (40, 12)
+# the pass (serpentine) through Korven's mountains
+PASS = [(62.5, 25.5), (62, 22.5), (61.2, 19.5), (61.6, 16), (60.5, 11)]
+PASS_PT = (62, 21)
+STONE_TOOTH = (91, 29)
+TOOTH_GORGES = [
+    [(88.6, 49.0), (89.4, 45.5), (90.4, 42.0), (89.5, 38.0), (90.3, 34.5), (91.0, 31.6)],
+    [(94.0, 49.5), (93.6, 45.0), (92.6, 41.0), (93.6, 37.0), (92.6, 33.8), (91.6, 31.8)],
+]
+WOLF_RAVINE = [(80.4, 45.8), (81.6, 44.9), (82.2, 43.6), (83.6, 43.0), (84.2, 41.8), (85.6, 41.2), (86.4, 40.0), (87.8, 39.4)]
+# flat ground for what stage 2 puts there: (centre, radius m, height or None)
+FLATS = [
+    ((55, 66), 2600, None),    # the capital
+    ((52, 36), 1700, None),    # Krota airfield
+    ((72, 36), 2100, None),    # Vels base
+    ((62, 29), 1200, None),    # the factory
+    ((86, 76), 1000, 330.0),   # the transport's airfield, east foothills
+    ((84, 32), 900, None),     # the convoy road, north of the ravine
+]
+# our airfield's valley: from the plain (y 72) south into the mountains
+AIR_VALLEY = [(60.5, 68.5), (61.8, 73), (63.4, 77), (62.2, 81), (62, 84), (62.8, 87.5)]
+AIRFIELD = (62, 84)
+# open sea points that must stay well offshore
+SEA_POINTS = [(8, 28), (14, 60), (24, 53)]
+
+
+def coast_gx(gy, n):
+    """The coastline's x (MAP_SPEC units) at each row: wavy around 30, a
+    bit further out in the north so the fjord and the fog bank fit."""
+    z = np.zeros_like(gy)
+    c = 30.0 + 6.0 * n(gy / 16.0, z + 3.3) + 2.6 * n(gy / 5.0, z + 8.1) + 0.9 * n(gy / 1.5, z + 1.7)
+    # pinned by the river mouth (x 30, y 50) and the liman's shore west of
+    # Cold Harbour, so the liman opens to the sea and the port is inland
+    k = np.exp(-((gy - 54.0) / 7.0) ** 2)
+    return c + (28.8 + 0.5 * n(gy / 1.5, z + 1.7) - c) * k
+
+
+# ------------------------------------------------------------------ build
+
+class Map:
+    def __init__(self):
+        self.x, self.gx = grid_axes(HN)
+        self.X, self.Z = np.meshgrid(self.x, self.x)
+        self.GX, self.GY = np.meshgrid(self.gx, self.gx)
+        n = Perlin(SEED)
+        self.n = n
+        print("gen: paths")
+        self.river = catmull(RIVER, 20)
+        # natural meanders on top of the spline, pinned at the bridges, the
+        # pontoon and the ice fields (MAP_SPEC places those exactly)
+        tang = np.gradient(self.river, axis=0)
+        nrm = np.stack([-tang[:, 1], tang[:, 0]], 1) / np.linalg.norm(tang, axis=1)[:, None]
+        pins = BRIDGES + ICE_FIELDS + [(58, 49)]
+        off = 260.0 * n(self.river[:, 0] / 1700.0, self.river[:, 1] / 1700.0 + 4.0) + 90.0 * n(self.river[:, 0] / 500.0, self.river[:, 1] / 500.0 - 2.0)
+        for pp in pins:
+            off *= smooth(300.0, 1800.0, np.hypot(self.river[:, 0] - wx(pp[0]), self.river[:, 1] - wx(pp[1])))
+        self.river = self.river + nrm * off[:, None]
+        rw = []
+        for p in self.river:
+            g = ((p[0] + 32000) / G, (p[1] + 32000) / G)
+            w = 105.0 + 25 * np.sin(p[0] / 2300.0)
+            if GORGE_X[0] <= g[0] <= GORGE_X[1]:
+                w = 62.0 + 10 * np.sin(p[0] / 700.0)
+            for ice in ICE_FIELDS:
+                w = max(w, 210.0 * (1 - smooth(900, 2200, np.hypot(p[0] - wx(ice[0]), p[1] - wx(ice[1])))))
+            for b in BRIDGES:
+                w = min(w, 95.0 + 60 * smooth(250, 900, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
+            w = max(w, 105 + 400 * (1 - smooth(0, 2500, p[0] - wx(29))))  # the mouth widens
+            rw.append(w)
+        self.rw_v = np.array(rw)
+        self.rd, self.rs, self.rw = path_dist(self.X, self.Z, self.river, self.rw_v)
+        self.ld, self.ls, _ = path_dist(self.X, self.Z, catmull(LIMAN, 16))
+        self.fd, self.fs, _ = path_dist(self.X, self.Z, catmull(FJORD, 16))
+        self.sd, _, _ = path_dist(self.X, self.Z, catmull(SPIT, 16))
+        self.pd, self.ps, _ = path_dist(self.X, self.Z, catmull(PASS, 16))
+        self.av, self.avs, _ = path_dist(self.X, self.Z, catmull(AIR_VALLEY, 16))
+        self.wd, self.ws, _ = path_dist(self.X, self.Z, catmull(WOLF_RAVINE, 16))
+        self.gd = []
+        for g in TOOTH_GORGES:
+            self.gd.append(path_dist(self.X, self.Z, catmull(g, 16))[:2])
+        self.cx = coast_gx(self.GY, n)
+        self.coast_t = (self.GX - self.cx) * G / 900.0  # < 0 at sea
+        self.lownoise = fbm(n, self.X / 6000.0 + 40, self.Z / 6000.0, 3)
+        self.mass = 0.5 + 0.5 * fbm(n, self.X / 11000.0 - 20, self.Z / 11000.0 + 5, 2)
+
+    def mountains(self):
+        """Ridged mountains, scaled by the MAP_SPEC zones: Valdmark's south
+        range, Korven's north range, the eastern ridge between them."""
+        n = self.n
+        print("gen: mountains")
+        warp = 900.0
+        qx = self.X + warp * fbm(n, self.X / 7000.0 + 3, self.Z / 7000.0, 2)
+        qz = self.Z + warp * fbm(n, self.X / 7000.0 - 9, self.Z / 7000.0 + 4, 2)
+        r = ridged(n, qx / 8200.0, qz / 8200.0, 7)
+        m = self.mass
+        # zone edges wander a lot (big bays of plain running into the
+        # ranges, spurs of the ranges out into the plain), never ruler straight
+        jy = 13.0 * fbm(n, self.X / 16000.0 + 70, self.Z / 16000.0, 3) + 3.5 * fbm(n, self.X / 4000.0, self.Z / 4000.0 + 33, 2)
+        jx = 10.0 * fbm(n, self.X / 16000.0 - 70, self.Z / 16000.0, 3) + 3.0 * fbm(n, self.X / 4000.0 + 21, self.Z / 4000.0, 2)
+        gx, gy = self.GX + jx, self.GY + jy
+        south = smooth(65.0, 79.0, gy) * smooth(24, 34, gx)
+        north = smooth(29.0, 15.0, gy)
+        east = smooth(82.0, 92.0, gx)
+        amp = np.maximum.reduce([south * 3000.0, north * 3400.0, east * 2500.0])
+        mm = np.maximum.reduce([south, north, east])
+        self.mm = mm
+        # foothills: rolling ridges that grow into the ranges
+        foot = ridged(n, qx / 3800.0 + 5, qz / 3800.0, 4)
+        roll = ridged(n, qx / 5200.0 - 13, qz / 5200.0 + 2, 3)
+        hills = 70.0 * (0.5 + 0.5 * self.lownoise) + 120.0 * roll * roll + 420.0 * smooth(0.0, 0.6, mm) * foot
+        h = 100.0 + hills + amp * (0.18 + 0.82 * m * m) * np.power(r, 1.7) * smooth(0.12, 0.85, mm) ** 1.5
+        return h
+
+    def shape(self, base):
+        """Everything MAP_SPEC places, laid over the mountains."""
+        X, Z, GX, GY = self.X, self.Z, self.GX, self.GY
+        n = self.n
+        h = base.copy()
+        fine = fbm(n, X / 1500.0 + 11, Z / 1500.0, 2)
+
+        # the plains (y 24..46 north, 54..72 south): low rolling snowfields
+        h = np.maximum(h + 18.0 * fine * (1.0 - self.mm), 70.0)
+
+        # flat sites (towns, airfields, the factory)
+        for (c, r, fh) in FLATS:
+            d = np.hypot(X - wx(c[0]), Z - wx(c[1]))
+            tgt = fh if fh is not None else float(np.median(h[(d < r)]))
+            k = 1.0 - smooth(r * 0.7, r * 1.6, d)
+            h = h + (tgt + 4.0 * fine - h) * k
+
+        # our airfield's valley: flat floor rising gently from the plain
+        floor = 150.0 + 260.0 * smooth(0.0, 0.75, self.avs)
+        vw = 1000.0 + 450.0 * fbm(n, X / 3000.0 + 7, Z / 3000.0, 2)
+        k = 1.0 - smooth(vw, vw + 3000.0, self.av)
+        h = h + (floor + 6.0 * fine - h) * k
+
+        # the pass: a saddle through Korven's range, ~950 m at the top
+        prof = 260.0 + 700.0 * np.exp(-((self.ps - 0.38) / 0.22) ** 2) + 300.0 * smooth(0.6, 1.0, self.ps)
+        k = 1.0 - smooth(1300.0, 3200.0, self.pd)
+        h = np.minimum(h, h + (prof + 40.0 * fine - h) * k)
+
+        # the Stone Tooth: a spike of a peak, ~3300 m
+        d = np.hypot(X - wx(STONE_TOOTH[0]), Z - wx(STONE_TOOTH[1]))
+        arms = ridged(n, X / 1400.0 + 3, Z / 1400.0 - 8, 3)
+        tooth = 3350.0 * np.clip(1.0 - d / 3000.0, 0, 1) ** 1.8 * (0.62 + 0.38 * arms) + 120.0 * fine
+        h = np.maximum(h, tooth)
+        # its gorges from the south: narrow, floor far below the walls
+        for gd, gs in self.gd:
+            gfloor = 240.0 + 420.0 * smooth(0.0, 1.0, 1.0 - gs) * 0 + 380.0 * gs
+            k = 1.0 - smooth(130.0, 420.0, gd)
+            h = np.minimum(h, h + (gfloor + 10.0 * fine - h) * k)
+
+        # Wolf Ravine: a gully cut into the plain, a road along its floor
+        k = 1.0 - smooth(70.0, 170.0, self.wd)
+        cut = 75.0 * k * smooth(0.0, 0.08, self.ws) * smooth(1.0, 0.92, self.ws)
+        h = np.where(cut > 0, np.maximum(h - cut, np.minimum(h, 90.0 + 4.0 * fine)), h)
+
+        # the river: a flat floodplain, a gorge through the ridge, the bed
+        gx_r = GX
+        in_gorge = smooth(GORGE_X[0] - 1.5, GORGE_X[0] + 1.0, gx_r)
+        fp = 72.0 + 4.0 * fine
+        w_plain = 900.0 + 300.0 * self.lownoise
+        k_plain = 1.0 - smooth(w_plain, w_plain + 2600.0, self.rd)
+        k_gorge = 1.0 - smooth(self.rw + 140.0, self.rw + 520.0, self.rd)
+        kv = k_plain * (1.0 - in_gorge) + k_gorge * in_gorge
+        h = h + (fp - h) * kv
+        bed = WATER_Y - 14.0 * (1.0 - (self.rd / np.maximum(self.rw, 1.0)) ** 2)
+        bank = 1.0 - smooth(self.rw * 0.85, self.rw * 1.15, self.rd)
+        h = h + (np.minimum(h, bed) - h) * bank
+
+        # the liman at the mouth: wide shallow water, deeper channel to the port
+        lw = 1250.0 - 500.0 * self.ls
+        depth = 22.0 + 20.0 * (1.0 - smooth(0.0, 0.6, self.ld / lw))
+        k = 1.0 - smooth(lw * 0.75, lw * 1.25, self.ld)
+        h = h + (np.minimum(h, WATER_Y - depth) - h) * k
+        # the harbour shore: a low flat quay
+        d = np.hypot(X - wx(HARBOUR[0] + 1.3), Z - wx(HARBOUR[1]))
+        k = (1.0 - smooth(500.0, 1300.0, d)) * (h > WATER_Y - 2)
+        h = h + (75.0 - h) * k
+
+        # the spit (пересип) between the liman and the sea: low sand, open
+        # only at the river mouth
+        spit = 1.0 - smooth(380.0, 650.0, self.sd + 80.0 * fine)
+        h = h + (np.maximum(h, 68.0 + 3.0 * fine) - h) * spit
+        self.coast_t = np.maximum(self.coast_t, spit * 1.2 - 0.2)
+        # the sea west of the wavy coast: cliffs where the ranges meet it,
+        # low shores along the plains, a shelf, a few islets offshore
+        t = self.coast_t
+        land = smooth(-0.15, 1.0, t)
+        sea = WATER_Y - 40.0 - 440.0 * smooth(0.0, 6.0, -t)
+        h = sea + (h - sea) * land
+        isle = (fbm(n, X / 2200.0 + 5, Z / 2200.0 - 5, 3) - 0.5) * 2600.0 * smooth(-1.0, -2.5, t) * smooth(-11.0, -5.0, t)
+        h = np.maximum(h, np.minimum(isle, 220.0 + 60.0 * fine))
+        for p in SEA_POINTS:  # open water where the sea missions fly
+            d = np.hypot(X - wx(p[0]), Z - wx(p[1]))
+            h = np.minimum(h, WATER_Y - 120.0 + (h - WATER_Y + 120.0) * smooth(1500.0, 3000.0, d))
+
+        # the fjord: deep, steep-walled, from the sea to the Citadel's rock
+        fw = 330.0 + 120.0 * self.fs
+        k = 1.0 - smooth(fw, fw + 300.0, self.fd)
+        h = h + (np.minimum(h, WATER_Y - 140.0 + 60.0 * self.fs) - h) * k
+        # the Citadel: a flat rock top at the fjord's end, cliffs to the water,
+        # Korven's mountains behind it
+        d = np.hypot(X - wx(CITADEL[0]), Z - wx(CITADEL[1]))
+        k = 1.0 - smooth(650.0, 760.0, d)
+        h = h + (420.0 + 3.0 * fine - h) * k
+        # (the rock behind rises at least a little above the walls)
+        k = (1.0 - smooth(760.0, 2600.0, d)) * smooth(650.0, 800.0, d) * smooth(wx(CITADEL[0]) - 300, wx(CITADEL[0]) + 400, X)
+        h = np.maximum(h, h + (560.0 + 700.0 * smooth(760.0, 2600.0, d) - h) * k * smooth(0.0, 0.25, k))
+
+        return h
+
+    def features(self, h):
+        """The shader's feature map (see the module doc)."""
+        step = HN // FN
+        sl = (slice(step // 2, None, step), slice(step // 2, None, step))
+        X, Z = self.X[sl], self.Z[sl]
+        rd = self.rd[sl]
+        rw = self.rw[sl]
+        n = self.n
+        R = np.clip(rd / 10.0, 0, 255)
+        Gc = np.clip(rw / 4.0, 0, 255)
+        # open water: near the bridges, the gorge (fast water), the mouth;
+        # solid ice on the two ice fields; elsewhere a channel here and there
+        op = smooth(0.45, 0.7, 0.5 + 0.5 * fbm(n, X / 3000.0, Z / 3000.0 + 50, 2)) * 0.6
+        for b in BRIDGES:
+            op = np.maximum(op, 1.0 - smooth(500.0, 1400.0, np.hypot(X - wx(b[0]), Z - wx(b[1]))))
+        op = np.maximum(op, smooth(GORGE_X[0], GORGE_X[0] + 3, self.GX[sl]) * 0.8)
+        op = np.maximum(op, 1.0 - smooth(wx(30.5), wx(33.0), X))
+        for p in ICE_FIELDS:
+            op = op * smooth(1100.0, 2200.0, np.hypot(X - wx(p[0]), Z - wx(p[1])))
+        B = op * 255
+        # sea fog: the north-west bank (x 0..30, y 0..16) and up the fjord
+        gx, gy = self.GX[sl], self.GY[sl]
+        jag = 1.2 * fbm(n, X / 4000.0 + 9, Z / 4000.0, 2)
+        fog = smooth(31.0, 27.0, gx + jag) * smooth(17.5, 14.0, gy + jag)
+        fog = np.maximum(fog, (1.0 - smooth(500.0, 1500.0, self.fd[sl])) * smooth(1.0, 0.85, self.fs[sl]))
+        A = fog * 255
+        return np.stack([R, Gc, B, A], -1).round().astype(np.uint8)
+
+
+def erode(h, out_dir):
+    exe = os.path.join(out_dir, "terrain_erode")
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "terrain_erode.c")
+    subprocess.run(["gcc", "-O2", "-o", exe, src, "-lm"], check=True)
+    fin, fout = os.path.join(out_dir, "in.f32"), os.path.join(out_dir, "out.f32")
+    h.astype(np.float32).tofile(fin)
+    drops = int(HN * HN * 0.6)
+    subprocess.run([exe, fin, fout, str(HN), str(CELL), str(drops), str(SEED)], check=True)
+    return np.fromfile(fout, np.float32).reshape(HN, HN).astype(np.float64)
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else "."
+    os.makedirs(out, exist_ok=True)
+    m = Map()
+    base = m.mountains()
+    print("gen: shape")
+    pre = m.shape(base)
+    if os.environ.get("NO_ERODE"):
+        fin = pre
+    else:
+        print("gen: erode")
+        fin = m.shape(erode(pre, out))
+    fin.astype(np.float32).tofile(os.path.join(out, "height.f32"))
+    m.features(fin).tofile(os.path.join(out, "feat.u8"))
+    print("gen: done, %.0f..%.0f m" % (fin.min(), fin.max()))
+
+
+if __name__ == "__main__":
+    main()

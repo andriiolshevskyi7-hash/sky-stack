@@ -94,7 +94,7 @@ func _ready() -> void:
 ## Winter Front: the mountain heightmap and the voxel propeller fighter.
 func test_winter() -> void:
 	print("[winter]")
-	check(Maps.LIST.size() == 2 and Maps.index_of("winter") == 0 and Maps.index_of("coast") == 1, "the campaign's two maps: winter front and frozen coast")
+	check(Maps.LIST.size() == 3 and Maps.index_of("winter") == 0 and Maps.index_of("coast") == 1 and Maps.index_of("valdmark") == 2, "the maps: winter front, frozen coast, Valdmark")
 	# the coast map: the same mountains, the sea on the left 30%
 	var cm := MountainWorld.new()
 	cm._seed = 11
@@ -1003,6 +1003,8 @@ func test_free_cam(main: Node) -> void:
 	await _frames(4)
 	var fc: FreeCam = main.free_cam
 	check(main.state == main.State.FREECAM and fc.active and not main.hud.visible and not main.menu.visible and not main.controls.enabled, "FREE CAMERA: the free camera, no HUD, no flight controls")
+	check(main.world_map.current()["id"] == "valdmark" and main.world_map.half == 32000.0 and main.mountains.valdmark, "FREE CAMERA: the campaign's big map, 64 x 64 km")
+	_check_valdmark(main.mountains)
 	# the joystick pushed up flies north, level
 	var p0 := fc.pos
 	var sc := fc.stick_center()
@@ -1043,6 +1045,86 @@ func test_free_cam(main: Node) -> void:
 	await _frames(4)
 	check(_on_title(main) and main.hud.visible and not fc.active, "back again: the main menu")
 
+
+## The Valdmark map (MAP_SPEC.md): what the missions need is where MAP_SPEC
+## puts it, and the rings of detail join without cracks.
+func _check_valdmark(mw: MountainWorld) -> void:
+	var W := func(x: float, y: float) -> Vector2: return MapGrid.to_world(Vector2(x, y), 32000.0)
+	var H := func(x: float, y: float) -> float:
+		var w: Vector2 = W.call(x, y)
+		return mw.height_raw(w.x, w.y)
+	var water := func(x: float, y: float) -> bool:
+		var w: Vector2 = W.call(x, y)
+		return mw.is_water(w.x, w.y)
+	check(mw.size == 80000.0 and mw.hn == 2560 and mw.hmap.size() == 2560 * 2560 and mw.rings.size() == MountainWorld.RING_LEVELS and not mw.terrain.visible, "Valdmark: 80 km of ground at 31 m, drawn as %d rings of detail" % mw.rings.size())
+	var tris := 0
+	for r in mw.rings:
+		tris += (r.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
+	check(tris < 160000, "the rings: %d triangles (the old map's single plane had 524 288)" % tris)
+	# the sea (x 0..30) and the sea missions' points
+	var sea := true
+	for p in [[8, 28], [14, 60], [24, 53], [10, 5], [20, 90]]:
+		sea = sea and water.call(p[0], p[1])
+	check(sea, "MAP_SPEC 2: the sea on the west, the prologue, the sea battle and the barges on open water")
+	# the river Siver: water at the bridges, the pontoon, the ice fields
+	var river := true
+	var bad: Array = []
+	for p in [[50, 51], [65, 52], [80, 50], [58, 49], [72, 51.5], [43, 49.5], [95, 51.5]]:
+		if not water.call(p[0], p[1]):
+			river = false
+			bad.append(p)
+	check(river, "the river runs through the three bridges, the pontoon, both ice fields and the gorge %s" % [bad])
+	# the river's valley floor is low and flat beside the water, the gorge deep
+	check(H.call(65, 55) < 200.0 and H.call(43, 46) < 200.0, "the plains along the river are low (%.0f, %.0f m)" % [H.call(65, 55), H.call(43, 46)])
+	var gw := maxf(H.call(95, 49), H.call(95, 54))
+	check(gw > H.call(95, 51.5) + 300.0, "where it crosses the eastern ridge the river runs in a deep gorge (walls %.0f m)" % gw)
+	# Cold Harbour on the liman, land between the liman and the sea
+	check(water.call(34, 57.4) and not water.call(35.8, 58.0) and water.call(32.6, 53.5) and not water.call(30.1, 55.0), "Cold Harbour: the port on the liman's shore, a spit between the liman and the sea")
+	# the fjord to the Citadel's rock
+	check(water.call(36, 11.7) and water.call(31, 12.4) and absf(H.call(40, 12) - 420.0) < 15.0, "the fjord runs from the sea to the Citadel's rock (%.0f m)" % H.call(40, 12))
+	# the mountains
+	var south := (H.call(50, 90) + H.call(75, 92) + H.call(40, 85)) / 3.0
+	var north := (H.call(50, 8) + H.call(75, 10) + H.call(85, 5)) / 3.0
+	check(south > 700.0 and north > 700.0, "Valdmark's mountains in the south (%.0f m), Korven's in the north (%.0f m)" % [south, north])
+	# flat sites stage 2 builds on
+	var flat := true
+	for p in [[62, 84], [55, 66], [52, 36], [72, 36], [86, 76]]:
+		var lo := INF
+		var hi := -INF
+		for o in [Vector2(-0.6, 0), Vector2(0.6, 0), Vector2(0, -0.6), Vector2(0, 0.6), Vector2.ZERO]:
+			var hh: float = H.call(p[0] + o.x, p[1] + o.y)
+			lo = minf(lo, hh)
+			hi = maxf(hi, hh)
+		flat = flat and hi - lo < 30.0
+	check(flat, "the airfields, the capital and Vels stand on flat ground (+-400 m within 30 m)")
+	# the pass, the Stone Tooth and its gorges
+	check(H.call(62, 21) < 1150.0 and maxf(H.call(56, 21), H.call(68, 21)) > H.call(62, 21) + 200.0, "the pass is a saddle through Korven's range (%.0f m)" % H.call(62, 21))
+	var tooth := H.call(91, 29)
+	check(tooth > 2500.0 and tooth > H.call(85, 29) + 1000.0, "the Stone Tooth stands high (%.0f m)" % tooth)
+	var gorge_ok := true
+	for y in [36.0, 40.0, 44.0]:
+		var fl: float = minf(H.call(89.9, y), H.call(90.2, y))
+		gorge_ok = gorge_ok and fl < 900.0
+	check(gorge_ok and H.call(91.5, 40) > H.call(90.2, 40) + 300.0, "gorges lead to the Tooth from the south, the floor 300+ m under the walls")
+	check(H.call(84, 42) < H.call(83, 44.5) and H.call(84, 42) > 60.0, "Wolf Ravine is a dry gully in the plain")
+	# no cracks: on every ring's outer edge each odd vertex is flagged to
+	# take its two neighbours' average (the shader), so it lies on the
+	# coarser ring's edge
+	var flagged := true
+	for r in mw.rings:
+		var arr := (r.mesh as ArrayMesh).surface_get_arrays(0)
+		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var half := MountainWorld.RING_N * 0.5 * cols[0].b * 1000.0
+		var nx := 0
+		var nz := 0
+		for i in cols.size():
+			nx += int(cols[i].r > 0.5)
+			nz += int(cols[i].g > 0.5)
+			if cols[i].r > 0.5 and absf(absf(verts[i].z) - half) > 0.01:
+				flagged = false
+		flagged = flagged and nx == MountainWorld.RING_N and nz == MountainWorld.RING_N
+	check(flagged, "the rings meet without cracks: the odd vertices on every outer edge are flagged for averaging")
 
 func test_free_flight(main: Node) -> void:
 	print("[free flight]")

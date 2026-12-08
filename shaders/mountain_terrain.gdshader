@@ -22,6 +22,12 @@ uniform float fields_h = 300.0;
 uniform float k = 1.3; // scale of the ground detail
 uniform float top_h = 4600.0; // highest peak: shadow rays stop above it
 uniform bool winter = true; // (the only style this world has)
+// The Valdmark map: rings of detail (odd vertices on a ring's outer edge
+// take their neighbours' average, see MountainWorld._build_rings) and a
+// feature map instead of the old valley formula (no valley road or trenches)
+uniform bool rings = false;
+uniform bool has_feat = false;
+uniform sampler2D feat : filter_linear, repeat_disable;
 
 varying vec3 wpos;
 
@@ -62,9 +68,59 @@ float streaks(vec2 xz, float y, float wx, float wz, vec2 per, float off) {
 	return s + 0.5 * (1.0 - step(0.02, wx) * wx - step(0.02, wz) * wz);
 }
 
+// The Valdmark plains: snowed-over fields in a patchwork (each a slightly
+// different white, fences between them), wind drifts, conifer woods in
+// clumps, reeds and willow scrub along the river. Every detail fades into
+// its average tone before it gets near a pixel, so nothing shimmers.
+vec3 plains(vec3 col, vec2 xz, float h, float px, vec3 n0) {
+	float rd = texture(feat, xz / size + 0.5).r * 2550.0;
+	// fields: a grid that turns slowly across the land
+	float ang = vnoise(xz / 9000.0) * 3.0;
+	vec2 fq = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang))) * xz;
+	vec2 fsz = vec2(260.0, 170.0);
+	vec2 fc = floor(fq / fsz);
+	float tone = hash12(fc + 7.0);
+	float farm = smoothstep(0.35, 0.55, vnoise(xz / 5200.0 + 3.0)) * smoothstep(250.0, 500.0, rd);
+	col *= 1.0 - farm * (0.035 * tone + 0.015 * step(0.8, tone));
+	vec2 fe = abs(fract(fq / fsz) - 0.5) * fsz; // distance to the field's centre lines
+	float edge = min(fsz.x * 0.5 - fe.x, fsz.y * 0.5 - fe.y); // to its edge
+	float fence = cover(1.6 - edge, px) * (1.0 - smoothstep(3.0, 7.0, px)) + (1.0 - smoothstep(1.6, 4.0, edge)) * 0.25 * smoothstep(3.0, 7.0, px) * (1.0 - smoothstep(30.0, 60.0, px));
+	col = mix(col, vec3(0.55, 0.55, 0.58), fence * farm * step(0.25, hash12(fc + 3.0)));
+	// wind drifts and sastrugi
+	col *= 0.965 + 0.05 * vnoise(xz / 340.0 + 1.7) + 0.02 * vnoise(xz / 61.0) * (1.0 - smoothstep(4.0, 10.0, px));
+	// woods: clumps of dark firs, thinning at their edges, never on the
+	// fields, the river banks or steep ground
+	float wd = vnoise(xz / 2600.0 + 11.0) * 0.65 + vnoise(xz / 650.0 - 4.0) * 0.35;
+	float wood = smoothstep(0.54, 0.64, wd) * (1.0 - farm * 0.8) * smoothstep(260.0, 420.0, rd) * smoothstep(0.75, 0.9, n0.y);
+	if (wood > 0.0) {
+		// a dark canopy (gaps where the wood thins), snow on single crowns
+		vec3 fir = vec3(0.21, 0.27, 0.26);
+		float gaps = vnoise(xz / 23.0) * 0.5 + vnoise(xz / 7.0) * 0.5 * (1.0 - smoothstep(2.0, 5.0, px));
+		float canopy = smoothstep(0.0, 0.25, wood - (gaps - 0.5) * 0.5 - 0.1);
+		vec3 c = mix(col, fir, canopy * 0.85);
+		float tk = 1.0 - smoothstep(3.0, 7.0, px);
+		if (tk > 0.0) {
+			vec2 tc = floor(xz / 7.0);
+			vec2 to = fract(xz / 7.0) - 0.5 - (vec2(hash12(tc + 1.0), hash12(tc + 2.0)) - 0.5) * 0.4;
+			float crown = step(0.55, hash12(tc)) * cover(1.6 - length(to - vec2(0.08, -0.08)) * 7.0, px);
+			c = mix(c, vec3(0.78, 0.8, 0.86), crown * canopy * tk * 0.8);
+		}
+		col = c;
+	}
+	// reeds and willow scrub along the river banks
+	float scrub = (1.0 - smoothstep(160.0, 380.0, rd)) * step(0.5, vnoise(xz / 40.0)) ;
+	col = mix(col, vec3(0.42, 0.4, 0.4), scrub * mix(0.25, 0.5, 1.0 - smoothstep(5.0, 12.0, px)));
+	return col * vec3(0.86, 0.87, 0.9);
+}
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y = H(w.xz);
+	if (rings) {
+		float sp = COLOR.b * 1000.0;
+		if (COLOR.r > 0.5) VERTEX.y = 0.5 * (H(w.xz - vec2(sp, 0.0)) + H(w.xz + vec2(sp, 0.0)));
+		else if (COLOR.g > 0.5) VERTEX.y = 0.5 * (H(w.xz - vec2(0.0, sp)) + H(w.xz + vec2(0.0, sp)));
+	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -119,7 +175,9 @@ void fragment() {
 	ROCK_W *= mix(0.97, 0.9 + 0.14 * smoothstep(0.3, 0.7, strata), strata_k);
 	vec3 col = SNOW_W;
 
-	if (h < fields_h) {
+	if (h < fields_h && has_feat) {
+		col = plains(col, wpos.xz, h, px, n0);
+	} else if (h < fields_h) {
 		// valley floor. Coordinates along / across the valley (as
 		// MountainWorld.valley_point / river_c)
 		vec2 AX = vec2(-0.5667, -0.8239);
@@ -175,7 +233,7 @@ void fragment() {
 		// snow is smooth: the rocky relief only shows on the rock
 		n = normalize(mix(n0, n, 1.0 - snow * 0.85));
 	}
-	if (h < fields_h) n = normalize(mix(n0, n, 0.25));
+	if (h < fields_h) n = normalize(mix(n0, n, has_feat ? 0.5 : 0.25));
 
 	// sunlight with marched shadows
 	vec3 sd = normalize(sun_dir);

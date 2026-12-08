@@ -14,6 +14,19 @@ const SIZE := 36000.0
 const HN := 1024 # heightmap texels: the shader's normals and shadows
 const MESH_N := 512 # terrain mesh quads per side
 const WATER_Y := 60.0
+## The Valdmark campaign map (MAP_SPEC.md): 80 x 80 km of ground around
+## the 64 km battle area, baked by tools/bake_valdmark.gd. Drawn as rings
+## of detail around the camera instead of one plane.
+const VALDMARK_SIZE := 80000.0
+const VALDMARK_HN := 2560 # 31.25 m a texel
+const VALDMARK_FN := 1280 # the feature map (river, open water, sea fog)
+const VALDMARK_HEIGHT := "res://assets/terrain/valdmark_height.res"
+const VALDMARK_FEAT := "res://assets/terrain/valdmark_feat.res"
+## Rings: RING_N cells a side each, the finest RING_S0 apart, each level
+## twice as coarse and twice as wide (4, 8, 16, 32, 64 km).
+const RING_N := 128
+const RING_S0 := 31.25
+const RING_LEVELS := 5
 ## Valley axis (the river runs along it, towards the sun's azimuth).
 const AX := Vector2(-0.5667, -0.8239)
 
@@ -27,19 +40,41 @@ var _seed := -1
 ## blue team flies), none when <= -SIZE.
 var coast_x := -1e9
 var _built_key := ""
+## This map's ground size (world units) and heightmap texels a side.
+var size := SIZE
+var hn := HN
+## The Valdmark map: rings of detail, a feature map, sea fog.
+var valdmark := false
+var feat_tex: ImageTexture
+var rings: Array[MeshInstance3D] = []
 
 
-func build(p_seed: int, p_coast_x: float = -1e9) -> void:
-	var key := "%d:%d" % [p_seed, int(p_coast_x)]
+func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
+	var key := "%d:%d:%s" % [p_seed, int(p_coast_x), kind]
 	if key == _built_key:
 		return
 	_built_key = key
 	_seed = p_seed
 	coast_x = p_coast_x
+	valdmark = kind == "valdmark"
 	var t0 := Time.get_ticks_msec()
-	_load_or_make_heightmap()
-	var img := Image.create_from_data(HN, HN, false, Image.FORMAT_RF, hmap.to_byte_array())
-	var ht := ImageTexture.create_from_image(img)
+	var ht: ImageTexture
+	if valdmark:
+		size = VALDMARK_SIZE
+		hn = VALDMARK_HN
+		var img: Image = load(VALDMARK_HEIGHT)
+		ht = ImageTexture.create_from_image(img)
+		var cpu := img.duplicate() as Image
+		cpu.convert(Image.FORMAT_RF)
+		hmap = cpu.get_data().to_float32_array()
+		feat_tex = ImageTexture.create_from_image(load(VALDMARK_FEAT))
+	else:
+		size = SIZE
+		hn = HN
+		_load_or_make_heightmap()
+		var img := Image.create_from_data(HN, HN, false, Image.FORMAT_RF, hmap.to_byte_array())
+		ht = ImageTexture.create_from_image(img)
+		feat_tex = null
 	if terrain == null:
 		terrain = MeshInstance3D.new()
 		terrain.name = "MountainTerrain"
@@ -53,8 +88,6 @@ func build(p_seed: int, p_coast_x: float = -1e9) -> void:
 		# (the autoload looked up at run time: the offline bake tool loads this
 		# script without autoloads)
 		tmat.set_shader_parameter("detail", get_node("/root/Stacks").water_nrm_tex)
-		tmat.set_shader_parameter("size", SIZE)
-		tmat.set_shader_parameter("hn", float(HN))
 		tmat.set_shader_parameter("snowline", 1150.0)
 		tmat.set_shader_parameter("fields_h", 330.0)
 		tmat.set_shader_parameter("k", 1.3)
@@ -76,12 +109,108 @@ func build(p_seed: int, p_coast_x: float = -1e9) -> void:
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(water)
 	tmat.set_shader_parameter("hmap", ht)
+	tmat.set_shader_parameter("size", size)
+	tmat.set_shader_parameter("hn", float(hn))
+	tmat.set_shader_parameter("has_feat", valdmark)
+	tmat.set_shader_parameter("feat", feat_tex)
+	tmat.set_shader_parameter("rings", valdmark)
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)
-	wm.set_shader_parameter("size", SIZE)
+	wm.set_shader_parameter("size", size)
 	wm.set_shader_parameter("water_y", WATER_Y)
+	wm.set_shader_parameter("has_feat", valdmark)
+	wm.set_shader_parameter("feat", feat_tex)
+	(water.mesh as PlaneMesh).size = Vector2(size, size)
+	terrain.visible = not valdmark
+	if valdmark and rings.is_empty():
+		_build_rings()
+	for r in rings:
+		r.visible = valdmark
+	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
+
+
+# ------------------------------------------------------------ heightmap
+
+## The sea fog bank (global shader parameters): on while this map is the
+## Valdmark one and shown.
+func set_fog_zone() -> void:
+	var on := valdmark and visible and feat_tex != null
+	RenderingServer.global_shader_parameter_set("fog_zone_size", size if on else 0.0)
+	if on:
+		RenderingServer.global_shader_parameter_set("fog_zone_tex", feat_tex)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree():
+		set_fog_zone()
+
+
+# ------------------------------------------------------------ rings of detail
+
+## RING_LEVELS square grids centred on the camera, level L RING_S0 * 2^L
+## apart, each with a hole where the finer one lies (level 0 has none).
+## All are centred on the same point, snapped to the coarsest spacing, so
+## every finer grid's edge lies on the coarser grid's vertices; the odd
+## vertices along a grid's outer edge take the average of their two
+## neighbours (the shader, `rings`), so no cracks open between levels.
+func _build_rings() -> void:
+	for l in RING_LEVELS:
+		var s := RING_S0 * pow(2.0, l)
+		var mi := MeshInstance3D.new()
+		mi.name = "TerrainRing%d" % l
+		mi.mesh = _ring_mesh(s, l > 0)
+		mi.material_override = tmat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.custom_aabb = AABB(Vector3(-size, -600, -size), Vector3(size * 2, 7000, size * 2))
+		add_child(mi)
+		rings.append(mi)
+
+
+static func _ring_mesh(s: float, hole: bool) -> ArrayMesh:
+	var n := RING_N
+	var v := PackedVector3Array()
+	var col := PackedColorArray()
+	v.resize((n + 1) * (n + 1))
+	col.resize(v.size())
+	for j in n + 1:
+		for i in n + 1:
+			# morph flags: r = odd vertex on an edge running along x,
+			# g = along z; b = the grid spacing (km)
+			var mx := 1.0 if (j == 0 or j == n) and i % 2 == 1 else 0.0
+			var mz := 1.0 if (i == 0 or i == n) and j % 2 == 1 else 0.0
+			v[j * (n + 1) + i] = Vector3((i - n * 0.5) * s, 0.0, (j - n * 0.5) * s)
+			col[j * (n + 1) + i] = Color(mx, mz, s / 1000.0, 1.0)
+	var idx := PackedInt32Array()
+	var q0 := n / 4
+	var q1 := n * 3 / 4
+	for j in n:
+		for i in n:
+			if hole and i >= q0 and i < q1 and j >= q0 and j < q1:
+				continue
+			var a := j * (n + 1) + i
+			idx.append_array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+func _process(_delta: float) -> void:
+	if not valdmark or rings.is_empty() or not visible:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var step := RING_S0 * pow(2.0, RING_LEVELS - 1)
+	var c := Vector3(snappedf(cam.global_position.x, step), 0.0, snappedf(cam.global_position.z, step))
+	for r in rings:
+		r.position = c
 
 
 # ------------------------------------------------------------ heightmap
@@ -205,16 +334,16 @@ func _coast(wx: float, wz: float, h: float, hb: float, m: float) -> float:
 func height(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
-	var u := (x / SIZE + 0.5) * HN - 0.5
-	var v := (z / SIZE + 0.5) * HN - 0.5
-	var x0 := clampi(int(floor(u)), 0, HN - 2)
-	var y0 := clampi(int(floor(v)), 0, HN - 2)
+	var u := (x / size + 0.5) * hn - 0.5
+	var v := (z / size + 0.5) * hn - 0.5
+	var x0 := clampi(int(floor(u)), 0, hn - 2)
+	var y0 := clampi(int(floor(v)), 0, hn - 2)
 	var fx := clampf(u - x0, 0.0, 1.0)
 	var fy := clampf(v - y0, 0.0, 1.0)
-	var a := hmap[y0 * HN + x0]
-	var b := hmap[y0 * HN + x0 + 1]
-	var c := hmap[(y0 + 1) * HN + x0]
-	var d := hmap[(y0 + 1) * HN + x0 + 1]
+	var a := hmap[y0 * hn + x0]
+	var b := hmap[y0 * hn + x0 + 1]
+	var c := hmap[(y0 + 1) * hn + x0]
+	var d := hmap[(y0 + 1) * hn + x0 + 1]
 	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy), WATER_Y)
 
 
@@ -227,9 +356,9 @@ func is_water(x: float, z: float) -> bool:
 func height_raw(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
-	var u := clampi(int((x / SIZE + 0.5) * HN), 0, HN - 1)
-	var v := clampi(int((z / SIZE + 0.5) * HN), 0, HN - 1)
-	return hmap[v * HN + u]
+	var u := clampi(int((x / size + 0.5) * hn), 0, hn - 1)
+	var v := clampi(int((z / size + 0.5) * hn), 0, hn - 1)
+	return hmap[v * hn + u]
 
 
 # ------------------------------------------------------------ clouds
@@ -240,9 +369,10 @@ func _build_clouds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed * 7 + 3
 	var specs: Array = []
-	for c in 110:
+	var spread := 34000.0 if valdmark else 16000.0
+	for c in (420 if valdmark else 110):
 		var a := rng.randf() * TAU
-		var dist := sqrt(rng.randf()) * 16000.0
+		var dist := sqrt(rng.randf()) * spread
 		var cx := cos(a) * dist
 		var cz := sin(a) * dist
 		var base := rng.randf_range(1500.0, 3800.0)

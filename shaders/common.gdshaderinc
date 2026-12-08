@@ -20,6 +20,10 @@ global uniform float fade_radius;
 global uniform sampler2D island_tex;
 global uniform vec3 cam_pos;
 global uniform float fog_far;
+// Sea fog banks (the Valdmark map): alpha of this texture over a
+// fog_zone_size square centred on the origin; size 0 = none.
+global uniform sampler2D fog_zone_tex : filter_linear, repeat_disable;
+global uniform float fog_zone_size;
 global uniform vec3 fog_color;
 global uniform vec3 fog_low;
 global uniform vec3 fog_sun;
@@ -120,7 +124,17 @@ vec3 fogged(vec3 col, vec3 w) {
 	vec2 vf = normalize(v.xz + vec2(1e-5));
 	float sunw = pow(max(dot(vf, sf), 0.0), 6.0) * (1.0 - clamp(-v.y * 2.0, 0.0, 1.0));
 	fc = mix(fc, fog_sun, sunw * 0.8);
-	return mix(col, fc, clamp(a, 0.0, 0.97));
+	vec3 r = mix(col, fc, clamp(a, 0.0, 0.97));
+	if (fog_zone_size > 0.0) {
+		// a thick low bank: whatever lies in it (or is seen from inside it)
+		// sinks into grey-white within a few hundred metres
+		float zf = texture(fog_zone_tex, w.xz / fog_zone_size + 0.5).a * (1.0 - smoothstep(250.0, 950.0, w.y));
+		float zc = texture(fog_zone_tex, cam_pos.xz / fog_zone_size + 0.5).a * (1.0 - smoothstep(250.0, 950.0, cam_pos.y));
+		float zk = max(zf, zc) * (1.0 - exp(-d / 650.0));
+		vec3 fogw = mix(fog_color, vec3(0.78, 0.8, 0.84) * (0.25 + 0.75 * (1.0 - night)), 0.55);
+		r = mix(r, fogw, clamp(zk, 0.0, 0.98));
+	}
+	return r;
 }
 
 // Island height (manual bilinear, matches CityGen.island_h on the CPU).

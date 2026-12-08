@@ -20,7 +20,7 @@ func _init() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute("res://assets/terrain")
 	for def: Dictionary in Maps.LIST:
-		if def.get("world", "") != "mountains":
+		if def.get("world", "") != "mountains" or def.has("kind"):
 			continue
 		var t0 := Time.get_ticks_msec()
 		var mw := MountainWorld.new()

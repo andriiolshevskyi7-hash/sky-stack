@@ -9,6 +9,10 @@ render_mode unshaded;
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform float size = 36000.0;
 uniform float water_y = 60.0;
+// The Valdmark map's feature map: r = distance to the river's centre / 10 m,
+// g = its half width / 4 m, b = open water (0 = frozen solid)
+uniform bool has_feat = false;
+uniform sampler2D feat : filter_linear, repeat_disable;
 
 varying vec3 wpos;
 
@@ -41,6 +45,13 @@ void fragment() {
 	float dc = abs(-wpos.x * AX.y + wpos.z * AX.x - (1500.0 * sin(va / 3400.0) + 600.0 * sin(va / 1150.0 + 1.0)));
 	float rw = 150.0 + 80.0 * sin(va / 1700.0);
 	float open_w = rw * (0.22 + 0.16 * sin(va / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
+	if (has_feat) {
+		vec4 fm = texture(feat, wpos.xz / size + 0.5);
+		dc = fm.r * 2550.0;
+		rw = max(fm.g * 1020.0, 1.0);
+		// open water: a channel down the middle, as wide as `b` says
+		open_w = rw * fm.b * (0.55 + 0.25 * sin(dot(wpos.xz, vec2(0.7, 0.7)) / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
+	}
 	float ice = step(open_w, dc) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth)); // river ice only (shallow bed, not the sea)
 	ice = max(ice, 1.0 - smoothstep(4.0, 7.0, depth)); // a rim of shore ice
 	float in_river = step(dc, rw * 2.2);

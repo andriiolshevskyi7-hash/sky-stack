@@ -481,7 +481,7 @@ func set_world_style(def: Dictionary) -> void:
 		mountains.name = "Mountains"
 		world.add_child(mountains)
 	if mt:
-		mountains.build(int(def["seed"]), float(def.get("coast_x", -1e9)))
+		mountains.build(int(def["seed"]), float(def.get("coast_x", -1e9)), str(def.get("kind", "")))
 		VoxelPlane.prepare_all() # start voxelising the fighters in the background
 	if mountains != null:
 		mountains.visible = mt
@@ -781,6 +781,8 @@ func _to_title() -> void:
 	if world_map.current()["id"] != "winter":
 		world_map.apply(Maps.index_of("winter"))
 		apply_settings("")
+	if airfield != null:
+		airfield.visible = true
 	_title_t = 0.0
 	menu.open("TITLE_NAME", "TITLE_SUB", [
 		["C_CONTINUE" if Campaign.has_progress() else "C_CAMPAIGN", _open_campaign],
@@ -812,11 +814,14 @@ func start_free_cam() -> void:
 	hud.visible = false
 	controls.enabled = false
 	jet.visible = false
+	# the camera looks round the campaign's big map (MAP_SPEC), not the
+	# small ones the missions still fly on
+	world_map.apply(Maps.index_of("valdmark"))
+	apply_settings("")
+	if airfield != null:
+		airfield.visible = false # it stands on the small map's ground
 	free_cam.open(cam.global_position, 0.0, -0.32)
-	if airfield != null and airfield.built:
-		free_cam.pos = airfield.parked_at() + Vector3(0, 700, 1800)
-	else:
-		free_cam.teleport(Vector2(62, 84))
+	free_cam.teleport(Vector2(62, 84))
 
 
 func _leave_free_cam() -> void:
