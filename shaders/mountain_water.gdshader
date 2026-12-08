@@ -60,6 +60,7 @@ void fragment() {
 	// floes drift in the river channel and along the sea shore
 	ice = max(ice, floe * step(px, 12.0) * max(in_river, 1.0 - smoothstep(8.0, 40.0, depth)));
 	vec3 ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), step(0.5, hash12(floor(wpos.xz / 7.0))));
+	if (has_feat) ice_col *= vec3(0.82, 0.88, 0.95); // the river's ice: greyer than the snow, so it reads from far off
 	float crack = step(abs(fract((wpos.x + wpos.z * 0.6) / 31.0) - 0.5), 0.03) * step(0.6, hash12(floor(wpos.xz / 31.0)));
 	ice_col *= 1.0 - crack * 0.25 * step(px, 6.0);
 	vec3 lit_ice = ice_col * (fog_color * 0.45 + sun_col * 0.6 * max(sun_dir.y, 0.1) * (1.0 - night) + ambient * 0.1);

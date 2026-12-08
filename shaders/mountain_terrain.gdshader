@@ -84,8 +84,8 @@ vec3 plains(vec3 col, vec2 xz, float h, float px, vec3 n0) {
 	col *= 1.0 - farm * (0.035 * tone + 0.015 * step(0.8, tone));
 	vec2 fe = abs(fract(fq / fsz) - 0.5) * fsz; // distance to the field's centre lines
 	float edge = min(fsz.x * 0.5 - fe.x, fsz.y * 0.5 - fe.y); // to its edge
-	float fence = cover(1.6 - edge, px) * (1.0 - smoothstep(3.0, 7.0, px)) + (1.0 - smoothstep(1.6, 4.0, edge)) * 0.25 * smoothstep(3.0, 7.0, px) * (1.0 - smoothstep(30.0, 60.0, px));
-	col = mix(col, vec3(0.55, 0.55, 0.58), fence * farm * step(0.25, hash12(fc + 3.0)));
+	float fence = cover(1.0 - edge, px) * (1.0 - smoothstep(3.0, 7.0, px)) + (1.0 - smoothstep(1.6, 4.0, edge)) * 0.25 * smoothstep(3.0, 7.0, px) * (1.0 - smoothstep(30.0, 60.0, px));
+	col = mix(col, vec3(0.66, 0.66, 0.7), fence * farm * 0.7 * step(0.45, hash12(fc + 3.0)));
 	// wind drifts and sastrugi
 	col *= 0.965 + 0.05 * vnoise(xz / 340.0 + 1.7) + 0.02 * vnoise(xz / 61.0) * (1.0 - smoothstep(4.0, 10.0, px));
 	// woods: clumps of dark firs, thinning at their edges, never on the
@@ -108,8 +108,8 @@ vec3 plains(vec3 col, vec2 xz, float h, float px, vec3 n0) {
 		col = c;
 	}
 	// reeds and willow scrub along the river banks
-	float scrub = (1.0 - smoothstep(160.0, 380.0, rd)) * step(0.5, vnoise(xz / 40.0)) ;
-	col = mix(col, vec3(0.42, 0.4, 0.4), scrub * mix(0.25, 0.5, 1.0 - smoothstep(5.0, 12.0, px)));
+	float scrub = (1.0 - smoothstep(200.0, 480.0, rd)) * mix(0.6, step(0.45, vnoise(xz / 40.0)), 1.0 - smoothstep(5.0, 12.0, px));
+	col = mix(col, vec3(0.4, 0.38, 0.38), scrub * 0.55);
 	return col * vec3(0.86, 0.87, 0.9);
 }
 
@@ -117,7 +117,7 @@ void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y = H(w.xz);
 	if (rings) {
-		float sp = COLOR.b * 1000.0;
+		float sp = UV.x;
 		if (COLOR.r > 0.5) VERTEX.y = 0.5 * (H(w.xz - vec2(sp, 0.0)) + H(w.xz + vec2(sp, 0.0)));
 		else if (COLOR.g > 0.5) VERTEX.y = 0.5 * (H(w.xz - vec2(0.0, sp)) + H(w.xz + vec2(0.0, sp)));
 	}
@@ -230,6 +230,11 @@ void fragment() {
 		float rock_tone = 0.85 + 0.3 * streaks(wpos.xz, h, wx, wz, vec2(60.0, 140.0), 7.0);
 		vec3 rock = ROCK_W * rock_tone;
 		col = mix(rock, SNOW_W, snow);
+		if (has_feat && h < 900.0) {
+			// low gentle slopes and valley floors: fields and woods as on the plains
+			float low = smoothstep(0.86, 0.95, slope_y) * (1.0 - smoothstep(550.0, 900.0, h)) * snow;
+			if (low > 0.0) col = mix(col, plains(col, wpos.xz, h, px, n0), low);
+		}
 		// snow is smooth: the rocky relief only shows on the rock
 		n = normalize(mix(n0, n, 1.0 - snow * 0.85));
 	}

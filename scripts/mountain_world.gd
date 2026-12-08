@@ -172,16 +172,20 @@ static func _ring_mesh(s: float, hole: bool) -> ArrayMesh:
 	var n := RING_N
 	var v := PackedVector3Array()
 	var col := PackedColorArray()
+	var uv := PackedVector2Array()
 	v.resize((n + 1) * (n + 1))
 	col.resize(v.size())
+	uv.resize(v.size())
 	for j in n + 1:
 		for i in n + 1:
 			# morph flags: r = odd vertex on an edge running along x,
-			# g = along z; b = the grid spacing (km)
+			# g = along z (vertex colours are 8 bit: flags only); the grid
+			# spacing goes in UV.x at full precision
 			var mx := 1.0 if (j == 0 or j == n) and i % 2 == 1 else 0.0
 			var mz := 1.0 if (i == 0 or i == n) and j % 2 == 1 else 0.0
 			v[j * (n + 1) + i] = Vector3((i - n * 0.5) * s, 0.0, (j - n * 0.5) * s)
-			col[j * (n + 1) + i] = Color(mx, mz, s / 1000.0, 1.0)
+			col[j * (n + 1) + i] = Color(mx, mz, 0.0, 1.0)
+			uv[j * (n + 1) + i] = Vector2(s, 0.0)
 	var idx := PackedInt32Array()
 	var q0 := n / 4
 	var q1 := n * 3 / 4
@@ -195,6 +199,7 @@ static func _ring_mesh(s: float, hole: bool) -> ArrayMesh:
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

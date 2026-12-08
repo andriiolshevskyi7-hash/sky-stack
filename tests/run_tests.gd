@@ -1069,22 +1069,30 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	# the river Siver: water at the bridges, the pontoon, the ice fields
 	var river := true
 	var bad: Array = []
-	for p in [[50, 51], [65, 52], [80, 50], [58, 49], [72, 51.5], [43, 49.5], [95, 51.5]]:
+	for p in [[50, 51], [65, 52], [80, 50], [58, 49], [72, 51.5], [43, 49.5]]:
 		if not water.call(p[0], p[1]):
 			river = false
 			bad.append(p)
+	# (in the gorge it is narrow: look for it across the gorge)
+	for x in [92.0, 95.0, 98.0]:
+		var found := false
+		for k in 61:
+			found = found or water.call(x, 49.5 + k * 0.05)
+		if not found:
+			river = false
+			bad.append([x, "gorge"])
 	check(river, "the river runs through the three bridges, the pontoon, both ice fields and the gorge %s" % [bad])
 	# the river's valley floor is low and flat beside the water, the gorge deep
 	check(H.call(65, 55) < 200.0 and H.call(43, 46) < 200.0, "the plains along the river are low (%.0f, %.0f m)" % [H.call(65, 55), H.call(43, 46)])
-	var gw := maxf(H.call(95, 49), H.call(95, 54))
+	var gw: float = maxf(H.call(95, 49), H.call(95, 54))
 	check(gw > H.call(95, 51.5) + 300.0, "where it crosses the eastern ridge the river runs in a deep gorge (walls %.0f m)" % gw)
 	# Cold Harbour on the liman, land between the liman and the sea
 	check(water.call(34, 57.4) and not water.call(35.8, 58.0) and water.call(32.6, 53.5) and not water.call(30.1, 55.0), "Cold Harbour: the port on the liman's shore, a spit between the liman and the sea")
 	# the fjord to the Citadel's rock
 	check(water.call(36, 11.7) and water.call(31, 12.4) and absf(H.call(40, 12) - 420.0) < 15.0, "the fjord runs from the sea to the Citadel's rock (%.0f m)" % H.call(40, 12))
 	# the mountains
-	var south := (H.call(50, 90) + H.call(75, 92) + H.call(40, 85)) / 3.0
-	var north := (H.call(50, 8) + H.call(75, 10) + H.call(85, 5)) / 3.0
+	var south: float = (H.call(50, 90) + H.call(75, 92) + H.call(40, 85)) / 3.0
+	var north: float = (H.call(50, 8) + H.call(75, 10) + H.call(85, 5)) / 3.0
 	check(south > 700.0 and north > 700.0, "Valdmark's mountains in the south (%.0f m), Korven's in the north (%.0f m)" % [south, north])
 	# flat sites stage 2 builds on
 	var flat := true
@@ -1099,7 +1107,7 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	check(flat, "the airfields, the capital and Vels stand on flat ground (+-400 m within 30 m)")
 	# the pass, the Stone Tooth and its gorges
 	check(H.call(62, 21) < 1150.0 and maxf(H.call(56, 21), H.call(68, 21)) > H.call(62, 21) + 200.0, "the pass is a saddle through Korven's range (%.0f m)" % H.call(62, 21))
-	var tooth := H.call(91, 29)
+	var tooth: float = H.call(91, 29)
 	check(tooth > 2500.0 and tooth > H.call(85, 29) + 1000.0, "the Stone Tooth stands high (%.0f m)" % tooth)
 	var gorge_ok := true
 	for y in [36.0, 40.0, 44.0]:
@@ -1115,7 +1123,8 @@ func _check_valdmark(mw: MountainWorld) -> void:
 		var arr := (r.mesh as ArrayMesh).surface_get_arrays(0)
 		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var half := MountainWorld.RING_N * 0.5 * cols[0].b * 1000.0
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var half := MountainWorld.RING_N * 0.5 * uvs[0].x
 		var nx := 0
 		var nz := 0
 		for i in cols.size():

@@ -179,7 +179,7 @@ def path_dist_full(X, Z, path, extra=None):
 # MAP_SPEC 3: the river Siver from the east edge to its mouth, through the
 # three bridges, the pontoon and both ice fields (MAP_SPEC 3, 5)
 RIVER = [(113, 53.5), (106, 52.2), (100, 52.0), (96, 51.2), (92, 51.8), (88.5, 51.0),
-         (85, 50.2), (82, 49.6), (80, 50.0), (77, 51.3), (74.5, 51.6), (72, 51.0),
+         (85, 50.2), (82, 49.6), (80, 50.0), (77, 51.3), (74.5, 51.7), (72, 51.35),
          (68.5, 51.6), (65, 52.0), (61.5, 50.8), (58, 49.0), (54, 50.2), (50, 51.0),
          (46.5, 50.6), (43, 49.6), (39.5, 50.4), (35, 50.6), (31.5, 50.2), (28.5, 50.0)]
 BRIDGES = [(50, 51), (65, 52), (80, 50)]
@@ -249,6 +249,7 @@ class Map:
         off = 260.0 * n(self.river[:, 0] / 1700.0, self.river[:, 1] / 1700.0 + 4.0) + 90.0 * n(self.river[:, 0] / 500.0, self.river[:, 1] / 500.0 - 2.0)
         for pp in pins:
             off *= smooth(300.0, 1800.0, np.hypot(self.river[:, 0] - wx(pp[0]), self.river[:, 1] - wx(pp[1])))
+        off *= 1.0 - 0.8 * smooth(wx(GORGE_X[0] - 1.0), wx(GORGE_X[0] + 1.0), self.river[:, 0])  # the gorge holds it
         self.river = self.river + nrm * off[:, None]
         rw = []
         for p in self.river:
@@ -257,9 +258,9 @@ class Map:
             if GORGE_X[0] <= g[0] <= GORGE_X[1]:
                 w = 62.0 + 10 * np.sin(p[0] / 700.0)
             for ice in ICE_FIELDS:
-                w = max(w, 210.0 * (1 - smooth(900, 2200, np.hypot(p[0] - wx(ice[0]), p[1] - wx(ice[1])))))
+                w = max(w, 330.0 * (1 - smooth(900, 2200, np.hypot(p[0] - wx(ice[0]), p[1] - wx(ice[1])))))
             for b in BRIDGES:
-                w = min(w, 95.0 + 60 * smooth(250, 900, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
+                w = w - max(w - 95.0, 0.0) * (1.0 - smooth(250, 900, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
             w = max(w, 105 + 400 * (1 - smooth(0, 2500, p[0] - wx(29))))  # the mouth widens
             rw.append(w)
         self.rw_v = np.array(rw)
@@ -296,7 +297,11 @@ class Map:
         south = smooth(65.0, 79.0, gy) * smooth(24, 34, gx)
         north = smooth(29.0, 15.0, gy)
         east = smooth(82.0, 92.0, gx)
-        amp = np.maximum.reduce([south * 3000.0, north * 3400.0, east * 2500.0])
+        # the Stone Tooth's massif: the ridge stands highest round it, so its
+        # gorges run deep between walls
+        massif = 1.0 - smooth(4000.0, 9000.0, np.hypot(self.X - wx(STONE_TOOTH[0]), (self.Z - wx(STONE_TOOTH[1] + 7.0)) * 0.6))
+        east = np.maximum(east, massif)
+        amp = np.maximum.reduce([south * 3000.0, north * 3400.0, east * (2500.0 + 900.0 * massif)])
         mm = np.maximum.reduce([south, north, east])
         self.mm = mm
         # foothills: rolling ridges that grow into the ranges
@@ -341,7 +346,7 @@ class Map:
         h = np.maximum(h, tooth)
         # its gorges from the south: narrow, floor far below the walls
         for gd, gs in self.gd:
-            gfloor = 240.0 + 420.0 * smooth(0.0, 1.0, 1.0 - gs) * 0 + 380.0 * gs
+            gfloor = 200.0 + 300.0 * gs
             k = 1.0 - smooth(130.0, 420.0, gd)
             h = np.minimum(h, h + (gfloor + 10.0 * fine - h) * k)
 
