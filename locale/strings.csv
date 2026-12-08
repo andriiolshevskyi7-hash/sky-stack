@@ -840,3 +840,27 @@ D_CS_BULLET_2,Так... Ця наша. Ця корвенська. А ти хто
 D_CS_BULLET_3,Крутить кулю під лампою. Порівнює з кулями з ящиків.,Крутить кулю під лампою. Порівнює з кулями з ящиків.
 D_CS_BULLET_4,Калібр не наш. І не їхній... Цікаво.,Калібр не наш. І не їхній... Цікаво.
 D_CS_BULLET_5,Ховає кулю в нагрудну кишеню. Гасить лампу.,Ховає кулю в нагрудну кишеню. Гасить лампу.
+DEV_TITLE,DEVELOPER,РОЗРОБНИК
+DEV_FREECAM,FREE CAMERA,ВІЛЬНА КАМЕРА
+FC_EXIT,EXIT,ВИХІД
+FC_PHOTO,PHOTO,ФОТО
+FC_HIDE,HIDE,СХОВАТИ
+FC_POINTS,POINTS,ТОЧКИ
+FC_TIME,TIME,ЧАС
+FC_FOG,FOG,ТУМАН
+FC_DAY,DAY,ДЕНЬ
+FC_DAWN,DAWN,СВІТАНОК
+FC_DUSK,DUSK,СУТІНКИ
+FC_NIGHT,NIGHT,НІЧ
+FC_FOG_ON,NORMAL,ЗВИЧАЙНИЙ
+FC_FOG_OFF,OFF,НЕМАЄ
+FC_FOG_THICK,THICK,ГУСТИЙ
+FC_UP,UP,ВГОРУ
+FC_DOWN,DOWN,ВНИЗ
+FC_ALT,Altitude %d m,Висота %d м
+FC_AGL,Above ground %d m,Над землею %d м
+FC_SPEED,Speed %d m/s,Швидкість %d м/с
+FC_SPEED_SLIDER,SPEED,ШВИДКІСТЬ
+FC_CLOSE,CLOSE,ЗАКРИТИ
+FC_SAVED,Saved:,Збережено:
+FC_SAVE_FAILED,Could not save the screenshot,Не вдалося зберегти знімок

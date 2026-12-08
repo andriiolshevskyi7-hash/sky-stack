@@ -19,6 +19,11 @@ var tap_anywhere := false
 ## airfield scene shows through on the right.
 var status_bar := false
 var _open_t := 0.0
+## Main menu: holding the title for LONG_PRESS seconds calls this (the
+## hidden developer menu, debug builds only).
+var long_press := Callable()
+const LONG_PRESS := 1.2
+var _lp_t := -1.0
 
 
 func _ready() -> void:
@@ -32,6 +37,8 @@ func _ready() -> void:
 func open(p_title: String, p_sub: String, p_items: Array, p_lines: Array = [], p_dim: float = 0.55, p_tap_anywhere: bool = false, p_status: bool = false) -> void:
 	tap_anywhere = p_tap_anywhere
 	status_bar = p_status
+	long_press = Callable()
+	_lp_t = -1.0
 	_open_t = 0.0
 	title = p_title
 	subtitle = p_sub
@@ -44,11 +51,24 @@ func open(p_title: String, p_sub: String, p_items: Array, p_lines: Array = [], p
 
 func close() -> void:
 	visible = false
+	_lp_t = -1.0
 
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
 	if visible:
 		queue_redraw()
+	if _lp_t >= 0.0:
+		_lp_t += d
+		if _lp_t >= LONG_PRESS:
+			_lp_t = -1.0
+			if visible and long_press.is_valid():
+				long_press.call()
+
+
+## The title area of the main menu (where a long press opens the hidden menu).
+func title_rect() -> Rect2:
+	var sc := clampf(get_viewport_rect().size.y / 720.0, 0.6, 3.0)
+	return Rect2(Vector2(30, 60) * sc, Vector2(600, 170) * sc)
 
 
 func _str(v: Variant) -> String:
@@ -169,6 +189,11 @@ func _ctext(cx: float, y: float, t: String, size: float, col: Color) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if (event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION)):
+		if not event.pressed:
+			_lp_t = -1.0
+		elif status_bar and long_press.is_valid() and title_rect().has_point(event.position):
+			_lp_t = 0.0
 	var p := Vector2.INF
 	if event is InputEventScreenTouch and event.pressed:
 		p = event.position

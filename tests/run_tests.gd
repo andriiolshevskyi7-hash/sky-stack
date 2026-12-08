@@ -74,6 +74,7 @@ func _ready() -> void:
 		await _frames(2)
 		await test_menu_flow(mm)
 		await test_free_flight(mm)
+		await test_free_cam(mm)
 		print("== %d passed, %d failed ==" % [passes, failures])
 		get_tree().quit(1 if failures > 0 else 0)
 		return
@@ -974,6 +975,75 @@ func _tap_at(p: Vector2, index: int = 0) -> void:
 
 
 ## «Вільний політ»: a flight with no mission, the live Physics panel.
+## The developer free camera (stage 0.5 of the map work): the hidden menu
+## (hold the title), flying through the ground, the MAP_SPEC grid readout,
+## teleports to the key points, time of day, back to the main menu.
+func test_free_cam(main: Node) -> void:
+	print("[free cam]")
+	var g := Vector2(37.5, 81.25)
+	var w := MapGrid.to_world(g, 12000.0)
+	check(w.is_equal_approx(Vector2(-3000.0, 7500.0)) and MapGrid.to_grid(w.x, w.y, 12000.0).is_equal_approx(g), "MAP_SPEC grid <-> world: x east, y south from the north-west corner")
+	var pts := MapGrid.points()
+	var inside := true
+	for p: Dictionary in pts:
+		var v: Vector2 = p["grid"]
+		inside = inside and v.x >= 0.0 and v.x <= 100.0 and v.y >= 0.0 and v.y <= 100.0
+	check(pts.size() == 21 and inside and pts[0]["id"] == "airfield" and pts[0]["grid"] == Vector2(62, 84), "the 18 MAP_SPEC key points load (21 marks), all on the grid")
+	main._to_title()
+	await _frames(4)
+	var tc: Vector2 = main.menu.title_rect().get_center()
+	_touch(tc, true)
+	await get_tree().create_timer(0.5).timeout
+	check(main.menu.title == "TITLE_NAME", "a short hold on the title does nothing")
+	await get_tree().create_timer(1.0).timeout
+	_touch(tc, false)
+	await _frames(2)
+	check(main.menu.title == "DEV_TITLE", "holding the title opens the hidden developer menu (debug build)")
+	check(await _tap_menu(main, "DEV_FREECAM"), "the developer menu has FREE CAMERA")
+	await _frames(4)
+	var fc: FreeCam = main.free_cam
+	check(main.state == main.State.FREECAM and fc.active and not main.hud.visible and not main.menu.visible and not main.controls.enabled, "FREE CAMERA: the free camera, no HUD, no flight controls")
+	# the joystick pushed up flies north, level
+	var p0 := fc.pos
+	var sc := fc.stick_center()
+	_touch(sc, true, 3)
+	_drag(sc + Vector2(0, -fc.stick_radius()), 3)
+	await get_tree().create_timer(0.6).timeout
+	_touch(sc, false, 3)
+	await _frames(2)
+	check(fc.pos.z < p0.z - 20.0 and absf(fc.pos.y - p0.y) < 1.0 and fc.stick == Vector2.ZERO, "joystick up: flies north, level (%.0f m)" % (p0.z - fc.pos.z))
+	check(main.cam.global_position.distance_to(fc.pos) < 1.0, "the game camera follows the free camera")
+	# no collisions: under the ground stays under the ground
+	fc.pos.y = fc.ground_y() - 150.0
+	var under := fc.pos.y
+	await _frames(5)
+	check(absf(fc.pos.y - under) < 1.0, "no collisions: the camera stays inside the mountain")
+	# a swipe looks round
+	var y0 := fc.yaw
+	var mid: Vector2 = main.get_viewport().get_visible_rect().size * Vector2(0.55, 0.5)
+	_touch(mid, true, 4)
+	_drag(mid + Vector2(-120, 0), 4)
+	_touch(mid + Vector2(-120, 0), false, 4)
+	await _frames(2)
+	check(fc.yaw > y0 + 0.2, "a swipe to the left turns the view left")
+	# teleport to a key point
+	fc.teleport(pts[1]["grid"])
+	await _frames(2)
+	var gg := fc.grid()
+	check(absf(gg.x - 55.0) < 0.1 and gg.y > 66.0 and fc.pos.y > fc.ground_y() + 100.0 and fc.pitch < 0.0, "POINTS: teleport in front of the capital, looking at it (%.1f, %.1f)" % [gg.x, gg.y])
+	# time of day
+	var t0: float = main.daynight.t
+	fc._button("time")
+	check(not is_equal_approx(main.daynight.t, t0), "TIME switches the time of day")
+	fc._button("hide")
+	check(fc.ui_hidden, "HIDE hides the interface")
+	main._go_back()
+	check(not fc.ui_hidden and main.state == main.State.FREECAM, "back: the interface comes back first")
+	main._go_back()
+	await _frames(4)
+	check(_on_title(main) and main.hud.visible and not fc.active, "back again: the main menu")
+
+
 func test_free_flight(main: Node) -> void:
 	print("[free flight]")
 	var keep := FlightTuning.values()
@@ -1099,6 +1169,7 @@ func test_touch(main: Node) -> void:
 	check(main.airfield != null and main.airfield.built and main.airfield.plane != null, "the menu shows the airfield with the number 7 fighter")
 	await test_menu_flow(main)
 	await test_free_flight(main)
+	await test_free_cam(main)
 	var start: Vector2 = main.menu.button_center(0)
 	_touch(start, true)
 	await _frames(3)

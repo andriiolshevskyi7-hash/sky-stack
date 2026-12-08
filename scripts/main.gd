@@ -1,7 +1,7 @@
 extends Node
 ## Game root: builds the pixel view, world, HUD and runs the game state machine.
 
-enum State { TITLE, PLAY, PAUSE, OVER, RESULTS }
+enum State { TITLE, PLAY, PAUSE, OVER, RESULTS, FREECAM }
 
 
 var state := State.TITLE
@@ -51,6 +51,8 @@ var kill_feed: Array = [] # [text, age, color]
 var intel: Intel
 var settings_ui: SettingsScreen
 var physics_ui: PhysicsPanel
+## Developer free camera (debug builds, hidden menu on the title).
+var free_cam: FreeCam
 ## Free flight («Вільний політ»): the tuning mode, no mission.
 var _free_flight := false
 var _ff_paused := false
@@ -260,6 +262,10 @@ func _ready() -> void:
 	physics_ui.targets_toggled.connect(_ff_targets)
 	physics_ui.pause_toggled.connect(func(on: bool) -> void: _ff_paused = on)
 	physics_ui.applied.connect(func() -> void: _ff_snapshot = FlightTuning.values())
+	free_cam = FreeCam.new()
+	free_cam.game = self
+	layer.add_child(free_cam)
+	free_cam.exit_requested.connect(_leave_free_cam)
 	settings_ui = SettingsScreen.new()
 	layer.add_child(settings_ui)
 	settings_ui.changed.connect(func(k: String) -> void: apply_settings(k))
@@ -306,6 +312,30 @@ func _parse_args() -> void:
 		elif a == "--play":
 			start_campaign("m01")
 			match_rules.countdown = 0.0
+		elif a.begins_with("--freecam"):
+			# screenshots: the developer free camera
+			# (--freecam=x,y[,height above ground[,yaw deg[,pitch deg]]] on the MAP_SPEC grid)
+			start_free_cam()
+			if a.length() > 10:
+				var fv := a.substr(10).split(",")
+				free_cam.teleport(Vector2(float(fv[0]), float(fv[1])))
+				if fv.size() > 2:
+					free_cam.pos.y = free_cam.ground_y() + float(fv[2])
+				if fv.size() > 3:
+					free_cam.yaw = deg_to_rad(float(fv[3]))
+				if fv.size() > 4:
+					free_cam.pitch = deg_to_rad(float(fv[4]))
+		elif a == "--fcpoints":
+			free_cam.points_open = true
+		elif a.begins_with("--fctime="):
+			free_cam.time_i = int(a.substr(9))
+			free_cam._apply_time()
+		elif a.begins_with("--fcfog="):
+			free_cam.fog_i = int(a.substr(8))
+		elif a == "--fcphoto":
+			get_tree().create_timer(2.0).timeout.connect(free_cam.screenshot)
+		elif a == "--fchide":
+			free_cam.ui_hidden = true
 		elif a.begins_with("--free"):
 			# screenshots: free flight (--free=panel: with the Physics panel open)
 			start_free_flight()
@@ -617,7 +647,7 @@ func _process(delta: float) -> void:
 		radio.end()
 	controls.blocked = physics_ui.blocked()
 	var frozen := _free_flight and _ff_paused
-	if state != State.TITLE and not frozen:
+	if state != State.TITLE and state != State.FREECAM and not frozen:
 		jet.step(delta)
 	_update_pilot(delta)
 	if (state == State.PLAY or state == State.OVER or state == State.RESULTS) and not frozen:
@@ -636,7 +666,10 @@ func _process(delta: float) -> void:
 			_player_respawn -= delta
 			if _player_respawn <= 0.0:
 				_respawn_player()
-	cam.update_cam(delta, jet, jet.speed_ratio())
+	if state == State.FREECAM:
+		free_cam.step(delta)
+	else:
+		cam.update_cam(delta, jet, jet.speed_ratio())
 	# the reticle: the guns' convergence point ahead of the nose (where the
 	# rounds really go); in level flight the camera centres it, in a
 	# manoeuvre it moves with the nose
@@ -646,11 +679,11 @@ func _process(delta: float) -> void:
 		jet.aim_point = Vector3.INF
 	# in the cockpit the own plane stays hidden (the 3D cockpit replaces it)
 	cam.look_target = controls.look
-	jet.visible = jet.alive and cam.cockpit_blend < 0.6
+	jet.visible = jet.alive and cam.cockpit_blend < 0.6 and state != State.FREECAM
 	cockpit.px_k = float(pv.ui_k)
 	cockpit.scale = Vector2(pv.ui_k, pv.ui_k)
 	cockpit.size = Vector2(pv.low) / float(pv.ui_k)
-	cockpit.alpha = cam.cockpit_blend if state != State.TITLE else 0.0
+	cockpit.alpha = cam.cockpit_blend if state != State.TITLE and state != State.FREECAM else 0.0
 	cockpit3d.set_size(pv.low)
 	cockpit3d.update(delta, cockpit.alpha)
 	music.set_mode("battle" if state == State.PLAY or state == State.PAUSE or state == State.OVER else "menu")
@@ -728,6 +761,9 @@ func _update_border(delta: float) -> void:
 ## (CONTINUE once there is progress), the hangar, the settings.
 func _to_title() -> void:
 	_leave_free_flight()
+	if free_cam != null and free_cam.active:
+		free_cam.close()
+		hud.visible = true
 	state = State.TITLE
 	_in_mission = false
 	settings_ui.visible = false
@@ -752,7 +788,42 @@ func _to_title() -> void:
 		["FREE_FLIGHT", start_free_flight],
 		["SETTINGS", _open_settings_from_title],
 	], [], 0.0, false, true)
+	if OS.is_debug_build():
+		menu.long_press = _open_dev_menu
 	Profile.flush()
+
+
+## The hidden developer menu (debug builds: hold the title on the main menu).
+func _open_dev_menu() -> void:
+	Sfx.play("ui")
+	menu.open("DEV_TITLE", "", [
+		["DEV_FREECAM", start_free_cam],
+		["BACK", _to_title],
+	])
+
+
+## Developer free camera: fly the map without a plane (FreeCam).
+func start_free_cam() -> void:
+	if not OS.is_debug_build():
+		return
+	menu.close()
+	campaign_ui.close()
+	state = State.FREECAM
+	hud.visible = false
+	controls.enabled = false
+	jet.visible = false
+	free_cam.open(cam.global_position, 0.0, -0.32)
+	if airfield != null and airfield.built:
+		free_cam.pos = airfield.parked_at() + Vector3(0, 700, 1800)
+	else:
+		free_cam.teleport(Vector2(62, 84))
+
+
+func _leave_free_cam() -> void:
+	free_cam.close()
+	hud.visible = true
+	daynight.t = world_map.time_of_day()
+	_to_title()
 
 
 var airfield: Airfield
@@ -1261,7 +1332,9 @@ func _notification(what: int) -> void:
 ## Back = one step back: closes overlays, pauses a battle, returns from
 ## screens to the title; on the title it saves and quits.
 func _go_back() -> void:
-	if settings_ui.visible:
+	if state == State.FREECAM:
+		free_cam.back()
+	elif settings_ui.visible:
 		settings_ui.visible = false
 		_settings_closed()
 	elif intel.visible:
