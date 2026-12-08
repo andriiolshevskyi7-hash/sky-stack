@@ -1,0 +1,902 @@
+{
+  "cut.polar_night.01": {
+    "speaker": "ded",
+    "text": "Перевірка зв'язку. Пельменю, чуєш мене?",
+    "radio_noise": true
+  },
+  "cut.polar_night.02": {
+    "speaker": "pelmen",
+    "text": "Чую, Діду! Як ви там?",
+    "radio_noise": false
+  },
+  "cut.polar_night.03": {
+    "speaker": "ded",
+    "text": "Лежу. Нудно. Медсестра забрала цигарки й газету. Тепер я небезпечний. Слухайте сюди: сонце вам тепер не світитиме ще місяць. Літатимете вночі. Вночі все інакше: не бачиш ворога, бачиш його вогні. І він бачить твої.",
+    "radio_noise": true
+  },
+  "cut.polar_night.04": {
+    "speaker": "iniy",
+    "text": "Ми впораємось.",
+    "radio_noise": false
+  },
+  "cut.polar_night.05": {
+    "speaker": "ded",
+    "text": "Знаю. Тому й лежу спокійно. Майже.",
+    "radio_noise": true
+  },
+  "m09.brief.01": {
+    "speaker": "varga",
+    "text": "Корвен почав нічні нальоти на склади пального біля Холодної Гавані. Летять без вогнів, низько.",
+    "radio_noise": false
+  },
+  "m09.brief.02": {
+    "speaker": "ded",
+    "text": "Прожектори на землі підсвічуватимуть їх. Бачиш промінь — дивись, що в ньому. Бачиш вогонь двигуна — бий трохи попереду.",
+    "radio_noise": true
+  },
+  "m09.brief.03": {
+    "speaker": "lida",
+    "text": "Поставила вам у кабіни червоні лампи, щоб очі не сліпли. Пельменю, це не для читання меню.",
+    "radio_noise": false
+  },
+  "m09.brief.04": {
+    "speaker": "pelmen",
+    "text": "А я нічого й не читав. Я... дивився на картинки.",
+    "radio_noise": false
+  },
+  "m09.radio.start": {
+    "speaker": "ded",
+    "text": "Пара в повітрі. Іній ведучий. Не підведи мене, малий.",
+    "radio_noise": true
+  },
+  "m09.radio.searchlights_on": {
+    "speaker": "searchlight_op",
+    "text": "Прожектори ввімкнено! Шукаємо!",
+    "radio_noise": false
+  },
+  "m09.radio.first_contact": {
+    "speaker": "pelmen",
+    "text": "Вогник! Там! Ні, то зірка... Ні, вогник! Ні...",
+    "radio_noise": false
+  },
+  "m09.radio.first_contact_2": {
+    "speaker": "iniy",
+    "text": "Бачу його. У промені. Атакую.",
+    "radio_noise": false
+  },
+  "m09.radio.first_kill": {
+    "speaker": "ded",
+    "text": "Пельменю, що там?! Доповідай!",
+    "radio_noise": true
+  },
+  "m09.radio.first_kill_2": {
+    "speaker": "pelmen",
+    "text": "Іній одного збив! Красиво, як феєрверк на свято!",
+    "radio_noise": false
+  },
+  "m09.radio.first_kill_3": {
+    "speaker": "ded",
+    "text": "І не жуй у мікрофон!",
+    "radio_noise": true
+  },
+  "m09.radio.first_kill_4": {
+    "speaker": "pelmen",
+    "text": "Я не жую! Я... ковтаю.",
+    "radio_noise": false
+  },
+  "m09.radio.searchlight_lost": {
+    "speaker": "searchlight_op",
+    "text": "Загубили його! Він у темряві!",
+    "radio_noise": false
+  },
+  "m09.radio.enemy_tracers": {
+    "speaker": "iniy",
+    "text": "Трасери справа! Мене бачать!",
+    "radio_noise": false
+  },
+  "m09.radio.depot_hit": {
+    "speaker": "varga",
+    "text": "Влучання по складу! Горить третій резервуар!",
+    "radio_noise": true
+  },
+  "m09.radio.pelmen_lost": {
+    "speaker": "pelmen",
+    "text": "Іній, я тебе не бачу! Де ти? Помахай крилами!",
+    "radio_noise": false
+  },
+  "m09.radio.pelmen_lost_2": {
+    "speaker": "iniy",
+    "text": "Ти справді думаєш, що це допоможе вночі?",
+    "radio_noise": false
+  },
+  "m09.radio.pelmen_lost_3": {
+    "speaker": "pelmen",
+    "text": "Ні. Але мені буде спокійніше.",
+    "radio_noise": false
+  },
+  "m09.radio.last_enemy": {
+    "speaker": "ded",
+    "text": "Останній іде на склад! Не дай йому скинути!",
+    "radio_noise": true
+  },
+  "m09.radio.victory": {
+    "speaker": "ded",
+    "text": "Небо чисте. Склад горить тільки трохи. Додому, совенята.",
+    "radio_noise": true
+  },
+  "m09.radio.defeat": {
+    "speaker": "ded",
+    "text": "Склади горять... Повертайтесь.",
+    "radio_noise": true
+  },
+  "m10.brief.01": {
+    "speaker": "ded",
+    "text": "Знайомтеся. Тітка Ганна і її \"Корова\", важкий бомбардувальник. Наша надія на контрнаступ. Сьогодні супроводжуємо її та фотографуємо позиції ППО; це не звичайний наліт.",
+    "radio_noise": true
+  },
+  "m10.brief.02": {
+    "speaker": "hanna",
+    "text": "Ось вони, мої синочки! Худенькі які. Пельменю, ти ж худий, як тріска!",
+    "radio_noise": false
+  },
+  "m10.brief.03": {
+    "speaker": "pelmen",
+    "text": "...Мене ніхто ніколи не називав худим. Я вас люблю.",
+    "radio_noise": false
+  },
+  "m10.brief.04": {
+    "speaker": "hanna",
+    "text": "Слухайте сюди. \"Корова\" повільна, важка і дуже добра. Хто її кривдить — того вона б'є. А хто прикриває — тому я печу пиріжки.",
+    "radio_noise": false
+  },
+  "m10.brief.05": {
+    "speaker": "pelmen",
+    "text": "Пане майоре, я записуюсь у прикриття довічно.",
+    "radio_noise": false
+  },
+  "m10.brief.06": {
+    "speaker": "ded",
+    "text": "Іній, ти теж уважно дивись, як вона літає. Наступного тижня, можливо, полетиш на ній сам.",
+    "radio_noise": true
+  },
+  "m10.radio.start": {
+    "speaker": "hanna",
+    "text": "\"Корова\" злетіла! Ой, повільно, ой, важко, але летимо!",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_1": {
+    "speaker": "myron",
+    "text": "Командире, курс двісті сорок.",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_2": {
+    "speaker": "stas",
+    "text": "Який двісті сорок, двісті тридцять п'ять! Мирон знову рахує на пальцях!",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_3": {
+    "speaker": "myron",
+    "text": "Я рахую на пальцях, бо ти з'їв мою лінійку!",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_4": {
+    "speaker": "hanna",
+    "text": "Тихо обидва! Летимо на двісті тридцять сім. Щоб нікому не було образливо.",
+    "radio_noise": false
+  },
+  "m10.radio.gunner_intro": {
+    "speaker": "tymko",
+    "text": "Командире, тут у хвості холодно. І страшно. І темно. І знову холодно.",
+    "radio_noise": false
+  },
+  "m10.radio.gunner_intro_2": {
+    "speaker": "hanna",
+    "text": "Тимку, синочку, ти ж стрілець! Стрілець не боїться!",
+    "radio_noise": false
+  },
+  "m10.radio.gunner_intro_3": {
+    "speaker": "tymko",
+    "text": "Стрілець, може, й не боїться. А я Тимко, я боюсь.",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_alert": {
+    "speaker": "hanna",
+    "text": "Ой, когось бачу! Синочку, прикрий нам хвіст!",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol": {
+    "speaker": "iniy",
+    "text": "Двоє ворожих на одинадцятій. Беру.",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_done": {
+    "speaker": "hanna",
+    "text": "Ой, синочку, який ти молодець! Пиріжок із капустою тобі!",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_done_2": {
+    "speaker": "pelmen",
+    "text": "А мені? Я теж летів поруч!",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_done_3": {
+    "speaker": "hanna",
+    "text": "Тобі два. Бо худий.",
+    "radio_noise": false
+  },
+  "m10.radio.recon_mark_1": {
+    "speaker": "iniy",
+    "text": "Першу зенітну батарею позначив. Знімаю маршрут.",
+    "radio_noise": false
+  },
+  "m10.radio.recon_mark_2": {
+    "speaker": "hanna",
+    "text": "Добре, синочку. Фотографуй швидко, у нас тут не весільна зйомка!",
+    "radio_noise": false
+  },
+  "m10.radio.bombing_run": {
+    "speaker": "hanna",
+    "text": "Над ціллю! Скидаємо! Мироне, курс!",
+    "radio_noise": false
+  },
+  "m10.radio.bombing_run_2": {
+    "speaker": "myron",
+    "text": "Двісті тридцять сім, як ви казали!",
+    "radio_noise": false
+  },
+  "m10.radio.bombs_away": {
+    "speaker": "hanna",
+    "text": "Ой, як гарно впало! Ой, як гарно горить! Додому, синочки!",
+    "radio_noise": false
+  },
+  "m10.radio.victory": {
+    "speaker": "ded",
+    "text": "Ідеальний виліт. Жодного влучання. Сподобалась \"Корова\"?",
+    "radio_noise": true
+  },
+  "m10.radio.victory_2": {
+    "speaker": "iniy",
+    "text": "Вона... шумна. Мені сподобалось.",
+    "radio_noise": false
+  },
+  "m10.radio.defeat": {
+    "speaker": "hanna",
+    "text": "\"Корову\" підбили! Відходимо, синочки!",
+    "radio_noise": false
+  },
+  "cut.after_m10.01": {
+    "speaker": "varga",
+    "text": "Чудовий виліт! Завтра той самий маршрут, ще раз по тому ж заводу. Ганна вже погодилась.",
+    "radio_noise": false
+  },
+  "cut.after_m10.02": {
+    "speaker": "hanna",
+    "text": "А Іній полетить зі мною в \"Корові\". Хай вчиться, поки спокійно.",
+    "radio_noise": false
+  },
+  "cut.after_m10.03": {
+    "speaker": "varga",
+    "text": "Добра ідея. Безпечніше, ніж на винищувачі.",
+    "radio_noise": false
+  },
+  "radio_korven.after_m10.01": {
+    "speaker": "radio_korven",
+    "text": "В ефірі прогноз погоди: над фронтом хмарно, місцями уламки. Міністерство перемог просить громадян не плутати наші літаки з ворожими, особливо коли вони падають.",
+    "radio_noise": false
+  },
+  "m11.brief.01": {
+    "speaker": "hanna",
+    "text": "Сьогодні Іній летить у \"Корові\". Сидиш у кабіні, дивишся, вчишся. Нічого не чіпаєш.",
+    "radio_noise": false
+  },
+  "m11.brief.02": {
+    "speaker": "iniy",
+    "text": "Нічого не чіпаю.",
+    "radio_noise": false
+  },
+  "m11.brief.03": {
+    "speaker": "hanna",
+    "text": "Особливо Мироновий бутерброд. Він за нього вб'є.",
+    "radio_noise": false
+  },
+  "m11.brief.04": {
+    "speaker": "varga",
+    "text": "Маршрут той самий, що вчора. Погода гірша, хмари низько. Але вчора все було тихо, тож...",
+    "radio_noise": false
+  },
+  "m11.brief.05": {
+    "speaker": "pelmen",
+    "text": "Я прикриваю з ще одним хлопцем з другої ескадрильї. Не хвилюйся, Іній, я за тебе тепер відповідаю!",
+    "radio_noise": false
+  },
+  "m11.radio.start": {
+    "speaker": "hanna",
+    "text": "Злітаємо! Іній, пристебнися. \"Корова\" на зльоті брикається.",
+    "radio_noise": false
+  },
+  "m11.radio.clouds": {
+    "speaker": "myron",
+    "text": "Командире, хмари суцільні. Землі не бачу. Ціль не знайду.",
+    "radio_noise": false
+  },
+  "m11.radio.clouds_2": {
+    "speaker": "hanna",
+    "text": "Знижуємось. Під хмари. Інакше нема сенсу летіти.",
+    "radio_noise": false
+  },
+  "m11.radio.clouds_3": {
+    "speaker": "pelmen",
+    "text": "Знижуєтесь? Там же низько, нас усі побачать!",
+    "radio_noise": false
+  },
+  "m11.radio.clouds_4": {
+    "speaker": "hanna",
+    "text": "А що робити, синочку. Війна.",
+    "radio_noise": false
+  },
+  "m11.radio.ambush": {
+    "speaker": "pelmen",
+    "text": "Ворог! Восьмеро! Вони чекали прямо під хмарами! Звідки вони знали?!",
+    "radio_noise": false
+  },
+  "m11.radio.escort_cut": {
+    "speaker": "pelmen",
+    "text": "Нас відрізали! Ганно, я не можу до вас пробитися! Їх забагато!",
+    "radio_noise": false
+  },
+  "m11.radio.gunner_panic": {
+    "speaker": "tymko",
+    "text": "Отче наш, що єси на небесах... вони заходять у хвіст... Отче наш...",
+    "radio_noise": false
+  },
+  "m11.radio.gunner_panic_2": {
+    "speaker": "hanna",
+    "text": "Тимку! Синочку, стріляй! Не молись, стріляй!",
+    "radio_noise": false
+  },
+  "m11.radio.gunner_panic_3": {
+    "speaker": "tymko",
+    "text": "Я не можу... руки не слухаються...",
+    "radio_noise": false
+  },
+  "m11.radio.player_to_gun": {
+    "speaker": "hanna",
+    "text": "Іній! У хвіст! Бери кулемет! Бігом!",
+    "radio_noise": false
+  },
+  "m11.radio.player_to_gun_3": {
+    "speaker": "tymko",
+    "text": "Пробач... пробач, я не зміг...",
+    "radio_noise": false
+  },
+  "m11.radio.player_to_gun_4": {
+    "speaker": "iniy",
+    "text": "Нічого, Тимку. Подавай стрічку.",
+    "radio_noise": false
+  },
+  "m11.radio.tail_kill_1": {
+    "speaker": "hanna",
+    "text": "Є! Збив! Ой, синочку!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_kill_2": {
+    "speaker": "tymko",
+    "text": "Ще один заходить! Знизу! Знизу!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_hit": {
+    "speaker": "stas",
+    "text": "Влучання в праве крило! Лівий двигун ще живий!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_hit_2": {
+    "speaker": "myron",
+    "text": "Мій бутерброд! Мені пробило бутерброд!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_hit_3": {
+    "speaker": "hanna",
+    "text": "Мироне, бутерброд потім оплачеш!",
+    "radio_noise": false
+  },
+  "m11.radio.ammo_low": {
+    "speaker": "tymko",
+    "text": "Остання стрічка! Іній, бережи набої!",
+    "radio_noise": false
+  },
+  "m11.radio.timko_helps": {
+    "speaker": "tymko",
+    "text": "Я... я подам стрічку. Хоч це я можу.",
+    "radio_noise": false
+  },
+  "m11.radio.pelmen_breaks_through": {
+    "speaker": "pelmen",
+    "text": "Пробився! Я тут! Хто тут кривдить мою Ганну?!",
+    "radio_noise": false
+  },
+  "m11.radio.pelmen_cover_retreat": {
+    "speaker": "pelmen",
+    "text": "Я боюся, Іній. Дуже. Але „Корову“ не залишу. Прикриваю її до самої бази.",
+    "radio_noise": false
+  },
+  "m11.radio.enemies_flee": {
+    "speaker": "hanna",
+    "text": "Тікають! Ой, тікають, ой, синочки мої!",
+    "radio_noise": false
+  },
+  "m11.radio.limp_home": {
+    "speaker": "stas",
+    "text": "Один двигун, пальне тече. Дотягнемо. Може.",
+    "radio_noise": false
+  },
+  "m11.radio.limp_home_2": {
+    "speaker": "hanna",
+    "text": "Дотягнемо. \"Корова\" вперта. Як я.",
+    "radio_noise": false
+  },
+  "m11.radio.victory": {
+    "speaker": "hanna",
+    "text": "...Усі живі? Мироне? Стасе? Тимку? Іній?",
+    "radio_noise": false
+  },
+  "m11.radio.victory_2": {
+    "speaker": "tymko",
+    "text": "Живий... Іній, ти мене врятував. Нас усіх.",
+    "radio_noise": false
+  },
+  "m11.radio.defeat": {
+    "speaker": "hanna",
+    "text": "\"Корова\" горить... Стрибаємо!",
+    "radio_noise": false
+  },
+  "cut.after_m11.01": {
+    "speaker": "ded",
+    "text": "Іній. Що сталося?",
+    "radio_noise": true
+  },
+  "cut.after_m11.02": {
+    "speaker": "iniy",
+    "text": "Засідка. Під хмарами. Там, де ми мали знизитись.",
+    "radio_noise": false
+  },
+  "cut.after_m11.03": {
+    "speaker": "ded",
+    "text": "Під хмарами. На тому самому маршруті, що вчора.",
+    "radio_noise": true
+  },
+  "cut.after_m11.04": {
+    "speaker": "ded",
+    "text": "Хто знав маршрут?",
+    "radio_noise": true
+  },
+  "cut.after_m11.05": {
+    "speaker": "iniy",
+    "text": "Ганна. Мирон. Штаб.",
+    "radio_noise": false
+  },
+  "cut.after_m11.06": {
+    "speaker": "ded",
+    "text": "Штаб. Завтра я виписуюсь. Мені тут більше лежати не можна.",
+    "radio_noise": true
+  },
+  "cut.barn.01": {
+    "speaker": "ded",
+    "text": "Говоримо тихо. Мости. Зенітки там, де їх не мало бути. Засідка під хмарами. Ворог знає наші плани.",
+    "radio_noise": false
+  },
+  "cut.barn.02": {
+    "speaker": "lida",
+    "text": "І куля. Розкажіть їм про кулю.",
+    "radio_noise": false
+  },
+  "cut.barn.03": {
+    "speaker": "ded",
+    "text": "...Не наша і не корвенська. Хтось третій у цій війні. На мосту він нам допоміг, під хмарами — ледь не вбив. Йому не треба, щоб хтось переміг. Йому треба, щоб війна тривала. І хтось серед нас йому допомагає.",
+    "radio_noise": false
+  },
+  "cut.barn.04": {
+    "speaker": "hanna",
+    "text": "Серед нас? Діду, це ж наші люди! Я їх усіх годувала!",
+    "radio_noise": false
+  },
+  "cut.barn.05": {
+    "speaker": "ded",
+    "text": "Тому й шукатимемо обережно. План такий. Спершу перевіримо, чи витік у штабі: на брифінгу при всіх назву фальшиву ціль. Якщо ворог прилетить туди — значить, хтось зі штабу. Маршрути знають троє: начальник штабу полковник Рудий, зв'язківець Олесь і Варга. Потім кожному з них окремо — свою фальшиву ціль. Куди прилетить ворог — той і говорив.",
+    "radio_noise": false
+  },
+  "cut.barn.06": {
+    "speaker": "hanna",
+    "text": "Варга? Діду, та він же мені щоранку каву носить!",
+    "radio_noise": false
+  },
+  "cut.barn.07": {
+    "speaker": "ded",
+    "text": "Мені теж. Тому й перевіряю всіх однаково.",
+    "radio_noise": false
+  },
+  "cut.barn.08": {
+    "speaker": "iniy",
+    "text": "А справжню ціль?",
+    "radio_noise": false
+  },
+  "cut.barn.09": {
+    "speaker": "ded",
+    "text": "Справжню знатимемо тільки ми четверо. І \"Корова\" полетить туди, куди ніхто не чекає. Іній, бомбардувальник — твій. Ганна ще не може після вчорашнього.",
+    "radio_noise": false
+  },
+  "cut.barn.10": {
+    "speaker": "hanna",
+    "text": "Можу! Ну, майже можу... Добре, лети, синочку. Тільки \"Корову\" не ображай. Ми її залатали, як могли.",
+    "radio_noise": false
+  },
+  "cut.barn.11": {
+    "speaker": "lida",
+    "text": "Як могла я. Тобто ідеально.",
+    "radio_noise": false
+  },
+  "cut.barn.12": {
+    "speaker": "ded",
+    "text": "І ще. Пельменю ми нічого не кажемо.",
+    "radio_noise": false
+  },
+  "cut.barn.13": {
+    "speaker": "lida",
+    "text": "Чому?! Він же наш!",
+    "radio_noise": false
+  },
+  "cut.barn.14": {
+    "speaker": "ded",
+    "text": "Наш. Але він не вміє мовчати. Навіть коли жує.",
+    "radio_noise": false
+  },
+  "m12.brief.01": {
+    "speaker": "ded",
+    "text": "Завтра \"Корова\" летить на нафтосховище біля Вельса. Маршрут — уздовж ріки. Деталі в штабі.",
+    "radio_noise": false
+  },
+  "m12.brief.02": {
+    "speaker": "varga",
+    "text": "Вельс? Логічно. Підготую розвідку.",
+    "radio_noise": false
+  },
+  "m12.brief.03": {
+    "speaker": "ded",
+    "text": "Насправді летиш на аеродром біля Кроти. Двадцять кілометрів на захід від Вельса. Зайдеш із гір, без вогнів.",
+    "radio_noise": false
+  },
+  "m12.brief.04": {
+    "speaker": "hanna",
+    "text": "Синочку, бомби скидай на смугу, де стоять літаки. І не поспішай. Перший захід — пристрілочний, другий — по-справжньому.",
+    "radio_noise": false
+  },
+  "m12.radio.start": {
+    "speaker": "iniy",
+    "text": "\"Корова\" в повітрі. Іду без вогнів.",
+    "radio_noise": false
+  },
+  "m12.radio.start_2": {
+    "speaker": "myron",
+    "text": "Перший раз літаю з пілотом, який не кричить на мене. Незвично.",
+    "radio_noise": false
+  },
+  "m12.radio.start_3": {
+    "speaker": "stas",
+    "text": "Бо він ще не бачив, як ти рахуєш.",
+    "radio_noise": false
+  },
+  "m12.radio.vels_report": {
+    "speaker": "ded",
+    "text": "Розвідка доповідає: біля Вельса повно ворожих винищувачів. Чекають. Хтось дуже вчасно їх туди відправив.",
+    "radio_noise": true
+  },
+  "m12.radio.vels_report_2": {
+    "speaker": "iniy",
+    "text": "А в нас?",
+    "radio_noise": false
+  },
+  "m12.radio.vels_report_3": {
+    "speaker": "ded",
+    "text": "А в тебе — тиша. Лети.",
+    "radio_noise": true
+  },
+  "m12.radio.target_visible": {
+    "speaker": "myron",
+    "text": "Бачу аеродром! Вогні горять, літаки в ряд! Нас не чекали!",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_1": {
+    "speaker": "iniy",
+    "text": "Перший захід.",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_1_done": {
+    "speaker": "tymko",
+    "text": "Влучили! Горить! Ой, як горить!",
+    "radio_noise": false
+  },
+  "m12.radio.aa_wakes": {
+    "speaker": "stas",
+    "text": "Зенітки прокинулись! Пізно, хлопці, пізно!",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_2": {
+    "speaker": "iniy",
+    "text": "Другий захід. Як вчила Ганна.",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_2_done": {
+    "speaker": "myron",
+    "text": "Смуга знищена! Ангари горять! Це найкраще, що я бачив у житті!",
+    "radio_noise": false
+  },
+  "m12.radio.night_fighters": {
+    "speaker": "tymko",
+    "text": "Двоє на хвості! Я їх бачу!",
+    "radio_noise": false
+  },
+  "m12.radio.night_fighters_2": {
+    "speaker": "iniy",
+    "text": "Тимку, стріляй!",
+    "radio_noise": false
+  },
+  "m12.radio.night_fighters_3": {
+    "speaker": "tymko",
+    "text": "Стріляю! Я стріляю! Я не молюсь — я стріляю!",
+    "radio_noise": false
+  },
+  "m12.radio.timko_kill": {
+    "speaker": "tymko",
+    "text": "Збив! Я збив! Тітко Ганно, ви чуєте?! Я збив!",
+    "radio_noise": false
+  },
+  "m12.radio.timko_kill_2": {
+    "speaker": "hanna",
+    "text": "Чую, синочку! Пиріжки всім! Подвійні!",
+    "radio_noise": true
+  },
+  "m12.radio.victory": {
+    "speaker": "ded",
+    "text": "Аеродром у Кроти знищено. А біля Вельса їх досі чекають.",
+    "radio_noise": true
+  },
+  "m12.radio.victory_2": {
+    "speaker": "ded",
+    "text": "Отже, витік у штабі. Хтось із тих, хто сидів на брифінгу. Тепер звузимо коло.",
+    "radio_noise": true
+  },
+  "m12.radio.defeat": {
+    "speaker": "iniy",
+    "text": "\"Корову\" підбили... Виходимо з бою.",
+    "radio_noise": false
+  },
+  "cut.grade_m12.01": {
+    "speaker": "ded",
+    "text": "Бомбардувальник, ніч, без вогнів... Вісім з десяти. І Ганна каже, ти \"Корову\" не образив. Для неї це важливіше за оцінку.",
+    "radio_noise": false
+  },
+  "cut.before_m13.01": {
+    "speaker": "ded",
+    "text": "Варго, між нами. Завтра Іній іде на дуже важливий конвой. Ворожий. Дорога біля Вовчого Яру. Великий секрет.",
+    "radio_noise": false
+  },
+  "cut.before_m13.02": {
+    "speaker": "varga",
+    "text": "Що везуть?",
+    "radio_noise": false
+  },
+  "cut.before_m13.03": {
+    "speaker": "ded",
+    "text": "Не можу сказати. Дуже цінне.",
+    "radio_noise": false
+  },
+  "cut.before_m13.04": {
+    "speaker": "varga",
+    "text": "Розумію.",
+    "radio_noise": false
+  },
+  "cut.before_m13.05": {
+    "speaker": "varga",
+    "text": "Дякую за довіру, пане майоре. Я нікому.",
+    "radio_noise": false
+  },
+  "m13.brief.01": {
+    "speaker": "ded",
+    "text": "Розвідка повідомила про колону біля Вовчого Яру. Спершу огляньте її з висоти. Не стріляйте, доки не підтвердите ціль. Я стежитиму за вами з бази.",
+    "radio_noise": false
+  },
+  "m13.brief.02": {
+    "speaker": "pelmen",
+    "text": "Що везуть? Снаряди? Пальне?",
+    "radio_noise": false
+  },
+  "m13.brief.03": {
+    "speaker": "ded",
+    "text": "Продовольство.",
+    "radio_noise": false
+  },
+  "m13.brief.04": {
+    "speaker": "pelmen",
+    "text": "...Яке саме продовольство?",
+    "radio_noise": false
+  },
+  "m13.brief.05": {
+    "speaker": "ded",
+    "text": "Заморожені пельмені. Двадцять вантажівок.",
+    "radio_noise": false
+  },
+  "m13.brief.06": {
+    "speaker": "pelmen",
+    "text": "Ні. Ні, ні, ні. Ви не можете просити мене про таке.",
+    "radio_noise": false
+  },
+  "m13.brief.07": {
+    "speaker": "ded",
+    "text": "Можу. Без їжі армія Корвену стане. А без тебе не стане ніхто, тому летиш як прикриття, а бомби кидає Іній.",
+    "radio_noise": false
+  },
+  "m13.brief.08": {
+    "speaker": "pelmen",
+    "text": "Це найважчий день у моєму житті.",
+    "radio_noise": false
+  },
+  "m13.radio.start": {
+    "speaker": "pelmen",
+    "text": "Іній... пообіцяй мені одне. Цілься в колеса. Не в кузов.",
+    "radio_noise": false
+  },
+  "m13.radio.start_2": {
+    "speaker": "iniy",
+    "text": "Пельменю, це ж війна.",
+    "radio_noise": false
+  },
+  "m13.radio.start_3": {
+    "speaker": "pelmen",
+    "text": "Я знаю. Тому й прошу тільки колеса.",
+    "radio_noise": false
+  },
+  "m13.radio.convoy_visible": {
+    "speaker": "iniy",
+    "text": "Бачу приманку біля яру. Не атакую, доки не перевіримо небо.",
+    "radio_noise": false
+  },
+  "m13.radio.decoy_inspected": {
+    "speaker": "pelmen",
+    "text": "Дивно. Вантажівки стоять, водіїв не видно. Це не схоже на постачання. Тримаймо висоту.",
+    "radio_noise": false
+  },
+  "m13.radio.ambush": {
+    "speaker": "pelmen",
+    "text": "Винищувачі! Восьмеро! Але ми їх побачили першими!",
+    "radio_noise": false
+  },
+  "m13.radio.ambush_2": {
+    "speaker": "iniy",
+    "text": "Засідка. Знову.",
+    "radio_noise": false
+  },
+  "m13.radio.ambush_3": {
+    "speaker": "ded",
+    "text": "Підтверджено. Резервна ланка, заходьте! Іній, тримай коридор відходу.",
+    "radio_noise": true
+  },
+  "m13.radio.reserve_arrives": {
+    "speaker": "reserve_flight",
+    "text": "Резерв на місці! Південний вихід чистий. Тепер можете прийняти бій.",
+    "radio_noise": false
+  },
+  "m13.radio.ambush_cleared": {
+    "speaker": "ded",
+    "text": "Засідку зірвано. Переходимо до справжнього конвою на півночі.",
+    "radio_noise": true
+  },
+  "m13.radio.real_convoy_visible": {
+    "speaker": "iniy",
+    "text": "Бачу справжню колону. Починаю атаку.",
+    "radio_noise": false
+  },
+  "m13.radio.pelmen_angry": {
+    "speaker": "pelmen",
+    "text": "Іній, прикрию тебе. Жоден із них не пройде до наших.",
+    "radio_noise": false
+  },
+  "m13.radio.pelmen_angry_kill": {
+    "speaker": "pelmen",
+    "text": "Один є! Запиши мені восьмого! Чи дев’ятого? Потім порахуємо!",
+    "radio_noise": false
+  },
+  "m13.radio.last_truck": {
+    "speaker": "iniy",
+    "text": "Справжній конвой зупинено. Остання вантажівка.",
+    "radio_noise": false
+  },
+  "m13.radio.last_truck_2": {
+    "speaker": "pelmen",
+    "text": "От тепер це справжнє постачання. Шкода, що вони не везли запасних коліс.",
+    "radio_noise": false
+  },
+  "m13.radio.victory": {
+    "speaker": "ded",
+    "text": "Конвой знищено. Пельменю, ти герой.",
+    "radio_noise": true
+  },
+  "m13.radio.victory_2": {
+    "speaker": "pelmen",
+    "text": "І того винищувача теж запишіть мені! Він, звісно, сам урізався в схил, але я його налякав.",
+    "radio_noise": false
+  },
+  "m13.radio.defeat": {
+    "speaker": "ded",
+    "text": "Відходьте! Їх забагато!",
+    "radio_noise": true
+  },
+  "cut.after_m13.01": {
+    "speaker": "pelmen",
+    "text": "Діду. Ви знали, що там чекатимуть винищувачі?",
+    "radio_noise": false
+  },
+  "cut.after_m13.02": {
+    "speaker": "ded",
+    "text": "Полковнику Рудому я назвав міст біля Кроти. Олесю — склад біля Вельса. Варзі — Вовчий Яр. Туди прийшли винищувачі. Ми чекали за межами їхньої зони ураження, резервна ланка була напоготові. Я ризикував, але не вашими життями без плану відходу.",
+    "radio_noise": false
+  },
+  "cut.after_m13.03": {
+    "speaker": "iniy",
+    "text": "Хто?",
+    "radio_noise": false
+  },
+  "cut.after_m13.04": {
+    "speaker": "ded",
+    "text": "Варга.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.01": {
+    "speaker": "lida",
+    "text": "\"Нічого особистого. Тільки бізнес.\"",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.02": {
+    "speaker": "iniy",
+    "text": "Він витяг мене з палаючого ангара. Я думав, він наш друг.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.03": {
+    "speaker": "ded",
+    "text": "Він і справді рятував наших. Від цього його зрада не стає меншою.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.04": {
+    "speaker": "lida",
+    "text": "Дивіться. Сіра рука.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.05": {
+    "speaker": "ded",
+    "text": "...Тепер у нашого третього є ім'я.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.06": {
+    "speaker": "lida",
+    "text": "Стривайте. Я цей знак бачила. Маленький, у кутку... На ящиках з ракетами. \"Альбатрос-Експорт\".",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.07": {
+    "speaker": "iniy",
+    "text": "Ракети, які нам привозив Варга.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.08": {
+    "speaker": "ded",
+    "text": "І які Барон пускав по тобі над столицею.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.09": {
+    "speaker": "ded",
+    "text": "Вони продають зброю обом. Ми воюємо їхніми ракетами. І Корвен теж.",
+    "radio_noise": false
+  },
+  "radio_korven.end_act3.01": {
+    "speaker": "radio_korven",
+    "text": "Вальдмарк вигадує шпигунів, щоб виправдати свої поразки! У Корвені шпигунів немає! Принаймні нам так сказали шпигуни.",
+    "radio_noise": false
+  }
+}

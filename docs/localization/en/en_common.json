@@ -1,0 +1,222 @@
+{
+  "common.player_kill.ded": {
+    "speaker": "ded",
+    "variants": [
+      "Clear.",
+      "One down. Keep at it.",
+      "Not bad. Don't get cocky."
+    ],
+    "radio_noise": false
+  },
+  "common.player_kill.pelmen": {
+    "speaker": "pelmen",
+    "variants": [
+      "Whoa! That one goes to... you. This time.",
+      "Down he goes! Flat as a pancake!",
+      "Another one! We'll be out of work soon."
+    ],
+    "radio_noise": false
+  },
+  "common.pelmen_kill": {
+    "speaker": "pelmen",
+    "variants": [
+      "Mine! Definitely mine! Well, pretty sure.",
+      "Mark it down: seven! ...Fine, six. Still a beauty!",
+      "Did you see that? Nobody? Oh, come on..."
+    ],
+    "radio_noise": false
+  },
+  "common.player_hit.ded": {
+    "speaker": "ded",
+    "variants": [
+      "You took a hit!",
+      "Quit showing them your tail!"
+    ],
+    "radio_noise": false
+  },
+  "common.player_hit.pelmen": {
+    "speaker": "pelmen",
+    "variants": [
+      "Oh, Lida is gonna kill you.",
+      "You've got a hole. And another. Oh, make that three."
+    ],
+    "radio_noise": false
+  },
+  "common.hull_low.ded": {
+    "speaker": "ded",
+    "text": "That plane is held together by wishful thinking. Break off!",
+    "radio_noise": false
+  },
+  "common.hull_low.iniy": {
+    "speaker": "iniy",
+    "variants": [
+      "The plane's coming apart...",
+      "Hang in there, you tin can..."
+    ],
+    "radio_noise": false
+  },
+  "common.fuel_low": {
+    "speaker": "ded",
+    "text": "Fuel's gone. Get home. Now.",
+    "radio_noise": false
+  },
+  "common.missile_out": {
+    "speaker": "iniy",
+    "text": "Out of missiles.",
+    "radio_noise": false
+  },
+  "common.enemy_on_tail.ded": {
+    "speaker": "ded",
+    "variants": [
+      "On your tail! Break hard!",
+      "Behind you! Evade!"
+    ],
+    "radio_noise": false
+  },
+  "common.enemy_on_tail.pelmen": {
+    "speaker": "pelmen",
+    "text": "Frost, you've got company! Uninvited!",
+    "radio_noise": false
+  },
+  "common.saved_by_pelmen": {
+    "speaker": "pelmen",
+    "text": "Got him off your tail! You owe me dinner.",
+    "radio_noise": false
+  },
+  "common.low_altitude": {
+    "speaker": "ded",
+    "variants": [
+      "Rocks! Pull up!",
+      "Don't kiss the ground. It bites!"
+    ],
+    "radio_noise": false
+  },
+  "common.mission_failed": {
+    "speaker": "ded",
+    "text": "Abort. Head back. We'll try again.",
+    "radio_noise": false
+  },
+  "common.player_crashed": {
+    "speaker": "pelmen",
+    "text": "Frost?! Frost, answer me!..",
+    "radio_noise": false
+  },
+  "grade.1": {
+    "speaker": "ded",
+    "variants": [
+      "One out of ten. I can still tell it's a plane.",
+      "One. I've seen cows land softer. Real cows, not Hanna's."
+    ],
+    "radio_noise": false
+  },
+  "grade.2": {
+    "speaker": "ded",
+    "variants": [
+      "Two. Saw flying like that once. That pilot's a cook now.",
+      "Two. Nice takeoff. Shame about everything after."
+    ],
+    "radio_noise": false
+  },
+  "grade.3": {
+    "speaker": "ded",
+    "variants": [
+      "Three out of ten. My grandpa landed better. In a wagon.",
+      "Three. Well, at least you found the right airfield."
+    ],
+    "radio_noise": false
+  },
+  "grade.4": {
+    "speaker": "ded",
+    "variants": [
+      "Four. Not shameful. Not exactly glorious.",
+      "Four out of ten. Dumpling, stop clapping. That's not praise."
+    ],
+    "radio_noise": false
+  },
+  "grade.5": {
+    "speaker": "ded",
+    "variants": [
+      "Five. Average. Like Dumpling's borscht.",
+      "Five out of ten. Halfway between \"meh\" and \"wow\"."
+    ],
+    "radio_noise": false
+  },
+  "grade.6": {
+    "speaker": "ded",
+    "variants": [
+      "Six out of ten. Don't get used to it.",
+      "Six. I was starting to fear you could actually fly."
+    ],
+    "radio_noise": false
+  },
+  "grade.7": {
+    "speaker": "ded",
+    "variants": [
+      "Seven. Keep it quiet. Nobody hears I said seven.",
+      "Seven out of ten. Lida barely swore. Almost."
+    ],
+    "radio_noise": false
+  },
+  "grade.8": {
+    "speaker": "ded",
+    "variants": [
+      "Eight. ...What are you staring at? He earned it.",
+      "Eight out of ten. Good work, Frost."
+    ],
+    "radio_noise": false
+  },
+  "grade.9": {
+    "speaker": "ded",
+    "variants": [
+      "Nine. My grandpa never landed that well. Even sober.",
+      "Nine out of ten. I'm... proud. Forget I said that."
+    ],
+    "radio_noise": false
+  },
+  "grade.10": {
+    "speaker": "ded",
+    "variants": [
+      "Ten. Don't ask me how. I have no idea.",
+      "Ten out of ten. Dumpling, write that down. It won't happen twice."
+    ],
+    "radio_noise": false
+  },
+  "lida.upgrade_screen_open": {
+    "speaker": "lida",
+    "variants": [
+      "Well? Show me what you did to my plane.",
+      "More holes. I could chart the stars with these."
+    ],
+    "radio_noise": false
+  },
+  "lida.upgrade_armor": {
+    "speaker": "lida",
+    "text": "Added armor. Now they'll need to shoot longer to hurt you.",
+    "radio_noise": false
+  },
+  "lida.upgrade_missiles": {
+    "speaker": "lida",
+    "text": "Fresh missiles. Try bringing one back. Kidding! Fire them!",
+    "radio_noise": false
+  },
+  "lida.upgrade_guns": {
+    "speaker": "lida",
+    "text": "Cleaned and tuned the guns. Now they shoot, not cough.",
+    "radio_noise": false
+  },
+  "lida.upgrade_engine": {
+    "speaker": "lida",
+    "text": "Rebuilt the engine. Pulls like hungry Dumpling toward a kitchen.",
+    "radio_noise": false
+  },
+  "lida.upgrade_not_enough": {
+    "speaker": "lida",
+    "text": "Not enough points. Fly better, then we'll talk.",
+    "radio_noise": false
+  },
+  "lida.upgrade_leave_none": {
+    "speaker": "lida",
+    "text": "Buying nothing? Fine by me. Less work.",
+    "radio_noise": false
+  }
+}

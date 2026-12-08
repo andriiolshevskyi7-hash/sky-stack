@@ -1,0 +1,742 @@
+{
+  "cut.no_coffee.01": {
+    "speaker": "pelmen",
+    "text": "Tea. Without Varga, all we've got is tea.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.02": {
+    "speaker": "lida",
+    "text": "I can make coffee.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.03": {
+    "speaker": "pelmen",
+    "text": "You? You only brew engine grease.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.04": {
+    "speaker": "lida",
+    "text": "Same flavor, more or less.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.05": {
+    "speaker": "ded",
+    "text": "Enough. Listen up. For a month, the enemy knew our every move. Not anymore. High Command gave the word. We're going on the offensive.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.06": {
+    "speaker": "iniy",
+    "text": "Finally.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.07": {
+    "speaker": "ded",
+    "text": "And another thing. I'm walking without crutches. Almost. I'll be flying next week.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.08": {
+    "speaker": "lida",
+    "text": "The doctor said a month.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.09": {
+    "speaker": "ded",
+    "text": "The doctor hasn't fought a war.",
+    "radio_noise": false
+  },
+  "m14.brief.01": {
+    "speaker": "ded",
+    "text": "Korven has a radar atop Stone Tooth. While it's running, they'll spot every plane we send. Frost, shut it down. For good.",
+    "radio_noise": false
+  },
+  "m14.brief.02": {
+    "speaker": "iniy",
+    "text": "How do I get close if it sees everything?",
+    "radio_noise": false
+  },
+  "m14.brief.03": {
+    "speaker": "ded",
+    "text": "It sees anything above 300 meters. So stay below. Through the canyons. Between the rocks.",
+    "radio_noise": false
+  },
+  "m14.brief.04": {
+    "speaker": "pelmen",
+    "text": "Between rocks. In an attack plane. Frost, can I have your boots if things go wrong?",
+    "radio_noise": false
+  },
+  "m14.brief.05": {
+    "speaker": "lida",
+    "text": "Stripped off every spare ounce. Even the paint on the number. Two kilos lighter now.",
+    "radio_noise": false
+  },
+  "m14.brief.06": {
+    "speaker": "ded",
+    "text": "Dumpling, fly high and draw the radar's attention.",
+    "radio_noise": false
+  },
+  "m14.brief.07": {
+    "speaker": "pelmen",
+    "text": "I'm the bait?",
+    "radio_noise": false
+  },
+  "m14.brief.08": {
+    "speaker": "ded",
+    "text": "You're the most conspicuous pilot I know.",
+    "radio_noise": false
+  },
+  "m14.radio.start": {
+    "speaker": "ded",
+    "text": "Let's move. Frost stays low. Dumpling flies high and loud.",
+    "radio_noise": true
+  },
+  "m14.radio.pelmen_decoy": {
+    "speaker": "pelmen",
+    "text": "Hey, radar! Over here! Look how handsome I am! Eyes on me, not him!",
+    "radio_noise": false
+  },
+  "m14.radio.above_300": {
+    "speaker": "ded",
+    "text": "You're above 300! Get down! The radar sees you!",
+    "radio_noise": true
+  },
+  "m14.radio.radar_alert_2": {
+    "speaker": "ded",
+    "text": "They spotted you. This just got harder. Hug the ground!",
+    "radio_noise": true
+  },
+  "m14.radio.canyon_tight": {
+    "speaker": "iniy",
+    "text": "The canyon's narrowing...",
+    "radio_noise": false
+  },
+  "m14.radio.canyon_tight_2": {
+    "speaker": "ded",
+    "text": "Bank her sideways! You'll fit!",
+    "radio_noise": true
+  },
+  "m14.radio.canyon_tight_3": {
+    "speaker": "pelmen",
+    "text": "Not looking. Not looking. Tell me when it's safe to look.",
+    "radio_noise": false
+  },
+  "m14.radio.pelmen_chased": {
+    "speaker": "pelmen",
+    "text": "Three fighters on my tail! That radar really loves me! The feeling's mutual!",
+    "radio_noise": false
+  },
+  "m14.radio.radar_visible": {
+    "speaker": "iniy",
+    "text": "I see the peak. And the antenna.",
+    "radio_noise": false
+  },
+  "m14.radio.radar_destroyed": {
+    "speaker": "iniy",
+    "text": "Radar destroyed.",
+    "radio_noise": false
+  },
+  "m14.radio.radar_destroyed_2": {
+    "speaker": "ded",
+    "text": "...Quiet. All their screens show now is static.",
+    "radio_noise": true
+  },
+  "m14.radio.radar_destroyed_3": {
+    "speaker": "pelmen",
+    "text": "Just so you know, those three are STILL chasing me!",
+    "radio_noise": false
+  },
+  "m14.radio.radar_destroyed_4": {
+    "speaker": "iniy",
+    "text": "Coming to you.",
+    "radio_noise": false
+  },
+  "m14.radio.victory": {
+    "speaker": "ded",
+    "text": "So that's what a plan working looks like. I'd forgotten.",
+    "radio_noise": true
+  },
+  "m14.radio.defeat": {
+    "speaker": "ded",
+    "text": "Didn't make it... Pull back. We'll try again.",
+    "radio_noise": true
+  },
+  "m15.brief.01": {
+    "speaker": "ded",
+    "text": "Our fleet's heading out. Korven will throw torpedo planes and bombers at it. We cover the ships. If Wrathful is hit, escort her back to harbour.",
+    "radio_noise": false
+  },
+  "m15.brief.02": {
+    "speaker": "lida",
+    "text": "Don't crash at sea. The water's freezing, and Dumpling would sink like a stone.",
+    "radio_noise": false
+  },
+  "m15.brief.03": {
+    "speaker": "pelmen",
+    "text": "I don't sink. I'm hydrodynamically stable.",
+    "radio_noise": false
+  },
+  "m15.brief.04": {
+    "speaker": "ded",
+    "text": "A young sailor aboard destroyer Valiant goes by Anchor. He'll be your link to the fleet.",
+    "radio_noise": false
+  },
+  "m15.radio.start": {
+    "speaker": "yakir",
+    "text": "Air cover, this is Valiant, sailor Anchor. We see you. Boy, are we glad. You have no idea.",
+    "radio_noise": false
+  },
+  "m15.radio.start_2": {
+    "speaker": "iniy",
+    "text": "Anchor, Frost here. We're overhead. Hang on.",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_1": {
+    "speaker": "yakir",
+    "text": "Torpedo planes! Coming in low from the north!",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_hit_ship": {
+    "speaker": "yakir",
+    "text": "Torpedo hit on Wrathful! She's listing!",
+    "radio_noise": false
+  },
+  "m15.radio.signal_damaged": {
+    "speaker": "yakir",
+    "text": "Transmitter's hit! The tug won't find Wrathful without our signal. I'm going on deck!",
+    "radio_noise": false
+  },
+  "m15.radio.signal_restored": {
+    "speaker": "yakir",
+    "text": "Signal's back! Tugboat, steer toward our light!",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_1_done": {
+    "speaker": "yakir",
+    "text": "You chased them off! The boys are waving! Well, those not pumping water.",
+    "radio_noise": false
+  },
+  "m15.radio.escort_damaged_ship": {
+    "speaker": "yakir",
+    "text": "Wrathful's losing speed! Cover her until the tug arrives!",
+    "radio_noise": false
+  },
+  "m15.radio.tug_arrives": {
+    "speaker": "yakir",
+    "text": "The tug's here. You gave them a chance!",
+    "radio_noise": false
+  },
+  "m15.radio.bombers": {
+    "speaker": "ded",
+    "text": "Bombers up high. Dumpling, take the pair on your left.",
+    "radio_noise": true
+  },
+  "m15.radio.ace_appears": {
+    "speaker": "pelmen",
+    "text": "Frost, on your tail! That's no rookie. It's an ace! Yellow nose!",
+    "radio_noise": false
+  },
+  "m15.radio.ace_on_tail": {
+    "speaker": "iniy",
+    "text": "Can't shake him! He's glued to my tail!",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_2": {
+    "speaker": "pelmen",
+    "text": "...He's going down. Frost, you in one piece?",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_3": {
+    "speaker": "iniy",
+    "text": "I'm fine. Dumpling, you just shot down an ace. A real one.",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_4": {
+    "speaker": "pelmen",
+    "text": "Nah. Lucky shot. Let's keep flying.",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_5": {
+    "speaker": "ded",
+    "text": "...Dumpling, you're not adding that one to your tally?",
+    "radio_noise": true
+  },
+  "m15.radio.pelmen_saves_6": {
+    "speaker": "pelmen",
+    "text": "No. This one's not for the tally.",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_2": {
+    "speaker": "yakir",
+    "text": "More torpedo planes! They're after Valiant! After us!",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_2_done": {
+    "speaker": "yakir",
+    "text": "They missed! Torpedo passed our stern! I saw it! This close!",
+    "radio_noise": false
+  },
+  "m15.radio.victory": {
+    "speaker": "yakir",
+    "text": "Skies clear! Wrathful's damaged, but the tug got her out. Valiant's afloat. You saved lives!",
+    "radio_noise": false
+  },
+  "m15.radio.victory_2": {
+    "speaker": "pelmen",
+    "text": "Anchor, after the war, tell me how you fixed that radio under fire. I'll tell you how scared I was. Don't tell Gramps.",
+    "radio_noise": false
+  },
+  "m15.radio.defeat": {
+    "speaker": "yakir",
+    "text": "Valiant took a torpedo... We're sinking... Get clear...",
+    "radio_noise": false
+  },
+  "cut.after_m15.01": {
+    "speaker": "lida",
+    "text": "What's wrong with him? He won't eat. Or talk.",
+    "radio_noise": false
+  },
+  "cut.after_m15.02": {
+    "speaker": "iniy",
+    "text": "He shot down the ace on my tail. For real. And didn't tell a soul.",
+    "radio_noise": false
+  },
+  "cut.after_m15.03": {
+    "speaker": "ded",
+    "text": "Dumpling! Hold it.",
+    "radio_noise": false
+  },
+  "cut.after_m15.04": {
+    "speaker": "ded",
+    "text": "Three. Real kills. Now your tally's honest. And better than forty-seven.",
+    "radio_noise": false
+  },
+  "cut.after_m15.05": {
+    "speaker": "pelmen",
+    "text": "...Could we call it four? One was almost mine.",
+    "radio_noise": false
+  },
+  "cut.after_m15.06": {
+    "speaker": "ded",
+    "text": "Don't push it.",
+    "radio_noise": false
+  },
+  "m16.brief.01": {
+    "speaker": "ded",
+    "text": "Korven's big base near Vels. Depots, hangars, HQ. First photograph the grey planes and documents at the supply yard. Then hit the AA and hangars. We send everything we've got.",
+    "radio_noise": false
+  },
+  "m16.brief.02": {
+    "speaker": "hanna",
+    "text": "The Cow leads. Frost, you're at the controls today, I'm beside you. Like mother and sonny.",
+    "radio_noise": false
+  },
+  "m16.brief.03": {
+    "speaker": "iniy",
+    "text": "Aunt Hanna...",
+    "radio_noise": false
+  },
+  "m16.brief.04": {
+    "speaker": "hanna",
+    "text": "I know, I know. Commander and pilot. But in my heart? Mother and sonny.",
+    "radio_noise": false
+  },
+  "m16.brief.05": {
+    "speaker": "lida",
+    "text": "Gave the Cow a full overhaul. Good as new. Well, as new as an old cow gets.",
+    "radio_noise": false
+  },
+  "m16.radio.start": {
+    "speaker": "hanna",
+    "text": "We're airborne! Myron, heading!",
+    "radio_noise": false
+  },
+  "m16.radio.start_2": {
+    "speaker": "myron",
+    "text": "Two-three-seven!",
+    "radio_noise": false
+  },
+  "m16.radio.start_3": {
+    "speaker": "stas",
+    "text": "He still can't count. Just memorized one number.",
+    "radio_noise": false
+  },
+  "m16.radio.flak": {
+    "speaker": "hanna",
+    "text": "Flak! Hold steady, sonny! No jerking the controls!",
+    "radio_noise": false
+  },
+  "m16.radio.base_visible": {
+    "speaker": "myron",
+    "text": "Base in sight! Hangars, depots... runway... what's that on the runway?",
+    "radio_noise": false
+  },
+  "m16.radio.grey_planes_on_ground": {
+    "speaker": "iniy",
+    "text": "Grey planes. No markings. Same ones we saw on day one.",
+    "radio_noise": false
+  },
+  "m16.radio.grey_planes_on_ground_2": {
+    "speaker": "hanna",
+    "text": "What are they doing at a Korven base?",
+    "radio_noise": false
+  },
+  "m16.radio.varga_car": {
+    "speaker": "tymko",
+    "text": "There's a car beside them... black... someone's running to a transport!",
+    "radio_noise": false
+  },
+  "m16.radio.varga_car_2": {
+    "speaker": "iniy",
+    "text": "It's him. Varga.",
+    "radio_noise": false
+  },
+  "m16.radio.varga_escape_2": {
+    "speaker": "iniy",
+    "text": "He's escaping!",
+    "radio_noise": false
+  },
+  "m16.radio.varga_escape_3": {
+    "speaker": "hanna",
+    "text": "Sonny, the Cow can't catch him. Bomb the base. Varga won't get far.",
+    "radio_noise": false
+  },
+  "m16.radio.evidence_photo": {
+    "speaker": "iniy",
+    "text": "Photo taken. Same little grey hand on the crates.",
+    "radio_noise": false
+  },
+  "m16.radio.aa_suppressed": {
+    "speaker": "hanna",
+    "text": "AA guns are silent! Now we can hit the hangars!",
+    "radio_noise": false
+  },
+  "m16.radio.bomb_run": {
+    "speaker": "iniy",
+    "text": "Starting my bombing run.",
+    "radio_noise": false
+  },
+  "m16.radio.bombs_away": {
+    "speaker": "hanna",
+    "text": "Bombs away! Oh, look at that lovely fire! Depots, hangars... the grey planes too!",
+    "radio_noise": false
+  },
+  "m16.radio.fighters": {
+    "speaker": "tymko",
+    "text": "Fighters! I'm shooting! I'm not scared anymore!",
+    "radio_noise": false
+  },
+  "m16.radio.fighters_2": {
+    "speaker": "pelmen",
+    "text": "Covering the Cow! Aunt Hanna, nobody's getting near you!",
+    "radio_noise": false
+  },
+  "m16.radio.victory": {
+    "speaker": "ded",
+    "text": "Base destroyed. Korven's front is cracking.",
+    "radio_noise": true
+  },
+  "m16.radio.victory_2": {
+    "speaker": "iniy",
+    "text": "Major... we saw Varga. And grey planes at the Korven base.",
+    "radio_noise": false
+  },
+  "m16.radio.victory_3": {
+    "speaker": "ded",
+    "text": "Then our third party isn't just a third party. He's playing both sides.",
+    "radio_noise": true
+  },
+  "m16.radio.defeat": {
+    "speaker": "hanna",
+    "text": "We can't break through, sonny! Turn back!",
+    "radio_noise": false
+  },
+  "radio_korven.after_m16.01": {
+    "speaker": "radio_korven",
+    "text": "Attention, citizens of Vels: the airfield is temporarily closed. The runway remains, but is now mostly vertical.",
+    "radio_noise": false
+  },
+  "m17.brief.01": {
+    "speaker": "ded",
+    "text": "Intercept over the Siver River. Korven recon squadron. Led by Baron Storm.",
+    "radio_noise": false
+  },
+  "m17.brief.02": {
+    "speaker": "iniy",
+    "text": "He'll call me out again.",
+    "radio_noise": false
+  },
+  "m17.brief.03": {
+    "speaker": "ded",
+    "text": "Of course. And this time you'll answer.",
+    "radio_noise": false
+  },
+  "m17.brief.03_2": {
+    "speaker": "ded",
+    "text": "But not alone. Dumpling and Squadron Two will hold off his men. You take him. A fair duel. No traps.",
+    "radio_noise": false
+  },
+  "m17.brief.04": {
+    "speaker": "pelmen",
+    "text": "Yes! Frost finally gets to knock him down!",
+    "radio_noise": false
+  },
+  "m17.brief.05": {
+    "speaker": "ded",
+    "text": "Frost. Pride makes lousy fuel. Remember?",
+    "radio_noise": false
+  },
+  "m17.brief.06": {
+    "speaker": "iniy",
+    "text": "I remember. Pride isn't why I'm flying today.",
+    "radio_noise": false
+  },
+  "m17.radio.start": {
+    "speaker": "ded",
+    "text": "Move out.",
+    "radio_noise": true
+  },
+  "m17.radio.baron_call": {
+    "speaker": "baron",
+    "text": "Number Seven! You're alive! Our papers lied. As usual. Today I'll correct their mistake!",
+    "radio_noise": false
+  },
+  "m17.radio.baron_call_2": {
+    "speaker": "iniy",
+    "text": "Baron. One on one. Your men stay clear, mine stay clear.",
+    "radio_noise": false
+  },
+  "m17.radio.baron_call_3": {
+    "speaker": "baron",
+    "text": "...An honorable duel? Oh! At last, a worthy foe! Men, stay out of it! Honor demands it!",
+    "radio_noise": false
+  },
+  "m17.radio.baron_taunt_1": {
+    "speaker": "baron",
+    "text": "Not bad! But too slow!",
+    "radio_noise": false
+  },
+  "m17.radio.baron_taunt_2": {
+    "speaker": "baron",
+    "text": "You've improved! Who taught you? That grumpy old fossil?",
+    "radio_noise": false
+  },
+  "m17.radio.baron_taunt_2_reply": {
+    "speaker": "iniy",
+    "text": "That grumpy old fossil is in a cast because of you.",
+    "radio_noise": false
+  },
+  "m17.radio.baron_hit": {
+    "speaker": "baron",
+    "text": "A hit! You hit me! No one's hit me in three years!",
+    "radio_noise": false
+  },
+  "m17.radio.player_hit": {
+    "speaker": "baron",
+    "text": "Aha! Now we're even!",
+    "radio_noise": false
+  },
+  "m17.radio.duel_won": {
+    "speaker": "baron",
+    "text": "Enough! You've won, Number Seven. I concede. I'm disengaging.",
+    "radio_noise": false
+  },
+  "m17.radio.duel_won_2": {
+    "speaker": "iniy",
+    "text": "I won't chase you. Let's both get home alive.",
+    "radio_noise": false
+  },
+  "m17.radio.grey_attacker_appears_2": {
+    "speaker": "baron",
+    "text": "A grey?! He's coming for BOTH of us! Break away!",
+    "radio_noise": false
+  },
+  "m17.radio.both_damaged_1": {
+    "speaker": "iniy",
+    "text": "He hit me! Engine's dying! We'd already stopped fighting!",
+    "radio_noise": false
+  },
+  "m17.radio.both_damaged_2": {
+    "speaker": "baron",
+    "text": "My engine's on fire too! No markings. That's not one of ours!",
+    "radio_noise": false
+  },
+  "m17.radio.pelmen_worry": {
+    "speaker": "pelmen",
+    "text": "Frost landed on the ice! Right beside the Baron! I'm going in!",
+    "radio_noise": false
+  },
+  "m17.radio.pelmen_worry_2": {
+    "speaker": "ded",
+    "text": "No. Wait. Let them talk.",
+    "radio_noise": true
+  },
+  "m17.radio.defeat": {
+    "speaker": "pelmen",
+    "text": "Frost is down!..",
+    "radio_noise": false
+  },
+  "cut.on_ice.01": {
+    "speaker": "baron",
+    "text": "Cold.",
+    "radio_noise": false
+  },
+  "cut.on_ice.02": {
+    "speaker": "iniy",
+    "text": "That's how I got my callsign.",
+    "radio_noise": false
+  },
+  "cut.on_ice.03": {
+    "speaker": "baron",
+    "text": "I thought you'd be taller.",
+    "radio_noise": false
+  },
+  "cut.on_ice.04": {
+    "speaker": "iniy",
+    "text": "I thought you'd be louder.",
+    "radio_noise": false
+  },
+  "cut.on_ice.05": {
+    "speaker": "baron",
+    "text": "That's for the radio. In person I'm quiet. Mother said too quiet.",
+    "radio_noise": false
+  },
+  "cut.on_ice.06": {
+    "speaker": "baron",
+    "text": "That unmarked plane... I saw him aim at both of us. That wasn't a stray shot.",
+    "radio_noise": false
+  },
+  "cut.on_ice.07": {
+    "speaker": "iniy",
+    "text": "And it's not the first time they've fired on both sides.",
+    "radio_noise": false
+  },
+  "cut.on_ice.08": {
+    "speaker": "baron",
+    "text": "Know why I fight? My little brother served on the cruiser Proud. A cook. Worst soup in the fleet. Everyone loved him.",
+    "radio_noise": false
+  },
+  "cut.on_ice.09": {
+    "speaker": "iniy",
+    "text": "I'm sorry.",
+    "radio_noise": false
+  },
+  "cut.on_ice.10": {
+    "speaker": "baron",
+    "text": "Your side sank his ship.",
+    "radio_noise": false
+  },
+  "cut.on_ice.11": {
+    "speaker": "iniy",
+    "text": "No.",
+    "radio_noise": false
+  },
+  "cut.on_ice.12": {
+    "speaker": "baron",
+    "text": "What?",
+    "radio_noise": false
+  },
+  "cut.on_ice.13": {
+    "speaker": "iniy",
+    "text": "They pulled this bullet from my wing in the first week. Not ours. Not yours. Have you seen unmarked grey planes in your skies?",
+    "radio_noise": false
+  },
+  "cut.on_ice.14": {
+    "speaker": "baron",
+    "text": "...I pulled the same bullets from my plane. Twice. Thought you had new machine guns.",
+    "radio_noise": false
+  },
+  "cut.on_ice.15": {
+    "speaker": "iniy",
+    "text": "And we thought they were yours.",
+    "radio_noise": false
+  },
+  "cut.on_ice.16": {
+    "speaker": "baron",
+    "text": "And the missiles... Our guided missiles come from Albatross Export. They told us Korven scientists made them.",
+    "radio_noise": false
+  },
+  "cut.on_ice.17": {
+    "speaker": "iniy",
+    "text": "Same supplier for us. Little grey hand on the crates.",
+    "radio_noise": false
+  },
+  "cut.on_ice.18": {
+    "speaker": "baron",
+    "text": "If you're lying...",
+    "radio_noise": false
+  },
+  "cut.on_ice.19": {
+    "speaker": "iniy",
+    "text": "Then why were grey planes at your base near Vels, beside our traitor? We saw them on the runway. Does your command know who they are?",
+    "radio_noise": false
+  },
+  "cut.on_ice.20": {
+    "speaker": "baron",
+    "text": "I'll check the invoices and Admiral Veil's orders. If you're right, they'll call me a traitor before I can speak.",
+    "radio_noise": false
+  },
+  "cut.on_ice.21": {
+    "speaker": "baron",
+    "text": "Your people are coming. Mine too.",
+    "radio_noise": false
+  },
+  "cut.on_ice.22": {
+    "speaker": "baron",
+    "text": "Number Seven.",
+    "radio_noise": false
+  },
+  "cut.on_ice.23": {
+    "speaker": "iniy",
+    "text": "Frost.",
+    "radio_noise": false
+  },
+  "cut.on_ice.24": {
+    "speaker": "baron",
+    "text": "Frost. Next time, I will shoot you down.",
+    "radio_noise": false
+  },
+  "cut.on_ice.25": {
+    "speaker": "baron",
+    "text": "If we live that long.",
+    "radio_noise": false
+  },
+  "cut.citadel.01": {
+    "speaker": "ded",
+    "text": "Intel report. Varga's grey transport landed at the Citadel. Korven's mountain fortress. Strongest position on the entire front.",
+    "radio_noise": false
+  },
+  "cut.citadel.02": {
+    "speaker": "hanna",
+    "text": "So the greys are there too.",
+    "radio_noise": false
+  },
+  "cut.citadel.03": {
+    "speaker": "ded",
+    "text": "The greys. Varga. And everything they have left.",
+    "radio_noise": false
+  },
+  "cut.citadel.04": {
+    "speaker": "pelmen",
+    "text": "Then we all go together?",
+    "radio_noise": false
+  },
+  "cut.citadel.05": {
+    "speaker": "ded",
+    "text": "All together. Me included.",
+    "radio_noise": false
+  },
+  "cut.citadel.06": {
+    "speaker": "lida",
+    "text": "Gramps, your arm's in a cast!",
+    "radio_noise": false
+  },
+  "cut.citadel.07": {
+    "speaker": "ded",
+    "text": "One arm. The other's free.",
+    "radio_noise": false
+  },
+  "radio_korven.end_act4.01": {
+    "speaker": "radio_korven",
+    "text": "The Citadel is impregnable! It has stood for 300 years and will stand for 300 more! Says yesterday's order, anyway.",
+    "radio_noise": false
+  }
+}

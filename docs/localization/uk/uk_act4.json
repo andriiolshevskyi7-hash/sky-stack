@@ -1,0 +1,742 @@
+{
+  "cut.no_coffee.01": {
+    "speaker": "pelmen",
+    "text": "Чай. Без Варги в нас тепер тільки чай.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.02": {
+    "speaker": "lida",
+    "text": "Я можу варити каву.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.03": {
+    "speaker": "pelmen",
+    "text": "Ти? Ти ж вариш тільки мастило.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.04": {
+    "speaker": "lida",
+    "text": "Ну, смак буде схожий.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.05": {
+    "speaker": "ded",
+    "text": "Досить. Слухайте. Місяць ворог знав кожен наш крок. Тепер не знає жодного. Генштаб дав добро. Ми переходимо в наступ.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.06": {
+    "speaker": "iniy",
+    "text": "Нарешті.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.07": {
+    "speaker": "ded",
+    "text": "І ще. Я вже ходжу без милиць. Майже. Через тиждень сяду в літак.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.08": {
+    "speaker": "lida",
+    "text": "Лікар сказав — через місяць.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.09": {
+    "speaker": "ded",
+    "text": "Лікар не воював.",
+    "radio_noise": false
+  },
+  "m14.brief.01": {
+    "speaker": "ded",
+    "text": "На вершині Кам'яного Зуба стоїть радар Корвену. Поки він працює, жоден наш літак не підійде непоміченим. Іній, ти його вимкнеш. Назавжди.",
+    "radio_noise": false
+  },
+  "m14.brief.02": {
+    "speaker": "iniy",
+    "text": "Як підійти, якщо він бачить усе?",
+    "radio_noise": false
+  },
+  "m14.brief.03": {
+    "speaker": "ded",
+    "text": "Він бачить усе, що вище за триста метрів. Тож летиш нижче. Ущелинами. Між скелями.",
+    "radio_noise": false
+  },
+  "m14.brief.04": {
+    "speaker": "pelmen",
+    "text": "Між скелями. На штурмовику. Іній, можна я заберу собі твої чоботи, якщо що?",
+    "radio_noise": false
+  },
+  "m14.brief.05": {
+    "speaker": "lida",
+    "text": "Я зняла з літака все зайве. Навіть фарбу з номера. Він тепер легший на два кілограми.",
+    "radio_noise": false
+  },
+  "m14.brief.06": {
+    "speaker": "ded",
+    "text": "Пельменю, ти летиш вище і відволікаєш радар на себе.",
+    "radio_noise": false
+  },
+  "m14.brief.07": {
+    "speaker": "pelmen",
+    "text": "Я — приманка?",
+    "radio_noise": false
+  },
+  "m14.brief.08": {
+    "speaker": "ded",
+    "text": "Ти найбільш помітний пілот, якого я знаю.",
+    "radio_noise": false
+  },
+  "m14.radio.start": {
+    "speaker": "ded",
+    "text": "Пішли. Іній — низько. Пельмень — високо і голосно.",
+    "radio_noise": true
+  },
+  "m14.radio.pelmen_decoy": {
+    "speaker": "pelmen",
+    "text": "Агов, радаре! Я тут! Подивись, який я гарний! Сюди дивись, не туди!",
+    "radio_noise": false
+  },
+  "m14.radio.above_300": {
+    "speaker": "ded",
+    "text": "Ти вище за триста! Вниз! Радар тебе бачить!",
+    "radio_noise": true
+  },
+  "m14.radio.radar_alert_2": {
+    "speaker": "ded",
+    "text": "Тебе помітили. Тепер буде важче. Притисни його до землі!",
+    "radio_noise": true
+  },
+  "m14.radio.canyon_tight": {
+    "speaker": "iniy",
+    "text": "Ущелина звужується...",
+    "radio_noise": false
+  },
+  "m14.radio.canyon_tight_2": {
+    "speaker": "ded",
+    "text": "Крила вертикально! Пройдеш!",
+    "radio_noise": true
+  },
+  "m14.radio.canyon_tight_3": {
+    "speaker": "pelmen",
+    "text": "Не дивлюся. Не дивлюся. Скажіть, коли можна дивитися.",
+    "radio_noise": false
+  },
+  "m14.radio.pelmen_chased": {
+    "speaker": "pelmen",
+    "text": "Мене ганяють троє! Радар мене дуже любить! Взаємно!",
+    "radio_noise": false
+  },
+  "m14.radio.radar_visible": {
+    "speaker": "iniy",
+    "text": "Бачу вершину. Бачу антену.",
+    "radio_noise": false
+  },
+  "m14.radio.radar_destroyed": {
+    "speaker": "iniy",
+    "text": "Радар знищено.",
+    "radio_noise": false
+  },
+  "m14.radio.radar_destroyed_2": {
+    "speaker": "ded",
+    "text": "...Тихо. На їхніх екранах тепер тільки сніг.",
+    "radio_noise": true
+  },
+  "m14.radio.radar_destroyed_3": {
+    "speaker": "pelmen",
+    "text": "А мене досі ганяють троє, якщо що!",
+    "radio_noise": false
+  },
+  "m14.radio.radar_destroyed_4": {
+    "speaker": "iniy",
+    "text": "Іду до тебе.",
+    "radio_noise": false
+  },
+  "m14.radio.victory": {
+    "speaker": "ded",
+    "text": "Так ось як воно, коли все йде за планом. Я вже й забув.",
+    "radio_noise": true
+  },
+  "m14.radio.defeat": {
+    "speaker": "ded",
+    "text": "Не пройшов... Назад. Пробуємо ще раз.",
+    "radio_noise": true
+  },
+  "m15.brief.01": {
+    "speaker": "ded",
+    "text": "Наш флот виходить у море. Корвен кине на нього все: торпедоносці, бомбардувальники. Ми прикриваємо кораблі згори. Якщо „Гнівний“ пошкодять, прикриватимемо його відхід до гавані.",
+    "radio_noise": false
+  },
+  "m15.brief.02": {
+    "speaker": "lida",
+    "text": "Над морем падати не можна. Вода холодна, а Пельменя не виловиш, він тоне від сала.",
+    "radio_noise": false
+  },
+  "m15.brief.03": {
+    "speaker": "pelmen",
+    "text": "Я не тону. Я гідрологічно стабільний.",
+    "radio_noise": false
+  },
+  "m15.brief.04": {
+    "speaker": "ded",
+    "text": "На есмінці \"Відважний\" служить молодий матрос, позивний \"Якір\". Через нього підтримуватимете зв'язок із флотом.",
+    "radio_noise": false
+  },
+  "m15.radio.start": {
+    "speaker": "yakir",
+    "text": "Небо, тут \"Відважний\", матрос Якір. Ми вас бачимо. Дуже раді. Ви навіть не уявляєте як.",
+    "radio_noise": false
+  },
+  "m15.radio.start_2": {
+    "speaker": "iniy",
+    "text": "Якоре, тут Іній. Ми над вами. Тримайтесь.",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_1": {
+    "speaker": "yakir",
+    "text": "Торпедоносці! Низько над водою, з півночі!",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_hit_ship": {
+    "speaker": "yakir",
+    "text": "Торпеда в \"Гнівний\"! Він дає крен!",
+    "radio_noise": false
+  },
+  "m15.radio.signal_damaged": {
+    "speaker": "yakir",
+    "text": "Передавач пошкоджено! Без сигналу буксир не знайде „Гнівного“. Я піднімуся на палубу!",
+    "radio_noise": false
+  },
+  "m15.radio.signal_restored": {
+    "speaker": "yakir",
+    "text": "Сигнал знову працює! Буксире, тримай курс на наш вогонь!",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_1_done": {
+    "speaker": "yakir",
+    "text": "Ви їх розігнали! Хлопці на палубі махають вам! Ну, ті, хто не відкачує воду.",
+    "radio_noise": false
+  },
+  "m15.radio.escort_damaged_ship": {
+    "speaker": "yakir",
+    "text": "„Гнівний“ втрачає хід! Прикрийте його, поки буксир підійде!",
+    "radio_noise": false
+  },
+  "m15.radio.tug_arrives": {
+    "speaker": "yakir",
+    "text": "Буксир підійшов. Ви дали їм шанс!",
+    "radio_noise": false
+  },
+  "m15.radio.bombers": {
+    "speaker": "ded",
+    "text": "Бомбардувальники на висоті. Пельменю, твоя ліва пара.",
+    "radio_noise": true
+  },
+  "m15.radio.ace_appears": {
+    "speaker": "pelmen",
+    "text": "Іній, у тебе на хвості! Це не простий, це ас! Жовтий ніс!",
+    "radio_noise": false
+  },
+  "m15.radio.ace_on_tail": {
+    "speaker": "iniy",
+    "text": "Не можу скинути! Він сидить, як приклеєний!",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_2": {
+    "speaker": "pelmen",
+    "text": "...Він падає. Іній, ти цілий?",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_3": {
+    "speaker": "iniy",
+    "text": "Цілий. Пельменю, ти щойно збив аса. Справжнього.",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_4": {
+    "speaker": "pelmen",
+    "text": "Та ну. Пощастило. Летимо далі.",
+    "radio_noise": false
+  },
+  "m15.radio.pelmen_saves_5": {
+    "speaker": "ded",
+    "text": "...Пельменю, ти сьогодні нічого не записуєш?",
+    "radio_noise": true
+  },
+  "m15.radio.pelmen_saves_6": {
+    "speaker": "pelmen",
+    "text": "Ні. Цей — не для рахунку.",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_2": {
+    "speaker": "yakir",
+    "text": "Ще торпедоносці! Ідуть на \"Відважний\"! На нас!",
+    "radio_noise": false
+  },
+  "m15.radio.torpedo_wave_2_done": {
+    "speaker": "yakir",
+    "text": "Промахнулись! Торпеда пройшла за кормою! Я бачив її! Отак близько!",
+    "radio_noise": false
+  },
+  "m15.radio.victory": {
+    "speaker": "yakir",
+    "text": "Небо чисте! „Гнівний“ пошкоджений, але буксир його витягнув. „Відважний“ на ходу. Ви врятували людей!",
+    "radio_noise": false
+  },
+  "m15.radio.victory_2": {
+    "speaker": "pelmen",
+    "text": "Якоре, після війни розкажеш, як лагодив передавач під торпедами. А я розкажу, як боявся висоти. Тільки Дідові не кажи.",
+    "radio_noise": false
+  },
+  "m15.radio.defeat": {
+    "speaker": "yakir",
+    "text": "\"Відважний\" отримав торпеду... Ми тонемо... Відходьте...",
+    "radio_noise": false
+  },
+  "cut.after_m15.01": {
+    "speaker": "lida",
+    "text": "Що з ним? Він нічого не їсть. І не говорить.",
+    "radio_noise": false
+  },
+  "cut.after_m15.02": {
+    "speaker": "iniy",
+    "text": "Він збив аса, який сидів у мене на хвості. По-справжньому. І нікому не сказав.",
+    "radio_noise": false
+  },
+  "cut.after_m15.03": {
+    "speaker": "ded",
+    "text": "Пельменю! Стій.",
+    "radio_noise": false
+  },
+  "cut.after_m15.04": {
+    "speaker": "ded",
+    "text": "Три. Справжніх. Ось тепер рахунок чесний. І він кращий за сорок сім.",
+    "radio_noise": false
+  },
+  "cut.after_m15.05": {
+    "speaker": "pelmen",
+    "text": "...А можна чотири? Один був майже.",
+    "radio_noise": false
+  },
+  "cut.after_m15.06": {
+    "speaker": "ded",
+    "text": "Не нахабній.",
+    "radio_noise": false
+  },
+  "m16.brief.01": {
+    "speaker": "ded",
+    "text": "Велика база Корвену біля Вельса. Склади, ангари, штаб. Спочатку сфотографуємо сірі літаки й документи на майданчику постачання, потім знищимо ППО та ангари. Летимо всім, що маємо.",
+    "radio_noise": false
+  },
+  "m16.brief.02": {
+    "speaker": "hanna",
+    "text": "\"Корова\" веде. Іній, сьогодні ти за штурвалом, я поруч. Будемо разом. Як мама й синочок.",
+    "radio_noise": false
+  },
+  "m16.brief.03": {
+    "speaker": "iniy",
+    "text": "Тітко Ганно...",
+    "radio_noise": false
+  },
+  "m16.brief.04": {
+    "speaker": "hanna",
+    "text": "Знаю, знаю. Як командир і пілот. Але в душі — як мама.",
+    "radio_noise": false
+  },
+  "m16.brief.05": {
+    "speaker": "lida",
+    "text": "\"Корову\" перебрала повністю. Вона тепер як нова. Ну, як нова стара корова.",
+    "radio_noise": false
+  },
+  "m16.radio.start": {
+    "speaker": "hanna",
+    "text": "Злітаємо! Мироне, курс!",
+    "radio_noise": false
+  },
+  "m16.radio.start_2": {
+    "speaker": "myron",
+    "text": "Двісті тридцять сім!",
+    "radio_noise": false
+  },
+  "m16.radio.start_3": {
+    "speaker": "stas",
+    "text": "Він і досі не вміє рахувати, просто запам'ятав одну цифру.",
+    "radio_noise": false
+  },
+  "m16.radio.flak": {
+    "speaker": "hanna",
+    "text": "Зенітки! Тримай курс, синочку! Не смикайся!",
+    "radio_noise": false
+  },
+  "m16.radio.base_visible": {
+    "speaker": "myron",
+    "text": "Бачу базу! Ангари, склади... і смуга... а що це на смузі?",
+    "radio_noise": false
+  },
+  "m16.radio.grey_planes_on_ground": {
+    "speaker": "iniy",
+    "text": "Сірі літаки. Без знаків. Такі самі, як у перший день.",
+    "radio_noise": false
+  },
+  "m16.radio.grey_planes_on_ground_2": {
+    "speaker": "hanna",
+    "text": "Що вони роблять на корвенській базі?",
+    "radio_noise": false
+  },
+  "m16.radio.varga_car": {
+    "speaker": "tymko",
+    "text": "Біля них машина... чорна... хтось біжить до транспортника!",
+    "radio_noise": false
+  },
+  "m16.radio.varga_car_2": {
+    "speaker": "iniy",
+    "text": "Це він. Це Варга.",
+    "radio_noise": false
+  },
+  "m16.radio.varga_escape_2": {
+    "speaker": "iniy",
+    "text": "Він тікає!",
+    "radio_noise": false
+  },
+  "m16.radio.varga_escape_3": {
+    "speaker": "hanna",
+    "text": "Синочку, \"Корова\" його не дожене. Бомби на базу. Варга нікуди не дінеться.",
+    "radio_noise": false
+  },
+  "m16.radio.evidence_photo": {
+    "speaker": "iniy",
+    "text": "Знімок готовий. На ящиках той самий знак сірої долоні.",
+    "radio_noise": false
+  },
+  "m16.radio.aa_suppressed": {
+    "speaker": "hanna",
+    "text": "Зенітки замовкли! Тепер можемо бити по ангарах!",
+    "radio_noise": false
+  },
+  "m16.radio.bomb_run": {
+    "speaker": "iniy",
+    "text": "Заходжу на ціль.",
+    "radio_noise": false
+  },
+  "m16.radio.bombs_away": {
+    "speaker": "hanna",
+    "text": "Скинули! Ой, яке все гарне горить! Склади, ангари... сірі ті літаки теж горять!",
+    "radio_noise": false
+  },
+  "m16.radio.fighters": {
+    "speaker": "tymko",
+    "text": "Винищувачі! Я стріляю! Я давно вже не боюсь!",
+    "radio_noise": false
+  },
+  "m16.radio.fighters_2": {
+    "speaker": "pelmen",
+    "text": "Прикриваю \"Корову\"! Тітко Ганно, на вас ніхто не піде!",
+    "radio_noise": false
+  },
+  "m16.radio.victory": {
+    "speaker": "ded",
+    "text": "База знищена. Фронт Корвену тріщить.",
+    "radio_noise": true
+  },
+  "m16.radio.victory_2": {
+    "speaker": "iniy",
+    "text": "Пане майоре... ми бачили Варгу. І сірі літаки на корвенській базі.",
+    "radio_noise": false
+  },
+  "m16.radio.victory_3": {
+    "speaker": "ded",
+    "text": "Тоді третій — не просто третій. Він грає за обидві сторони.",
+    "radio_noise": true
+  },
+  "m16.radio.defeat": {
+    "speaker": "hanna",
+    "text": "Не прорвемось, синочку! Назад!",
+    "radio_noise": false
+  },
+  "radio_korven.after_m16.01": {
+    "speaker": "radio_korven",
+    "text": "Оголошення для мешканців Вельса: аеродром тимчасово не приймає літаки. Посадкова смуга є, але тепер вона переважно вертикальна.",
+    "radio_noise": false
+  },
+  "m17.brief.01": {
+    "speaker": "ded",
+    "text": "Перехоплення над Сівером. Корвенська ескадрилья на розвідці. Ведучий — Барон Шторм.",
+    "radio_noise": false
+  },
+  "m17.brief.02": {
+    "speaker": "iniy",
+    "text": "Він знову кликатиме мене.",
+    "radio_noise": false
+  },
+  "m17.brief.03": {
+    "speaker": "ded",
+    "text": "Звісно. І цього разу ти підеш.",
+    "radio_noise": false
+  },
+  "m17.brief.03_2": {
+    "speaker": "ded",
+    "text": "Але не сам. Пельмень і вся друга ескадрилья триматимуть його хлопців. А ти — його. Чесна дуель. Без пасток.",
+    "radio_noise": false
+  },
+  "m17.brief.04": {
+    "speaker": "pelmen",
+    "text": "Ура! Нарешті Іній його покладе!",
+    "radio_noise": false
+  },
+  "m17.brief.05": {
+    "speaker": "ded",
+    "text": "Іній. Гордість — погане пальне. Пам'ятаєш?",
+    "radio_noise": false
+  },
+  "m17.brief.06": {
+    "speaker": "iniy",
+    "text": "Пам'ятаю. Сьогодні я лечу не через гордість.",
+    "radio_noise": false
+  },
+  "m17.radio.start": {
+    "speaker": "ded",
+    "text": "Пішли.",
+    "radio_noise": true
+  },
+  "m17.radio.baron_call": {
+    "speaker": "baron",
+    "text": "Номер сім! Ти живий! Наші газети брехали. Як завжди. Сьогодні я виправлю їхню помилку!",
+    "radio_noise": false
+  },
+  "m17.radio.baron_call_2": {
+    "speaker": "iniy",
+    "text": "Бароне. Один на один. Твої хлопці — окремо, мої — окремо.",
+    "radio_noise": false
+  },
+  "m17.radio.baron_call_3": {
+    "speaker": "baron",
+    "text": "...Чесна дуель? О. О! Нарешті гідний супротивник! Хлопці, не втручатися! Це справа честі!",
+    "radio_noise": false
+  },
+  "m17.radio.baron_taunt_1": {
+    "speaker": "baron",
+    "text": "Непогано! Але повільно!",
+    "radio_noise": false
+  },
+  "m17.radio.baron_taunt_2": {
+    "speaker": "baron",
+    "text": "Ти навчився! Хто тебе вчив? Той старий бурмило?",
+    "radio_noise": false
+  },
+  "m17.radio.baron_taunt_2_reply": {
+    "speaker": "iniy",
+    "text": "Той старий бурмило через тебе в гіпсі.",
+    "radio_noise": false
+  },
+  "m17.radio.baron_hit": {
+    "speaker": "baron",
+    "text": "Влучив! Ти мене влучив! Ніхто мене не влучав третій рік!",
+    "radio_noise": false
+  },
+  "m17.radio.player_hit": {
+    "speaker": "baron",
+    "text": "Ага! Тепер ми квити!",
+    "radio_noise": false
+  },
+  "m17.radio.duel_won": {
+    "speaker": "baron",
+    "text": "Досить! Ти переміг, номер сім. Я визнаю. Виходжу з бою.",
+    "radio_noise": false
+  },
+  "m17.radio.duel_won_2": {
+    "speaker": "iniy",
+    "text": "Я не женуся за тобою. Повертаймося живими.",
+    "radio_noise": false
+  },
+  "m17.radio.grey_attacker_appears_2": {
+    "speaker": "baron",
+    "text": "Сірий?! Він заходить на нас обох! Розходьмося!",
+    "radio_noise": false
+  },
+  "m17.radio.both_damaged_1": {
+    "speaker": "iniy",
+    "text": "Він влучив! Мотор глухне! Ми вже вийшли з бою!",
+    "radio_noise": false
+  },
+  "m17.radio.both_damaged_2": {
+    "speaker": "baron",
+    "text": "Мій двигун теж горить! Я бачив його — жодних знаків. Це не мій літак!",
+    "radio_noise": false
+  },
+  "m17.radio.pelmen_worry": {
+    "speaker": "pelmen",
+    "text": "Іній сів на лід! Поруч із Бароном! Іду на допомогу!",
+    "radio_noise": false
+  },
+  "m17.radio.pelmen_worry_2": {
+    "speaker": "ded",
+    "text": "Ні. Чекай. Нехай поговорять.",
+    "radio_noise": true
+  },
+  "m17.radio.defeat": {
+    "speaker": "pelmen",
+    "text": "Іній збитий!..",
+    "radio_noise": false
+  },
+  "cut.on_ice.01": {
+    "speaker": "baron",
+    "text": "Холодно.",
+    "radio_noise": false
+  },
+  "cut.on_ice.02": {
+    "speaker": "iniy",
+    "text": "У мене звідси й позивний.",
+    "radio_noise": false
+  },
+  "cut.on_ice.03": {
+    "speaker": "baron",
+    "text": "Я думав, ти вищий.",
+    "radio_noise": false
+  },
+  "cut.on_ice.04": {
+    "speaker": "iniy",
+    "text": "Я думав, ти голосніший.",
+    "radio_noise": false
+  },
+  "cut.on_ice.05": {
+    "speaker": "baron",
+    "text": "Це я для ефіру. У житті я тихий. Мама казала — занадто тихий.",
+    "radio_noise": false
+  },
+  "cut.on_ice.06": {
+    "speaker": "baron",
+    "text": "Той літак без знаків... Я бачив, як він цілив у нас обох. Це не був випадковий постріл.",
+    "radio_noise": false
+  },
+  "cut.on_ice.07": {
+    "speaker": "iniy",
+    "text": "І він не вперше стріляє по обох сторонах.",
+    "radio_noise": false
+  },
+  "cut.on_ice.08": {
+    "speaker": "baron",
+    "text": "Знаєш, чому я воюю? На \"Гордому\" служив мій брат. Молодший. Кок. Варив найгірший суп у флоті. Його всі любили.",
+    "radio_noise": false
+  },
+  "cut.on_ice.09": {
+    "speaker": "iniy",
+    "text": "Мені шкода.",
+    "radio_noise": false
+  },
+  "cut.on_ice.10": {
+    "speaker": "baron",
+    "text": "Ваші його потопили.",
+    "radio_noise": false
+  },
+  "cut.on_ice.11": {
+    "speaker": "iniy",
+    "text": "Ні.",
+    "radio_noise": false
+  },
+  "cut.on_ice.12": {
+    "speaker": "baron",
+    "text": "Що?",
+    "radio_noise": false
+  },
+  "cut.on_ice.13": {
+    "speaker": "iniy",
+    "text": "Цю кулю витягли з мого крила в перший тиждень війни. Не наша. Не ваша. У вашому небі літають сірі літаки без знаків?",
+    "radio_noise": false
+  },
+  "cut.on_ice.14": {
+    "speaker": "baron",
+    "text": "...Такі самі я витягав зі свого літака. Двічі. Я думав, це ваші нові кулемети.",
+    "radio_noise": false
+  },
+  "cut.on_ice.15": {
+    "speaker": "iniy",
+    "text": "А ми думали — ваші.",
+    "radio_noise": false
+  },
+  "cut.on_ice.16": {
+    "speaker": "baron",
+    "text": "І ракети... Наші самонавідні привозить фірма \"Альбатрос\". Нам казали, що їх роблять корвенські вчені.",
+    "radio_noise": false
+  },
+  "cut.on_ice.17": {
+    "speaker": "iniy",
+    "text": "Нам їх привозить та сама фірма. На ящиках маленька сіра рука.",
+    "radio_noise": false
+  },
+  "cut.on_ice.18": {
+    "speaker": "baron",
+    "text": "Якщо ти брешеш...",
+    "radio_noise": false
+  },
+  "cut.on_ice.19": {
+    "speaker": "iniy",
+    "text": "Тоді чому сірі літаки стояли на вашій базі біля Вельса, поруч із нашим зрадником? Ми бачили їх на смузі. Твоє командування знає, хто вони?",
+    "radio_noise": false
+  },
+  "cut.on_ice.20": {
+    "speaker": "baron",
+    "text": "Я перевірю накладні й накази адмірала Вейла. Якщо ти маєш рацію, мене назвуть зрадником раніше, ніж я встигну заговорити.",
+    "radio_noise": false
+  },
+  "cut.on_ice.21": {
+    "speaker": "baron",
+    "text": "Твої йдуть. Мої теж.",
+    "radio_noise": false
+  },
+  "cut.on_ice.22": {
+    "speaker": "baron",
+    "text": "Номер сім.",
+    "radio_noise": false
+  },
+  "cut.on_ice.23": {
+    "speaker": "iniy",
+    "text": "Іній.",
+    "radio_noise": false
+  },
+  "cut.on_ice.24": {
+    "speaker": "baron",
+    "text": "Іній. Наступного разу я тебе все-таки зіб'ю.",
+    "radio_noise": false
+  },
+  "cut.on_ice.25": {
+    "speaker": "baron",
+    "text": "Якщо доживемо.",
+    "radio_noise": false
+  },
+  "cut.citadel.01": {
+    "speaker": "ded",
+    "text": "Розвідка. Сірий транспортник, на якому втік Варга, сів у Цитаделі. Гірська фортеця Корвену. Найміцніша точка на всьому фронті.",
+    "radio_noise": false
+  },
+  "cut.citadel.02": {
+    "speaker": "hanna",
+    "text": "Значить, і \"сірі\" там.",
+    "radio_noise": false
+  },
+  "cut.citadel.03": {
+    "speaker": "ded",
+    "text": "І \"сірі\" там. І Варга там. І все, що там є, — останнє, що в них лишилось.",
+    "radio_noise": false
+  },
+  "cut.citadel.04": {
+    "speaker": "pelmen",
+    "text": "Тоді летимо туди всі разом?",
+    "radio_noise": false
+  },
+  "cut.citadel.05": {
+    "speaker": "ded",
+    "text": "Всі разом. І я теж.",
+    "radio_noise": false
+  },
+  "cut.citadel.06": {
+    "speaker": "lida",
+    "text": "Діду, у вас рука в гіпсі!",
+    "radio_noise": false
+  },
+  "cut.citadel.07": {
+    "speaker": "ded",
+    "text": "Одна. Друга вільна.",
+    "radio_noise": false
+  },
+  "radio_korven.end_act4.01": {
+    "speaker": "radio_korven",
+    "text": "Цитадель неприступна! Вона стояла триста років і простоїть ще триста! Принаймні так написано в учорашньому наказі.",
+    "radio_noise": false
+  }
+}

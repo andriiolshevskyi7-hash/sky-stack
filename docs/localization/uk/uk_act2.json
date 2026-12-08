@@ -1,0 +1,617 @@
+{
+  "cut.retreat.01": {
+    "speaker": "ded",
+    "text": "Фронт прорвано. Армія відходить за Сівер. Нам треба виграти для них час.",
+    "radio_noise": false
+  },
+  "cut.retreat.02": {
+    "speaker": "varga",
+    "text": "Корвенські танки будуть біля мостів за дві доби. Можливо, раніше.",
+    "radio_noise": false
+  },
+  "cut.retreat.03": {
+    "speaker": "ded",
+    "text": "Тому мости мають зникнути завтра.",
+    "radio_noise": false
+  },
+  "cut.retreat.04": {
+    "speaker": "ded",
+    "text": "Це що?",
+    "radio_noise": false
+  },
+  "cut.retreat.05": {
+    "speaker": "pelmen",
+    "text": "Для масштабу. Міст — отакий, а ковбаса — отака. Тепер зрозуміло, що міст великий.",
+    "radio_noise": false
+  },
+  "cut.retreat.06": {
+    "speaker": "ded",
+    "text": "...Залиш. Так і справді зрозуміліше.",
+    "radio_noise": false
+  },
+  "m05.brief.01": {
+    "speaker": "ded",
+    "text": "Три мости через Сівер. Колона Корвену йде до них. Встигнеш зруйнувати всі три до того, як вони підійдуть, — армія врятована.",
+    "radio_noise": false
+  },
+  "m05.brief.02": {
+    "speaker": "varga",
+    "text": "Заходь із півдня, від гір. Там у них слабка ППО. Я перевірив.",
+    "radio_noise": false
+  },
+  "m05.brief.03": {
+    "speaker": "lida",
+    "text": "Повісила найважчі ракети, які знайшла. Літак буде неповороткий, як Пельмень після обіду.",
+    "radio_noise": false
+  },
+  "m05.brief.04": {
+    "speaker": "pelmen",
+    "text": "Я після обіду дуже поворотний! До холодильника.",
+    "radio_noise": false
+  },
+  "m05.radio.start": {
+    "speaker": "ded",
+    "text": "Таймер пішов. Колона рухається. Мости твої, Іній.",
+    "radio_noise": true
+  },
+  "m05.radio.bridge_1": {
+    "speaker": "pelmen",
+    "text": "Перший у воді! Ковбаса на дошці була точніша, ніж я думав.",
+    "radio_noise": false
+  },
+  "m05.radio.aa_fire_north": {
+    "speaker": "iniy",
+    "text": "З півдня зенітки! Багато!",
+    "radio_noise": false
+  },
+  "m05.radio.aa_fire_north_2": {
+    "speaker": "pelmen",
+    "text": "Варга ж казав, тут слабо! Хтось погано перевірив!",
+    "radio_noise": false
+  },
+  "m05.radio.bridge_2": {
+    "speaker": "ded",
+    "text": "Другий є. Колона за п'ять кілометрів.",
+    "radio_noise": true
+  },
+  "m05.radio.column_close": {
+    "speaker": "ded",
+    "text": "Танки біля мостів! Швидше!",
+    "radio_noise": true
+  },
+  "m05.radio.grey_bridge_3": {
+    "speaker": "pelmen",
+    "text": "Стоп... Хто це? Сірий! Над третім мостом!",
+    "radio_noise": false
+  },
+  "m05.radio.grey_bridge_3_3": {
+    "speaker": "iniy",
+    "text": "Він підірвав міст. Замість нас.",
+    "radio_noise": false
+  },
+  "m05.radio.grey_bridge_3_4": {
+    "speaker": "pelmen",
+    "text": "Ну... дякую йому? Чи ні? Я заплутався.",
+    "radio_noise": false
+  },
+  "m05.radio.grey_bridge_3_5": {
+    "speaker": "ded",
+    "text": "Повертайтесь. Обидва. Тихо.",
+    "radio_noise": true
+  },
+  "m05.radio.defeat": {
+    "speaker": "ded",
+    "text": "Танки на мосту. Запізнились. Назад.",
+    "radio_noise": true
+  },
+  "cut.after_m05.01": {
+    "speaker": "ded",
+    "text": "Іній. Звідки ти заходив?",
+    "radio_noise": false
+  },
+  "cut.after_m05.02": {
+    "speaker": "iniy",
+    "text": "З півдня. Як казав Варга.",
+    "radio_noise": false
+  },
+  "cut.after_m05.03": {
+    "speaker": "ded",
+    "text": "А там зенітки. Які стояли якраз на твоєму курсі.",
+    "radio_noise": false
+  },
+  "cut.after_m05.04": {
+    "speaker": "iniy",
+    "text": "Може, просто збіг?",
+    "radio_noise": false
+  },
+  "cut.after_m05.05": {
+    "speaker": "ded",
+    "text": "Може.",
+    "radio_noise": false
+  },
+  "m06.brief.01": {
+    "speaker": "ded",
+    "text": "Наша танкова колона переправляється через Сівер по понтонах. Поки вона на воді, вона беззахисна. Ми — її дах.",
+    "radio_noise": false
+  },
+  "m06.brief.02": {
+    "speaker": "pelmen",
+    "text": "Дах, який стріляє. Мені подобається.",
+    "radio_noise": false
+  },
+  "m06.brief.03": {
+    "speaker": "varga",
+    "text": "Колону веде лейтенант Бойко, позивний \"Бульдозер\". Не дайте його танкам потонути, без них ми ріку не втримаємо.",
+    "radio_noise": false
+  },
+  "m06.radio.start": {
+    "speaker": "buldozer",
+    "text": "Небо, тут Бульдозер. Ми на понтонах. Якщо щось летить, бийте, бо ми тут як качки в тирі.",
+    "radio_noise": false
+  },
+  "m06.radio.start_2": {
+    "speaker": "ded",
+    "text": "Бульдозере, над тобою Іній і Пельмень. Спи спокійно.",
+    "radio_noise": true
+  },
+  "m06.radio.start_3": {
+    "speaker": "buldozer",
+    "text": "Спати на понтоні під обстрілом? Ви оптиміст, пане майоре.",
+    "radio_noise": false
+  },
+  "m06.radio.wave_1": {
+    "speaker": "ded",
+    "text": "Перша хвиля бомбардувальників. Зі сходу.",
+    "radio_noise": true
+  },
+  "m06.radio.wave_1_done": {
+    "speaker": "buldozer",
+    "text": "Бачив, як ви їх! Хлопці кричать \"ура\"! Ну, ті, хто не блює від гойдання.",
+    "radio_noise": false
+  },
+  "m06.radio.tank_lost": {
+    "speaker": "buldozer",
+    "text": "Влучання в понтон! Один танк пішов під воду! Екіпаж виплив... мокрий і злий.",
+    "radio_noise": false
+  },
+  "m06.radio.wave_2": {
+    "speaker": "ded",
+    "text": "Друга хвиля, штурмовики. Низько над водою!",
+    "radio_noise": true
+  },
+  "m06.radio.pelmen_save": {
+    "speaker": "pelmen",
+    "text": "Іній, ліворуч! Я бачу його... Руки тремтять. Але я прикрию. Є! Відігнав!",
+    "radio_noise": false
+  },
+  "m06.radio.bulldozer_pontoon_rescue": {
+    "speaker": "buldozer",
+    "text": "Понтон пошкоджений! Сам поведу останній танк. Екіпаж із води забираємо, нікого не залишаємо!",
+    "radio_noise": false
+  },
+  "m06.radio.pelmen_admits_fear": {
+    "speaker": "pelmen",
+    "text": "Думав, не встигну. Не до рахунку, коли свої під ударом.",
+    "radio_noise": false
+  },
+  "m06.radio.half_crossed": {
+    "speaker": "buldozer",
+    "text": "Половина на тому березі! Ще трохи!",
+    "radio_noise": false
+  },
+  "m06.radio.wave_3": {
+    "speaker": "ded",
+    "text": "Третя хвиля! Останнє, що в них є! Тримайтесь!",
+    "radio_noise": true
+  },
+  "m06.radio.crossing_done": {
+    "speaker": "buldozer",
+    "text": "Усі на березі! Небо, ви мої герої! Іній, правильно? Запам'ятаю. З мене пиво після війни!",
+    "radio_noise": false
+  },
+  "m06.radio.crossing_done_2": {
+    "speaker": "pelmen",
+    "text": "А з мене? Я теж тут був!",
+    "radio_noise": false
+  },
+  "m06.radio.crossing_done_3": {
+    "speaker": "buldozer",
+    "text": "А тобі — ковбаса. Чув про твою дошку.",
+    "radio_noise": false
+  },
+  "m06.radio.defeat": {
+    "speaker": "buldozer",
+    "text": "Понтони розбиті... Ми під водою... Відходимо.",
+    "radio_noise": false
+  },
+  "cut.after_m06.01": {
+    "speaker": "varga",
+    "text": "Гарна робота, малий. Бульдозер передавав подяку.",
+    "radio_noise": false
+  },
+  "cut.after_m06.02": {
+    "speaker": "iniy",
+    "text": "Дякую.",
+    "radio_noise": false
+  },
+  "cut.after_m06.03": {
+    "speaker": "varga",
+    "text": "Слухай... а куди Дід планує вас наступного тижня? Ну, щоб я розвідку заздалегідь підготував.",
+    "radio_noise": false
+  },
+  "cut.after_m06.04": {
+    "speaker": "iniy",
+    "text": "Не знаю. Він не каже.",
+    "radio_noise": false
+  },
+  "cut.after_m06.05": {
+    "speaker": "varga",
+    "text": "І правильно. Обережний він у нас.",
+    "radio_noise": false
+  },
+  "m07.brief.01": {
+    "speaker": "ded",
+    "text": "Особливе завдання від генерала Ковтуна. Супровід транспортника до столиці.",
+    "radio_noise": false
+  },
+  "m07.brief.02": {
+    "speaker": "pelmen",
+    "text": "Що везе? Документи? Золото? Секретну зброю?",
+    "radio_noise": false
+  },
+  "m07.brief.03": {
+    "speaker": "ded",
+    "text": "Піаніно.",
+    "radio_noise": false
+  },
+  "m07.brief.04": {
+    "speaker": "pelmen",
+    "text": "...Піаніно?",
+    "radio_noise": false
+  },
+  "m07.brief.05": {
+    "speaker": "ded",
+    "text": "Генеральське. Фамільне. Генерал дуже просив.",
+    "radio_noise": false
+  },
+  "m07.brief.06": {
+    "speaker": "lida",
+    "text": "Двоє моїх найкращих пілотів на війні охороняють піаніно. Я пишатимусь цим усе життя.",
+    "radio_noise": false
+  },
+  "m07.radio.start": {
+    "speaker": "kovtun",
+    "text": "Пілоти! Говорить генерал Ковтун! Від цього вантажу залежить... дуже багато! Особисто для мене!",
+    "radio_noise": false
+  },
+  "m07.radio.start_2": {
+    "speaker": "pelmen",
+    "text": "Пане генерале, а піаніно хоча б настроєне?",
+    "radio_noise": false
+  },
+  "m07.radio.start_3": {
+    "speaker": "kovtun",
+    "text": "Його настроювала моя дружина. Донька вчилася на ньому грати. Це останнє, що лишилося від нашого дому.",
+    "radio_noise": false
+  },
+  "m07.radio.enemy_1": {
+    "speaker": "ded",
+    "text": "Ворог на перехоплення. Двоє.",
+    "radio_noise": true
+  },
+  "m07.radio.enemy_1_2": {
+    "speaker": "kovtun",
+    "text": "Не підпускайте їх до піаніно! Ні на метр!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit": {
+    "speaker": "transport_pilot",
+    "text": "Влучили в хвіст! Вантаж посунувся!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit_2": {
+    "speaker": "kovtun",
+    "text": "Воно подряпане?! Пілоте, перевірте, чи воно подряпане!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit_3": {
+    "speaker": "transport_pilot",
+    "text": "Пане генерале, у нас двигун горить!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit_4": {
+    "speaker": "kovtun",
+    "text": "Двигун можна замінити! А родинне піаніно — ні! ...Гаразд, двигун теж рятуйте!",
+    "radio_noise": false
+  },
+  "m07.radio.enemy_2": {
+    "speaker": "ded",
+    "text": "Ще четверо. Корвен чомусь дуже хоче це піаніно.",
+    "radio_noise": true
+  },
+  "m07.radio.enemy_2_2": {
+    "speaker": "pelmen",
+    "text": "Може, в них теж бабусі, які грали вальси.",
+    "radio_noise": false
+  },
+  "m07.radio.near_capital": {
+    "speaker": "transport_pilot",
+    "text": "Бачу столицю! Заходимо на посадку!",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_1": {
+    "speaker": "transport_pilot",
+    "text": "Ой. Вантажний люк відчинився.",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_3": {
+    "speaker": "pelmen",
+    "text": "...Я чую вальс.",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_4": {
+    "speaker": "kovtun",
+    "text": "МАРТО, ПРОБАЧ! ...І чому воно грає, поки падає?!",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_5": {
+    "speaker": "ded",
+    "text": "Транспортник цілий. Пілоти цілі. Завдання виконано. Про піаніно в рапорті не пишемо.",
+    "radio_noise": true
+  },
+  "m07.radio.defeat": {
+    "speaker": "ded",
+    "text": "Транспортник збили. Генерал нам цього не пробачить. Ще раз.",
+    "radio_noise": true
+  },
+  "m08.brief.01": {
+    "speaker": "ded",
+    "text": "Вільне полювання над рікою. Корвен шле розвідників, ми їх збиваємо. Летимо втрьох: я, Іній, Пельмень. Іній, головне — прикривай веденого, а не полюй за славою.",
+    "radio_noise": false
+  },
+  "m08.brief.02": {
+    "speaker": "varga",
+    "text": "І ще одне. Барон Шторм цього тижня на нашій ділянці фронту. Він шукає тебе, Іній. Кажуть, розлютився після столиці.",
+    "radio_noise": false
+  },
+  "m08.brief.03": {
+    "speaker": "ded",
+    "text": "Тому повторюю для особливо гордих: тримаємо стрій. Ніхто нікуди не летить сам. Зрозумів, Іній?",
+    "radio_noise": false
+  },
+  "m08.brief.04": {
+    "speaker": "iniy",
+    "text": "Зрозумів.",
+    "radio_noise": false
+  },
+  "m08.brief.05": {
+    "speaker": "pelmen",
+    "text": "Він сказав \"зрозумів\" так, як я кажу \"я на дієті\".",
+    "radio_noise": false
+  },
+  "m08.radio.start": {
+    "speaker": "ded",
+    "text": "Розходимось клином. Очі відкриті.",
+    "radio_noise": false
+  },
+  "m08.radio.scouts_down": {
+    "speaker": "ded",
+    "text": "Два розвідники збиті. Чисто працюємо.",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call": {
+    "speaker": "baron",
+    "text": "Номер сім! Я знаю, що ти мене чуєш! А твій балакучий друг уже в мене на прицілі. Встигнеш його врятувати?",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call_2": {
+    "speaker": "ded",
+    "text": "Пельмень під вогнем. Іній, прикрий його, але не заходь глибоко в хмари!",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call_3": {
+    "speaker": "baron",
+    "text": "Номер сім, твій друг втрачає висоту. Поспішай!",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call_4": {
+    "speaker": "pelmen",
+    "text": "У мене дим із крила! Іній, не підпускай його!",
+    "radio_noise": false
+  },
+  "m08.radio.player_breaks_formation": {
+    "speaker": "ded",
+    "text": "Іній! Не відривайся! Я прикрию Пельменя, виходь із хмар!",
+    "radio_noise": false
+  },
+  "m08.radio.player_breaks_formation_2": {
+    "speaker": "iniy",
+    "text": "Він знову зайде Пельменю на хвіст! Я відтягну його!",
+    "radio_noise": false
+  },
+  "m08.radio.player_breaks_formation_3": {
+    "speaker": "ded",
+    "text": "Він заманює тебе! Пельменю, за мною! Витягаємо Інія!",
+    "radio_noise": false
+  },
+  "m08.radio.trap_start": {
+    "speaker": "baron",
+    "text": "Ти врятував друга, номер сім. А тепер подивимось, чи врятуєш себе. Хлопці, ваш вихід!",
+    "radio_noise": false
+  },
+  "m08.radio.trap_start_2": {
+    "speaker": "pelmen",
+    "text": "Шестеро! З хмар! Іній, це засідка!",
+    "radio_noise": false
+  },
+  "m08.radio.trap_fight": {
+    "speaker": "ded",
+    "text": "Тримайся мене, Іній! Спина до спини!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_shields": {
+    "speaker": "ded",
+    "text": "Позаду тебе! Я його беру!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_hit": {
+    "speaker": "ded",
+    "text": "Мене зачепили... Нічого. Нічого, тримаюсь.",
+    "radio_noise": false
+  },
+  "m08.radio.ded_hit_2": {
+    "speaker": "pelmen",
+    "text": "Діду, у вас дим із мотора!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_hit_3": {
+    "speaker": "ded",
+    "text": "Бачу. Іній, виводь нас звідси!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_down": {
+    "speaker": "ded",
+    "text": "Все... Я сідаю. На лід. Пельменю, проведи мене... Іній — додому. Це теж наказ.",
+    "radio_noise": false
+  },
+  "m08.radio.ded_down_2": {
+    "speaker": "pelmen",
+    "text": "Веду вас, Діду! Іній, лети! Я з ним!",
+    "radio_noise": false
+  },
+  "m08.radio.pelmen_fears_for_iniy": {
+    "speaker": "pelmen",
+    "text": "Діду, мені страшно за Інія. Він там сам, а я не можу повернутися... Скажіть, що він дотягне.",
+    "radio_noise": false
+  },
+  "m08.radio.pelmen_fears_for_iniy_2": {
+    "speaker": "ded",
+    "text": "Я не знаю, Пельменю. Тримай стрій. Ми маємо дати йому шанс.",
+    "radio_noise": false
+  },
+  "m08.radio.player_heavy_hit_2": {
+    "speaker": "baron",
+    "text": "Ось і все, номер сім. Красиво гориш. Сьогодні сніг стане твоєю ковдрою.",
+    "radio_noise": false
+  },
+  "m08.radio.limp_start": {
+    "speaker": "iniy",
+    "text": "Мотор глухне... Керування ледве слухається...",
+    "radio_noise": false
+  },
+  "m08.radio.limp_radio": {
+    "speaker": "dispatcher",
+    "text": "Сьомий, база на зв'язку. Чуємо тебе. Тягни на захід, до ріки. Там наші.",
+    "radio_noise": false
+  },
+  "m08.radio.limp_mid": {
+    "speaker": "iniy",
+    "text": "Висота падає... Ну давай, залізяко... Ліда тебе всю ніч гріла...",
+    "radio_noise": false
+  },
+  "m08.radio.engine_stops": {
+    "speaker": "iniy",
+    "text": "Мотор став. Планую.",
+    "radio_noise": false
+  },
+  "m08.radio.river_visible": {
+    "speaker": "iniy",
+    "text": "Бачу ріку. Сідаю на лід.",
+    "radio_noise": false
+  },
+  "m08.radio.rescue": {
+    "speaker": "buldozer",
+    "text": "Небо впало! Хлопці, швидко до нього! ...Іній? Це ти? Ну ти даєш. Я ж казав, що з мене пиво. Не думав, що віддаватиму його так скоро.",
+    "radio_noise": false
+  },
+  "m08.radio.rescue_2": {
+    "speaker": "iniy",
+    "text": "Привіт, Бульдозере. Я ж казав, що він летить. Я не казав, що він сідає.",
+    "radio_noise": false
+  },
+  "m08.radio.rescue_team_secured": {
+    "speaker": "buldozer",
+    "text": "Екіпаж, обережно з крилом! Пілот живий. Веземо до наших, поки крига тримає.",
+    "radio_noise": false
+  },
+  "m08.radio.defeat": {
+    "speaker": "dispatcher",
+    "text": "Сьомий не відповідає... Сьомий...",
+    "radio_noise": false
+  },
+  "cut.hospital.01": {
+    "speaker": "iniy",
+    "text": "Пане майоре... Я врятував Пельменя, але мав відразу повернутися. Я повівся на погоню.",
+    "radio_noise": false
+  },
+  "cut.hospital.02": {
+    "speaker": "ded",
+    "text": "Мовчи. Слухай. Ти врятував друга — правильно. Але потім погнався за Бароном, бо хотів довести, що кращий. Я теж колись не вчасно повернув назад. Мій ведений не повернувся, а я повернувся. Гордість — погане пальне, малий.",
+    "radio_noise": false
+  },
+  "cut.hospital.03": {
+    "speaker": "ded",
+    "text": "Посадка в тебе сьогодні була... на лід, без мотора, з дірками... Нуль з десяти. Але живий — то вже бал.",
+    "radio_noise": false
+  },
+  "cut.hospital.04": {
+    "speaker": "pelmen",
+    "text": "Діду, ви ж казали, що оцінки починаються з одного.",
+    "radio_noise": false
+  },
+  "cut.hospital.05": {
+    "speaker": "ded",
+    "text": "Для нього в мене окрема шкала.",
+    "radio_noise": false
+  },
+  "cut.hospital.06": {
+    "speaker": "lida",
+    "text": "Лікар каже, вам місяць не літати.",
+    "radio_noise": false
+  },
+  "cut.hospital.07": {
+    "speaker": "ded",
+    "text": "Лікар нехай лікує. А я командуватиму звідси. По радіо. Іній — тепер ведучий пари. Пельмень — його ведений.",
+    "radio_noise": false
+  },
+  "cut.hospital.08": {
+    "speaker": "pelmen",
+    "text": "Я?! Я ведений у нього?!",
+    "radio_noise": false
+  },
+  "cut.hospital.09": {
+    "speaker": "ded",
+    "text": "Ти ведений у всіх, Пельменю. Це твоє покликання.",
+    "radio_noise": false
+  },
+  "cut.bullet_in_safe.01": {
+    "speaker": "lida",
+    "text": "Витягла з крила Інія після серпантину. Туди стріляв той сірий. Не наша. Не корвенська. Я таких не бачила ніколи.",
+    "radio_noise": false
+  },
+  "cut.bullet_in_safe.02": {
+    "speaker": "lida",
+    "text": "Діду? Ви нічого не скажете?",
+    "radio_noise": false
+  },
+  "cut.bullet_in_safe.03": {
+    "speaker": "ded",
+    "text": "Ти теж нічого не бачила. Поки що.",
+    "radio_noise": false
+  },
+  "radio_korven.end_act2.01": {
+    "speaker": "radio_korven",
+    "text": "Термінове повідомлення: ворожого пілота номер сім офіційно збито. Повідомлення з його позивним, перехоплені після бою, штаб оголосив „помилкою радіоприймача“.",
+    "radio_noise": false
+  },
+  "cut.after_m05.06": {
+    "speaker": "ded",
+    "text": "Я не вірю в збіги, малий. І в сірі літаки, які нам допомагають, теж не вірю.",
+    "radio_noise": false
+  },
+  "cut.after_m06.06": {
+    "speaker": "varga",
+    "text": "Пий, поки гаряча.",
+    "radio_noise": false
+  }
+}
