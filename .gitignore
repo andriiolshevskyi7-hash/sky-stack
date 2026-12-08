@@ -13,3 +13,4 @@ locale/*.translation
 *.jks
 *.p12
 .env
+__pycache__/
