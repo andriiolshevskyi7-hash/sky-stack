@@ -226,7 +226,7 @@ static func rate(m: Dictionary, st: Dictionary) -> Dictionary:
 
 ## Text key of Дід's comment for a rating (two variants each).
 static func comment_key(rating: int, variant: int) -> String:
-	return "C_RATE_%d_%s" % [clampi(rating, 1, 10), "A" if variant % 2 == 0 else "B"]
+	return "grade.%d.%d" % [clampi(rating, 1, 10), variant % 2 + 1]
 
 
 # ------------------------------------------------------------------ checks

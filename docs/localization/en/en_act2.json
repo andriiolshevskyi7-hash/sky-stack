@@ -141,7 +141,7 @@
   },
   "m06.brief.03": {
     "speaker": "varga",
-    "text": "Lieutenant Boyko, callsign \"Bulldozer\", leads the column. Keep his tanks afloat. We need them to hold the river.",
+    "text": "Lieutenant Boyko, callsign “Bulldozer”, leads the column. Keep his tanks afloat. We need them to hold the river.",
     "radio_noise": false
   },
   "m06.radio.start": {
@@ -386,7 +386,7 @@
   },
   "m08.brief.05": {
     "speaker": "pelmen",
-    "text": "He said \"clear\" the way I say \"I'm on a diet.\"",
+    "text": "He said “clear” the way I say “I'm on a diet.”",
     "radio_noise": false
   },
   "m08.radio.start": {
@@ -601,7 +601,7 @@
   },
   "radio_korven.end_act2.01": {
     "speaker": "radio_korven",
-    "text": "Breaking news: enemy pilot Number Seven has officially been shot down. Messages bearing his callsign intercepted after the battle were declared \"radio malfunctions\" by headquarters.",
+    "text": "Breaking news: enemy pilot Number Seven has officially been shot down. Messages bearing his callsign intercepted after the battle were declared “radio malfunctions” by headquarters.",
     "radio_noise": false
   },
   "cut.after_m05.06": {

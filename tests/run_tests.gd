@@ -1582,43 +1582,41 @@ func test_fixes(main: Node) -> void:
 	FlightTuning.steer_mode = mode0
 
 
-## Stage 3: the radio and the dialogue texts. Every line of DIALOGUES.md
-## sections 0..2 is in the locale word for word; the radio queues lines
+## Stage 3: the radio and the dialogue texts. Every line of the
+## localization JSON (docs/localization, tools/gen_locale.py) is in the
+## locale word for word in both languages; the radio queues lines
 ## without overlaps, keeps story lines and drops pool lines when busy,
-## times them by length, crackles «(з землі)»; the battle's triggers and
-## the mission's start / victory / defeat play; the briefing talk.
+## times them by length, crackles radio_noise lines; the battle's triggers
+## and the mission's start / victory / defeat play; the briefing talk.
 func test_radio(main: Node) -> void:
 	print("[radio and dialogues]")
 	var d := Radio.load_data()
-	# --- the texts: word for word, every key and speaker present
-	var md := FileAccess.get_file_as_string("res://docs/campaign/DIALOGUES.md")
-	var body := md.substr(md.find("## 0."), md.find("## 3.") - md.find("## 0."))
-	var re := RegEx.new()
-	re.compile("«([^»]*)»")
-	var have := {}
-	for k in _dialogue_keys(d):
-		have[TranslationServer.translate(k)] = true
-	for r in range(1, 11):
-		for v in 2:
-			have[TranslationServer.translate(Campaign.comment_key(r, v))] = true
-	for i in range(1, 5):
-		have[TranslationServer.translate("C_M%02d" % i)] = true # the missions' titles
-	var missing: Array = []
+	# --- the texts: word for word from the JSON, both languages
+	var prev := TranslationServer.get_locale()
 	var n_lines := 0
-	for mt in re.search_all(body):
-		var q := mt.get_string(1)
-		if q in ["Гордий", "ГОРДОГО", "Перший сніг", "Аеродром, ранок", "Сирена", "Куля"]:
-			continue # titles, not lines
-		n_lines += 1
-		if not have.has(q):
-			missing.append(q)
-	check(n_lines > 180 and missing.is_empty(), "all %d lines of DIALOGUES.md 0..act 1 are in the locale word for word %s" % [n_lines, missing.slice(0, 3)])
+	var missing: Array = []
+	for lang in ["uk", "en"]:
+		TranslationServer.set_locale(lang)
+		for path in DirAccess.get_files_at("res://docs/localization/" + lang):
+			if not path.ends_with(".json"):
+				continue
+			var src: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://docs/localization/%s/%s" % [lang, path]))
+			for k: String in src:
+				var v: Variant = src[k]
+				var tx: Array = [v] if v is String else (v["variants"] if v.has("variants") else [v["text"]])
+				for i in tx.size():
+					var key := k if (v is String or not v.has("variants")) else "%s.%d" % [k, i + 1]
+					n_lines += 1
+					if String(TranslationServer.translate(key)) != tx[i]:
+						missing.append("%s:%s" % [lang, key])
+	TranslationServer.set_locale(prev)
+	check(n_lines > 1800 and missing.is_empty(), "all %d lines of the localization JSON are in the locale word for word, uk and en %s" % [n_lines, missing.slice(0, 3)])
 	var bad_keys: Array = []
 	for k in _dialogue_keys(d):
 		if TranslationServer.translate(k) == k:
 			bad_keys.append(k)
 	for sid in d.get("speakers", {}):
-		if TranslationServer.translate("C_NAME_" + sid) == "C_NAME_" + sid:
+		if sid != "CAPTION" and TranslationServer.translate("C_NAME_" + sid) == "C_NAME_" + sid:
 			bad_keys.append("C_NAME_" + sid)
 	check(bad_keys.is_empty(), "every dialogue key and speaker name translates %s" % [bad_keys.slice(0, 5)])
 	var pool: Dictionary = d.get("pool", {})
@@ -1628,16 +1626,22 @@ func test_radio(main: Node) -> void:
 		var mm := Radio.mission(id)
 		ms = ms and not mm.get("briefing", []).is_empty() and mm.get("radio", {}).has("start")
 	check(ms, "missions 1-4 have their briefing talk and radio")
-	check(d.get("cutscenes", {}).size() == 5 and d.get("korven", {}).size() == 3 and d.get("lida", {}).size() == 7, "act 1 cutscenes, Радіо Корвен and Ліда's lines are in")
+	var all_m := true
+	for i in range(1, 20):
+		all_m = all_m and not Radio.mission("m%02d" % i).get("briefing", []).is_empty()
+	check(all_m and d.get("cutscenes", {}).size() >= 28 and d.get("korven", {}).size() >= 9 and d.get("lida", {}).size() == 7 and d.get("ratings", {}).size() == 10, "all 19 missions, the cutscenes, Радіо Корвен, Ліда's and Дід's lines are in")
 	var city: Dictionary = Radio.mission("m03")["radio"]["bomb_on_city"][0]
-	check(city.get("who", "") == "VARGA" and city.get("noise", false) and Radio.speaker_label(city) == "ВАРГА (з землі)", "«(з землі)» lines crackle: %s" % Radio.speaker_label(city))
+	TranslationServer.set_locale("uk")
+	var city_lbl := Radio.speaker_label(city)
+	TranslationServer.set_locale(prev)
+	check(city.get("who", "") == "VARGA" and city.get("noise", false) and city_lbl == "ВАРГА" and Radio.speaker_label({"who": "CAPTION"}) == "", "radio_noise lines crackle, captions have no name: %s" % city_lbl)
 
 	# --- the queue (driven by hand, no battle)
 	var rd: Radio = main.radio
 	rd.begin("")
 	check(is_equal_approx(Radio.duration("Чисто."), 2.0) and is_equal_approx(Radio.duration("x".repeat(60)), 4.0) and is_equal_approx(Radio.duration("x".repeat(200)), 6.0), "on screen ~1 s per 15 letters, 2..6 s")
 	rd.say_lines(Radio.mission("m02")["radio"]["victory"])
-	check(rd.say_pool("player_kill", ["DID"]) == "", "a pool line is dropped while the radio is busy")
+	check(rd.say_pool("player_kill", ["DED"]) == "", "a pool line is dropped while the radio is busy")
 	var shown: Array = []
 	var overlap := false
 	var on := 0.0
@@ -1650,14 +1654,14 @@ func test_radio(main: Node) -> void:
 			shown.append(rd.cur["text"])
 		if not rd.cur.is_empty():
 			on += 0.05
-	check(shown == ["D_M02_R_VICTORY", "D_M02_R_VICTORY_2"] and not overlap, "story lines play in order, one at a time, a gap between %s" % [shown])
-	var want_on := Radio.duration(tr("D_M02_R_VICTORY")) + Radio.duration(tr("D_M02_R_VICTORY_2"))
+	check(shown == ["m02.radio.victory", "m02.radio.victory_2"] and not overlap, "story lines play in order, one at a time, a gap between %s" % [shown])
+	var want_on := Radio.duration(tr("m02.radio.victory")) + Radio.duration(tr("m02.radio.victory_2"))
 	check(absf(on - want_on) < 0.2, "each stays its time (%.1f s of %.1f)" % [on, want_on])
 	var last := ""
 	var rep := false
 	for i in 30:
 		rd.clear()
-		var k := rd.say_pool("player_kill", ["DID"])
+		var k := rd.say_pool("player_kill", ["DED"])
 		rep = rep or k == last
 		last = k
 	check(not rep, "a pool line never repeats twice in a row")
@@ -1673,7 +1677,7 @@ func test_radio(main: Node) -> void:
 	main.start_campaign("m02")
 	main.match_rules.countdown = 0.0
 	await _frames(4)
-	check(rd.mission_id == "m02" and (rd.played.has("D_M02_R_START") or str(rd.cur.get("text", "")) == "D_M02_R_START"), "mission 2 starts with Дід on the radio")
+	check(rd.mission_id == "m02" and (rd.played.has("m02.radio.start") or str(rd.cur.get("text", "")) == "m02.radio.start"), "mission 2 starts with Дід on the radio")
 	var foe: Jet = null
 	for pl: Jet in main.fleet.planes:
 		if pl.team != main.jet.team:
@@ -1684,7 +1688,7 @@ func test_radio(main: Node) -> void:
 	rd.clear()
 	rd.on_plane_killed(foe, main.jet)
 	var kq: String = rd.queue[0]["text"] if not rd.queue.is_empty() else ""
-	check(kq.begins_with("D_POOL_PLAYER_KILL_"), "a kill: Дід or Пельмень says so (%s)" % kq)
+	check(kq.begins_with("common.player_kill."), "a kill: Дід or Пельмень says so (%s)" % kq)
 	# an enemy close behind, nose on the player
 	var me: Jet = main.jet
 	foe.position = me.position - me.forward3() * 300.0
@@ -1706,11 +1710,11 @@ func test_radio(main: Node) -> void:
 	# defeat with no line of the mission's own: the pool's
 	rd.mission_id = "m01"
 	rd.on_campaign_event("defeat")
-	check(not rd.queue.is_empty() and str(rd.queue[0]["text"]) == "D_POOL_MISSION_FAILED_DID_1", "a defeat with no line of its own: «Відбій. Повертаємось...»")
+	check(not rd.queue.is_empty() and str(rd.queue[0]["text"]).begins_with("common.mission_failed"), "a defeat with no line of its own: «Відбій. Повертаємось...»")
 	rd.clear()
-	rd.queue.append({"who": "DID", "text": "D_POOL_PLAYER_HIT_DID_1", "story": false})
+	rd.queue.append({"who": "DED", "text": "common.player_hit.ded.1", "story": false})
 	rd.on_player_died()
-	var crash_ok := rd.queue.size() == 1 and str(rd.queue[0]["text"]) == "D_POOL_PLAYER_CRASHED_PELMEN_1"
+	var crash_ok := rd.queue.size() == 1 and str(rd.queue[0]["text"]).begins_with("common.player_crashed")
 	check(crash_ok or not rd.allies_alive().has("PELMEN"), "shot down: Пельмень calls «Іній?!», the chatter is dropped")
 	main.campaign.stop()
 	main.match_rules.running = false
@@ -1749,6 +1753,6 @@ func _dialogue_keys(v: Variant) -> Array:
 	elif v is Array:
 		for x in v:
 			out += _dialogue_keys(x)
-	elif v is String and (v.begins_with("D_") or v.begins_with("C_")):
+	elif v is String and (v.contains(".") or v.begins_with("C_")):
 		out.append(v)
 	return out

@@ -2,8 +2,8 @@ class_name Radio
 extends Control
 ## Battle radio: short lines with the speaker's name and portrait at the
 ## top of the screen, under the objective line (clear of the HUD).
-## Texts: locale/strings.csv (D_*), the structure: campaign/dialogues.json
-## (tools/gen_dialogues.py makes both from docs/campaign/DIALOGUES.md).
+## Texts: locale/strings.csv, the structure: campaign/dialogues.json
+## (tools/gen_locale.py makes both from docs/localization/{uk,en}/*.json).
 ##  - lines queue up and never overlap;
 ##  - on screen ~1 s per 15 letters, 2..6 s;
 ##  - story lines (the mission's script) always play; random pool lines
@@ -18,7 +18,7 @@ const GAP := 0.35 # s of silence between two lines
 
 ## speaker -> portrait colours [background, face, accent]
 const LOOKS := {
-	"DID": [Color(0.27, 0.33, 0.24), Color(0.86, 0.72, 0.6), Color(0.85, 0.85, 0.88)],
+	"DED": [Color(0.27, 0.33, 0.24), Color(0.86, 0.72, 0.6), Color(0.85, 0.85, 0.88)],
 	"PELMEN": [Color(0.42, 0.3, 0.17), Color(0.95, 0.78, 0.62), Color(0.55, 0.36, 0.2)],
 	"INIY": [Color(0.2, 0.32, 0.5), Color(0.9, 0.8, 0.72), Color(0.88, 0.95, 1.0)],
 	"LIDA": [Color(0.45, 0.22, 0.18), Color(0.93, 0.77, 0.66), Color(0.75, 0.32, 0.2)],
@@ -67,6 +67,8 @@ static func duration(text: String) -> float:
 
 ## «ДІД (тихо)»: the name and its note.
 static func speaker_label(e: Dictionary) -> String:
+	if str(e.get("who", "")) == "CAPTION":
+		return "" # a caption: no speaker
 	var t := TranslationServer.translate("C_NAME_" + str(e.get("who", "")))
 	if e.has("note"):
 		t += " " + TranslationServer.translate(e["note"])
@@ -108,7 +110,7 @@ func allies_alive() -> Array:
 		return out
 	for pl: Jet in game.fleet.planes:
 		if pl.alive and pl != game.jet and pl.team == game.jet.team:
-			for id in ["DID", "PELMEN"]:
+			for id in ["DED", "PELMEN"]:
 				if pl.pilot == tr("C_NAME_" + id):
 					out.append(id)
 	return out
@@ -120,7 +122,7 @@ func _voices(want: Array) -> Array:
 	var al := allies_alive()
 	var out: Array = []
 	for w in want:
-		if w == "DID" or w == "INIY" or al.has(w):
+		if w == "DED" or w == "INIY" or al.has(w):
 			out.append(w)
 	return out
 
@@ -142,7 +144,7 @@ func on_campaign_event(name: String) -> void:
 	if mission_id == "":
 		return
 	if name == "defeat" and not mission_event(mission_id, "defeat"):
-		_pool("mission_failed", ["DID"], true)
+		_pool("mission_failed", ["DED"], true)
 	elif name != "defeat":
 		mission_event(mission_id, name)
 
@@ -154,7 +156,7 @@ func on_plane_killed(victim: Jet, killer: Jet) -> void:
 	if victim.team == me.team:
 		return
 	if killer == me:
-		_pool("player_kill", ["DID", "PELMEN"])
+		_pool("player_kill", ["DED", "PELMEN"])
 	elif killer.pilot == tr("C_NAME_PELMEN"):
 		if on_tail(victim):
 			_pool("saved_by_pelmen", ["PELMEN"], true)
@@ -164,7 +166,7 @@ func on_plane_killed(victim: Jet, killer: Jet) -> void:
 
 func on_player_hit(_amount: float) -> void:
 	if mission_id != "" and game.jet.alive:
-		_pool("player_hit", ["DID", "PELMEN"])
+		_pool("player_hit", ["DED", "PELMEN"])
 
 
 ## The player is down: Пельмень calls out (a story line: never dropped).
@@ -206,7 +208,7 @@ func scan(delta: float) -> void:
 		return
 	# one-off: said once a mission (retried while the radio is busy)
 	if not _said.has("hull_low") and me.health < me.max_health * 0.3:
-		if _pool("hull_low", ["DID", "INIY"]) != "":
+		if _pool("hull_low", ["DED", "INIY"]) != "":
 			_said["hull_low"] = true
 	if not _said.has("missile_out") and game.missiles.ammo <= 0 and _said.has("had_missiles"):
 		if _pool("missile_out", ["INIY"]) != "":
@@ -215,12 +217,12 @@ func scan(delta: float) -> void:
 		_said["had_missiles"] = true
 	for e: Jet in game.fleet.planes:
 		if on_tail(e):
-			_pool("enemy_on_tail", ["DID", "PELMEN"])
+			_pool("enemy_on_tail", ["DED", "PELMEN"])
 			break
 	if Jet.ground != null:
 		var agl := me.position.y - Jet.ground.height(me.position.x, me.position.z)
 		if agl < LOW_ALT and me.forward3().y < -0.05:
-			_pool("low_altitude", ["DID"])
+			_pool("low_altitude", ["DED"])
 
 
 func _ready() -> void:
@@ -337,8 +339,10 @@ static func draw_line_box(ci: CanvasItem, r: Rect2, e: Dictionary, s: float, alp
 	UI.panel(ci, r, s, Color(0.03, 0.05, 0.12, 0.82 * alpha), Color(UI.BORDER, alpha))
 	var ps := r.size.y - 12.0 * s
 	var pr := Rect2(r.position + Vector2(6, 6) * s, Vector2(ps, ps))
-	draw_portrait(ci, pr, str(e.get("who", "")), s, alpha, t if e.get("noise", false) else -1.0)
-	var x := pr.end.x + 12.0 * s
+	var x := r.position.x + 18.0 * s
+	if str(e.get("who", "")) != "CAPTION": # a caption has no portrait
+		draw_portrait(ci, pr, str(e.get("who", "")), s, alpha, t if e.get("noise", false) else -1.0)
+		x = pr.end.x + 12.0 * s
 	var w := r.end.x - x - 12.0 * s
 	UI.text(ci, Vector2(x, r.position.y + 22.0 * s), speaker_label(e), 13.0 * s, Color(UI.GOLD, alpha), HORIZONTAL_ALIGNMENT_LEFT, w)
 	UI.text_wrap(ci, Vector2(x, r.position.y + 45.0 * s), TranslationServer.translate(e.get("text", "")), 16.0 * s, Color(UI.TEXT, alpha), w, HORIZONTAL_ALIGNMENT_LEFT, max_lines, 1)

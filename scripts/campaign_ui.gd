@@ -359,7 +359,7 @@ func _draw_result(vs: Vector2) -> void:
 		# Дід's placeholder portrait
 		var pr := Rect2(lr.position + Vector2(24 * s, 62 * s), Vector2(96, 96) * s)
 		UI.panel(self, pr, s, Color(0.2, 0.24, 0.3), UI.BORDER)
-		_txt(Vector2(pr.position.x, pr.get_center().y + 8 * s), "C_NAME_DID", 18, UI.TEXT, pr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(Vector2(pr.position.x, pr.get_center().y + 8 * s), "C_NAME_DED", 18, UI.TEXT, pr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		var shown := mini(rating, int(_t * 8.0))
 		_txt(Vector2(pr.end.x + 24 * s, pr.position.y + 50 * s), tr("C_RATING_OF") % shown, 44, UI.GOLD if rating >= 8 else UI.TEXT)
 		var cx := pr.end.x + 24 * s

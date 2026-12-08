@@ -2,19 +2,19 @@
 	"pool": {
 		"player_kill": [
 			{
-				"who": "DID",
+				"who": "DED",
 				"lines": [
-					"D_POOL_PLAYER_KILL_DID_1",
-					"D_POOL_PLAYER_KILL_DID_2",
-					"D_POOL_PLAYER_KILL_DID_3"
+					"common.player_kill.ded.1",
+					"common.player_kill.ded.2",
+					"common.player_kill.ded.3"
 				]
 			},
 			{
 				"who": "PELMEN",
 				"lines": [
-					"D_POOL_PLAYER_KILL_PELMEN_1",
-					"D_POOL_PLAYER_KILL_PELMEN_2",
-					"D_POOL_PLAYER_KILL_PELMEN_3"
+					"common.player_kill.pelmen.1",
+					"common.player_kill.pelmen.2",
+					"common.player_kill.pelmen.3"
 				]
 			}
 		],
@@ -22,48 +22,48 @@
 			{
 				"who": "PELMEN",
 				"lines": [
-					"D_POOL_PELMEN_KILL_PELMEN_1",
-					"D_POOL_PELMEN_KILL_PELMEN_2",
-					"D_POOL_PELMEN_KILL_PELMEN_3"
+					"common.pelmen_kill.1",
+					"common.pelmen_kill.2",
+					"common.pelmen_kill.3"
 				]
 			}
 		],
 		"player_hit": [
 			{
-				"who": "DID",
+				"who": "DED",
 				"lines": [
-					"D_POOL_PLAYER_HIT_DID_1",
-					"D_POOL_PLAYER_HIT_DID_2"
+					"common.player_hit.ded.1",
+					"common.player_hit.ded.2"
 				]
 			},
 			{
 				"who": "PELMEN",
 				"lines": [
-					"D_POOL_PLAYER_HIT_PELMEN_1",
-					"D_POOL_PLAYER_HIT_PELMEN_2"
+					"common.player_hit.pelmen.1",
+					"common.player_hit.pelmen.2"
 				]
 			}
 		],
 		"hull_low": [
 			{
-				"who": "DID",
+				"who": "DED",
 				"lines": [
-					"D_POOL_HULL_LOW_DID_1"
+					"common.hull_low.ded"
 				]
 			},
 			{
 				"who": "INIY",
 				"lines": [
-					"D_POOL_HULL_LOW_INIY_1",
-					"D_POOL_HULL_LOW_INIY_2"
+					"common.hull_low.iniy.1",
+					"common.hull_low.iniy.2"
 				]
 			}
 		],
 		"fuel_low": [
 			{
-				"who": "DID",
+				"who": "DED",
 				"lines": [
-					"D_POOL_FUEL_LOW_DID_1"
+					"common.fuel_low"
 				]
 			}
 		],
@@ -71,22 +71,22 @@
 			{
 				"who": "INIY",
 				"lines": [
-					"D_POOL_MISSILE_OUT_INIY_1"
+					"common.missile_out"
 				]
 			}
 		],
 		"enemy_on_tail": [
 			{
-				"who": "DID",
+				"who": "DED",
 				"lines": [
-					"D_POOL_ENEMY_ON_TAIL_DID_1",
-					"D_POOL_ENEMY_ON_TAIL_DID_2"
+					"common.enemy_on_tail.ded.1",
+					"common.enemy_on_tail.ded.2"
 				]
 			},
 			{
 				"who": "PELMEN",
 				"lines": [
-					"D_POOL_ENEMY_ON_TAIL_PELMEN_1"
+					"common.enemy_on_tail.pelmen"
 				]
 			}
 		],
@@ -94,24 +94,24 @@
 			{
 				"who": "PELMEN",
 				"lines": [
-					"D_POOL_SAVED_BY_PELMEN_PELMEN_1"
+					"common.saved_by_pelmen"
 				]
 			}
 		],
 		"low_altitude": [
 			{
-				"who": "DID",
+				"who": "DED",
 				"lines": [
-					"D_POOL_LOW_ALTITUDE_DID_1",
-					"D_POOL_LOW_ALTITUDE_DID_2"
+					"common.low_altitude.1",
+					"common.low_altitude.2"
 				]
 			}
 		],
 		"mission_failed": [
 			{
-				"who": "DID",
+				"who": "DED",
 				"lines": [
-					"D_POOL_MISSION_FAILED_DID_1"
+					"common.mission_failed"
 				]
 			}
 		],
@@ -119,200 +119,994 @@
 			{
 				"who": "PELMEN",
 				"lines": [
-					"D_POOL_PLAYER_CRASHED_PELMEN_1"
+					"common.player_crashed"
 				]
 			}
 		]
 	},
 	"lida": {
 		"upgrade_screen_open": [
-			"D_LIDA_UPGRADE_SCREEN_OPEN_1",
-			"D_LIDA_UPGRADE_SCREEN_OPEN_2"
+			"lida.upgrade_screen_open.1",
+			"lida.upgrade_screen_open.2"
 		],
 		"upgrade_armor": [
-			"D_LIDA_UPGRADE_ARMOR_1"
+			"lida.upgrade_armor"
 		],
 		"upgrade_missiles": [
-			"D_LIDA_UPGRADE_MISSILES_1"
+			"lida.upgrade_missiles"
 		],
 		"upgrade_guns": [
-			"D_LIDA_UPGRADE_GUNS_1"
+			"lida.upgrade_guns"
 		],
 		"upgrade_engine": [
-			"D_LIDA_UPGRADE_ENGINE_1"
+			"lida.upgrade_engine"
 		],
 		"upgrade_not_enough": [
-			"D_LIDA_UPGRADE_NOT_ENOUGH_1"
+			"lida.upgrade_not_enough"
 		],
 		"upgrade_leave_none": [
-			"D_LIDA_UPGRADE_LEAVE_NONE_1"
+			"lida.upgrade_leave_none"
+		]
+	},
+	"ratings": {
+		"1": [
+			"grade.1.1",
+			"grade.1.2"
+		],
+		"2": [
+			"grade.2.1",
+			"grade.2.2"
+		],
+		"3": [
+			"grade.3.1",
+			"grade.3.2"
+		],
+		"4": [
+			"grade.4.1",
+			"grade.4.2"
+		],
+		"5": [
+			"grade.5.1",
+			"grade.5.2"
+		],
+		"6": [
+			"grade.6.1",
+			"grade.6.2"
+		],
+		"7": [
+			"grade.7.1",
+			"grade.7.2"
+		],
+		"8": [
+			"grade.8.1",
+			"grade.8.2"
+		],
+		"9": [
+			"grade.9.1",
+			"grade.9.2"
+		],
+		"10": [
+			"grade.10.1",
+			"grade.10.2"
 		]
 	},
 	"cutscenes": {
-		"prologue": [
+		"gordyi": [
 			{
-				"dir": "D_CS_PROLOGUE_1"
+				"who": "GORDYI_WATCH",
+				"text": "cut.gordyi.01"
 			},
 			{
-				"who": "WATCH",
-				"text": "D_CS_PROLOGUE_2"
+				"who": "GORDYI_CAPTAIN",
+				"text": "cut.gordyi.02"
 			},
 			{
-				"who": "CAPTAIN_GORDIY",
-				"text": "D_CS_PROLOGUE_3"
+				"who": "GORDYI_WATCH",
+				"text": "cut.gordyi.03"
 			},
 			{
-				"dir": "D_CS_PROLOGUE_4"
+				"who": "GORDYI_CAPTAIN",
+				"text": "cut.gordyi.04"
 			},
 			{
-				"who": "WATCH",
-				"text": "D_CS_PROLOGUE_5"
-			},
-			{
-				"who": "CAPTAIN_GORDIY",
-				"text": "D_CS_PROLOGUE_6"
-			},
-			{
-				"dir": "D_CS_PROLOGUE_7"
-			},
-			{
-				"who": "GREY_VOICE",
-				"text": "D_CS_PROLOGUE_8",
-				"note": "D_NOTE_1"
-			},
-			{
-				"dir": "D_CS_PROLOGUE_9"
+				"who": "UNKNOWN_RADIO_VOICE",
+				"text": "cut.gordyi.05"
 			},
 			{
 				"who": "LIDA",
-				"text": "D_CS_PROLOGUE_10"
-			},
-			{
-				"dir": "D_CS_PROLOGUE_11"
+				"text": "cut.gordyi.06"
 			}
 		],
-		"airfield_morning": [
+		"aerodrome_morning": [
 			{
-				"dir": "D_CS_AIRFIELD_MORNING_1"
-			},
-			{
-				"who": "DID",
-				"text": "D_CS_AIRFIELD_MORNING_2"
+				"who": "DED",
+				"text": "cut.aerodrome_morning.01"
 			},
 			{
 				"who": "INIY",
-				"text": "D_CS_AIRFIELD_MORNING_3"
+				"text": "cut.aerodrome_morning.02"
 			},
 			{
-				"who": "DID",
-				"text": "D_CS_AIRFIELD_MORNING_4"
-			},
-			{
-				"who": "PELMEN",
-				"text": "D_CS_AIRFIELD_MORNING_5"
-			},
-			{
-				"who": "DID",
-				"text": "D_CS_AIRFIELD_MORNING_6"
+				"who": "DED",
+				"text": "cut.aerodrome_morning.03"
 			},
 			{
 				"who": "PELMEN",
-				"text": "D_CS_AIRFIELD_MORNING_7"
+				"text": "cut.aerodrome_morning.04"
 			},
 			{
-				"dir": "D_CS_AIRFIELD_MORNING_8"
+				"who": "DED",
+				"text": "cut.aerodrome_morning.05"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.aerodrome_morning.06"
 			},
 			{
 				"who": "VARGA",
-				"text": "D_CS_AIRFIELD_MORNING_9"
+				"text": "cut.aerodrome_morning.07"
 			},
 			{
 				"who": "INIY",
-				"text": "D_CS_AIRFIELD_MORNING_10"
+				"text": "cut.aerodrome_morning.08"
 			},
 			{
 				"who": "VARGA",
-				"text": "D_CS_AIRFIELD_MORNING_11"
+				"text": "cut.aerodrome_morning.09"
 			},
 			{
-				"who": "DID",
-				"text": "D_CS_AIRFIELD_MORNING_12"
+				"who": "DED",
+				"text": "cut.aerodrome_morning.10"
 			},
 			{
 				"who": "VARGA",
-				"text": "D_CS_AIRFIELD_MORNING_13"
-			},
-			{
-				"dir": "D_CS_AIRFIELD_MORNING_14"
+				"text": "cut.aerodrome_morning.11"
 			},
 			{
 				"who": "LIDA",
-				"text": "D_CS_AIRFIELD_MORNING_15"
+				"text": "cut.aerodrome_morning.12"
 			}
 		],
-		"m01_after": [
-			{
-				"dir": "D_CS_M01_AFTER_1"
-			},
+		"after_m01": [
 			{
 				"who": "LIDA",
-				"text": "D_CS_M01_AFTER_2"
+				"text": "cut.after_m01.01"
 			},
 			{
 				"who": "PELMEN",
-				"text": "D_CS_M01_AFTER_3"
+				"text": "cut.after_m01.02"
 			},
 			{
-				"who": "DID",
-				"text": "D_CS_M01_AFTER_4"
+				"who": "DED",
+				"text": "cut.after_m01.03"
+			}
+		],
+		"varga_trust": [
+			{
+				"who": "INIY",
+				"text": "cut.varga_trust.01"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.varga_trust.02"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.varga_trust.03"
 			}
 		],
 		"siren": [
 			{
-				"dir": "D_CS_SIREN_1"
-			},
-			{
 				"who": "RADIO_KORVEN",
-				"text": "D_CS_SIREN_2"
-			},
-			{
-				"dir": "D_CS_SIREN_3"
+				"text": "cut.siren.01"
 			},
 			{
 				"who": "VARGA",
-				"text": "D_CS_SIREN_4"
+				"text": "cut.siren.02"
 			},
 			{
-				"who": "DID",
-				"text": "D_CS_SIREN_5"
+				"who": "DED",
+				"text": "cut.siren.03"
 			},
 			{
 				"who": "PELMEN",
-				"text": "D_CS_SIREN_6"
+				"text": "cut.siren.04"
 			},
 			{
-				"who": "DID",
-				"text": "D_CS_SIREN_7",
-				"note": "D_NOTE_2"
+				"who": "DED",
+				"text": "cut.siren.05"
+			}
+		],
+		"after_m04": [
+			{
+				"who": "DED",
+				"text": "cut.after_m04.01"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.after_m04.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m04.03"
 			}
 		],
 		"bullet": [
 			{
-				"dir": "D_CS_BULLET_1"
+				"who": "LIDA",
+				"text": "cut.bullet.01"
 			},
 			{
 				"who": "LIDA",
-				"text": "D_CS_BULLET_2"
+				"text": "cut.bullet.02"
+			}
+		],
+		"retreat": [
+			{
+				"who": "DED",
+				"text": "cut.retreat.01"
 			},
 			{
-				"dir": "D_CS_BULLET_3"
+				"who": "VARGA",
+				"text": "cut.retreat.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.retreat.03"
+			},
+			{
+				"who": "DED",
+				"text": "cut.retreat.04"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.retreat.05"
+			},
+			{
+				"who": "DED",
+				"text": "cut.retreat.06"
+			}
+		],
+		"after_m05": [
+			{
+				"who": "DED",
+				"text": "cut.after_m05.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m05.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m05.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m05.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m05.05"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m05.06"
+			}
+		],
+		"after_m06": [
+			{
+				"who": "VARGA",
+				"text": "cut.after_m06.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m06.02"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.after_m06.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m06.04"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.after_m06.05"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.after_m06.06"
+			}
+		],
+		"hospital": [
+			{
+				"who": "INIY",
+				"text": "cut.hospital.01"
+			},
+			{
+				"who": "DED",
+				"text": "cut.hospital.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.hospital.03"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.hospital.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.hospital.05"
 			},
 			{
 				"who": "LIDA",
-				"text": "D_CS_BULLET_4"
+				"text": "cut.hospital.06"
 			},
 			{
-				"dir": "D_CS_BULLET_5"
+				"who": "DED",
+				"text": "cut.hospital.07"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.hospital.08"
+			},
+			{
+				"who": "DED",
+				"text": "cut.hospital.09"
+			}
+		],
+		"bullet_in_safe": [
+			{
+				"who": "LIDA",
+				"text": "cut.bullet_in_safe.01"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.bullet_in_safe.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.bullet_in_safe.03"
+			}
+		],
+		"polar_night": [
+			{
+				"who": "DED",
+				"text": "cut.polar_night.01",
+				"noise": true
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.polar_night.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.polar_night.03",
+				"noise": true
+			},
+			{
+				"who": "INIY",
+				"text": "cut.polar_night.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.polar_night.05",
+				"noise": true
+			}
+		],
+		"after_m10": [
+			{
+				"who": "VARGA",
+				"text": "cut.after_m10.01"
+			},
+			{
+				"who": "HANNA",
+				"text": "cut.after_m10.02"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.after_m10.03"
+			}
+		],
+		"after_m11": [
+			{
+				"who": "DED",
+				"text": "cut.after_m11.01",
+				"noise": true
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m11.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m11.03",
+				"noise": true
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m11.04",
+				"noise": true
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m11.05"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m11.06",
+				"noise": true
+			}
+		],
+		"barn": [
+			{
+				"who": "DED",
+				"text": "cut.barn.01"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.barn.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.03"
+			},
+			{
+				"who": "HANNA",
+				"text": "cut.barn.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.05"
+			},
+			{
+				"who": "HANNA",
+				"text": "cut.barn.06"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.07"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.barn.08"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.09"
+			},
+			{
+				"who": "HANNA",
+				"text": "cut.barn.10"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.barn.11"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.12"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.barn.13"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.14"
+			}
+		],
+		"grade_m12": [
+			{
+				"who": "DED",
+				"text": "cut.grade_m12.01"
+			}
+		],
+		"before_m13": [
+			{
+				"who": "DED",
+				"text": "cut.before_m13.01"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.before_m13.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.before_m13.03"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.before_m13.04"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.before_m13.05"
+			}
+		],
+		"after_m13": [
+			{
+				"who": "PELMEN",
+				"text": "cut.after_m13.01"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m13.02"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m13.03"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m13.04"
+			}
+		],
+		"cold_coffee": [
+			{
+				"who": "LIDA",
+				"text": "cut.cold_coffee.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.cold_coffee.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.cold_coffee.03"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.cold_coffee.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.cold_coffee.05"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.cold_coffee.06"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.cold_coffee.07"
+			},
+			{
+				"who": "DED",
+				"text": "cut.cold_coffee.08"
+			},
+			{
+				"who": "DED",
+				"text": "cut.cold_coffee.09"
+			}
+		],
+		"no_coffee": [
+			{
+				"who": "PELMEN",
+				"text": "cut.no_coffee.01"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.no_coffee.02"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.no_coffee.03"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.no_coffee.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.no_coffee.05"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.no_coffee.06"
+			},
+			{
+				"who": "DED",
+				"text": "cut.no_coffee.07"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.no_coffee.08"
+			},
+			{
+				"who": "DED",
+				"text": "cut.no_coffee.09"
+			}
+		],
+		"after_m15": [
+			{
+				"who": "LIDA",
+				"text": "cut.after_m15.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.after_m15.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m15.03"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m15.04"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.after_m15.05"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m15.06"
+			}
+		],
+		"on_ice": [
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.02"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.04"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.05"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.06"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.07"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.08"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.09"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.10"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.11"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.12"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.13"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.14"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.15"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.16"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.17"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.18"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.19"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.20"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.21"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.22"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.on_ice.23"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.24"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.25"
+			}
+		],
+		"citadel": [
+			{
+				"who": "DED",
+				"text": "cut.citadel.01"
+			},
+			{
+				"who": "HANNA",
+				"text": "cut.citadel.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.citadel.03"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.citadel.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.citadel.05"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.citadel.06"
+			},
+			{
+				"who": "DED",
+				"text": "cut.citadel.07"
+			}
+		],
+		"night_before_assault": [
+			{
+				"who": "HANNA",
+				"text": "cut.night_before_assault.01"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.night_before_assault.02"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.night_before_assault.03"
+			},
+			{
+				"who": "DED",
+				"text": "cut.night_before_assault.04"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.night_before_assault.05"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.night_before_assault.06"
+			},
+			{
+				"who": "DED",
+				"text": "cut.night_before_assault.07"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.night_before_assault.08"
+			},
+			{
+				"who": "DED",
+				"text": "cut.night_before_assault.09"
+			}
+		],
+		"between_phases_m19": [
+			{
+				"who": "DED",
+				"text": "cut.between_phases_m19.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.between_phases_m19.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.between_phases_m19.03"
+			}
+		],
+		"epilogue": [
+			{
+				"who": "CAPTION",
+				"text": "cut.epilogue.newspaper"
+			},
+			{
+				"who": "HANNA",
+				"text": "cut.epilogue.01"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.epilogue.02"
+			},
+			{
+				"who": "DED",
+				"text": "cut.epilogue.03"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.epilogue.04"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.epilogue.05"
+			},
+			{
+				"who": "DED",
+				"text": "cut.epilogue.06"
+			},
+			{
+				"who": "DED",
+				"text": "cut.epilogue.06_2"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.epilogue.07"
+			},
+			{
+				"who": "DED",
+				"text": "cut.epilogue.08"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.epilogue.09"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.epilogue.10"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.epilogue.11"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.epilogue.12",
+				"noise": true
+			},
+			{
+				"who": "DED",
+				"text": "cut.epilogue.13"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.epilogue.14",
+				"noise": true
+			},
+			{
+				"who": "BARON",
+				"text": "cut.epilogue.14_2",
+				"noise": true
+			},
+			{
+				"who": "INIY",
+				"text": "cut.epilogue.15"
+			},
+			{
+				"who": "DED",
+				"text": "cut.epilogue.16"
+			}
+		],
+		"post_credits": [
+			{
+				"who": "VARGA",
+				"text": "cut.post_credits.01"
+			},
+			{
+				"who": "GREY",
+				"text": "cut.post_credits.02"
+			},
+			{
+				"who": "GREY",
+				"text": "cut.post_credits.02_2"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.post_credits.03"
+			},
+			{
+				"who": "GREY",
+				"text": "cut.post_credits.04"
+			},
+			{
+				"who": "GREY",
+				"text": "cut.post_credits.04_2"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.post_credits.05"
+			},
+			{
+				"who": "GREY",
+				"text": "cut.post_credits.06"
+			},
+			{
+				"who": "GREY",
+				"text": "cut.post_credits.06_2"
+			}
+		]
+	},
+	"korven": {
+		"after_m02": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.after_m02.01"
+			}
+		],
+		"after_m03": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.after_m03.01"
+			},
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.after_m03.02"
+			}
+		],
+		"end_act1": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.end_act1.01"
+			}
+		],
+		"end_act2": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.end_act2.01"
+			}
+		],
+		"after_m10": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.after_m10.01"
+			}
+		],
+		"end_act3": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.end_act3.01"
+			}
+		],
+		"after_m16": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.after_m16.01"
+			}
+		],
+		"end_act4": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.end_act4.01"
+			}
+		],
+		"epilogue": [
+			{
+				"who": "RADIO_KORVEN",
+				"text": "radio_korven.epilogue.01"
 			}
 		]
 	},
@@ -320,117 +1114,117 @@
 		"m01": {
 			"briefing": [
 				{
-					"who": "DID",
-					"text": "D_M01_B_1"
+					"who": "DED",
+					"text": "m01.brief.01"
 				},
 				{
 					"who": "PELMEN",
-					"text": "D_M01_B_2"
+					"text": "m01.brief.02"
 				},
 				{
-					"who": "DID",
-					"text": "D_M01_B_3"
+					"who": "DED",
+					"text": "m01.brief.03"
 				},
 				{
-					"who": "DID",
-					"text": "D_M01_B_4"
+					"who": "DED",
+					"text": "m01.brief.04"
 				}
 			],
 			"radio": {
 				"start": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_START"
+						"who": "DED",
+						"text": "m01.radio.start"
 					}
 				],
 				"tut_turn": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_TUT_TURN"
+						"who": "DED",
+						"text": "m01.radio.tut_turn"
 					}
 				],
 				"tut_turn_done": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_TUT_TURN_DONE"
+						"who": "DED",
+						"text": "m01.radio.tut_turn_done"
 					}
 				],
 				"tut_throttle": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_TUT_THROTTLE"
+						"who": "DED",
+						"text": "m01.radio.tut_throttle"
 					}
 				],
 				"tut_targets": [
 					{
 						"who": "PELMEN",
-						"text": "D_M01_R_TUT_TARGETS"
+						"text": "m01.radio.tut_targets"
 					}
 				],
 				"tut_targets_done": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_TUT_TARGETS_DONE"
+						"who": "DED",
+						"text": "m01.radio.tut_targets_done"
 					}
 				],
 				"tut_missile": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_TUT_MISSILE"
+						"who": "DED",
+						"text": "m01.radio.tut_missile"
 					}
 				],
 				"heater_break": [
 					{
 						"who": "INIY",
-						"text": "D_M01_R_HEATER_BREAK"
+						"text": "m01.radio.heater_break"
 					},
 					{
-						"who": "DID",
-						"text": "D_M01_R_HEATER_BREAK_2"
+						"who": "DED",
+						"text": "m01.radio.heater_break_2"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M01_R_HEATER_BREAK_3"
+						"text": "m01.radio.heater_break_3"
 					}
 				],
 				"cold_mid": [
 					{
 						"who": "INIY",
-						"text": "D_M01_R_COLD_MID"
+						"text": "m01.radio.cold_mid"
 					}
 				],
 				"grey_appear": [
 					{
 						"who": "PELMEN",
-						"text": "D_M01_R_GREY_APPEAR"
+						"text": "m01.radio.grey_appear"
 					},
 					{
-						"who": "DID",
-						"text": "D_M01_R_GREY_APPEAR_2"
+						"who": "DED",
+						"text": "m01.radio.grey_appear_2"
 					}
 				],
 				"grey_pass": [
 					{
 						"who": "PELMEN",
-						"text": "D_M01_R_GREY_PASS"
+						"text": "m01.radio.grey_pass"
 					}
 				],
 				"grey_gone": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_GREY_GONE"
+						"who": "DED",
+						"text": "m01.radio.grey_gone"
 					}
 				],
 				"return_to_base": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_RETURN_TO_BASE"
+						"who": "DED",
+						"text": "m01.radio.return_to_base"
 					}
 				],
 				"landing_done": [
 					{
-						"who": "DID",
-						"text": "D_M01_R_LANDING_DONE"
+						"who": "DED",
+						"text": "m01.radio.landing_done"
 					}
 				]
 			}
@@ -439,105 +1233,104 @@
 			"briefing": [
 				{
 					"who": "VARGA",
-					"text": "D_M02_B_1"
+					"text": "m02.brief.01"
 				},
 				{
-					"who": "DID",
-					"text": "D_M02_B_2"
+					"who": "DED",
+					"text": "m02.brief.02"
 				},
 				{
 					"who": "INIY",
-					"text": "D_M02_B_3"
+					"text": "m02.brief.03"
 				},
 				{
-					"who": "DID",
-					"text": "D_M02_B_4"
+					"who": "DED",
+					"text": "m02.brief.04"
 				},
 				{
 					"who": "LIDA",
-					"text": "D_M02_B_5"
+					"text": "m02.brief.05"
 				}
 			],
 			"radio": {
 				"start": [
 					{
-						"who": "DID",
-						"text": "D_M02_R_START"
+						"who": "DED",
+						"text": "m02.radio.start"
 					}
 				],
 				"first_barge": [
 					{
 						"who": "PELMEN",
-						"text": "D_M02_R_FIRST_BARGE"
+						"text": "m02.radio.first_barge"
 					},
 					{
-						"who": "DID",
-						"text": "D_M02_R_FIRST_BARGE_2"
+						"who": "DED",
+						"text": "m02.radio.first_barge_2"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M02_R_FIRST_BARGE_3"
+						"text": "m02.radio.first_barge_3"
 					}
 				],
 				"half_barges": [
 					{
 						"who": "KORNIYCHUK",
-						"text": "D_M02_R_HALF_BARGES"
+						"text": "m02.radio.half_barges"
 					}
 				],
 				"enemy_fighters": [
 					{
-						"who": "DID",
-						"text": "D_M02_R_ENEMY_FIGHTERS"
+						"who": "DED",
+						"text": "m02.radio.enemy_fighters"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M02_R_ENEMY_FIGHTERS_2"
+						"text": "m02.radio.enemy_fighters_2"
 					}
 				],
 				"flagship_hit": [
 					{
 						"who": "KORNIYCHUK",
-						"text": "D_M02_R_FLAGSHIP_HIT"
+						"text": "m02.radio.flagship_hit"
 					}
 				],
 				"flagship_lost": [
 					{
-						"who": "DID",
-						"text": "D_M02_R_FLAGSHIP_LOST",
-						"note": "D_NOTE_3"
+						"who": "DED",
+						"text": "m02.radio.flagship_lost"
 					}
 				],
 				"barges_near_shore": [
 					{
-						"who": "DID",
-						"text": "D_M02_R_BARGES_NEAR_SHORE"
+						"who": "DED",
+						"text": "m02.radio.barges_near_shore"
 					}
 				],
 				"last_barge": [
 					{
 						"who": "INIY",
-						"text": "D_M02_R_LAST_BARGE"
+						"text": "m02.radio.last_barge"
 					},
 					{
-						"who": "DID",
-						"text": "D_M02_R_LAST_BARGE_2"
+						"who": "DED",
+						"text": "m02.radio.last_barge_2"
 					}
 				],
 				"victory": [
 					{
 						"who": "PELMEN",
-						"text": "D_M02_R_VICTORY"
+						"text": "m02.radio.victory"
 					},
 					{
-						"who": "DID",
-						"text": "D_M02_R_VICTORY_2"
+						"who": "DED",
+						"text": "m02.radio.victory_2"
 					}
 				],
 				"defeat": [
 					{
-						"who": "DID",
-						"text": "D_M02_R_DEFEAT"
+						"who": "DED",
+						"text": "m02.radio.defeat"
 					}
 				]
 			}
@@ -545,351 +1338,2466 @@
 		"m03": {
 			"briefing": [
 				{
-					"who": "DID",
-					"text": "D_M03_B_1"
+					"who": "DED",
+					"text": "m03.brief.01"
 				},
 				{
 					"who": "VARGA",
-					"text": "D_M03_B_2"
+					"text": "m03.brief.02"
 				},
 				{
 					"who": "PELMEN",
-					"text": "D_M03_B_3"
+					"text": "m03.brief.03"
 				},
 				{
-					"who": "DID",
-					"text": "D_M03_B_4"
+					"who": "DED",
+					"text": "m03.brief.04"
 				},
 				{
 					"who": "PELMEN",
-					"text": "D_M03_B_5"
+					"text": "m03.brief.05"
 				},
 				{
 					"who": "LIDA",
-					"text": "D_M03_B_6"
+					"text": "m03.brief.06"
 				},
 				{
 					"who": "INIY",
-					"text": "D_M03_B_7"
+					"text": "m03.brief.07"
 				},
 				{
 					"who": "LIDA",
-					"text": "D_M03_B_8"
+					"text": "m03.brief.08"
 				},
 				{
 					"who": "VARGA",
-					"text": "D_M03_B_9"
+					"text": "m03.brief.09"
 				},
 				{
-					"who": "DID",
-					"text": "D_M03_B_10"
+					"who": "DED",
+					"text": "m03.brief.10"
 				}
 			],
 			"radio": {
 				"start": [
 					{
-						"who": "DID",
-						"text": "D_M03_R_START"
+						"who": "DED",
+						"text": "m03.radio.start"
 					}
 				],
-				"bomber_down": [
+				"bomber_down_1": [
 					{
-						"who": "DID",
-						"text": "D_M03_R_BOMBER_DOWN_1"
+						"who": "DED",
+						"text": "m03.radio.bomber_down_1"
 					}
 				],
 				"baron_intro": [
 					{
 						"who": "BARON",
-						"text": "D_M03_R_BARON_INTRO"
+						"text": "m03.radio.baron_intro"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M03_R_BARON_INTRO_2"
+						"text": "m03.radio.baron_intro_2"
 					},
 					{
 						"who": "BARON",
-						"text": "D_M03_R_BARON_INTRO_3"
+						"text": "m03.radio.baron_intro_3"
 					}
 				],
 				"baron_attacks_player": [
 					{
 						"who": "BARON",
-						"text": "D_M03_R_BARON_ATTACKS_PLAYER"
+						"text": "m03.radio.baron_attacks_player"
 					}
 				],
 				"baron_on_tail": [
 					{
-						"who": "DID",
-						"text": "D_M03_R_BARON_ON_TAIL"
+						"who": "DED",
+						"text": "m03.radio.baron_on_tail"
 					}
 				],
 				"baron_missile": [
 					{
 						"who": "PELMEN",
-						"text": "D_M03_R_BARON_MISSILE"
+						"text": "m03.radio.baron_missile"
 					}
 				],
 				"player_chases_baron": [
 					{
-						"who": "DID",
-						"text": "D_M03_R_PLAYER_CHASES_BARON"
+						"who": "DED",
+						"text": "m03.radio.player_chases_baron"
 					}
 				],
 				"bomb_on_city": [
 					{
 						"who": "VARGA",
-						"text": "D_M03_R_BOMB_ON_CITY",
-						"note": "D_NOTE_4",
+						"text": "m03.radio.bomb_on_city",
 						"noise": true
 					}
 				],
 				"half_bombers": [
 					{
-						"who": "DID",
-						"text": "D_M03_R_HALF_BOMBERS"
+						"who": "DED",
+						"text": "m03.radio.half_bombers"
 					}
 				],
 				"last_bomber": [
 					{
 						"who": "INIY",
-						"text": "D_M03_R_LAST_BOMBER"
+						"text": "m03.radio.last_bomber"
 					}
 				],
 				"baron_retreat": [
 					{
 						"who": "BARON",
-						"text": "D_M03_R_BARON_RETREAT"
+						"text": "m03.radio.baron_retreat"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M03_R_BARON_RETREAT_2"
+						"text": "m03.radio.baron_retreat_2"
 					}
 				],
 				"victory": [
 					{
-						"who": "DID",
-						"text": "D_M03_R_VICTORY"
+						"who": "DED",
+						"text": "m03.radio.victory"
 					}
 				],
 				"defeat": [
 					{
-						"who": "DID",
-						"text": "D_M03_R_DEFEAT"
+						"who": "DED",
+						"text": "m03.radio.defeat"
 					}
 				]
-			},
-			"moments": {
-				"baron_appears": "D_M03_R_BARON_APPEARS"
 			}
 		},
 		"m04": {
 			"briefing": [
 				{
 					"who": "VARGA",
-					"text": "D_M04_B_1"
+					"text": "m04.brief.01"
 				},
 				{
-					"who": "DID",
-					"text": "D_M04_B_2"
+					"who": "DED",
+					"text": "m04.brief.02"
 				},
 				{
 					"who": "PELMEN",
-					"text": "D_M04_B_3"
+					"text": "m04.brief.03"
 				},
 				{
-					"who": "DID",
-					"text": "D_M04_B_4"
+					"who": "DED",
+					"text": "m04.brief.04"
 				},
 				{
 					"who": "VARGA",
-					"text": "D_M04_B_5"
+					"text": "m04.brief.05"
 				}
 			],
 			"radio": {
 				"start": [
 					{
-						"who": "DID",
-						"text": "D_M04_R_START"
+						"who": "DED",
+						"text": "m04.radio.start"
 					}
 				],
 				"head_destroyed": [
 					{
-						"who": "DID",
-						"text": "D_M04_R_HEAD_DESTROYED"
+						"who": "DED",
+						"text": "m04.radio.head_destroyed"
 					}
 				],
 				"tail_destroyed": [
 					{
-						"who": "DID",
-						"text": "D_M04_R_TAIL_DESTROYED"
+						"who": "DED",
+						"text": "m04.radio.tail_destroyed"
 					}
 				],
 				"aa_fire": [
 					{
 						"who": "PELMEN",
-						"text": "D_M04_R_AA_FIRE"
+						"text": "m04.radio.aa_fire"
 					}
 				],
 				"fuel_truck_destroyed": [
 					{
 						"who": "PELMEN",
-						"text": "D_M04_R_FUEL_TRUCK_DESTROYED"
+						"text": "m04.radio.fuel_truck_destroyed"
 					}
 				],
 				"pelmen_claims": [
 					{
 						"who": "PELMEN",
-						"text": "D_M04_R_PELMEN_CLAIMS"
+						"text": "m04.radio.pelmen_claims"
 					},
 					{
-						"who": "DID",
-						"text": "D_M04_R_PELMEN_CLAIMS_2"
+						"who": "DED",
+						"text": "m04.radio.pelmen_claims_2"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M04_R_PELMEN_CLAIMS_3"
+						"text": "m04.radio.pelmen_claims_3"
 					}
 				],
 				"enemy_fighters": [
 					{
-						"who": "DID",
-						"text": "D_M04_R_ENEMY_FIGHTERS"
+						"who": "DED",
+						"text": "m04.radio.enemy_fighters"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M04_R_ENEMY_FIGHTERS_2"
+						"text": "m04.radio.enemy_fighters_2"
 					}
 				],
-				"grey_burst": [
+				"grey_burst_2": [
 					{
 						"who": "INIY",
-						"text": "D_M04_R_GREY_BURST_2"
+						"text": "m04.radio.grey_burst_2"
 					},
 					{
 						"who": "PELMEN",
-						"text": "D_M04_R_GREY_BURST_3"
+						"text": "m04.radio.grey_burst_3"
 					},
 					{
-						"who": "DID",
-						"text": "D_M04_R_GREY_BURST_4"
+						"who": "DED",
+						"text": "m04.radio.grey_burst_4"
 					}
 				],
 				"column_escaping": [
 					{
-						"who": "DID",
-						"text": "D_M04_R_COLUMN_ESCAPING"
+						"who": "DED",
+						"text": "m04.radio.column_escaping"
 					}
 				],
 				"victory": [
 					{
-						"who": "DID",
-						"text": "D_M04_R_VICTORY"
+						"who": "DED",
+						"text": "m04.radio.victory"
 					}
 				],
 				"defeat": [
 					{
-						"who": "DID",
-						"text": "D_M04_R_DEFEAT"
+						"who": "DED",
+						"text": "m04.radio.defeat"
 					}
 				]
-			},
-			"moments": {
-				"grey_burst": "D_M04_R_GREY_BURST"
-			},
-			"after_landing": [
+			}
+		},
+		"m05": {
+			"briefing": [
 				{
-					"who": "DID",
-					"text": "D_M04_AFTER_1"
+					"who": "DED",
+					"text": "m05.brief.01"
+				},
+				{
+					"who": "VARGA",
+					"text": "m05.brief.02"
+				},
+				{
+					"who": "LIDA",
+					"text": "m05.brief.03"
 				},
 				{
 					"who": "PELMEN",
-					"text": "D_M04_AFTER_2"
+					"text": "m05.brief.04"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DED",
+						"text": "m05.radio.start",
+						"noise": true
+					}
+				],
+				"bridge_1": [
+					{
+						"who": "PELMEN",
+						"text": "m05.radio.bridge_1"
+					}
+				],
+				"aa_fire_north": [
+					{
+						"who": "INIY",
+						"text": "m05.radio.aa_fire_north"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m05.radio.aa_fire_north_2"
+					}
+				],
+				"bridge_2": [
+					{
+						"who": "DED",
+						"text": "m05.radio.bridge_2",
+						"noise": true
+					}
+				],
+				"column_close": [
+					{
+						"who": "DED",
+						"text": "m05.radio.column_close",
+						"noise": true
+					}
+				],
+				"grey_bridge_3": [
+					{
+						"who": "PELMEN",
+						"text": "m05.radio.grey_bridge_3"
+					},
+					{
+						"who": "INIY",
+						"text": "m05.radio.grey_bridge_3_3"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m05.radio.grey_bridge_3_4"
+					},
+					{
+						"who": "DED",
+						"text": "m05.radio.grey_bridge_3_5",
+						"noise": true
+					}
+				],
+				"defeat": [
+					{
+						"who": "DED",
+						"text": "m05.radio.defeat",
+						"noise": true
+					}
+				]
+			}
+		},
+		"m06": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m06.brief.01"
 				},
 				{
-					"who": "DID",
-					"text": "D_M04_AFTER_3"
+					"who": "PELMEN",
+					"text": "m06.brief.02"
+				},
+				{
+					"who": "VARGA",
+					"text": "m06.brief.03"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.start"
+					},
+					{
+						"who": "DED",
+						"text": "m06.radio.start_2",
+						"noise": true
+					},
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.start_3"
+					}
+				],
+				"wave_1": [
+					{
+						"who": "DED",
+						"text": "m06.radio.wave_1",
+						"noise": true
+					}
+				],
+				"wave_1_done": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.wave_1_done"
+					}
+				],
+				"tank_lost": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.tank_lost"
+					}
+				],
+				"wave_2": [
+					{
+						"who": "DED",
+						"text": "m06.radio.wave_2",
+						"noise": true
+					}
+				],
+				"pelmen_save": [
+					{
+						"who": "PELMEN",
+						"text": "m06.radio.pelmen_save"
+					}
+				],
+				"bulldozer_pontoon_rescue": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.bulldozer_pontoon_rescue"
+					}
+				],
+				"pelmen_admits_fear": [
+					{
+						"who": "PELMEN",
+						"text": "m06.radio.pelmen_admits_fear"
+					}
+				],
+				"half_crossed": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.half_crossed"
+					}
+				],
+				"wave_3": [
+					{
+						"who": "DED",
+						"text": "m06.radio.wave_3",
+						"noise": true
+					}
+				],
+				"crossing_done": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.crossing_done"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m06.radio.crossing_done_2"
+					},
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.crossing_done_3"
+					}
+				],
+				"defeat": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.defeat"
+					}
+				]
+			}
+		},
+		"m07": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m07.brief.01"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m07.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "m07.brief.03"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m07.brief.04"
+				},
+				{
+					"who": "DED",
+					"text": "m07.brief.05"
+				},
+				{
+					"who": "LIDA",
+					"text": "m07.brief.06"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "KOVTUN",
+						"text": "m07.radio.start"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m07.radio.start_2"
+					},
+					{
+						"who": "KOVTUN",
+						"text": "m07.radio.start_3"
+					}
+				],
+				"enemy_1": [
+					{
+						"who": "DED",
+						"text": "m07.radio.enemy_1",
+						"noise": true
+					},
+					{
+						"who": "KOVTUN",
+						"text": "m07.radio.enemy_1_2"
+					}
+				],
+				"transport_hit": [
+					{
+						"who": "TRANSPORT_PILOT",
+						"text": "m07.radio.transport_hit"
+					},
+					{
+						"who": "KOVTUN",
+						"text": "m07.radio.transport_hit_2"
+					},
+					{
+						"who": "TRANSPORT_PILOT",
+						"text": "m07.radio.transport_hit_3"
+					},
+					{
+						"who": "KOVTUN",
+						"text": "m07.radio.transport_hit_4"
+					}
+				],
+				"enemy_2": [
+					{
+						"who": "DED",
+						"text": "m07.radio.enemy_2",
+						"noise": true
+					},
+					{
+						"who": "PELMEN",
+						"text": "m07.radio.enemy_2_2"
+					}
+				],
+				"near_capital": [
+					{
+						"who": "TRANSPORT_PILOT",
+						"text": "m07.radio.near_capital"
+					}
+				],
+				"final_gag_1": [
+					{
+						"who": "TRANSPORT_PILOT",
+						"text": "m07.radio.final_gag_1"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m07.radio.final_gag_3"
+					},
+					{
+						"who": "KOVTUN",
+						"text": "m07.radio.final_gag_4"
+					},
+					{
+						"who": "DED",
+						"text": "m07.radio.final_gag_5",
+						"noise": true
+					}
+				],
+				"defeat": [
+					{
+						"who": "DED",
+						"text": "m07.radio.defeat",
+						"noise": true
+					}
+				]
+			}
+		},
+		"m08": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m08.brief.01"
+				},
+				{
+					"who": "VARGA",
+					"text": "m08.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "m08.brief.03"
+				},
+				{
+					"who": "INIY",
+					"text": "m08.brief.04"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m08.brief.05"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DED",
+						"text": "m08.radio.start"
+					}
+				],
+				"scouts_down": [
+					{
+						"who": "DED",
+						"text": "m08.radio.scouts_down"
+					}
+				],
+				"baron_call": [
+					{
+						"who": "BARON",
+						"text": "m08.radio.baron_call"
+					},
+					{
+						"who": "DED",
+						"text": "m08.radio.baron_call_2"
+					},
+					{
+						"who": "BARON",
+						"text": "m08.radio.baron_call_3"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m08.radio.baron_call_4"
+					}
+				],
+				"player_breaks_formation": [
+					{
+						"who": "DED",
+						"text": "m08.radio.player_breaks_formation"
+					},
+					{
+						"who": "INIY",
+						"text": "m08.radio.player_breaks_formation_2"
+					},
+					{
+						"who": "DED",
+						"text": "m08.radio.player_breaks_formation_3"
+					}
+				],
+				"trap_start": [
+					{
+						"who": "BARON",
+						"text": "m08.radio.trap_start"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m08.radio.trap_start_2"
+					}
+				],
+				"trap_fight": [
+					{
+						"who": "DED",
+						"text": "m08.radio.trap_fight"
+					}
+				],
+				"ded_shields": [
+					{
+						"who": "DED",
+						"text": "m08.radio.ded_shields"
+					}
+				],
+				"ded_hit": [
+					{
+						"who": "DED",
+						"text": "m08.radio.ded_hit"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m08.radio.ded_hit_2"
+					},
+					{
+						"who": "DED",
+						"text": "m08.radio.ded_hit_3"
+					}
+				],
+				"ded_down": [
+					{
+						"who": "DED",
+						"text": "m08.radio.ded_down"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m08.radio.ded_down_2"
+					}
+				],
+				"pelmen_fears_for_iniy": [
+					{
+						"who": "PELMEN",
+						"text": "m08.radio.pelmen_fears_for_iniy"
+					},
+					{
+						"who": "DED",
+						"text": "m08.radio.pelmen_fears_for_iniy_2"
+					}
+				],
+				"player_heavy_hit_2": [
+					{
+						"who": "BARON",
+						"text": "m08.radio.player_heavy_hit_2"
+					}
+				],
+				"limp_start": [
+					{
+						"who": "INIY",
+						"text": "m08.radio.limp_start"
+					}
+				],
+				"limp_radio": [
+					{
+						"who": "DISPATCHER",
+						"text": "m08.radio.limp_radio"
+					}
+				],
+				"limp_mid": [
+					{
+						"who": "INIY",
+						"text": "m08.radio.limp_mid"
+					}
+				],
+				"engine_stops": [
+					{
+						"who": "INIY",
+						"text": "m08.radio.engine_stops"
+					}
+				],
+				"river_visible": [
+					{
+						"who": "INIY",
+						"text": "m08.radio.river_visible"
+					}
+				],
+				"rescue": [
+					{
+						"who": "BULDOZER",
+						"text": "m08.radio.rescue"
+					},
+					{
+						"who": "INIY",
+						"text": "m08.radio.rescue_2"
+					}
+				],
+				"rescue_team_secured": [
+					{
+						"who": "BULDOZER",
+						"text": "m08.radio.rescue_team_secured"
+					}
+				],
+				"defeat": [
+					{
+						"who": "DISPATCHER",
+						"text": "m08.radio.defeat"
+					}
+				]
+			}
+		},
+		"m09": {
+			"briefing": [
+				{
+					"who": "VARGA",
+					"text": "m09.brief.01"
+				},
+				{
+					"who": "DED",
+					"text": "m09.brief.02",
+					"noise": true
+				},
+				{
+					"who": "LIDA",
+					"text": "m09.brief.03"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m09.brief.04"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DED",
+						"text": "m09.radio.start",
+						"noise": true
+					}
+				],
+				"searchlights_on": [
+					{
+						"who": "SEARCHLIGHT_OP",
+						"text": "m09.radio.searchlights_on"
+					}
+				],
+				"first_contact": [
+					{
+						"who": "PELMEN",
+						"text": "m09.radio.first_contact"
+					},
+					{
+						"who": "INIY",
+						"text": "m09.radio.first_contact_2"
+					}
+				],
+				"first_kill": [
+					{
+						"who": "DED",
+						"text": "m09.radio.first_kill",
+						"noise": true
+					},
+					{
+						"who": "PELMEN",
+						"text": "m09.radio.first_kill_2"
+					},
+					{
+						"who": "DED",
+						"text": "m09.radio.first_kill_3",
+						"noise": true
+					},
+					{
+						"who": "PELMEN",
+						"text": "m09.radio.first_kill_4"
+					}
+				],
+				"searchlight_lost": [
+					{
+						"who": "SEARCHLIGHT_OP",
+						"text": "m09.radio.searchlight_lost"
+					}
+				],
+				"enemy_tracers": [
+					{
+						"who": "INIY",
+						"text": "m09.radio.enemy_tracers"
+					}
+				],
+				"depot_hit": [
+					{
+						"who": "VARGA",
+						"text": "m09.radio.depot_hit",
+						"noise": true
+					}
+				],
+				"pelmen_lost": [
+					{
+						"who": "PELMEN",
+						"text": "m09.radio.pelmen_lost"
+					},
+					{
+						"who": "INIY",
+						"text": "m09.radio.pelmen_lost_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m09.radio.pelmen_lost_3"
+					}
+				],
+				"last_enemy": [
+					{
+						"who": "DED",
+						"text": "m09.radio.last_enemy",
+						"noise": true
+					}
+				],
+				"victory": [
+					{
+						"who": "DED",
+						"text": "m09.radio.victory",
+						"noise": true
+					}
+				],
+				"defeat": [
+					{
+						"who": "DED",
+						"text": "m09.radio.defeat",
+						"noise": true
+					}
+				]
+			}
+		},
+		"m10": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m10.brief.01",
+					"noise": true
+				},
+				{
+					"who": "HANNA",
+					"text": "m10.brief.02"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m10.brief.03"
+				},
+				{
+					"who": "HANNA",
+					"text": "m10.brief.04"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m10.brief.05"
+				},
+				{
+					"who": "DED",
+					"text": "m10.brief.06",
+					"noise": true
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "HANNA",
+						"text": "m10.radio.start"
+					}
+				],
+				"crew_argue_1": [
+					{
+						"who": "MYRON",
+						"text": "m10.radio.crew_argue_1"
+					},
+					{
+						"who": "STAS",
+						"text": "m10.radio.crew_argue_2"
+					},
+					{
+						"who": "MYRON",
+						"text": "m10.radio.crew_argue_3"
+					},
+					{
+						"who": "HANNA",
+						"text": "m10.radio.crew_argue_4"
+					}
+				],
+				"gunner_intro": [
+					{
+						"who": "TYMKO",
+						"text": "m10.radio.gunner_intro"
+					},
+					{
+						"who": "HANNA",
+						"text": "m10.radio.gunner_intro_2"
+					},
+					{
+						"who": "TYMKO",
+						"text": "m10.radio.gunner_intro_3"
+					}
+				],
+				"enemy_patrol_alert": [
+					{
+						"who": "HANNA",
+						"text": "m10.radio.enemy_patrol_alert"
+					}
+				],
+				"enemy_patrol": [
+					{
+						"who": "INIY",
+						"text": "m10.radio.enemy_patrol"
+					}
+				],
+				"enemy_patrol_done": [
+					{
+						"who": "HANNA",
+						"text": "m10.radio.enemy_patrol_done"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m10.radio.enemy_patrol_done_2"
+					},
+					{
+						"who": "HANNA",
+						"text": "m10.radio.enemy_patrol_done_3"
+					}
+				],
+				"recon_mark_1": [
+					{
+						"who": "INIY",
+						"text": "m10.radio.recon_mark_1"
+					},
+					{
+						"who": "HANNA",
+						"text": "m10.radio.recon_mark_2"
+					}
+				],
+				"bombing_run": [
+					{
+						"who": "HANNA",
+						"text": "m10.radio.bombing_run"
+					},
+					{
+						"who": "MYRON",
+						"text": "m10.radio.bombing_run_2"
+					}
+				],
+				"bombs_away": [
+					{
+						"who": "HANNA",
+						"text": "m10.radio.bombs_away"
+					}
+				],
+				"victory": [
+					{
+						"who": "DED",
+						"text": "m10.radio.victory",
+						"noise": true
+					},
+					{
+						"who": "INIY",
+						"text": "m10.radio.victory_2"
+					}
+				],
+				"defeat": [
+					{
+						"who": "HANNA",
+						"text": "m10.radio.defeat"
+					}
+				]
+			}
+		},
+		"m11": {
+			"briefing": [
+				{
+					"who": "HANNA",
+					"text": "m11.brief.01"
+				},
+				{
+					"who": "INIY",
+					"text": "m11.brief.02"
+				},
+				{
+					"who": "HANNA",
+					"text": "m11.brief.03"
+				},
+				{
+					"who": "VARGA",
+					"text": "m11.brief.04"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m11.brief.05"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "HANNA",
+						"text": "m11.radio.start"
+					}
+				],
+				"clouds": [
+					{
+						"who": "MYRON",
+						"text": "m11.radio.clouds"
+					},
+					{
+						"who": "HANNA",
+						"text": "m11.radio.clouds_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m11.radio.clouds_3"
+					},
+					{
+						"who": "HANNA",
+						"text": "m11.radio.clouds_4"
+					}
+				],
+				"ambush": [
+					{
+						"who": "PELMEN",
+						"text": "m11.radio.ambush"
+					}
+				],
+				"escort_cut": [
+					{
+						"who": "PELMEN",
+						"text": "m11.radio.escort_cut"
+					}
+				],
+				"gunner_panic": [
+					{
+						"who": "TYMKO",
+						"text": "m11.radio.gunner_panic"
+					},
+					{
+						"who": "HANNA",
+						"text": "m11.radio.gunner_panic_2"
+					},
+					{
+						"who": "TYMKO",
+						"text": "m11.radio.gunner_panic_3"
+					}
+				],
+				"player_to_gun": [
+					{
+						"who": "HANNA",
+						"text": "m11.radio.player_to_gun"
+					},
+					{
+						"who": "TYMKO",
+						"text": "m11.radio.player_to_gun_3"
+					},
+					{
+						"who": "INIY",
+						"text": "m11.radio.player_to_gun_4"
+					}
+				],
+				"tail_kill_1": [
+					{
+						"who": "HANNA",
+						"text": "m11.radio.tail_kill_1"
+					},
+					{
+						"who": "TYMKO",
+						"text": "m11.radio.tail_kill_2"
+					}
+				],
+				"tail_hit": [
+					{
+						"who": "STAS",
+						"text": "m11.radio.tail_hit"
+					},
+					{
+						"who": "MYRON",
+						"text": "m11.radio.tail_hit_2"
+					},
+					{
+						"who": "HANNA",
+						"text": "m11.radio.tail_hit_3"
+					}
+				],
+				"ammo_low": [
+					{
+						"who": "TYMKO",
+						"text": "m11.radio.ammo_low"
+					}
+				],
+				"timko_helps": [
+					{
+						"who": "TYMKO",
+						"text": "m11.radio.timko_helps"
+					}
+				],
+				"pelmen_breaks_through": [
+					{
+						"who": "PELMEN",
+						"text": "m11.radio.pelmen_breaks_through"
+					}
+				],
+				"pelmen_cover_retreat": [
+					{
+						"who": "PELMEN",
+						"text": "m11.radio.pelmen_cover_retreat"
+					}
+				],
+				"enemies_flee": [
+					{
+						"who": "HANNA",
+						"text": "m11.radio.enemies_flee"
+					}
+				],
+				"limp_home": [
+					{
+						"who": "STAS",
+						"text": "m11.radio.limp_home"
+					},
+					{
+						"who": "HANNA",
+						"text": "m11.radio.limp_home_2"
+					}
+				],
+				"victory": [
+					{
+						"who": "HANNA",
+						"text": "m11.radio.victory"
+					},
+					{
+						"who": "TYMKO",
+						"text": "m11.radio.victory_2"
+					}
+				],
+				"defeat": [
+					{
+						"who": "HANNA",
+						"text": "m11.radio.defeat"
+					}
+				]
+			}
+		},
+		"m12": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m12.brief.01"
+				},
+				{
+					"who": "VARGA",
+					"text": "m12.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "m12.brief.03"
+				},
+				{
+					"who": "HANNA",
+					"text": "m12.brief.04"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "INIY",
+						"text": "m12.radio.start"
+					},
+					{
+						"who": "MYRON",
+						"text": "m12.radio.start_2"
+					},
+					{
+						"who": "STAS",
+						"text": "m12.radio.start_3"
+					}
+				],
+				"vels_report": [
+					{
+						"who": "DED",
+						"text": "m12.radio.vels_report",
+						"noise": true
+					},
+					{
+						"who": "INIY",
+						"text": "m12.radio.vels_report_2"
+					},
+					{
+						"who": "DED",
+						"text": "m12.radio.vels_report_3",
+						"noise": true
+					}
+				],
+				"target_visible": [
+					{
+						"who": "MYRON",
+						"text": "m12.radio.target_visible"
+					}
+				],
+				"bomb_run_1": [
+					{
+						"who": "INIY",
+						"text": "m12.radio.bomb_run_1"
+					}
+				],
+				"bomb_run_1_done": [
+					{
+						"who": "TYMKO",
+						"text": "m12.radio.bomb_run_1_done"
+					}
+				],
+				"aa_wakes": [
+					{
+						"who": "STAS",
+						"text": "m12.radio.aa_wakes"
+					}
+				],
+				"bomb_run_2": [
+					{
+						"who": "INIY",
+						"text": "m12.radio.bomb_run_2"
+					}
+				],
+				"bomb_run_2_done": [
+					{
+						"who": "MYRON",
+						"text": "m12.radio.bomb_run_2_done"
+					}
+				],
+				"night_fighters": [
+					{
+						"who": "TYMKO",
+						"text": "m12.radio.night_fighters"
+					},
+					{
+						"who": "INIY",
+						"text": "m12.radio.night_fighters_2"
+					},
+					{
+						"who": "TYMKO",
+						"text": "m12.radio.night_fighters_3"
+					}
+				],
+				"timko_kill": [
+					{
+						"who": "TYMKO",
+						"text": "m12.radio.timko_kill"
+					},
+					{
+						"who": "HANNA",
+						"text": "m12.radio.timko_kill_2",
+						"noise": true
+					}
+				],
+				"victory": [
+					{
+						"who": "DED",
+						"text": "m12.radio.victory",
+						"noise": true
+					},
+					{
+						"who": "DED",
+						"text": "m12.radio.victory_2",
+						"noise": true
+					}
+				],
+				"defeat": [
+					{
+						"who": "INIY",
+						"text": "m12.radio.defeat"
+					}
+				]
+			}
+		},
+		"m13": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m13.brief.01"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m13.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "m13.brief.03"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m13.brief.04"
+				},
+				{
+					"who": "DED",
+					"text": "m13.brief.05"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m13.brief.06"
+				},
+				{
+					"who": "DED",
+					"text": "m13.brief.07"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m13.brief.08"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.start"
+					},
+					{
+						"who": "INIY",
+						"text": "m13.radio.start_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.start_3"
+					}
+				],
+				"convoy_visible": [
+					{
+						"who": "INIY",
+						"text": "m13.radio.convoy_visible"
+					}
+				],
+				"decoy_inspected": [
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.decoy_inspected"
+					}
+				],
+				"ambush": [
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.ambush"
+					},
+					{
+						"who": "INIY",
+						"text": "m13.radio.ambush_2"
+					},
+					{
+						"who": "DED",
+						"text": "m13.radio.ambush_3",
+						"noise": true
+					}
+				],
+				"reserve_arrives": [
+					{
+						"who": "RESERVE_FLIGHT",
+						"text": "m13.radio.reserve_arrives"
+					}
+				],
+				"ambush_cleared": [
+					{
+						"who": "DED",
+						"text": "m13.radio.ambush_cleared",
+						"noise": true
+					}
+				],
+				"real_convoy_visible": [
+					{
+						"who": "INIY",
+						"text": "m13.radio.real_convoy_visible"
+					}
+				],
+				"pelmen_angry": [
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.pelmen_angry"
+					}
+				],
+				"pelmen_angry_kill": [
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.pelmen_angry_kill"
+					}
+				],
+				"last_truck": [
+					{
+						"who": "INIY",
+						"text": "m13.radio.last_truck"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.last_truck_2"
+					}
+				],
+				"victory": [
+					{
+						"who": "DED",
+						"text": "m13.radio.victory",
+						"noise": true
+					},
+					{
+						"who": "PELMEN",
+						"text": "m13.radio.victory_2"
+					}
+				],
+				"defeat": [
+					{
+						"who": "DED",
+						"text": "m13.radio.defeat",
+						"noise": true
+					}
+				]
+			}
+		},
+		"m14": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m14.brief.01"
+				},
+				{
+					"who": "INIY",
+					"text": "m14.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "m14.brief.03"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m14.brief.04"
+				},
+				{
+					"who": "LIDA",
+					"text": "m14.brief.05"
+				},
+				{
+					"who": "DED",
+					"text": "m14.brief.06"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m14.brief.07"
+				},
+				{
+					"who": "DED",
+					"text": "m14.brief.08"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DED",
+						"text": "m14.radio.start",
+						"noise": true
+					}
+				],
+				"pelmen_decoy": [
+					{
+						"who": "PELMEN",
+						"text": "m14.radio.pelmen_decoy"
+					}
+				],
+				"above_300": [
+					{
+						"who": "DED",
+						"text": "m14.radio.above_300",
+						"noise": true
+					}
+				],
+				"radar_alert_2": [
+					{
+						"who": "DED",
+						"text": "m14.radio.radar_alert_2",
+						"noise": true
+					}
+				],
+				"canyon_tight": [
+					{
+						"who": "INIY",
+						"text": "m14.radio.canyon_tight"
+					},
+					{
+						"who": "DED",
+						"text": "m14.radio.canyon_tight_2",
+						"noise": true
+					},
+					{
+						"who": "PELMEN",
+						"text": "m14.radio.canyon_tight_3"
+					}
+				],
+				"pelmen_chased": [
+					{
+						"who": "PELMEN",
+						"text": "m14.radio.pelmen_chased"
+					}
+				],
+				"radar_visible": [
+					{
+						"who": "INIY",
+						"text": "m14.radio.radar_visible"
+					}
+				],
+				"radar_destroyed": [
+					{
+						"who": "INIY",
+						"text": "m14.radio.radar_destroyed"
+					},
+					{
+						"who": "DED",
+						"text": "m14.radio.radar_destroyed_2",
+						"noise": true
+					},
+					{
+						"who": "PELMEN",
+						"text": "m14.radio.radar_destroyed_3"
+					},
+					{
+						"who": "INIY",
+						"text": "m14.radio.radar_destroyed_4"
+					}
+				],
+				"victory": [
+					{
+						"who": "DED",
+						"text": "m14.radio.victory",
+						"noise": true
+					}
+				],
+				"defeat": [
+					{
+						"who": "DED",
+						"text": "m14.radio.defeat",
+						"noise": true
+					}
+				]
+			}
+		},
+		"m15": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m15.brief.01"
+				},
+				{
+					"who": "LIDA",
+					"text": "m15.brief.02"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m15.brief.03"
+				},
+				{
+					"who": "DED",
+					"text": "m15.brief.04"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.start"
+					},
+					{
+						"who": "INIY",
+						"text": "m15.radio.start_2"
+					}
+				],
+				"torpedo_wave_1": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.torpedo_wave_1"
+					}
+				],
+				"torpedo_hit_ship": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.torpedo_hit_ship"
+					}
+				],
+				"signal_damaged": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.signal_damaged"
+					}
+				],
+				"signal_restored": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.signal_restored"
+					}
+				],
+				"torpedo_wave_1_done": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.torpedo_wave_1_done"
+					}
+				],
+				"escort_damaged_ship": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.escort_damaged_ship"
+					}
+				],
+				"tug_arrives": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.tug_arrives"
+					}
+				],
+				"bombers": [
+					{
+						"who": "DED",
+						"text": "m15.radio.bombers",
+						"noise": true
+					}
+				],
+				"ace_appears": [
+					{
+						"who": "PELMEN",
+						"text": "m15.radio.ace_appears"
+					}
+				],
+				"ace_on_tail": [
+					{
+						"who": "INIY",
+						"text": "m15.radio.ace_on_tail"
+					}
+				],
+				"pelmen_saves_2": [
+					{
+						"who": "PELMEN",
+						"text": "m15.radio.pelmen_saves_2"
+					},
+					{
+						"who": "INIY",
+						"text": "m15.radio.pelmen_saves_3"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m15.radio.pelmen_saves_4"
+					},
+					{
+						"who": "DED",
+						"text": "m15.radio.pelmen_saves_5",
+						"noise": true
+					},
+					{
+						"who": "PELMEN",
+						"text": "m15.radio.pelmen_saves_6"
+					}
+				],
+				"torpedo_wave_2": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.torpedo_wave_2"
+					}
+				],
+				"torpedo_wave_2_done": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.torpedo_wave_2_done"
+					}
+				],
+				"victory": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.victory"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m15.radio.victory_2"
+					}
+				],
+				"defeat": [
+					{
+						"who": "YAKIR",
+						"text": "m15.radio.defeat"
+					}
+				]
+			}
+		},
+		"m16": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m16.brief.01"
+				},
+				{
+					"who": "HANNA",
+					"text": "m16.brief.02"
+				},
+				{
+					"who": "INIY",
+					"text": "m16.brief.03"
+				},
+				{
+					"who": "HANNA",
+					"text": "m16.brief.04"
+				},
+				{
+					"who": "LIDA",
+					"text": "m16.brief.05"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "HANNA",
+						"text": "m16.radio.start"
+					},
+					{
+						"who": "MYRON",
+						"text": "m16.radio.start_2"
+					},
+					{
+						"who": "STAS",
+						"text": "m16.radio.start_3"
+					}
+				],
+				"flak": [
+					{
+						"who": "HANNA",
+						"text": "m16.radio.flak"
+					}
+				],
+				"base_visible": [
+					{
+						"who": "MYRON",
+						"text": "m16.radio.base_visible"
+					}
+				],
+				"grey_planes_on_ground": [
+					{
+						"who": "INIY",
+						"text": "m16.radio.grey_planes_on_ground"
+					},
+					{
+						"who": "HANNA",
+						"text": "m16.radio.grey_planes_on_ground_2"
+					}
+				],
+				"varga_car": [
+					{
+						"who": "TYMKO",
+						"text": "m16.radio.varga_car"
+					},
+					{
+						"who": "INIY",
+						"text": "m16.radio.varga_car_2"
+					}
+				],
+				"varga_escape_2": [
+					{
+						"who": "INIY",
+						"text": "m16.radio.varga_escape_2"
+					},
+					{
+						"who": "HANNA",
+						"text": "m16.radio.varga_escape_3"
+					}
+				],
+				"evidence_photo": [
+					{
+						"who": "INIY",
+						"text": "m16.radio.evidence_photo"
+					}
+				],
+				"aa_suppressed": [
+					{
+						"who": "HANNA",
+						"text": "m16.radio.aa_suppressed"
+					}
+				],
+				"bomb_run": [
+					{
+						"who": "INIY",
+						"text": "m16.radio.bomb_run"
+					}
+				],
+				"bombs_away": [
+					{
+						"who": "HANNA",
+						"text": "m16.radio.bombs_away"
+					}
+				],
+				"fighters": [
+					{
+						"who": "TYMKO",
+						"text": "m16.radio.fighters"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m16.radio.fighters_2"
+					}
+				],
+				"victory": [
+					{
+						"who": "DED",
+						"text": "m16.radio.victory",
+						"noise": true
+					},
+					{
+						"who": "INIY",
+						"text": "m16.radio.victory_2"
+					},
+					{
+						"who": "DED",
+						"text": "m16.radio.victory_3",
+						"noise": true
+					}
+				],
+				"defeat": [
+					{
+						"who": "HANNA",
+						"text": "m16.radio.defeat"
+					}
+				]
+			}
+		},
+		"m17": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m17.brief.01"
+				},
+				{
+					"who": "INIY",
+					"text": "m17.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "m17.brief.03"
+				},
+				{
+					"who": "DED",
+					"text": "m17.brief.03_2"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m17.brief.04"
+				},
+				{
+					"who": "DED",
+					"text": "m17.brief.05"
+				},
+				{
+					"who": "INIY",
+					"text": "m17.brief.06"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DED",
+						"text": "m17.radio.start",
+						"noise": true
+					}
+				],
+				"baron_call": [
+					{
+						"who": "BARON",
+						"text": "m17.radio.baron_call"
+					},
+					{
+						"who": "INIY",
+						"text": "m17.radio.baron_call_2"
+					},
+					{
+						"who": "BARON",
+						"text": "m17.radio.baron_call_3"
+					}
+				],
+				"baron_taunt_1": [
+					{
+						"who": "BARON",
+						"text": "m17.radio.baron_taunt_1"
+					},
+					{
+						"who": "BARON",
+						"text": "m17.radio.baron_taunt_2"
+					}
+				],
+				"baron_taunt_2_reply": [
+					{
+						"who": "INIY",
+						"text": "m17.radio.baron_taunt_2_reply"
+					}
+				],
+				"baron_hit": [
+					{
+						"who": "BARON",
+						"text": "m17.radio.baron_hit"
+					}
+				],
+				"player_hit": [
+					{
+						"who": "BARON",
+						"text": "m17.radio.player_hit"
+					}
+				],
+				"duel_won": [
+					{
+						"who": "BARON",
+						"text": "m17.radio.duel_won"
+					},
+					{
+						"who": "INIY",
+						"text": "m17.radio.duel_won_2"
+					}
+				],
+				"grey_attacker_appears_2": [
+					{
+						"who": "BARON",
+						"text": "m17.radio.grey_attacker_appears_2"
+					}
+				],
+				"both_damaged_1": [
+					{
+						"who": "INIY",
+						"text": "m17.radio.both_damaged_1"
+					},
+					{
+						"who": "BARON",
+						"text": "m17.radio.both_damaged_2"
+					}
+				],
+				"pelmen_worry": [
+					{
+						"who": "PELMEN",
+						"text": "m17.radio.pelmen_worry"
+					},
+					{
+						"who": "DED",
+						"text": "m17.radio.pelmen_worry_2",
+						"noise": true
+					}
+				],
+				"defeat": [
+					{
+						"who": "PELMEN",
+						"text": "m17.radio.defeat"
+					}
+				]
+			}
+		},
+		"m18": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m18.brief.01"
+				},
+				{
+					"who": "LIDA",
+					"text": "m18.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "m18.brief.03"
+				},
+				{
+					"who": "INIY",
+					"text": "m18.brief.04"
+				},
+				{
+					"who": "DED",
+					"text": "m18.brief.05"
+				},
+				{
+					"who": "DED",
+					"text": "m18.brief.05_2"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "DED",
+						"text": "m18.radio.start"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m18.radio.start_2"
+					},
+					{
+						"who": "INIY",
+						"text": "m18.radio.start_3"
+					},
+					{
+						"who": "DED",
+						"text": "m18.radio.start_4"
+					},
+					{
+						"who": "DED",
+						"text": "m18.radio.start_4_part_2"
+					}
+				],
+				"battery_1": [
+					{
+						"who": "DED",
+						"text": "m18.radio.battery_1"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m18.radio.battery_5"
+					}
+				],
+				"ded_one_hand": [
+					{
+						"who": "DED",
+						"text": "m18.radio.ded_one_hand"
+					}
+				],
+				"heavy_flak": [
+					{
+						"who": "INIY",
+						"text": "m18.radio.heavy_flak"
+					}
+				],
+				"fighters_scramble": [
+					{
+						"who": "PELMEN",
+						"text": "m18.radio.fighters_scramble"
+					}
+				],
+				"half_batteries": [
+					{
+						"who": "DED",
+						"text": "m18.radio.half_batteries"
+					}
+				],
+				"grey_glimpse": [
+					{
+						"who": "INIY",
+						"text": "m18.radio.grey_glimpse"
+					},
+					{
+						"who": "DED",
+						"text": "m18.radio.grey_glimpse_2"
+					}
+				],
+				"last_battery": [
+					{
+						"who": "INIY",
+						"text": "m18.radio.last_battery"
+					}
+				],
+				"victory": [
+					{
+						"who": "DED",
+						"text": "m18.radio.victory"
+					},
+					{
+						"who": "DED",
+						"text": "m18.radio.victory_part_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m18.radio.victory_2"
+					},
+					{
+						"who": "DED",
+						"text": "m18.radio.victory_3"
+					}
+				],
+				"defeat": [
+					{
+						"who": "DED",
+						"text": "m18.radio.defeat"
+					}
+				]
+			}
+		},
+		"m19": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "m19.brief.01"
+				},
+				{
+					"who": "HANNA",
+					"text": "m19.brief.02"
+				},
+				{
+					"who": "LIDA",
+					"text": "m19.brief.03"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m19.brief.04"
+				},
+				{
+					"who": "HANNA",
+					"text": "m19.brief.05"
+				},
+				{
+					"who": "DED",
+					"text": "m19.brief.06"
+				}
+			],
+			"radio": {
+				"start": [
+					{
+						"who": "HANNA",
+						"text": "m19.radio.start"
+					},
+					{
+						"who": "BULDOZER",
+						"text": "m19.radio.start_2"
+					},
+					{
+						"who": "INIY",
+						"text": "m19.radio.start_3"
+					},
+					{
+						"who": "BULDOZER",
+						"text": "m19.radio.start_4"
+					}
+				],
+				"korven_fighters": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.korven_fighters"
+					},
+					{
+						"who": "DED",
+						"text": "m19.radio.korven_fighters_2"
+					}
+				],
+				"flak": [
+					{
+						"who": "MYRON",
+						"text": "m19.radio.flak"
+					},
+					{
+						"who": "STAS",
+						"text": "m19.radio.flak_2"
+					}
+				],
+				"timko": [
+					{
+						"who": "TYMKO",
+						"text": "m19.radio.timko"
+					}
+				],
+				"gate_run": [
+					{
+						"who": "HANNA",
+						"text": "m19.radio.gate_run"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.gate_run_2"
+					}
+				],
+				"gate_hit_2": [
+					{
+						"who": "BULDOZER",
+						"text": "m19.radio.gate_hit_2"
+					},
+					{
+						"who": "HANNA",
+						"text": "m19.radio.gate_hit_3"
+					}
+				],
+				"bulldozer_guns_silenced": [
+					{
+						"who": "BULDOZER",
+						"text": "m19.radio.bulldozer_guns_silenced"
+					}
+				],
+				"airstrip_taken": [
+					{
+						"who": "BULDOZER",
+						"text": "m19.radio.airstrip_taken"
+					}
+				],
+				"ded_lands": [
+					{
+						"who": "DED",
+						"text": "m19.radio.ded_lands"
+					},
+					{
+						"who": "INIY",
+						"text": "m19.radio.ded_lands_2"
+					},
+					{
+						"who": "DED",
+						"text": "m19.radio.ded_lands_3"
+					}
+				],
+				"phase2.start": [
+					{
+						"who": "LIDA",
+						"text": "m19.radio.phase2.start",
+						"noise": true
+					},
+					{
+						"who": "DED",
+						"text": "m19.radio.phase2.start_2",
+						"noise": true
+					}
+				],
+				"phase2.baron_arrives": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase2.baron_arrives"
+					}
+				],
+				"phase2.baron_sees_player": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.baron_sees_player"
+					},
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase2.baron_sees_player_2"
+					},
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.baron_sees_player_3"
+					}
+				],
+				"phase2.grey_emerge_2": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase2.grey_emerge_2"
+					},
+					{
+						"who": "KORVEN_PILOT",
+						"text": "m19.radio.phase2.grey_emerge_3"
+					},
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.grey_emerge_4"
+					}
+				],
+				"phase2.baron_turn": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.baron_turn"
+					},
+					{
+						"who": "DED",
+						"text": "m19.radio.phase2.baron_turn_2",
+						"noise": true
+					},
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.baron_turn_3"
+					},
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase2.baron_turn_4"
+					}
+				],
+				"phase2.baron_together_kill": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.baron_together_kill"
+					},
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase2.baron_together_kill_2"
+					}
+				],
+				"phase2.grey_ace": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase2.grey_ace"
+					}
+				],
+				"phase2.grey_ace_down": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.grey_ace_down"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase2.grey_ace_down_2"
+					}
+				],
+				"phase2.phase2_done": [
+					{
+						"who": "DED",
+						"text": "m19.radio.phase2.phase2_done",
+						"noise": true
+					}
+				],
+				"phase3.start": [
+					{
+						"who": "DED",
+						"text": "m19.radio.phase3.start",
+						"noise": true
+					}
+				],
+				"phase3.yakir_coastal_warning": [
+					{
+						"who": "YAKIR",
+						"text": "m19.radio.phase3.yakir_coastal_warning",
+						"noise": true
+					}
+				],
+				"phase3.chase": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.chase"
+					}
+				],
+				"phase3.varga_radio": [
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.varga_radio"
+					},
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.varga_radio_2"
+					},
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.varga_radio_3"
+					},
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.varga_radio_4"
+					},
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.varga_radio_5"
+					}
+				],
+				"phase3.grey_escort": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase3.grey_escort"
+					}
+				],
+				"phase3.baron_joins": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase3.baron_joins"
+					}
+				],
+				"phase3.fuel_warning": [
+					{
+						"who": "LIDA",
+						"text": "m19.radio.phase3.fuel_warning",
+						"noise": true
+					}
+				],
+				"phase3.near_coast": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.near_coast"
+					}
+				],
+				"phase3.fog_2": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.fog_2"
+					}
+				],
+				"phase3.fuel_out": [
+					{
+						"who": "LIDA",
+						"text": "m19.radio.phase3.fuel_out",
+						"noise": true
+					}
+				],
+				"phase3.varga_gone": [
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.varga_gone"
+					}
+				],
+				"phase3.ded_final": [
+					{
+						"who": "DED",
+						"text": "m19.radio.phase3.ded_final",
+						"noise": true
+					}
+				],
+				"phase3.victory": [
+					{
+						"who": "DED",
+						"text": "m19.radio.phase3.victory",
+						"noise": true
+					}
+				]
+			},
+			"final_grade": [
+				{
+					"who": "DED",
+					"text": "m19.final_grade.01"
+				},
+				{
+					"who": "INIY",
+					"text": "m19.final_grade.02"
+				},
+				{
+					"who": "DED",
+					"text": "m19.final_grade.03"
+				},
+				{
+					"who": "DED",
+					"text": "m19.final_grade.03_2"
 				}
 			]
 		}
 	},
-	"korven": {
-		"m02_after": [
-			{
-				"who": "RADIO_KORVEN",
-				"text": "D_M02_KORVEN_1"
-			}
-		],
-		"m03_after": [
-			{
-				"who": "RADIO_KORVEN",
-				"text": "D_M03_KORVEN_1"
-			},
-			{
-				"who": "RADIO_KORVEN",
-				"text": "D_M03_KORVEN_2"
-			}
-		],
-		"act1_end": [
-			{
-				"who": "RADIO_KORVEN",
-				"text": "D_KORVEN_ACT1_END_1"
-			}
-		]
-	},
-	"ratings": {
-		"1": [
-			"C_RATE_1_A",
-			"C_RATE_1_B"
-		],
-		"2": [
-			"C_RATE_2_A",
-			"C_RATE_2_B"
-		],
-		"3": [
-			"C_RATE_3_A",
-			"C_RATE_3_B"
-		],
-		"4": [
-			"C_RATE_4_A",
-			"C_RATE_4_B"
-		],
-		"5": [
-			"C_RATE_5_A",
-			"C_RATE_5_B"
-		],
-		"6": [
-			"C_RATE_6_A",
-			"C_RATE_6_B"
-		],
-		"7": [
-			"C_RATE_7_A",
-			"C_RATE_7_B"
-		],
-		"8": [
-			"C_RATE_8_A",
-			"C_RATE_8_B"
-		],
-		"9": [
-			"C_RATE_9_A",
-			"C_RATE_9_B"
-		],
-		"10": [
-			"C_RATE_10_A",
-			"C_RATE_10_B"
-		]
-	},
 	"speakers": {
-		"DID": "C_NAME_DID",
-		"PELMEN": "C_NAME_PELMEN",
-		"INIY": "C_NAME_INIY",
-		"LIDA": "C_NAME_LIDA",
-		"VARGA": "C_NAME_VARGA",
 		"BARON": "C_NAME_BARON",
+		"BULDOZER": "C_NAME_BULDOZER",
+		"CAPTION": "C_NAME_CAPTION",
+		"DED": "C_NAME_DED",
+		"DISPATCHER": "C_NAME_DISPATCHER",
+		"GORDYI_CAPTAIN": "C_NAME_GORDYI_CAPTAIN",
+		"GORDYI_WATCH": "C_NAME_GORDYI_WATCH",
+		"GREY": "C_NAME_GREY",
+		"HANNA": "C_NAME_HANNA",
+		"INIY": "C_NAME_INIY",
 		"KORNIYCHUK": "C_NAME_KORNIYCHUK",
+		"KORVEN_PILOT": "C_NAME_KORVEN_PILOT",
+		"KOVTUN": "C_NAME_KOVTUN",
+		"LIDA": "C_NAME_LIDA",
+		"MYRON": "C_NAME_MYRON",
+		"PELMEN": "C_NAME_PELMEN",
 		"RADIO_KORVEN": "C_NAME_RADIO_KORVEN",
-		"WATCH": "C_NAME_WATCH",
-		"CAPTAIN_GORDIY": "C_NAME_CAPTAIN_GORDIY",
-		"GREY_VOICE": "C_NAME_GREY_VOICE"
+		"RESERVE_FLIGHT": "C_NAME_RESERVE_FLIGHT",
+		"SEARCHLIGHT_OP": "C_NAME_SEARCHLIGHT_OP",
+		"STAS": "C_NAME_STAS",
+		"TRANSPORT_PILOT": "C_NAME_TRANSPORT_PILOT",
+		"TYMKO": "C_NAME_TYMKO",
+		"UNKNOWN_RADIO_VOICE": "C_NAME_UNKNOWN_RADIO_VOICE",
+		"VARGA": "C_NAME_VARGA",
+		"YAKIR": "C_NAME_YAKIR"
 	}
 }
