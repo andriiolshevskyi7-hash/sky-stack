@@ -55,6 +55,8 @@
 
 ✅ Усі 22. Портрети навмисно з намальованим тлом (віконце рації), без прозорості. Назва файлу = id мовця в JSON локалізації (`speaker`), тому три файли перейменовано: `portrait_did` → `portrait_ded`, `portrait_inii` → `portrait_iniy`, `portrait_searchlight` → `portrait_searchlight_op`.
 
+У грі лежать копії 288×288: однакова піксельна сітка 144×144, збільшена вдвічі; у кожній клітинці переважний колір оригіналу. Оригінали 1254×1254 — у `docs/art/portraits/`. Додано два силуети-заглушки: `portrait_unknown_radio_voice` і `portrait_reserve_flight`.
+
 | Персонаж | Файл |
 |---|---|
 | «Іній» | `portrait_iniy.png` |
@@ -94,13 +96,52 @@
 
 Справжніх нагород ще немає; поки їх замінюють медалі з `icons_status`. Коли намалюєш нагороди, клади їх у `assets/ui/awards/` (PNG на прозорому фоні).
 
-## Фони, головне меню, завантаження, логотип → `assets/` (чекаю архіви)
+## Фони, головне меню, завантаження, логотип → `assets/`
 
-| Що | Файл | Папка | Формат |
+| Що | Файл | Папка | Стан |
 |---|---|---|---|
-| 22 фони сцен (заставки) | `bg_*.png` (назви як у тебе) | `assets/backgrounds/scenes/` | без прозорості, альбомні (як концепти, 16:9) |
-| Фон головного меню | `bg_main_menu.png` | `assets/backgrounds/` | без прозорості, 16:9; ліва третина спокійна (там кнопки) |
-| 2 екрани завантаження | `loading_1.png`, `loading_2.png` | `assets/backgrounds/loading/` | без прозорості, 16:9 |
-| Логотип VALDMARK PILOT | `logo_valdmark_pilot.png` | `assets/ui/` | PNG на прозорому фоні |
+| Фони сцен (заставки) | `bg_*.png` | `assets/backgrounds/scenes/` | ✅ **18 із 22** (див. нижче), 1670–1672×941, 16:9, без прозорості |
+| Фон головного меню | `bg_main_menu.png` | `assets/backgrounds/` | ✅ 1672×941, без прозорості, ліва третина спокійна |
+| 2 екрани завантаження | `loading_1.png`, `loading_2.png` | `assets/backgrounds/loading/` | ✅ 1672×941, без прозорості |
+| Логотип VALDMARK PILOT | `logo_valdmark_pilot.png` | `assets/ui/` | ✅ 1774×887, справжня прозорість, чистий край на темному й світлому тлі |
 
-Якщо назви фонів сцен у тебе інші, залишай свої: я зіставлю їх із заставками в DIALOGUES.md і покажу таблицю.
+Прийшло 18 фонів сцен, а не 22. Разом із меню, двома екранами завантаження й логотипом це якраз 22 файли. Якщо 4 фони сцен ще будуть, клади їх у ту саму папку.
+
+На двох фонах є англійський текст: газета в `bg_ceasefire` («CEASEFIRE…») і табличка частот у `bg_radio_room` («FREQUENCIES»).
+
+Фони великі: 21 файл, разом ≈ 50 МБ. Коли робитимемо екран заставок, їх варто стиснути для APK.
+
+### Який фон до якої заставки (пропозиція)
+
+Заставки взято з `campaign/dialogues.json`, ремарки — з DIALOGUES.md.
+
+| Заставка | Фон | Чому |
+|---|---|---|
+| `gordyi` (пролог) | `bg_gordyi` | місток «Гордого», туман над морем |
+| `aerodrome_morning` | `bg_aerodrome_morning`, потім `bg_mess_hall` | назва та сама; ремарка каже «їдальня аеродрому» |
+| `after_m01` | `bg_airfield_day` | літак щойно сів, весь в інеї |
+| `varga_trust` | `bg_airfield_day` | ? (у ремарці місця немає) |
+| `siren` | `bg_mess_hall` | «Знову їдальня. Сніданок» |
+| `after_m04` | `bg_mess_hall` | ? (оцінка Діда) |
+| `bullet` | `bg_hangar_night` | ангар, ніч, Ліда латає крило №7 |
+| `retreat` | `bg_briefing` | штаб, карта з червоними стрілками до ріки, на дошці три мости |
+| `after_m05`, `after_m06` | `bg_briefing` | ? (розбір вильоту) |
+| `hospital` | `bg_hospital` | польовий шпиталь |
+| `bullet_in_safe` | `bg_ded_office` | кабінет Діда, ніч, сейф |
+| `polar_night` | `bg_radio_room` | радіостанція |
+| `after_m10` | `bg_airfield_day` | ? |
+| `after_m11` | `bg_korova_crashlanded` | «Корова» після засідки |
+| `barn` | `bg_barn` | сарай, гасова лампа |
+| `grade_m12` | `bg_hangar_night` | ? (нічний виліт) |
+| `before_m13` | `bg_varga_office` | розмова з Варгою |
+| `after_m13` | `bg_ded_office` | ? |
+| `cold_coffee` | `bg_varga_office` | кабінет Варги, відчинене вікно (втік) |
+| `no_coffee`, `after_m15` | `bg_mess_hall` | «Їдальня. Ранок» |
+| `on_ice` | `bg_on_ice` | замерзла ріка, два літаки |
+| `citadel` | `bg_map_room` | штаб, карта |
+| `night_before_assault` | `bg_feast` | ангар уночі, Ганна роздає пиріжки |
+| `between_phases_m19` | `bg_citadel_captured` | ? (між фазами штурму) |
+| `epilogue` | `bg_ceasefire`, `bg_citadel_captured` | газета «Припинення вогню», монтаж |
+| `post_credits` | `bg_grey_office` | кабінет Грея, острів у тумані |
+
+«?» означає, що в ремарці місця немає і фон узято за змістом. Виправ, якщо треба.
