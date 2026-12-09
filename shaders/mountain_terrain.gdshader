@@ -39,9 +39,10 @@ uniform bool style2 = false;
 uniform vec4 style_rect = vec4(0.0);
 uniform float style_fade = 600.0;
 uniform sampler2D trees_tex : filter_linear, repeat_disable;
-// FirForest draws the firs closer than this (FirForest.NEAR)
+// FirForest draws the firs closer than this (a little inside FirForest.NEAR,
+// whose tiles count from their nearest corner)
 // (and only in forest_rect: x0, z0, x1, z1)
-const float FOREST_NEAR = 1500.0;
+const float FOREST_NEAR = 1400.0;
 uniform vec4 forest_rect = vec4(0.0);
 
 #include "res://shaders/pixel_palette.gdshaderinc"

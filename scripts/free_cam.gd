@@ -354,7 +354,7 @@ func _button(b: String) -> void:
 		"pix":
 			var i := (PIXELS.find(game.pixel_h_override) + 1) % PIXELS.size()
 			game.pixel_h_override = PIXELS[i]
-			game.apply_settings("")
+			game.set_world_style(game.world_map.current())
 
 
 ## Back gesture: closes the point list, else leaves the free camera.

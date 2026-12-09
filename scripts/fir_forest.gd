@@ -15,7 +15,7 @@ extends Node3D
 
 const TILE := 512.0
 const SPACING := 17.0 # metres between tree spots (jittered grid)
-const NEAR := 1500.0 # the terrain shader's FOREST_NEAR
+const NEAR := 1500.0 # (the terrain shader draws its woods beyond FOREST_NEAR, 1400)
 const TREE_H := 22.0 # height of a fir at scale 1
 const MAX_JOBS := 3
 
@@ -122,7 +122,8 @@ func _make_tile(key: Vector2i) -> void:
 			count += 1
 			ysum += y
 	_mutex.lock()
-	_done[key] = [buf, count, ysum / maxf(count, 1)]
+	var c := o + Vector2.ONE * TILE * 0.5
+	_done[key] = [buf, count, ysum / count if count > 0 else mw.height(c.x, c.y)]
 	_mutex.unlock()
 
 

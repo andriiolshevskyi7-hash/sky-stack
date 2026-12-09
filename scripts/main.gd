@@ -348,7 +348,7 @@ func _parse_args() -> void:
 		elif a.begins_with("--pixh="):
 			pixel_h_override = int(a.substr(7))
 			if state == State.FREECAM:
-				apply_settings("")
+				set_world_style(world_map.current())
 		elif a.begins_with("--fcplane="):
 			# screenshots: an enemy fighter this far in front of the free
 			# camera, flying across the view (--fcplane=metres)
@@ -651,7 +651,7 @@ func _shot_tick() -> void:
 			var tn := 0
 			for k in f.tiles:
 				tn += int(f.tiles[k]["n"])
-			print("REVIEW trees=%d tiles=%d in tiles=%d jobs=%d" % [f.shown(), f.tiles.size(), tn, f._jobs.size()])
+			print("REVIEW trees=%d tiles=%d in tiles=%d jobs=%d view=%s" % [f.shown(), f.tiles.size(), tn, f._jobs.size(), pv.low])
 		get_tree().quit()
 
 
