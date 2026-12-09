@@ -1118,7 +1118,13 @@ func _check_valdmark(mw: MountainWorld) -> void:
 		var fl: float = minf(H.call(89.9, y), H.call(90.2, y))
 		gorge_ok = gorge_ok and fl < 900.0
 	check(gorge_ok and H.call(91.5, 40) > H.call(90.2, 40) + 300.0, "gorges lead to the Tooth from the south, the floor 300+ m under the walls")
-	check(H.call(84, 42) < H.call(83, 44.5) and H.call(84, 42) > 60.0, "Wolf Ravine is a dry gully in the plain")
+	# Wolf Ravine: a dry gully in the eastern ridge's foothills, its floor
+	# under both banks
+	var wolf := true
+	for p in [[84.2, 41.8], [83.6, 43.0]]:
+		var fl: float = H.call(p[0], p[1])
+		wolf = wolf and fl > 60.0 and fl < H.call(p[0] + 0.45, p[1] + 0.22) - 20.0 and fl < H.call(p[0] - 0.45, p[1] - 0.22) - 20.0
+	check(wolf, "Wolf Ravine is a dry gully, its floor under both banks")
 	# no cracks: on every ring's outer edge each odd vertex is flagged to
 	# take its two neighbours' average (the shader), so it lies on the
 	# coarser ring's edge

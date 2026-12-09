@@ -192,26 +192,42 @@ HARBOUR = (34, 58)
 # the spit between the liman and the sea, open at the river mouth
 SPIT = [(29.8, 52.0), (30.0, 54.0), (30.4, 56.2), (31.2, 58.6), (31.0, 60.5)]
 # the fjord from the sea to the Citadel's cliff, the fog runs up it
-FJORD = [(24, 13.2), (28, 12.8), (31.5, 12.2), (35, 11.5), (38.2, 11.9)]
+FJORD = [(21.5, 14.8), (24.5, 13.0), (27.0, 14.2), (29.5, 12.6), (31.6, 12.6), (33.6, 13.1), (35.6, 11.6), (38.2, 11.9)]
 CITADEL = (40, 12)
 # the pass (serpentine) through Korven's mountains
 PASS = [(62.5, 25.5), (62, 22.5), (61.2, 19.5), (61.6, 16), (60.5, 11)]
 PASS_PT = (62, 21)
 STONE_TOOTH = (91, 29)
+# (both winding; inside the trial area they follow its own valleys, see
+# PATCH_MAIN and PATCH_BRANCHES, so the two reliefs agree)
 TOOTH_GORGES = [
-    [(88.6, 49.0), (89.4, 45.5), (90.4, 42.0), (89.5, 38.0), (90.3, 34.5), (91.0, 31.6)],
-    [(94.0, 49.5), (93.6, 45.0), (92.6, 41.0), (93.6, 37.0), (92.6, 33.8), (91.6, 31.8)],
+    [(88.6, 49.0), (89.7, 47.3), (88.9, 45.6), (89.8, 44.2), (89.4, 42.6), (90.1, 40.9), (90.9, 39.4), (90.2, 38.2),
+     (89.3, 37.3), (89.8, 36.0), (91.2, 35.3), (91.9, 34.1), (91.2, 32.9), (90.3, 32.0), (90.8, 30.9)],
+    [(94.0, 49.5), (93.0, 47.6), (94.0, 45.6), (92.9, 43.4), (93.9, 41.2), (93.1, 38.9), (91.9, 38.6), (90.9, 39.4)],
 ]
 WOLF_RAVINE = [(80.4, 45.8), (81.6, 44.9), (82.2, 43.6), (83.6, 43.0), (84.2, 41.8), (85.6, 41.2), (86.4, 40.0), (87.8, 39.4)]
 # flat ground for what stage 2 puts there: (centre, radius m, height or None)
+# (sized to the object, irregular: see flat_k)
 FLATS = [
-    ((55, 66), 2600, None),    # the capital
-    ((52, 36), 1700, None),    # Krota airfield
-    ((72, 36), 2100, None),    # Vels base
-    ((62, 29), 1200, None),    # the factory
-    ((86, 76), 1000, 330.0),   # the transport's airfield, east foothills
-    ((84, 32), 900, None),     # the convoy road, north of the ravine
+    ((55, 66), 1400, None),    # the capital
+    ((52, 36), 900, None),     # Krota airfield
+    ((72, 36), 1050, None),    # Vels base
+    ((62, 29), 700, None),     # the factory
+    ((86, 76), 800, 330.0),    # the transport's airfield, east foothills
+    ((84, 32), 550, None),     # the convoy road, north of the ravine
 ]
+
+
+def flat_k(n, X, Z, c, r, a=0.85, b=1.35):
+    """How flat a site keeps the ground (1 inside .. 0 outside): an
+    irregular blob a little longer one way, its edge wandering (it follows no
+    circle), r its rough radius."""
+    ang = (c[0] * 12.9898 + c[1] * 78.233) % np.pi
+    dx, dz = X - wx(c[0]), Z - wx(c[1])
+    u = dx * np.cos(ang) + dz * np.sin(ang)
+    v = -dx * np.sin(ang) + dz * np.cos(ang)
+    d = np.hypot(u, v * 1.25) + r * 0.2 * fbm(n, X / (r * 1.1) + c[0], Z / (r * 1.1) - c[1], 2)
+    return 1.0 - smooth(r * a, r * b, d)
 # our airfield's valley: from the plain (y 72) south into the mountains
 AIR_VALLEY = [(60.5, 68.5), (61.8, 73), (63.4, 77), (62.2, 81), (62, 84), (62.8, 87.5)]
 AIRFIELD = (62, 84)
@@ -297,12 +313,16 @@ class Map:
         gx, gy = self.GX + jx, self.GY + jy
         south = smooth(65.0, 79.0, gy) * smooth(24, 34, gx)
         north = smooth(29.0, 15.0, gy)
-        east = smooth(82.0, 92.0, gx)
+        east = smooth(85.0, 93.0, gx)
         # the Stone Tooth's massif: the ridge stands highest round it, so its
         # gorges run deep between walls
         massif = 1.0 - smooth(4000.0, 9000.0, np.hypot(self.X - wx(STONE_TOOTH[0]), (self.Z - wx(STONE_TOOTH[1] + 7.0)) * 0.6))
         east = np.maximum(east, massif)
         amp = np.maximum.reduce([south * 3000.0, north * 3400.0, east * (2500.0 + 900.0 * massif)])
+        # (the ridges right round the Stone Tooth lower: the peak stands
+        # well above its neighbours)
+        near = 1.0 - smooth(3500.0, 8000.0, np.hypot(self.X - wx(STONE_TOOTH[0]), self.Z - wx(STONE_TOOTH[1])))
+        amp = amp * (1.0 - 0.45 * near)
         mm = np.maximum.reduce([south, north, east])
         self.mm = mm
         # foothills: rolling ridges that grow into the ranges
@@ -318,7 +338,9 @@ class Map:
         rocky = smooth(0.62, 0.8, 0.5 + 0.5 * fbm(n, self.X / 5200.0 - 61, self.Z / 5200.0 + 13, 3)) * ridged(n, qx / 1100.0 + 2, qz / 1100.0 + 71, 3)
         plain = 1.0 - smooth(0.2, 0.7, mm)
         hills = hills + 520.0 * spur * np.power(foot, 1.3) + plain * (90.0 * ridge * ridge + 230.0 * rocky * rocky)
-        h = 100.0 + hills + amp * (0.18 + 0.82 * m * m) * np.power(r, 1.7) * smooth(0.12, 0.85, mm) ** 1.5
+        # (step 3 fix) the ranges as high and rocky as round the Stone Tooth
+        # all along: the mass noise only varies them a little
+        h = 100.0 + hills + amp * (0.5 + 0.5 * m) * np.power(r, 1.35) * smooth(0.12, 0.85, mm) ** 1.5
         return h
 
     def shape(self, base):
@@ -333,15 +355,14 @@ class Map:
 
         # flat sites (towns, airfields, the factory)
         for (c, r, fh) in FLATS:
-            d = np.hypot(X - wx(c[0]), Z - wx(c[1]))
-            tgt = fh if fh is not None else float(np.median(h[(d < r)]))
-            k = 1.0 - smooth(r * 0.7, r * 1.6, d)
+            k = flat_k(n, X, Z, c, r, 0.85, 1.6)
+            tgt = fh if fh is not None else float(np.median(h[k > 0.99]))
             h = h + (tgt + 4.0 * fine - h) * k
 
         # our airfield's valley: flat floor rising gently from the plain
         floor = 150.0 + 260.0 * smooth(0.0, 0.75, self.avs)
-        vw = 1000.0 + 450.0 * fbm(n, X / 3000.0 + 7, Z / 3000.0, 2)
-        k = 1.0 - smooth(vw, vw + 3000.0, self.av)
+        vw = 520.0 + 220.0 * fbm(n, X / 3000.0 + 7, Z / 3000.0, 2)
+        k = 1.0 - smooth(vw, vw + 1500.0, self.av)
         h = h + (floor + 6.0 * fine - h) * k
 
         # the pass: a saddle through Korven's range, ~950 m at the top
@@ -389,9 +410,13 @@ class Map:
         h = h + (np.minimum(h, bed) - h) * bank
 
         # the liman at the mouth: wide shallow water, deeper channel to the port
+        # (its shore ragged: bays, points, shoals and a few rocks)
         lw = 1250.0 - 500.0 * self.ls
-        depth = 22.0 + 20.0 * (1.0 - smooth(0.0, 0.6, self.ld / lw))
-        k = 1.0 - smooth(lw * 0.75, lw * 1.25, self.ld)
+        ldn = self.ld + 0.8 * lw * fbm(n, X / 1900.0 + 31, Z / 1900.0 - 7, 3) + 160.0 * fbm(n, X / 520.0, Z / 520.0 + 2, 2)
+        depth = 22.0 + 20.0 * (1.0 - smooth(0.0, 0.6, ldn / lw))
+        shoal = smooth(0.25, 0.45, fbm(n, X / 700.0 - 13, Z / 700.0 + 41, 2)) * smooth(0.3, 0.7, ldn / lw)
+        depth = depth * (1.0 - 0.9 * shoal)
+        k = 1.0 - smooth(lw * 0.8, lw * 1.05, ldn)
         h = h + (np.minimum(h, WATER_Y - depth) - h) * k
         # the harbour shore: a low flat quay
         d = np.hypot(X - wx(HARBOUR[0] + 1.3), Z - wx(HARBOUR[1]))
@@ -400,8 +425,11 @@ class Map:
 
         # the spit (пересип) between the liman and the sea: low sand, open
         # only at the river mouth
-        spit = 1.0 - smooth(380.0, 650.0, self.sd + 80.0 * fine)
-        h = h + (np.maximum(h, 68.0 + 3.0 * fine) - h) * spit
+        sw = 330.0 + 330.0 * fbm(n, X / 1500.0 - 3, Z / 1500.0 + 23, 2)
+        spit = 1.0 - smooth(sw, sw + 200.0, self.sd + 90.0 * fine + 110.0 * fbm(n, X / 420.0 + 4, Z / 420.0, 2))
+        # (low sand, here and there a rocky knoll)
+        knob = 30.0 * smooth(0.3, 0.55, fbm(n, X / 600.0 + 77, Z / 600.0 - 5, 2))
+        h = h + (np.maximum(h, 68.0 + 3.0 * fine + knob) - h) * spit
         self.coast_t = np.maximum(self.coast_t, spit * 1.2 - 0.2)
         # the sea west of the wavy coast: cliffs where the ranges meet it,
         # low shores along the plains, a shelf, a few islets offshore
@@ -413,12 +441,16 @@ class Map:
         h = np.maximum(h, np.minimum(isle, 220.0 + 60.0 * fine))
         for p in SEA_POINTS:  # open water where the sea missions fly
             d = np.hypot(X - wx(p[0]), Z - wx(p[1]))
-            h = np.minimum(h, WATER_Y - 120.0 + (h - WATER_Y + 120.0) * smooth(1500.0, 3000.0, d))
+            # (offshore only: the spit and the shores stay)
+            w = (1.0 - smooth(2500.0, 8000.0, d)) * smooth(-1.5, -3.0, t)
+            h = h + (np.minimum(h, WATER_Y - 200.0) - h) * w * w * (3.0 - 2.0 * w)
 
         # the fjord: deep, steep-walled, from the sea to the Citadel's rock
-        fw = 330.0 + 120.0 * self.fs
-        k = 1.0 - smooth(fw, fw + 300.0, self.fd)
-        h = h + (np.minimum(h, WATER_Y - 140.0 + 60.0 * self.fs) - h) * k
+        # (wide at the sea, narrowing to the Citadel, its shores ragged; not
+        # cut into the sea floor past the coast: no trench out to sea)
+        fw = 900.0 - 640.0 * smooth(0.0, 1.0, self.fs) + 110.0 * fbm(n, X / 1300.0 + 3, Z / 1300.0 - 8, 3)
+        k = (1.0 - smooth(fw, fw + 260.0, self.fd)) * smooth(WATER_Y - 12.0, WATER_Y + 8.0, h)
+        h = h + (np.minimum(h, WATER_Y - 120.0 + 50.0 * self.fs) - h) * k
         # the Citadel: a flat rock top at the fjord's end, cliffs to the water,
         # Korven's mountains behind it
         d = np.hypot(X - wx(CITADEL[0]), Z - wx(CITADEL[1]))
@@ -485,7 +517,7 @@ class Map:
         d *= smooth(rw + 30.0, rw + 80.0, rd)  # never on the river
         d *= hh > WATER_Y + 4.0
         for (c, r, fh) in FLATS:
-            d *= smooth(r * 0.55, r * 0.8, np.hypot(X - wx(c[0]), Z - wx(c[1])))
+            d *= 1.0 - flat_k(n, X, Z, c, r, 0.5, 0.75)
         # our airfield: a clearing for the runway and the buildings, the
         # woods close round it (zone_01)
         d *= smooth(650.0, 900.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
@@ -757,7 +789,7 @@ def _detail_job(cij):
     balka = smooth(0.84, 0.97, ridged(n, qx / 2100.0 - 50, qz / 2100.0 + 8, 2))
     knoll = smooth(0.6, 0.8, 0.5 + 0.5 * fbm(n, X / 3000.0 + 5, Z / 3000.0 - 2, 2)) * ridged(n, qx / 700.0 + 12, qz / 700.0 - 40, 3) ** 2
     lowk = smooth(rw + 150.0, rw + 700.0, rd) * (1.0 - smooth(700.0, 1100.0, hc)) * smooth(WATER_Y + 15.0, WATER_Y + 70.0, hc)
-    lowk = lowk * smooth(900.0, 1800.0, pdd) * smooth(1200.0, 2600.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
+    lowk = lowk * smooth(900.0, 1800.0, pdd) * smooth(800.0, 1500.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
     for p in (CITADEL, HARBOUR):
         lowk = lowk * smooth(900.0, 1600.0, np.hypot(X - wx(p[0]), Z - wx(p[1])))
     macro = macro + lowk * (hl + 150.0 * knoll - 50.0 * balka)
@@ -775,7 +807,9 @@ def _detail_job(cij):
         fy = np.clip(v - yi, 0, 1)
         def bl(a):
             return (a[yi, xi] * (1 - fx) + a[yi, xi + 1] * fx) * (1 - fy) + (a[yi + 1, xi] * (1 - fx) + a[yi + 1, xi + 1] * fx) * fy
-        w = np.where(inside, bl(pw), 0.0)
+        # (over a wide, wandering band: no seam along the square's edge)
+        e = np.minimum.reduce([X - px0, px0 + PATCH_SIZE - X, Z - pz0, pz0 + PATCH_SIZE - Z])
+        w = np.where(inside, smooth(250.0, 2300.0, e + 650.0 * fbm(n, X / 1900.0 + 8, Z / 1900.0 - 6, 2)), 0.0)
         macro = macro + (bl(pm) - macro) * w
     out, rockw = broken_rock(macro, n, X, Z, DT)
     # the detail fades out at the battle area's edge (outside: coarse only)
@@ -784,8 +818,7 @@ def _detail_job(cij):
     # the flat sites and the water stay as the coarse map has them
     out = np.where(hc < WATER_Y + 3.0, np.minimum(out, hc), out)
     for (c, r, fh) in FLATS:
-        k = 1.0 - smooth(r * 0.75, r * 1.2, np.hypot(X - wx(c[0]), Z - wx(c[1])))
-        out = out + (hc - out) * k
+        out = out + (hc - out) * flat_k(n, X, Z, c, r)
     tr = detail_groves(out, rockw, X, Z, n)
     s = slice(DPAD, DPAD + DCH)
     return ci, cj, out[s, s].astype(np.float32), tr[s, s]
@@ -814,7 +847,7 @@ def detail_groves(out, rockw, X, Z, n):
     tr = np.maximum(tr, belt * smooth(0.6, 0.7, ny) * line)
     tr = tr * smooth(rw + 30.0, rw + 70.0, rd) * (out > WATER_Y + 4.0)
     for (c, r, fh) in FLATS:
-        tr = tr * smooth(r * 0.55, r * 0.8, np.hypot(X - wx(c[0]), Z - wx(c[1])))
+        tr = tr * (1.0 - flat_k(n, X, Z, c, r, 0.5, 0.75))
     tr = tr * smooth(650.0, 900.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
     for p in (HARBOUR, CITADEL):
         tr = tr * smooth(900.0, 1300.0, np.hypot(X - wx(p[0]), Z - wx(p[1])))

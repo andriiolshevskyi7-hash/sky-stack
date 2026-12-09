@@ -246,7 +246,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// along it), on the high faces
 	vec2 hq = vec2(cos(ang), sin(ang));
 	float across = dot(w.xz, vec2(-hq.y, hq.x));
-	float coul = vnoise(vec2(across / 45.0, h / 380.0) + 17.0) * 0.7 + vnoise(vec2(across / 14.0, h / 120.0)) * 0.3;
+	// (fewer and shorter than they were: not a comb of white stripes)
+	float coul = vnoise(vec2(across / 70.0, h / 170.0) + 17.0) * 0.75 + vnoise(vec2(across / 22.0, h / 60.0)) * 0.25;
 	float hi = smoothstep(1500.0, 1800.0, h);
 	vec3 col = c_snow;
 	bool rock = false;
@@ -263,7 +264,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		vec2 pq = floor(tw * 128.0);
 		float lump = (vnoise(pq / 6.0) - 0.5) * 0.18 + (vnoise(pq / 2.5 + 9.0) - 0.5) * 0.07;
 		float sy = mix(n0.y, nby, wfar) + lump * (1.0 - 0.6 * wfar);
-		bool cl = coul > mix(0.62, 0.5, hi) + jit * 2.0;
+		bool cl = coul > mix(0.74, 0.66, hi) + jit * 2.0;
 		if (sy < 0.5 + jit && !cl) {
 			col = c_cliff;
 			rock = true;

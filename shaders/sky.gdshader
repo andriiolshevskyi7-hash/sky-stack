@@ -103,7 +103,16 @@ void sky() {
 	bool ground;
 	vec3 sun_i = vec3(1.0) * sun_amount;
 	vec3 c = atmosphere(ro, d, sd, trans, ground) * 20.0 * sun_amount;
-	if (ground) {
+	if (ground && pixel_style) {
+		// (the pixel style: below the dipped horizon the haze at the horizon
+		// itself, as the far terrain's fog; no band of the far ground's own
+		// colour between the world's edge and the horizon)
+		float yh = -sqrt(max(1.0 - pow(RE / length(ro), 2.0), 0.0)) + 0.004;
+		vec2 hz = normalize(d.xz + vec2(1e-5));
+		vec3 dh = vec3(hz.x * sqrt(1.0 - yh * yh), yh, hz.y * sqrt(1.0 - yh * yh));
+		bool g2;
+		c = atmosphere(ro, dh, sd, trans, g2) * 20.0 * sun_amount;
+	} else if (ground) {
 		// the far sea / land below the horizon, lit by the sun through the air
 		vec3 gp = ro + d * sphere(ro, d, RE).x;
 		vec3 n = normalize(gp);

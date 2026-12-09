@@ -105,6 +105,17 @@ func sun_dir() -> Vector3:
 	return Vector3(-0.55, maxf(sun_elevation(), -0.25) * 0.95 + 0.01, -0.8).normalized()
 
 
+## The pixel sky's grading (sky.gdshader, pixel_style): no glare, calmer
+## and a touch of lavender by day.
+static func _pixel_grade(c: Color, sun_amount: float) -> Color:
+	var mx := maxf(c.r, maxf(c.g, c.b))
+	var v := Vector3(c.r, c.g, c.b) / maxf(mx, 1e-4) * minf(mx, 0.86)
+	var sl := v.dot(Vector3(0.3, 0.55, 0.15))
+	var g := Vector3(sl, sl, sl).lerp(Vector3(sl * 0.95, sl * 0.96, sl * 1.08), 0.6)
+	v = v.lerp(g, 0.38 * sun_amount)
+	return Color(v.x, v.y, v.z)
+
+
 func sun_elevation() -> float:
 	return sin((t - 0.25) * TAU)
 
@@ -118,6 +129,10 @@ func _update_atmo() -> void:
 	var away := Vector3(-flat.x, 0.0, -flat.y)
 	var side := Vector3(-flat.y, 0.0, flat.x)
 	var el := 0.04
+	if pixel_sky:
+		# (the pixel style: the sky right at the dipped horizon, where the far
+		# terrain fades into it)
+		el = -sqrt(maxf(1.0 - pow(Atmo.RE / (Atmo.RE + maxf(cam_alt, 2.0)), 2.0), 0.0)) + 0.006
 	var hz := Color(0, 0, 0)
 	for dv: Vector3 in [away, side, -side]:
 		hz += Atmo.sky((dv + Vector3(0, el, 0)).normalized(), cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
@@ -127,6 +142,14 @@ func _update_atmo() -> void:
 	var dn := (away * sqrt(1.0 - edge * edge) - Vector3(0, maxf(edge, 0.06), 0)).normalized()
 	var low := Atmo.sky(dn, cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
 	var tow := Atmo.sky((Vector3(flat.x, el, flat.y)).normalized(), cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
+	if pixel_sky:
+		# (graded like the pixel sky itself, sky.gdshader: the far haze is the
+		# sky's own lavender at the horizon, no blue band where the far
+		# mountains meet it; looking down it stays near the horizon's tone
+		# instead of the far sea's blue)
+		hz = _pixel_grade(hz, sa)
+		low = _pixel_grade(low, sa).lerp(hz, 0.75)
+		tow = _pixel_grade(tow, sa)
 	_fog = [hz, low, tow]
 	_sun_ground = Atmo.sun_transmittance(sd, 10.0, haze)
 	var tr := Atmo.sun_transmittance(sd, cam_alt, haze)

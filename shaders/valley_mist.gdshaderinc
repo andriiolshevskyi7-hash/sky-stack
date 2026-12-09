@@ -44,8 +44,10 @@ float det_res(vec2 xz) {
 
 vec3 mist(vec3 col, vec3 w) {
 	if (valley_mist <= 0.0) return col;
-	float havg = textureLod(hmean, w.xz / hmean_size + 0.5, 5.0).r;
-	float m = 1.0 - smoothstep(-320.0, -60.0, w.y - havg);
+	// (the mean over ~2 km: over ~1 km the gorge walls rose through its
+	// bilinear steps and the haze stood on them in pale columns)
+	float havg = textureLod(hmean, w.xz / hmean_size + 0.5, 6.0).r;
+	float m = 1.0 - smoothstep(-420.0, -100.0, w.y - havg);
 	float d = length(w - cam_pos);
 	m *= 0.45 + 0.55 * smoothstep(200.0, 2500.0, d);
 	vec3 mc = mix(mix(fog_low, fog_color, 0.6), vec3(0.86, 0.87, 0.95) * mix(vec3(1.0), ambient, 0.7), 0.5);

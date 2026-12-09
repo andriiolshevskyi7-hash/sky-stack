@@ -582,8 +582,10 @@ func _cloud_groups(rng: RandomNumberGenerator, specs: Array, spread: float) -> v
 			var cc := gc + Vector2(rng.randf_range(-1800.0, 1800.0), rng.randf_range(-1800.0, 1800.0))
 			var base := gbase + rng.randf_range(-150.0, 150.0)
 			# mostly small, a few big
-			var w := lerpf(150.0, 1500.0, pow(rng.randf(), 2.2))
-			var hgt := w * rng.randf_range(0.12, 0.24)
+			var w := lerpf(150.0, 1100.0, pow(rng.randf(), 2.2))
+			# (not too flat: a wide thin bank seen near its base level read as
+			# a flat plate)
+			var hgt := w * rng.randf_range(0.22, 0.36)
 			var rot := rng.randf() * TAU
 			var asp := rng.randf_range(0.4, 0.9)
 			for i in maxi(int(w / 9.0), 4):
