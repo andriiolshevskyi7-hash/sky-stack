@@ -268,7 +268,9 @@ func test_campaign_run(main: Node) -> void:
 	main._open_campaign()
 	check(main.campaign_ui.visible and main.campaign_ui.page == "campaign", "campaign screen opens")
 	main._open_briefing("m04")
-	check(main.campaign_ui.page == "briefing" and main.world_map.current()["id"] == "winter", "briefing loads the mission's map")
+	# (every mission flies on the main map, Valdmark, until stage 3 moves
+	# their places; the mission still names its old small map)
+	check(main.campaign_ui.page == "briefing" and main.world_map.index == Campaign.map_index(Campaign.mission("m04")) and main.world_map.current()["id"] == Maps.MAIN, "briefing loads the mission's map (the main map, Valdmark)")
 	main.start_campaign("m04")
 	await get_tree().process_frame
 	var cr: CampaignRun = main.campaign
@@ -1464,7 +1466,7 @@ func test_launch() -> void:
 	get_tree().root.add_child(main)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(main.mountains != null and main.mountains.visible and main.world_map.current()["id"] == "winter", "the winter map is loaded at start")
+	check(main.mountains != null and main.mountains.visible and main.world_map.current()["id"] == Maps.MAIN, "the main map (Valdmark) is loaded at start")
 	await test_touch(main)
 	main.jet.autopilot = true
 	var start: Vector3 = main.jet.position
