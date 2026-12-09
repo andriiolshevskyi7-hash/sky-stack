@@ -19,6 +19,46 @@ const vec3 FR_L = vec3(0.24, 0.32, 0.36);
 // distance on the ground)
 const float FOG_STEPS = 0.0;
 
+// ---- The concept palette (PROMPT_ART_DIRECTION): each material's tones
+// from dark to light, taken from the zone concepts by clustering, a set for
+// day, overcast, dusk and night blended by DayNight into this 32 x 1 table.
+// The light picks a tone (no sun colour, no sky colour, no glare).
+global uniform sampler2D style_pal : filter_nearest, repeat_disable;
+const int P_SNOW = 0;   // D S M L
+const int P_ROCK = 4;
+const int P_FIR = 8;
+const int P_ICE = 12;
+const int P_WATER = 16; // deep, body, light
+const int P_SKY = 19;   // top, mid, horizon
+const int P_FOG = 22;   // the far land's haze
+const int P_MIST = 23;
+const int P_CLOUD = 24; // shade, mid, lit
+const int P_SUN = 27;
+const int P_LINE = 28;  // the dark contour
+const int P_JOINT = 29; // joints between stones, trunks
+
+vec3 palc(int i) {
+	return texelFetch(style_pal, ivec2(i, 0), 0).rgb;
+}
+
+// a material's ramp at t: 0 deep shade, 1 shade, 2 half, 3 lit (between
+// the tones blended)
+vec3 tone(int base, float t) {
+	t = clamp(t, 0.0, 3.0);
+	int i = min(int(t), 2);
+	return mix(palc(base + i), palc(base + i + 1), t - float(i));
+}
+
+// A texture's pixel painted with the palette: its own tone tells snow from
+// stone (the snow textures are near white, the stone dark) and gives the
+// detail (a darker texel a little down the ramp), the light step `b`
+// (0 shade, 1 half, 2 lit) the tone.
+vec3 paint(vec3 tex, float b) {
+	float tl = dot(tex, vec3(0.3, 0.59, 0.11));
+	if (tl > 0.62) return tone(P_SNOW, 1.0 + b + clamp((tl - 0.95) * 9.0, -0.7, 0.35));
+	return tone(P_ROCK, 1.0 + b + clamp((tl - 0.32) * 3.0, -0.8, 0.7));
+}
+
 // light in three hard steps: 0 shade, 1 half, 2 lit
 float steps3(float l) {
 	return step(0.16, l) + step(0.5, l);
@@ -40,8 +80,10 @@ vec3 light_dir() {
 }
 
 // how strong the light is (little under a grey sky)
+// (the concept palette: a grey sky still leaves the light and shade of the
+// relief, zone_06; its darker palette does the rest)
 float light_strength() {
-	return (1.0 - night) * (1.0 - 0.85 * overcast) + night * 0.8 * (1.0 - 0.7 * overcast);
+	return (1.0 - night) * (1.0 - 0.3 * overcast) + night * 0.8 * (1.0 - 0.4 * overcast);
 }
 
 // the light's colour on the lit step: the sun's (warm at dawn and dusk),
@@ -51,6 +93,7 @@ vec3 light_tint() {
 }
 
 // the time of day over everything (dusk warm, night blue)
+// (the palette already holds the time of day: nothing more over it)
 vec3 day_tint(vec3 c) {
-	return c * mix(mix(vec3(1.0), ambient, 0.85), NIGHT_TINT, night);
+	return c;
 }

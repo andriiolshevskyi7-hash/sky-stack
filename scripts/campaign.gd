@@ -147,11 +147,17 @@ static func record(id: String, rating: int) -> bool:
 
 # ------------------------------------------------------------------ helpers
 
-static func map_index(m: Dictionary) -> int:
-	for i in Maps.LIST.size():
-		if Maps.LIST[i]["id"] == m.get("map", "winter"):
-			return i
-	return 0
+## (every mission flies on the main map now, Maps.MAIN; its own "map" is
+## the small map it was laid out for, still checked to be a real one)
+static func map_index(_m: Dictionary) -> int:
+	return Maps.index_of(Maps.MAIN)
+
+
+static func _map_known(id: String) -> bool:
+	for d: Dictionary in Maps.LIST:
+		if d["id"] == id:
+			return true
+	return false
 
 
 static func plane_index(m: Dictionary) -> int:
@@ -250,7 +256,7 @@ static func validate() -> Array:
 			errs.append("%s: id mismatch" % id)
 		if not PLANE_IDS.has(m.get("plane", "")):
 			errs.append("%s: unknown plane %s" % [id, m.get("plane", "")])
-		if map_index(m) < 0 or Maps.LIST[map_index(m)]["id"] != m.get("map", ""):
+		if not _map_known(str(m.get("map", ""))):
 			errs.append("%s: unknown map %s" % [id, m.get("map", "")])
 		var texts: Array = [m.get("title", ""), plane_label(m)]
 		if m.has("temp_note"):

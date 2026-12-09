@@ -13,6 +13,9 @@ extends Control
 ##  - TIME (day / dawn / dusk / night / overcast) and FOG (normal / off / thick)
 ##  - PIX: the render's pixel height, the map's own (448 on the Pixel 9 Pro
 ##    XL) or bigger pixels (336); the readout shows FPS, firs, triangles
+##  - STYLE: temporary sliders for the concept style (PROMPT_ART_DIRECTION
+##    5.4): brightness, saturation, contrast, warmth, contour, grading;
+##    the numbers show on each slider, kept in the settings ("art")
 ##  - HIDE: the interface disappears, a tap brings it back
 ##  - PHOTO: a clean frame (no interface) saved to the phone's gallery
 ##    (Pictures/Valdmark), on a desktop to user://screenshots
@@ -27,6 +30,10 @@ const TIMES := [["FC_DAY", 0.40], ["FC_DAWN", 0.27], ["FC_DUSK", 0.735], ["FC_NI
 const PIXELS := [0, 340]
 const FOGS := ["FC_FOG_ON", "FC_FOG_OFF", "FC_FOG_THICK"]
 const THICK_FOG := 3500.0
+## The style sliders: settings key, label, range, step shown.
+const STYLE := [["bright", "FC_ST_BRIGHT", -0.2, 0.2], ["sat", "FC_ST_SAT", 0.0, 1.6],
+	["contrast", "FC_ST_CONTRAST", -0.5, 0.5], ["warm", "FC_ST_WARM", -1.0, 1.0],
+	["outline", "FC_ST_OUTLINE", 0.0, 1.0], ["grade", "FC_ST_GRADE", 0.0, 1.0]]
 const LOOK_K := 0.0045 # radians per screen pixel (at 720 px tall)
 
 var game: Node
@@ -37,6 +44,7 @@ var pitch := -0.3
 var speed_k := 0.45 # slider 0..1, log scale
 var ui_hidden := false
 var points_open := false
+var style_open := false
 var time_i := 0
 var fog_i := 0
 var stick := Vector2.ZERO # -1..1, y + = back
@@ -189,11 +197,40 @@ func rects() -> Dictionary:
 	r["fog"] = Rect2(vs.x - 24.0 * s - bw * 2.0, y, bw * 2.0, bh)
 	r["time"] = Rect2(vs.x - 24.0 * s - bw * 4.0 - g, y, bw * 2.0, bh)
 	r["pix"] = Rect2(vs.x - 24.0 * s - bw * 2.0, y + bh + g, bw * 2.0, bh)
+	r["style"] = Rect2(vs.x - 24.0 * s - bw * 4.0 - g, y + bh + g, bw * 2.0, bh)
 	var ub := 104.0 * s
 	r["up"] = Rect2(vs.x - 24.0 * s - ub, vs.y - 2.0 * ub - 44.0 * s, ub, ub)
 	r["down"] = Rect2(vs.x - 24.0 * s - ub, vs.y - ub - 24.0 * s, ub, ub)
 	r["speed"] = Rect2(vs.x * 0.36, vs.y - 64.0 * s, vs.x * 0.36, 40.0 * s)
 	return r
+
+
+## The style panel: a slider a row, and a reset button under them.
+func style_rects() -> Array:
+	_scale()
+	var vs := _vs()
+	# (between the readout and the joystick on the left and the buttons on
+	# the right, over the speed slider)
+	var w := 440.0 * s
+	var h := 30.0 * s
+	var g := 22.0 * s
+	var x := 320.0 * s
+	var y := 290.0 * s
+	var out: Array = []
+	for k in STYLE.size() + 1:
+		out.append(Rect2(x, y + k * (h + g), w if k < STYLE.size() else 240.0 * s, h))
+	return out
+
+
+func _style_set(k: int, p: Vector2) -> void:
+	var r: Rect2 = style_rects()[k]
+	var d: Array = STYLE[k]
+	var f := clampf((p.x - r.position.x) / r.size.x, 0.0, 1.0)
+	var v := snappedf(lerpf(d[2], d[3], f), 0.01)
+	var art: Dictionary = game.art_style()
+	art[d[0]] = v
+	Save.settings["art"] = art
+	game.apply_art_style()
 
 
 ## The point list: three columns in the middle of the screen.
@@ -260,6 +297,8 @@ func _touch(i: int, p: Vector2, pressed: bool) -> void:
 	if not pressed:
 		var f: Dictionary = _fingers.get(i, {})
 		_fingers.erase(i)
+		if str(f.get("role", "")).begins_with("style"):
+			Save.store()
 		match f.get("role", ""):
 			"stick":
 				stick = Vector2.ZERO
@@ -273,6 +312,19 @@ func _touch(i: int, p: Vector2, pressed: bool) -> void:
 					ui_hidden = false
 		return
 	var role := "look"
+	if style_open and not ui_hidden:
+		var sr := style_rects()
+		for k in sr.size():
+			if (sr[k] as Rect2).grow(10.0 * s).has_point(p):
+				if k < STYLE.size():
+					_fingers[i] = {"role": "style%d" % k, "start": p, "last": p, "t": Time.get_ticks_msec()}
+					_style_set(k, p)
+				else:
+					Sfx.play("ui")
+					Save.settings["art"] = game.ART_DEFAULTS.duplicate()
+					game.apply_art_style()
+					Save.store()
+				return
 	if points_open and not ui_hidden:
 		var pr := point_rects()
 		var pts := MapGrid.points()
@@ -319,6 +371,8 @@ func _drag(i: int, p: Vector2) -> void:
 			_set_stick(p)
 		"speed":
 			_set_speed(p)
+		var st when st.begins_with("style"):
+			_style_set(int(st.substr(5)), p)
 		"look":
 			var d: Vector2 = p - f["last"]
 			yaw -= d.x * LOOK_K / s
@@ -346,6 +400,10 @@ func _button(b: String) -> void:
 			points_open = false
 		"points":
 			points_open = not points_open
+			style_open = false
+		"style":
+			style_open = not style_open
+			points_open = false
 		"time":
 			time_i = (time_i + 1) % TIMES.size()
 			_apply_time()
@@ -432,14 +490,14 @@ func _draw() -> void:
 	var labels := {
 		"exit": tr("FC_EXIT"), "photo": tr("FC_PHOTO"), "hide": tr("FC_HIDE"), "points": tr("FC_POINTS"),
 		"time": tr("FC_TIME") + ": " + tr(TIMES[time_i][0]), "fog": tr("FC_FOG") + ": " + tr(FOGS[fog_i]),
-		"pix": tr("FC_PIX") % game.pv.low.y,
+		"pix": tr("FC_PIX") % game.pv.low.y, "style": tr("FC_STYLE"),
 		"up": tr("FC_UP"), "down": tr("FC_DOWN"),
 	}
 	for id: String in labels:
 		var kind := UI.NORMAL
 		if id == "exit":
 			kind = UI.PRIMARY
-		elif (id == "points" and points_open) or (id == "up" and _up) or (id == "down" and _down):
+		elif (id == "points" and points_open) or (id == "style" and style_open) or (id == "up" and _up) or (id == "down" and _down):
 			kind = UI.SELECTED
 		UI.button(self, r[id], labels[id], s, kind, 18, "fc_" + id)
 	# the speed slider
@@ -453,6 +511,27 @@ func _draw() -> void:
 	draw_circle(c + stick * stick_radius(), 34.0 * s, Color(1, 1, 1, 0.45 if stick == Vector2.ZERO else 0.75))
 	if points_open:
 		_draw_points()
+	if style_open:
+		_draw_style()
+
+
+func _draw_style() -> void:
+	var sr := style_rects()
+	var top: Rect2 = sr[0]
+	var last: Rect2 = sr[sr.size() - 1]
+	var area := Rect2(top.position.x - 20 * s, top.position.y - 60 * s, top.size.x + 40 * s, last.end.y - top.position.y + 72 * s)
+	UI.panel(self, area, s, Color(0.03, 0.05, 0.12, 0.8))
+	UI.text(self, Vector2(area.position.x, area.position.y + 26 * s), tr("FC_STYLE"), 20 * s, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, area.size.x, 2)
+	var art: Dictionary = game.art_style()
+	for k in STYLE.size():
+		var d: Array = STYLE[k]
+		var r: Rect2 = sr[k]
+		var v := float(art[d[0]])
+		var f := inverse_lerp(d[2], d[3], v)
+		UI.panel(self, r, s)
+		draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)).grow(-3 * s), Color(UI.ORANGE, 0.85))
+		UI.text(self, r.position + Vector2(0, -8 * s), "%s  %.2f" % [tr(d[1]), v], 15 * s, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, r.size.x, 2)
+	UI.button(self, last, tr("FC_ST_RESET"), s, UI.PRIMARY, 15, "fc_st_reset")
 
 
 ## Performance readout: frames a second, firs in view, triangles and draw

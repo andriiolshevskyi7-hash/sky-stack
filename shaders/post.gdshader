@@ -34,6 +34,20 @@ uniform float tone_levels = 0.0;
 uniform float tone_dither = 0.6;
 uniform float tone_sat = 1.12;
 uniform float tone_contrast = 0.25;
+// the concepts' grading (PROMPT_ART_DIRECTION 2.3): a 16^3 colour table
+// (tools/make_grade_lut.py, slices of blue side by side: 256 x 16) built so
+// the frame's tones and hues come near the zone concepts', `grade` its
+// strength; then the style's own trims (free camera sliders): brightness,
+// saturation, contrast, warmth
+uniform sampler2D grade_lut : filter_linear, repeat_disable;
+uniform float grade = 0.0;
+uniform float st_bright = 0.0;
+uniform float st_sat = 1.0;
+uniform float st_contrast = 0.0;
+uniform float st_warm = 0.0;
+// the tone pass's cool shadows / warm highlights (off on the concept
+// palette: no warm light)
+uniform float tone_tint = 1.0;
 uniform sampler2D cockpit_tex : filter_nearest; // 3D cockpit (premultiplied alpha)
 uniform float cockpit_alpha = 0.0;
 
@@ -46,6 +60,16 @@ vec3 vp_col(vec3 c) {
 #else
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 #endif
+}
+
+vec3 lut16(vec3 c) {
+	c = clamp(c, 0.0, 1.0) * 15.0;
+	float bz = floor(c.b);
+	float fz = c.b - bz;
+	vec2 uv = (vec2(c.r, c.g) + 0.5) / vec2(256.0, 16.0);
+	vec3 a = texture(grade_lut, uv + vec2(bz / 16.0, 0.0)).rgb;
+	vec3 b = texture(grade_lut, uv + vec2(min(bz + 1.0, 15.0) / 16.0, 0.0)).rgb;
+	return mix(a, b, fz);
 }
 
 vec3 bright(vec2 uv) {
@@ -145,13 +169,18 @@ void fragment() {
 		}
 		c = mix(c, best, palette_mix);
 	}
+	if (grade > 0.0) c = mix(c, lut16(c), grade);
+	c += st_bright;
+	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, st_sat);
+	c = (c - 0.45) * (1.0 + st_contrast) + 0.45;
+	c += vec3(0.06, 0.01, -0.06) * st_warm;
 	if (tone_levels > 0.5) {
 		float tl = dot(c, vec3(0.299, 0.587, 0.114));
 		c = mix(vec3(tl), c, tone_sat);
 		c = clamp(c, 0.0, 1.0);
 		c = mix(c, c * c * (3.0 - 2.0 * c), tone_contrast);
 		// cool shadows, warm highlights
-		c += mix(vec3(-0.015, 0.0, 0.03), vec3(0.03, 0.015, -0.02), smoothstep(0.2, 0.8, tl));
+		c += mix(vec3(-0.015, 0.0, 0.03), vec3(0.03, 0.015, -0.02), smoothstep(0.2, 0.8, tl)) * tone_tint;
 		float tb = (bay - 0.5) * tone_dither;
 		c = floor(clamp(c, 0.0, 1.0) * (tone_levels - 1.0) + 0.5 + tb) / (tone_levels - 1.0);
 	}

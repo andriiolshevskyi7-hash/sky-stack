@@ -178,6 +178,10 @@ cloud_cov_tex={
 "type": "sampler2D",
 "value": ""
 }
+style_pal={
+"type": "sampler2D",
+"value": ""
+}
 px_angle={
 "type": "float",
 "value": 0.004

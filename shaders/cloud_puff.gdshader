@@ -47,10 +47,8 @@ void fragment() {
 		float hf = clamp((wp.y - base_y) / max(ch, 1.0), 0.0, 1.0);
 		vec3 ns = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.6));
 		float b = steps3((0.1 + 0.9 * hf) * (0.75 + 0.25 * dot(ns, ld)) * mix(0.6, 1.0, light_strength()) + 0.02 + (seed - 0.5) * 0.06);
-		vec3 lt = mix(vec3(1.0), light_tint(), 0.5);
-		vec3 cc = b > 1.5 ? vec3(0.95, 0.94, 0.99) * lt : (b > 0.5 ? vec3(0.78, 0.78, 0.92) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
-		// a grey sky greys them too
-		cc = mix(cc, vec3(dot(cc, vec3(0.33))) * vec3(0.86, 0.88, 0.93), overcast * 0.7);
+		// the palette's cloud tones (shade, mid, lit), as the painted sky's
+		vec3 cc = palc(P_CLOUD + int(b));
 		ALBEDO = fogged(day_tint(cc), wp);
 		DEPTH = ndc_depth(PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0));
 	} else {

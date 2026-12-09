@@ -120,13 +120,11 @@ void fragment() {
 			t *= 1.3;
 		}
 	}
-	vec3 lt = light_tint();
 	float b = steps3(max(dot(n, sd), 0.0) * sh * light_strength());
-	vec3 lm = b > 1.5 ? vec3(0.95, 0.935, 0.92) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.81, 0.9) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
-	if (rock) lm = mix(lm, vec3(dot(lm, vec3(0.33))), 0.3);
-	col = min(col * lm, vec3(1.0));
-	// the edge turned away from the eye a little darker (as the ground)
-	col *= mix(0.8, 1.0, smoothstep(0.03, 0.12, dot(n, vd)));
+	// the palette's tone by the light step (as the ground)
+	col = paint(col, b);
+	// the edge turned away from the eye: the palette's contour
+	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, dot(n, vd))));
 	col = day_tint(col);
 	col = mist(col, wpos);
 	ALBEDO = fogged_q(col, wpos, FOG_STEPS);

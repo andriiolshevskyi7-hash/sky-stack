@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode unshaded;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform float size = 36000.0;
@@ -27,24 +28,25 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 body = vec3(0.03, 0.08, 0.1) * (ambient * 0.8 + 0.2);
-	vec3 c = water_shade(body, wpos, 0.8);
-	vec3 v = normalize(cam_pos - wpos);
-	vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0));
-	float rs = max(dot(r, normalize(sun_dir)), 0.0);
-	float glit = step(0.55, texture(water_nrm, wpos.xz / 9.0 + TIME * 0.02).b);
-	c += sun_col * (pow(rs, 40.0) * (1.0 + 3.0 * glit) + pow(rs, 6.0) * 0.15) * (1.0 - night);
+	// (the concept palette: the water's own tones, the painted sky in the
+	// reflection, no sun glints or glare)
+	vec3 body = palc(P_WATER + 1);
+	vec3 dv = wpos - cam_pos;
+	float dd = length(dv);
+	vec3 vv = -dv / max(dd, 0.001);
+	vec3 wn = water_normal(wpos.xz, dd, 0.5);
+	float F = 0.02 + 0.98 * pow(1.0 - max(dot(wn, vv), 0.0), 5.0);
+	vec3 rr = reflect(-vv, wn);
+	rr.y = abs(rr.y) + 0.004;
+	vec3 c = mix(body, mix(sky_refl(rr), palc(P_WATER + 2), 0.3), F * 0.8);
 	float depth = water_y - texture(hmap, wpos.xz / size + 0.5).r;
 	// open sea (deep water): steel blue-grey, a little lighter than the
 	// river, with slow swell bands; the river stays dark
 	float sea = smoothstep(60.0, 160.0, depth);
-	vec3 sea_body = vec3(0.07, 0.13, 0.17) * (ambient * 0.8 + 0.25);
-	c = mix(mix(c, body * 0.6, 0.35), mix(c, sea_body, 0.3), sea);
+	c = mix(mix(c, palc(P_WATER), 0.45), mix(c, body, 0.3), sea);
 	// shore ice: snowy shelves along the banks, broken floes drifting in
 	// the open channel, cracks in the ice
 	float px = length(fwidth(wpos.xz));
-	vec2 fc = floor(wpos.xz / 22.0);
-	float fl = hash12(fc);
 	// ice from the banks in towards an open channel down the middle
 	vec2 AX = vec2(-0.5667, -0.8239);
 	float va = dot(wpos.xz, AX);
@@ -61,10 +63,8 @@ void fragment() {
 	float ice = step(open_w, dc) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth)); // river ice only (shallow bed, not the sea)
 	ice = max(ice, 1.0 - smoothstep(4.0, 7.0, depth)); // a rim of shore ice
 	float in_river = step(dc, rw * 2.2);
-	vec2 fo = fract(wpos.xz / 22.0) - 0.5;
-	float floe = step(0.78, fl) * step(max(abs(fo.x), abs(fo.y)), 0.28 + 0.15 * hash12(fc + 2.0));
-	// floes drift in the river channel and along the sea shore
-	ice = max(ice, floe * step(px, 12.0) * max(in_river, 1.0 - smoothstep(8.0, 40.0, depth)));
+	// (no square floes on the open water: they read as light squares by
+	// the bridges)
 	vec3 ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), step(0.5, hash12(floor(wpos.xz / 7.0))));
 	if (has_feat) {
 		float calm = 1.0 - smoothstep(900.0, 1500.0, min(distance(wpos.xz, ice_fields.xy), distance(wpos.xz, ice_fields.zw)));
@@ -77,7 +77,10 @@ void fragment() {
 		float crack = step(abs(fract((wpos.x + wpos.z * 0.6) / 31.0) - 0.5), 0.03) * step(0.6, hash12(floor(wpos.xz / 31.0)));
 		ice_col *= 1.0 - crack * 0.25 * step(px, 6.0);
 	}
-	vec3 lit_ice = ice_col * (fog_color * 0.45 + sun_col * 0.6 * max(sun_dir.y, 0.1) * (1.0 - night) + ambient * 0.1);
+	// the ice in the palette's tones (flat: the half-lit to lit step), the
+	// texture's detail up and down the ramp
+	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
+	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));
 	c = mix(c, lit_ice, ice);
 	ALBEDO = fogged(c, wpos);
 }

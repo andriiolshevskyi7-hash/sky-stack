@@ -659,6 +659,14 @@ FC_SPEED_SLIDER,SPEED,ШВИДКІСТЬ
 FC_CLOSE,CLOSE,ЗАКРИТИ
 FC_SAVED,Saved:,Збережено:
 FC_SAVE_FAILED,Could not save the screenshot,Не вдалося зберегти знімок
+FC_STYLE,STYLE,СТИЛЬ
+FC_ST_BRIGHT,Brightness,Яскравість
+FC_ST_SAT,Saturation,Насиченість
+FC_ST_CONTRAST,Contrast,Контраст
+FC_ST_WARM,Warmth,Теплота
+FC_ST_OUTLINE,Contour,Сила контуру
+FC_ST_GRADE,Grading,Сила грейдування
+FC_ST_RESET,RESET,СКИНУТИ
 C_NAME_DED,GRAMPS,ДІД
 C_NAME_INIY,FROST,ІНІЙ
 C_NAME_PELMEN,DUMPLING,ПЕЛЬМЕНЬ

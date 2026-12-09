@@ -294,7 +294,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	}
 	// far away the rock a little lighter (its texture's dark average
 	// against the snow read as a speckle from high up)
-	if (rock) col = mix(col, vec3(0.5, 0.48, 0.56), 0.35 * smoothstep(1200.0, 3500.0, dist));
+	if (rock) col = mix(col, vec3(0.42, 0.42, 0.48), 0.25 * smoothstep(1200.0, 3500.0, dist));
 	// light: the sun (or the moon) in three hard steps, shadows marched
 	// over the heights (hard edged)
 	vec3 sd = light_dir();
@@ -314,14 +314,13 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		t *= 1.22;
 	}
 	float lk = light_strength();
-	vec3 lt = light_tint();
 	vec3 nl = rock ? nf : normalize(mix(isnear ? nf : n0, nb, 0.5));
 	float b = steps3(max(dot(nl, sd), 0.0) * sh * lk);
-	// the steps: lit nearly white on snow, lavender in the shade
-	vec3 lm = b > 1.5 ? vec3(0.95, 0.935, 0.92) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.81, 0.9) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
-	// (the rock: its shade less blue than the snow's)
-	if (rock) lm = mix(lm, vec3(dot(lm, vec3(0.33))), 0.3);
-	col = min(col * lm, vec3(1.0));
+	// the palette's tone by the light step (the concepts: no sun colour,
+	// no sky colour), the texture only picking snow or stone and a little
+	// of its detail
+	vec3 ctex = col;
+	col = paint(ctex, b);
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
@@ -333,13 +332,15 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// not the ground's footprint, which grows on a slope seen edge-on)
 		float pa = length(fwidth(normalize(w - cam_pos)));
 		float far = 1.0 - smoothstep(2.0, 5.0, TREE_PX / max(length(w - cam_pos) * pa, 0.05));
-		vec3 fc = texture(tex_forest_top, w.xz / FOREST_TILE).rgb * lm;
+		vec3 ft = texture(tex_forest_top, w.xz / FOREST_TILE).rgb;
+		float fl = dot(ft, vec3(0.3, 0.59, 0.11));
+		vec3 fc = fl > 0.62 ? tone(P_SNOW, 1.0 + b) : tone(P_FIR, 1.0 + b + clamp((fl - 0.22) * 4.0, -0.7, 0.6));
 		col = mix(col, fc, grove * far);
 	}
 	// a darker edge where the ground turns away from the eye (ridge lines
-	// against what lies behind them)
+	// against what lies behind them): the palette's contour
 	vec3 vd = normalize(cam_pos - w);
-	col *= mix(0.8, 1.0, smoothstep(0.03, 0.12, dot(n0, vd)));
+	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, dot(n0, vd))));
 	col = day_tint(col);
 	col = mist(col, w);
 	return fogged_q(col, w, FOG_STEPS);

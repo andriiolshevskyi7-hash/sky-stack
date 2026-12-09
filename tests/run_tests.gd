@@ -1153,7 +1153,7 @@ func test_free_flight(main: Node) -> void:
 	check(await _tap_menu(main, "FREE_FLIGHT"), "the main menu has FREE FLIGHT")
 	await _frames(6)
 	var j: Jet = main.jet
-	check(main._free_flight and main.state == main.State.PLAY and not main._in_mission and not main.match_rules.running and main.fleet.planes.size() == 1 and main.world_map.current()["id"] == "winter", "free flight: flying over the mountains, no mission, no enemies")
+	check(main._free_flight and main.state == main.State.PLAY and not main._in_mission and not main.match_rules.running and main.fleet.planes.size() == 1 and main.world_map.current()["id"] == Maps.MAIN, "free flight: flying over the mountains, no mission, no enemies")
 	var pp: PhysicsPanel = main.physics_ui
 	pp.write_res = false # never rewrite the shipped config from a test
 	await _tap_at(pp.button_rect().get_center())

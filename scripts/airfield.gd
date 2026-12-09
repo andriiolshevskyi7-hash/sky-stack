@@ -7,6 +7,12 @@ extends Node3D
 ## it; later the home base of the landing missions.
 
 const HOME := Vector2(2702.0, 5200.0)
+## On Valdmark: MAP_SPEC point 1, our squadron's airfield (62, 84).
+const HOME_VALDMARK := Vector2(-32000.0 + 62.0 * 640.0, -32000.0 + 84.0 * 640.0)
+
+
+static func home_for(m: MountainWorld) -> Vector2:
+	return HOME_VALDMARK if m != null and m.valdmark else HOME
 const RUNWAY_LEN := 760.0
 const RUNWAY_W := 70.0
 
@@ -54,7 +60,7 @@ func _find_spot() -> void:
 	for r in [0.0, 300.0, 600.0, 900.0]:
 		for k in (1 if r == 0.0 else 8):
 			var a := TAU * k / 8.0
-			var c: Vector2 = HOME + Vector2(cos(a), sin(a)) * r
+			var c: Vector2 = home_for(mw) + Vector2(cos(a), sin(a)) * r
 			for h in 8:
 				var ang := PI * h / 8.0
 				var d := Vector2(cos(ang), sin(ang))

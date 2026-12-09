@@ -36,21 +36,20 @@ void fragment() {
 	vec3 sd = light_dir();
 	float under = trunk < 0.5 && dot(n, vd) < 0.0 ? 1.0 : 0.0;
 	float b = steps3(max(dot(n, sd), 0.0) * light_strength() * (1.0 - under) + 0.12);
-	vec3 lt = light_tint();
-	// (the needles' shade less lavender than the snow's: they stay dark
-	// blue-green)
-	vec3 lm = b > 1.5 ? vec3(0.95, 0.94, 0.92) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.83, 0.84) * mix(vec3(1.0), lt, 0.4) : vec3(0.56, 0.61, 0.66));
 	vec3 col;
 	if (trunk > 0.5) {
-		col = RK_J;
+		col = palc(P_JOINT);
 	} else {
-		col = texture(tex_needles, UV + rnd).rgb * vec3(0.9, 1.04, 0.95) * lm;
+		// the needles in the palette's fir tones (dark blue-green as on the
+		// concepts), the texture's detail a little up and down the ramp
+		float nl = dot(texture(tex_needles, UV + rnd).rgb, vec3(0.3, 0.59, 0.11));
+		col = tone(P_FIR, 1.0 + b + clamp((nl - 0.3) * 2.2, -0.8, 0.8));
 		// snow on the upper part of each tier, its edge scalloped round
 		// the tree, more on some trees than others (not underneath)
 		float ang = atan(lpos.z, lpos.x);
 		float edge = 0.38 + 0.12 * sin(ang * 9.0 + rnd.x * 6.28) + (rnd.y - 0.5) * 0.25;
-		if (tier_v < edge && under < 0.5) col = ramp(b, SN_S, SN_M, SN_L, lt);
-		col *= mix(1.0, 0.55, under);
+		if (tier_v < edge && under < 0.5) col = tone(P_SNOW, 1.0 + b);
+		col = mix(col, tone(P_FIR, 0.0), under * 0.6);
 	}
 	col = day_tint(col);
 	col = mist(col, wpos);

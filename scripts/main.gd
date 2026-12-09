@@ -292,7 +292,7 @@ func _ready() -> void:
 		flash = minf(0.8, flash + 0.25 + a * 0.02)
 		Controls.haptic(35 + int(minf(a, 30.0) * 2.0), 0.7))
 
-	world_map.apply(Maps.index_of("winter"), true)
+	world_map.apply(Maps.index_of(Maps.MAIN), true)
 	apply_settings("")
 	apply_player_plane()
 	jet.reset(Vector3.ZERO, 0.0)
@@ -353,6 +353,8 @@ func _parse_args() -> void:
 			# screenshots: an enemy fighter this far in front of the free
 			# camera, flying across the view (--fcplane=metres)
 			_fc_plane_at.call_deferred(float(a.substr(10)))
+		elif a == "--fcstyle":
+			free_cam.style_open = true
 		elif a == "--fcpoints":
 			free_cam.points_open = true
 		elif a.begins_with("--fctime="):
@@ -509,6 +511,43 @@ var pixel_h_override := 0
 var pixel_art := false
 
 
+## The concept style's trims (PROMPT_ART_DIRECTION 5.4: the free camera's
+## sliders, kept in the settings as "art"): brightness, saturation,
+## contrast, warmth, the contour's strength, the concepts' grading.
+const ART_DEFAULTS := {"bright": 0.0, "sat": 1.0, "contrast": 0.0, "warm": 0.0, "outline": 0.65, "grade": 1.0}
+
+
+func art_style() -> Dictionary:
+	var a := ART_DEFAULTS.duplicate()
+	var saved: Variant = Save.settings.get("art", {})
+	if saved is Dictionary:
+		for k: String in a:
+			if (saved as Dictionary).has(k):
+				a[k] = float(saved[k])
+	return a
+
+
+## The pixel-art maps (Valdmark) get the concept grading, contour and
+## trims; no warm-highlight tint, no extra saturation or S-curve in the
+## tone pass, no global contrast boost.
+func apply_art_style() -> void:
+	var a := art_style()
+	var on := pixel_art
+	pv.set_post("grade", float(a["grade"]) if on and pv.has_lut else 0.0)
+	pv.set_post("st_bright", float(a["bright"]) if on else 0.0)
+	pv.set_post("st_sat", float(a["sat"]) if on else 1.0)
+	pv.set_post("st_contrast", float(a["contrast"]) if on else 0.0)
+	pv.set_post("st_warm", float(a["warm"]) if on else 0.0)
+	pv.set_post("tone_tint", 0.0 if on else 1.0)
+	pv.set_post("tone_sat", 1.0 if on else 1.12)
+	pv.set_post("tone_contrast", 0.0 if on else 0.25)
+	if on:
+		pv.set_post("contrast", 0.0)
+	else:
+		pv.set_post("contrast", float(Save.settings.get("contrast", 0.05)))
+	pv.set_outline(float(a["outline"]) if on else 0.0)
+
+
 func set_world_style(def: Dictionary) -> void:
 	var mt: bool = def.get("world", "") == "mountains"
 	if mt and mountains == null:
@@ -543,6 +582,7 @@ func set_world_style(def: Dictionary) -> void:
 		pv.set_post("grain", 0.0)
 	else:
 		pv.set_post("grain", Save.settings.get("grain", 0.0))
+	apply_art_style()
 	# fly over the peaks: start / cruise at the map's altitude
 	var alt := float(def.get("alt", 0.0))
 	if jet != null and jet.cfg.has("cruise"):
@@ -835,8 +875,8 @@ func _to_title() -> void:
 	bases.clear()
 	match_rules.running = false
 	_clear_pilot()
-	if world_map.current()["id"] != "winter":
-		world_map.apply(Maps.index_of("winter"))
+	if world_map.current()["id"] != Maps.MAIN:
+		world_map.apply(Maps.index_of(Maps.MAIN))
 		apply_settings("")
 	if airfield != null:
 		airfield.visible = true
@@ -875,8 +915,6 @@ func start_free_cam() -> void:
 	# small ones the missions still fly on
 	world_map.apply(Maps.index_of("valdmark"))
 	apply_settings("")
-	if airfield != null:
-		airfield.visible = false # it stands on the small map's ground
 	free_cam.open(cam.global_position, 0.0, -0.32)
 	free_cam.teleport(Vector2(62, 84))
 
@@ -1525,6 +1563,7 @@ func apply_settings(key: String) -> void:
 	# (no film grain on the pixel-art maps: the tone steps turn it into a
 	# crawling speckle on the flat colours)
 	pv.set_post("grain", 0.0 if pixel_art else st["grain"])
+	apply_art_style()
 	Save.apply()
 	fx.realistic_flames = int(st["flames"]) == 1
 	fx.burner_mult = st["afterburner"]
@@ -1585,8 +1624,8 @@ func start_free_flight() -> void:
 	_free_flight = true
 	_ff_paused = false
 	_ff_snapshot = FlightTuning.values()
-	if world_map.current()["id"] != "winter":
-		world_map.apply(Maps.index_of("winter"))
+	if world_map.current()["id"] != Maps.MAIN:
+		world_map.apply(Maps.index_of(Maps.MAIN))
 	apply_settings("")
 	match_rules.running = false
 	match_rules.countdown = 0.0
@@ -1612,8 +1651,11 @@ func start_free_flight() -> void:
 	fleet.extra_targets = func(_t: int) -> Array: return []
 	fleet.respawn_delay = [6.0, 6.0]
 	fleet.spawn_point = match_rules.spawn_point
-	var sp: Array = match_rules.spawn_point(0)
-	_spawn_player(sp[0], Vector3.INF)
+	# (over our airfield's valley, MAP_SPEC point 1, heading up it to the
+	# north, 700 m above the ground)
+	var home := Airfield.home_for(mountains)
+	var sp := Vector3(home.x, mountains.height(home.x, home.y) + 700.0, home.y)
+	_spawn_player(sp, sp + Vector3(0, 0, -1000))
 	state = State.PLAY
 	controls.reset()
 	controls.enabled = true

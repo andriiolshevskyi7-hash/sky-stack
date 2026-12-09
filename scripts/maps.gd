@@ -50,6 +50,13 @@ const LIST := [
 ]
 
 
+## The map every mode flies on (menu, free flight, campaign): the whole
+## theatre. The missions still name their old small map ("winter",
+## "coast") until stage 3 moves their places onto Valdmark; they fly here
+## already.
+const MAIN := "valdmark"
+
+
 static func by_index(i: int) -> Dictionary:
 	return LIST[clampi(i, 0, LIST.size() - 1)]
 

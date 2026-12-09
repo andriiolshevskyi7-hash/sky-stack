@@ -20,6 +20,11 @@ uniform vec3 sun_ground = vec3(1.0); // sunlight colour at the surface (CPU, Atm
 // sun held down to a warm glow instead of burning to white, a crisp sun disc.
 uniform bool pixel_style = false;
 
+// the painted sky's palette (StylePalette via DayNight; slots as in
+// pixel_palette.gdshaderinc) and the clouds' drift
+global uniform sampler2D style_pal : filter_nearest, repeat_disable;
+global uniform vec2 cloud_offset;
+
 const float RE = 600000.0;      // planet radius (game scale)
 const float RA = RE + 60000.0;  // top of the atmosphere
 const float HR = 7994.0;        // Rayleigh scale height
@@ -95,12 +100,97 @@ float n3(vec3 x) {
 		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
+vec3 palc(int i) {
+	return texelFetch(style_pal, ivec2(i, 0), 0).rgb;
+}
+
+float h2(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float n2(vec2 x) {
+	vec2 i = floor(x);
+	vec2 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+
+float fbm2(vec2 p) {
+	return n2(p) * 0.5 + n2(p * 2.03 + 7.1) * 0.27 + n2(p * 4.1 + 3.7) * 0.15 + n2(p * 8.3 + 1.3) * 0.08;
+}
+
+// The painted sky (PROMPT_ART_DIRECTION, as the concepts): a calm gradient
+// from the palette, lighter grey-lavender towards the horizon, below the
+// dipped horizon the far land's haze; big painted cloud masses in three
+// tones (shade under, mid, lit towards the sun), more under a grey sky; a
+// pale sun without glare.
+vec3 painted(vec3 d, vec3 sd, float alt) {
+	float yh = -sqrt(max(1.0 - pow(RE / (RE + alt), 2.0), 0.0));
+	float e = (d.y - yh) / (1.0 - yh);
+	vec3 hz = palc(21);
+	vec3 c = mix(hz, palc(20), smoothstep(0.0, 0.2, e));
+	c = mix(c, palc(19), smoothstep(0.2, 0.75, e));
+	vec2 df = normalize(d.xz + vec2(1e-5));
+	vec2 sf = normalize(sd.xz + vec2(1e-5));
+	float toward = max(dot(df, sf), 0.0);
+	// a glow along the horizon under the sun (warm at dusk: the palette's)
+	c = mix(c, palc(27), pow(toward, 5.0) * (1.0 - smoothstep(0.0, 0.25, e)) * 0.3 * (1.0 - overcast));
+	// the clouds: big masses on a plane above, seen to the horizon; as
+	// painted, each lit along its top edge (its far side, and towards the
+	// sun), shaded along its base, the middle tone between
+	if (e > 0.0) {
+		vec2 uv = d.xz / (e + 0.06) * 0.36 + cloud_offset / 9000.0;
+		float cover = mix(0.6, 0.38, overcast);
+		float n = fbm2(uv);
+		float a = smoothstep(cover, cover + 0.03, n);
+		// (thinned towards the zenith: the masses stand along the horizon)
+		a *= 1.0 - smoothstep(0.3, 0.75, e) * (1.0 - overcast * 0.7);
+		if (a > 0.0) {
+			vec2 far_d = df * 0.07 + sf * 0.03;
+			float top = n - fbm2(uv + far_d);
+			float base = n - fbm2(uv - far_d);
+			vec3 cc = palc(25);
+			// (the density falling off farther on: the far edge, lit; nearer
+			// on: the near edge, the shaded base)
+			if (top > 0.012) cc = palc(26);
+			else if (base > 0.02) cc = palc(24);
+			// far masses melt into the horizon's tone
+			cc = mix(cc, hz, (1.0 - smoothstep(0.0, 0.12, e)) * 0.55);
+			c = mix(c, cc, a);
+		}
+	}
+	// the sun: a pale disc, no glare
+	float sdot = dot(d, sd);
+	c = mix(c, palc(27), step(0.99955, sdot) * sun_amount * (1.0 - overcast));
+	c = mix(c, palc(27), smoothstep(0.996, 0.9995, sdot) * 0.25 * sun_amount * (1.0 - overcast));
+	if (e < 0.0) c = mix(palc(22), hz, smoothstep(-0.012, 0.0, e));
+	return c;
+}
+
 void sky() {
 	vec3 d = EYEDIR;
 	vec3 sd = normalize(sun_dir);
 	vec3 ro = vec3(0.0, RE + max(POSITION.y, 2.0), 0.0);
 	vec3 trans;
 	bool ground;
+	if (pixel_style) {
+		vec3 c = painted(d, sd, max(POSITION.y, 2.0));
+		float dark = night * (1.0 - overcast);
+		if (dark > 0.01 && d.y > -0.05) {
+			vec3 q = floor(d * 220.0);
+			float hs = h3(q);
+			vec3 gal_n = normalize(vec3(0.35, 0.55, 0.76));
+			float band = exp(-pow(dot(d, gal_n) / 0.16, 2.0));
+			if (hs > 0.9975 - band * 0.004) {
+				c += vec3(0.75, 0.82, 1.0) * (0.6 + 0.25 * fract(hs * 131.0)) * dark * smoothstep(-0.02, 0.15, d.y);
+			}
+			float m = dot(d, normalize(moon_dir));
+			if (m > 0.9988) c = mix(c, vec3(0.9, 0.92, 1.0), dark);
+		}
+		COLOR = c;
+	} else {
 	vec3 sun_i = vec3(1.0) * sun_amount;
 	vec3 c = atmosphere(ro, d, sd, trans, ground) * 20.0 * sun_amount;
 	if (ground && pixel_style) {
@@ -178,4 +268,5 @@ void sky() {
 		c = max(c, c0);
 	}
 	COLOR = c;
+}
 }

@@ -270,15 +270,20 @@ class Map:
         rw = []
         for p in self.river:
             g = ((p[0] + 32000) / G, (p[1] + 32000) / G)
-            # (300..500 m across, PROMPT_MAP_STYLE step 3)
-            w = 190.0 + 45.0 * np.sin(p[0] / 2300.0) + 15.0 * np.sin(p[0] / 900.0 + 1.0)
-            if GORGE_X[0] <= g[0] <= GORGE_X[1]:
-                w = 62.0 + 10 * np.sin(p[0] / 700.0)
+            # (PROMPT_ART_DIRECTION 4.1: three times as wide as it was,
+            # 900..1500 m across; these are half-widths)
+            w = 560.0 + 130.0 * np.sin(p[0] / 2300.0) + 40.0 * np.sin(p[0] / 900.0 + 1.0)
+            # the gorge through the eastern ridge stays narrow (MAP_SPEC),
+            # the river closing into it over a kilometre or so
+            gk = smooth(GORGE_X[0] - 1.8, GORGE_X[0] + 0.2, g[0]) * (1.0 - smooth(GORGE_X[1] - 0.2, GORGE_X[1] + 1.8, g[0]))
+            w = w + (62.0 + 10 * np.sin(p[0] / 700.0) - w) * gk
             for ice in ICE_FIELDS:
-                w = max(w, 330.0 * (1 - smooth(900, 2200, np.hypot(p[0] - wx(ice[0]), p[1] - wx(ice[1])))))
-            for b in BRIDGES:
-                w = w - max(w - 150.0, 0.0) * (1.0 - smooth(250, 900, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
-            w = max(w, 190 + 400 * (1 - smooth(0, 2500, p[0] - wx(29))))  # the mouth widens
+                w = max(w, 800.0 * (1 - smooth(900, 2200, np.hypot(p[0] - wx(ice[0]), p[1] - wx(ice[1])))))
+            # narrows at the three bridges (about 500 m of bridge) and the
+            # pontoon (about 600 m of pontoons): rocky necks in the wide river
+            for b, bw in [(BRIDGES[0], 250.0), (BRIDGES[1], 250.0), (BRIDGES[2], 250.0), ((58, 49), 300.0)]:
+                w = w - max(w - bw, 0.0) * (1.0 - smooth(350, 1500, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
+            w = max(w, 560 + 400 * (1 - smooth(0, 2500, p[0] - wx(29))))  # the mouth widens
             rw.append(w)
         self.rw_v = np.array(rw)
         self.rd, self.rs, self.rw = path_dist(self.X, self.Z, self.river, self.rw_v)
@@ -503,7 +508,7 @@ class Map:
         hh = h[sl]
         mass = 0.5 + 0.5 * fbm(n, X / 2600.0 + 31, Z / 2600.0 - 7, 3)
         clump = 0.5 + 0.5 * fbm(n, X / 700.0 - 3, Z / 700.0 + 19, 2)
-        wood = smooth(0.36, 0.52, mass * 0.7 + clump * 0.3)
+        wood = smooth(0.42, 0.58, mass * 0.7 + clump * 0.3)
         # slopes hold more forest than the open floors (the floors are farmed)
         slope_k = smooth(0.5, 0.68, ny) * (0.7 + 0.3 * smooth(0.985, 0.94, ny))
         line = 1.0 - smooth(900.0, 1450.0, hh + 150.0 * fbm(n, X / 1800.0, Z / 1800.0 + 3, 2))
@@ -792,7 +797,15 @@ def _detail_job(cij):
     lowk = lowk * smooth(900.0, 1800.0, pdd) * smooth(800.0, 1500.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
     for p in (CITADEL, HARBOUR):
         lowk = lowk * smooth(900.0, 1600.0, np.hypot(X - wx(p[0]), Z - wx(p[1])))
-    macro = macro + lowk * (hl + 150.0 * knoll - 50.0 * balka)
+    add = lowk * (hl + 150.0 * knoll - 50.0 * balka)
+    macro = macro + add
+    # the painted mountains' trial round the airfield
+    if "sty_p" in _G:
+        ds = np.hypot(X - wx(STYLE_TRIAL[0]), Z - wx(STYLE_TRIAL[1])) + 600.0 * fbm(n, X / 2000.0 + 3, Z / 2000.0 - 1, 2)
+        sw = 1.0 - smooth(STYLE_R[0], STYLE_R[1], ds)
+        if sw.max() > 0.0:
+            hs = stylize(sample_bilinear(_G["sty_p"], X, Z), sample_bilinear(_G["sty_b"], X, Z), add, X, Z, n)
+            macro = macro + (hs - macro) * sw
     # the trial area's own relief, blended in over its last 800 m
     pm, pw = _G["patch"], _G["patch_w"]
     px0 = PATCH_C_W[0] - PATCH_SIZE / 2
@@ -838,7 +851,9 @@ def detail_groves(out, rockw, X, Z, n):
     # between them), groves inside a district
     zone = fbm(n, X / 2600.0 - 70, Z / 2600.0 + 15, 2)
     gr = gr + 0.35 * zone
-    tr = smooth(0.06, 0.2, gr) * smooth(0.6, 0.7, ny) * line
+    # (PROMPT_ART_DIRECTION 4.2: about 38% fewer groves than step 3, as
+    # dense inside; the open snow is for the buildings later)
+    tr = smooth(0.17, 0.31, gr) * smooth(0.6, 0.7, ny) * line
     clump = smooth(0.25, 0.4, fbm(n, X / 60.0 + 90, Z / 60.0 - 31, 2))
     tr = np.maximum(tr, smooth(0.5, 0.9, rockw) * smooth(0.86, 0.93, nyl) * clump * (1.0 - smooth(1450.0, 1650.0, out)))
     rd = _sample_grid(_G["rd"], -TOTAL / 2, CELL, X, Z)
@@ -854,13 +869,59 @@ def detail_groves(out, rockw, X, Z, n):
     return (tr >= 0.5).astype(np.uint8) * 255
 
 
-def make_detail(h, m, out_dir):
+# PROMPT_ART_DIRECTION 3: the mountains as a painter draws them, on trial
+# round our airfield only (not over the whole map until approved): no
+# erosion gullies (the relief before erosion, its small noise smoothed),
+# sharper crests (the ridges lifted out of their broad mass), and tiers -
+# sheer walls of upright columns with broad shelves above them (snow and
+# firs on the shelves), wall, shelf, wall, shelf; the broken-rock blocks
+# then sit on the walls.
+STYLE_TRIAL = AIRFIELD
+STYLE_R = (7000.0, 9500.0)
+
+
+def blur(a, passes):
+    for _ in range(passes):
+        a = (np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1) + 4 * a) / 8.0
+    return a
+
+
+def stylize(hp, hb, add, X, Z, n):
+    """The painted mountains at the detail's points: `hp` the relief
+    before erosion (smoothed), `hb` its broad mass, `add` the low hills."""
+    T = X[0, 1] - X[0, 0]
+    # sharper crests: the high ground's rise over its broad mass doubled
+    hs = hp + 0.8 * np.maximum(hp - hb, -60.0) * smooth(700.0, 1300.0, hp)
+    gz, gx = np.gradient(hs, T)
+    slp = blur(np.hypot(gx, gz), 4)
+    # tiers: each 150..260 m high (by district), the wall a quarter of it,
+    # its top edge stepped by columns ~25 m across (each its own height)
+    S = 205.0 + 55.0 * fbm(n, X / 3200.0 + 61, Z / 3200.0 - 9, 2)
+    qx = X + 6.0 * fbm(n, X / 60.0, Z / 60.0 + 3, 1)
+    qz = Z + 6.0 * fbm(n, X / 60.0 + 9, Z / 60.0, 1)
+    kx, kz, _, _, _, _ = voronoi(qx, qz, 24.0, 71)
+    off = S * (0.5 + 0.5 * fbm(n, X / 2600.0 - 3, Z / 2600.0 + 40, 2)) + S * 0.07 * ihash(kx, kz, 72)
+    g = (hs + off) / S
+    fi = g - np.floor(g)
+    prof = 0.1 * fi + 0.9 * smooth(0.62, 0.86, fi)
+    ht = (np.floor(g) + prof) * S - off
+    # on the mountain slopes only: the valley floors, the plains and the
+    # gentle ground stay as they were
+    tk = smooth(0.22, 0.45, slp) * smooth(WATER_Y + 200.0, WATER_Y + 420.0, hs)
+    return hs + (ht - hs) * tk + add
+
+
+def make_detail(h, m, out_dir, pre=None):
     """The detail map; returns the coarse map with the battle area replaced
     by the detail's means, writes detail.u8 (residual) and groves.u8."""
     import multiprocessing as mp
     print("gen: detail (patch)")
     pm, pw = make_patch(h)
     _G.update(h=h, patch=pm, patch_w=pw, rd=m.rd, rw=m.rw, pd=m.pd)
+    if pre is not None:
+        # the style trial's relief: before erosion, its small noise
+        # smoothed (~150 m), and its broad mass (~1.2 km)
+        _G.update(sty_p=blur(pre, 6), sty_b=blur(pre, 160))
     nc = DN // DCH
     det = np.zeros((DN, DN), np.float32)
     gro = np.zeros((DN, DN), np.uint8)
@@ -924,7 +985,10 @@ def main():
             print("gen: erode")
             fin = m.shape(erode(pre, out))
         fin.astype(np.float32).tofile(os.path.join(out, "height_pre.f32"))
-    h2 = make_detail(fin, m, out).astype(np.float64)
+        pre.astype(np.float32).tofile(os.path.join(out, "height_noerode.f32"))
+    pre_p = os.path.join(out, "height_noerode.f32")
+    pre = np.fromfile(pre_p, np.float32).reshape(HN, HN).astype(np.float64) if os.path.exists(pre_p) else None
+    h2 = make_detail(fin, m, out, pre).astype(np.float64)
     h2.astype(np.float32).tofile(os.path.join(out, "height.f32"))
     m.features(h2).tofile(os.path.join(out, "feat.u8"))
     m.trees(h2).tofile(os.path.join(out, "trees.u8"))

@@ -8,6 +8,8 @@ extends Node
 ## (high) ~720 px (672 on a 1344 px phone), medium 540, low 400 (classic).
 
 const MAX_H := 400
+## The concepts' colour grading table (tools/make_grade_lut.py).
+const GRADE_LUT := "res://assets/style/grade_lut.png"
 const MIN_H := 280
 const QUALITY_MAX_H := [400, 540, 720]
 
@@ -26,6 +28,11 @@ var style_h := 0
 var _laid_style := -1
 ## UI scale for overlays drawn in world pixels (cockpit HUD): 2 at HD.
 var ui_k := 1
+## The dark contour along silhouettes (outline.gdshader), on the painted
+## maps only.
+var has_lut := false
+var outline: MeshInstance3D
+var outline_mat: ShaderMaterial
 
 
 static func compute(screen: Vector2i, cap: int = MAX_H) -> Array:
@@ -63,6 +70,20 @@ func _ready() -> void:
 	world_vp.audio_listener_enable_3d = false
 	world_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(world_vp)
+	outline_mat = ShaderMaterial.new()
+	outline_mat.shader = preload("res://shaders/outline.gdshader")
+	outline_mat.render_priority = 127
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2, 2)
+	outline = MeshInstance3D.new()
+	outline.name = "Outline"
+	outline.mesh = qm
+	outline.material_override = outline_mat
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (drawn wherever the camera is: never culled)
+	outline.custom_aabb = AABB(Vector3(-1e7, -1e7, -1e7), Vector3(2e7, 2e7, 2e7))
+	outline.visible = false
+	world_vp.add_child(outline)
 
 	post_vp = SubViewport.new()
 	post_vp.name = "PostView"
@@ -76,6 +97,9 @@ func _ready() -> void:
 	post_mat.set_shader_parameter("src", world_vp.get_texture())
 	post_mat.set_shader_parameter("src_lin", world_vp.get_texture())
 	post_mat.set_shader_parameter("palette", Pal.make_texture())
+	has_lut = ResourceLoader.exists(GRADE_LUT)
+	if has_lut:
+		post_mat.set_shader_parameter("grade_lut", load(GRADE_LUT))
 	# bright clean look: no palette snapping / ordered dither, soft bloom
 	post_mat.set_shader_parameter("palette_mix", 0.0)
 	post_mat.set_shader_parameter("dither_amount", 0.0)
@@ -130,6 +154,12 @@ func set_style(h: int, msaa: int = 4) -> void:
 		ms = Viewport.MSAA_4X if msaa >= 4 else (Viewport.MSAA_2X if msaa >= 2 else Viewport.MSAA_DISABLED)
 	world_vp.msaa_3d = ms
 	_apply_h()
+
+
+## The contour's strength (0 = off).
+func set_outline(k: float) -> void:
+	outline.visible = k > 0.001
+	outline_mat.set_shader_parameter("strength", k)
 
 
 func _apply_h() -> void:

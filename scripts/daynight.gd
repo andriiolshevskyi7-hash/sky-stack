@@ -63,6 +63,11 @@ var beam_count := 3 # Night City sweeps 4 searchlights
 ## The pixel-art maps' sky (sky.gdshader pixel_style): colour in flat bands,
 ## no white glare round the sun.
 var pixel_sky := false
+## The concept palette (StylePalette), blended for the time and weather:
+## a 32 x 1 table, the world shaders' global style_pal.
+var pal := StylePalette.day()
+var _pal_img: Image
+var pal_tex: ImageTexture
 
 
 func _ready() -> void:
@@ -72,6 +77,10 @@ func _ready() -> void:
 	_lut_raw.fill(Color(0.55, 0.72, 0.92))
 	sky_lut = ImageTexture.create_from_image(_lut_img)
 	RenderingServer.global_shader_parameter_set("sky_lut", sky_lut)
+	_pal_img = Image.create(StylePalette.N, 1, false, Image.FORMAT_RGB8)
+	_write_pal()
+	pal_tex = ImageTexture.create_from_image(_pal_img)
+	RenderingServer.global_shader_parameter_set("style_pal", pal_tex)
 	var m := _beam_mesh()
 	for i in 9:
 		var mi := MeshInstance3D.new()
@@ -116,6 +125,24 @@ static func _pixel_grade(c: Color, sun_amount: float) -> Color:
 	return Color(v.x, v.y, v.z)
 
 
+func _write_pal() -> void:
+	for i in StylePalette.N:
+		_pal_img.set_pixel(i, 0, pal[i])
+
+
+## The painted sky's colour at an elevation (sin; the sky shader's
+## pixel_style gradient, for the reflections).
+func pal_sky(el: float) -> Color:
+	var hz: Color = pal[21]
+	var mid: Color = pal[20]
+	var top: Color = pal[19]
+	if el < 0.0:
+		return pal[22]
+	if el < 0.18:
+		return hz.lerp(mid, smoothstep(0.0, 0.18, el))
+	return mid.lerp(top, smoothstep(0.18, 0.7, el))
+
+
 func sun_elevation() -> float:
 	return sin((t - 0.25) * TAU)
 
@@ -150,6 +177,16 @@ func _update_atmo() -> void:
 		hz = _pixel_grade(hz, sa)
 		low = _pixel_grade(low, sa).lerp(hz, 0.75)
 		tow = _pixel_grade(tow, sa)
+	pal = StylePalette.blend(sun_elevation(), night, overcast)
+	if _pal_img != null:
+		_write_pal()
+		pal_tex.update(_pal_img)
+	if pixel_sky:
+		# (the concepts: the far land sinks into the sky's grey-blue near the
+		# horizon, not into a light haze; the time of day is in the palette)
+		hz = pal[22]
+		low = pal[22].lerp(pal[21], 0.25)
+		tow = pal[22].lerp(pal[27], 0.12)
 	_fog = [hz, low, tow]
 	_sun_ground = Atmo.sun_transmittance(sd, 10.0, haze)
 	var tr := Atmo.sun_transmittance(sd, cam_alt, haze)
@@ -193,19 +230,24 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("pixel_style", pixel_sky)
 	# haze colours: the atmosphere's, deepened into the night palette
 	var nt := HORIZON_NIGHT
-	var hz: Color = (_fog[0] as Color).lerp(nt, night)
-	var low: Color = (_fog[1] as Color).lerp(nt.darkened(0.3), night)
-	var tow: Color = (_fog[2] as Color).lerp(nt, night)
-	var grey := Color(0.62, 0.65, 0.7) * (1.0 - night * 0.8)
-	hz = hz.lerp(grey, overcast)
-	low = low.lerp(grey.darkened(0.15), overcast)
-	tow = tow.lerp(grey, overcast)
+	var hz: Color = _fog[0]
+	var low: Color = _fog[1]
+	var tow: Color = _fog[2]
+	if not pixel_sky:
+		hz = hz.lerp(nt, night)
+		low = low.lerp(nt.darkened(0.3), night)
+		tow = tow.lerp(nt, night)
+		var grey := Color(0.62, 0.65, 0.7) * (1.0 - night * 0.8)
+		hz = hz.lerp(grey, overcast)
+		low = low.lerp(grey.darkened(0.15), overcast)
+		tow = tow.lerp(grey, overcast)
 	RenderingServer.global_shader_parameter_set("fog_color", Vector3(hz.r, hz.g, hz.b))
 	RenderingServer.global_shader_parameter_set("fog_low", Vector3(low.r, low.g, low.b))
 	RenderingServer.global_shader_parameter_set("fog_sun", Vector3(tow.r, tow.g, tow.b))
 	RenderingServer.global_shader_parameter_set("sun_dir", sd)
 	RenderingServer.global_shader_parameter_set("sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b) * (1.0 - night))
-	RenderingServer.global_shader_parameter_set("haze_k", haze * (1.0 + overcast * 0.6))
+	# (the concepts: the far mountains stay readable planes, under a grey sky too)
+	RenderingServer.global_shader_parameter_set("haze_k", haze * (0.75 if pixel_sky else 1.0 + overcast * 0.6))
 	RenderingServer.global_shader_parameter_set("overcast", overcast)
 	if env != null:
 		env.background_color = SKY_DAY.lerp(SKY_NIGHT, night)
@@ -235,6 +277,15 @@ func _update_lut(sd: Vector3, n: int) -> void:
 		var f := sf.rotated(az)
 		var h := sqrt(maxf(1.0 - el * el, 0.0))
 		var dir := Vector3(f.x * h, el, f.y * h)
+		if pixel_sky:
+			_lut_raw[i] = pal_sky(el)
+			if _lut_i == 0:
+				_lut_t = t
+				_lut_oc = overcast
+				for j in LUT_W * LUT_H:
+					_lut_img.set_pixel(j % LUT_W, j / LUT_W, _lut_raw[j])
+				sky_lut.update(_lut_img)
+			continue
 		var c := Atmo.sky(dir, cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
 		# night: the sky shader's deep-blue floor, lighter towards the horizon
 		var nf := HORIZON_NIGHT.darkened(0.35).lerp(TOP_NIGHT.lightened(0.1), clampf(el * 1.6, 0.0, 1.0))
