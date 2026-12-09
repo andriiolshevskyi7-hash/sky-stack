@@ -68,6 +68,7 @@ var feat_tex: ImageTexture
 var trees_img: Image
 var trees_tex: ImageTexture
 var forest: FirForest
+var blocks: RockBlocks
 ## The detail patch (see VALDMARK_PATCH): heights and groves, row-major.
 var patch := PackedFloat32Array()
 var patch_groves := PackedFloat32Array()
@@ -204,6 +205,13 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(forest)
 	if forest != null:
 		forest.setup(self, patch_rect().grow(-500.0) if valdmark else Rect2())
+	if valdmark and blocks == null:
+		blocks = RockBlocks.new()
+		blocks.name = "RockBlocks"
+		blocks.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(blocks)
+	if blocks != null:
+		blocks.setup(self, patch_rect().grow(-500.0) if valdmark else Rect2())
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))

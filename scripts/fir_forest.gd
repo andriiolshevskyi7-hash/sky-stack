@@ -4,21 +4,23 @@ extends Node3D
 ## the detail patch's groves (MountainWorld.VALDMARK_PATCH, G: small woods
 ## with a crisp edge, snow between them), placed the same way every time
 ## (hashes of the ground position), in tiles of TILE metres. All of them are
-## low-poly 3D firs, three tiers with snow on them (shaders/fir.gdshader),
-## 29 triangles each, big (29..39 m) so that they read as trees in the pixel
-## view, as on the concepts. There is no distance where they end: once a fir
+## low-poly 3D firs as on zone_01 / zone_06: six ragged tiers with the
+## user's needles texture and snow on their tops (shaders/fir.gdshader), 64
+## triangles each (28 past FAR_LOD: three tiers), big (29..39 m) so that
+## they read as trees in the pixel view, as on the concepts. There is no distance where they end: once a fir
 ## is under a few pixels the terrain shader lays the grove's average tone
 ## under it, so the woods fade into a patch of colour instead of ending in
 ## a circle. (~10k trees in the 8 x 8 km patch; trial 1 ran 13k at 60 FPS.)
 ## Tiles are worked out on worker threads, a few at a time. For now only in
 ## the style's trial area (`area`, round the Stone Tooth).
 
-const TILE := 1024.0
+const TILE := 512.0
 const SPACING := 22.0 # metres between tree spots (jittered grid)
 const KEEP := 0.5 # of the spots inside a grove that hold a tree
-const NEAR := 16000.0 # (beyond the haze: the whole patch)
+const NEAR := 6000.0 # (past it a fir is a few pixels: the ground shows the grove texture)
 const TREE_H := 34.0 # height of a fir at scale 1
-const MAX_JOBS := 3
+const MAX_JOBS := 4
+const FAR_LOD := 1100.0 # metres: past it a tile's firs take the cheap mesh
 
 var mw: MountainWorld
 var area := Rect2()
@@ -27,6 +29,7 @@ var _jobs := {} # Vector2i -> task id
 var _done := {} # Vector2i -> [buffer, count, mean y] (filled by the workers)
 var _mutex := Mutex.new()
 var fir_mesh: ArrayMesh
+var fir_far: ArrayMesh # (fewer tiers and teeth, beyond FAR_LOD)
 var fir_mat: ShaderMaterial
 ## Firs drawn this frame (debug readout).
 var shown_n := 0
@@ -40,9 +43,11 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 		area = Rect2()
 		return
 	if fir_mesh == null:
-		fir_mesh = make_fir_mesh()
+		fir_mesh = make_fir_mesh(6, 5)
+		fir_far = make_fir_mesh(3, 3)
 		fir_mat = ShaderMaterial.new()
 		fir_mat.shader = preload("res://shaders/fir.gdshader")
+		fir_mat.set_shader_parameter("tex_needles", MountainWorld.pixel_texture("res://assets/terrain/tex/tex_fir_needles.png"))
 	# the valley haze over the firs too (the patch's heights)
 	var pr := MountainWorld.patch_rect()
 	fir_mat.set_shader_parameter("has_patch", true)
@@ -102,7 +107,7 @@ func _make_tile(key: Vector2i) -> void:
 			# not on steep ground
 			var sx := mw.height(x + 8.0, z) - mw.height(x - 8.0, z)
 			var sz := mw.height(x, z + 8.0) - mw.height(x, z - 8.0)
-			if sx * sx + sz * sz > 16.0 * 16.0 * 0.5:
+			if sx * sx + sz * sz > 16.0 * 16.0 * 0.85:
 				continue
 			var s := 0.85 + 0.3 * _h(gx, gz, 4)
 			var a := _h(gx, gz, 5) * TAU
@@ -150,6 +155,9 @@ func _process(_delta: float) -> void:
 			if tiles.has(key):
 				var t: Dictionary = tiles[key]
 				t["mi"].visible = d < NEAR
+				var want := fir_mesh if d < FAR_LOD else fir_far
+				if t["mi"].multimesh.mesh != want:
+					t["mi"].multimesh.mesh = want
 				if d < NEAR:
 					shown_n += int(t["n"])
 			elif not _jobs.has(key) and d < reach:
@@ -172,7 +180,7 @@ func _tile_nodes(buf: PackedFloat32Array, count: int, y: float) -> Dictionary:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
-	mm.mesh = fir_mesh
+	mm.mesh = fir_far
 	mm.instance_count = count
 	if count > 0:
 		mm.buffer = buf
@@ -192,42 +200,44 @@ func shown() -> int:
 
 # ------------------------------------------------------------ the fir
 
-## A fir TREE_H tall: three tiers of seven-sided cones, flat shaded (one
-## normal a face, so the light falls on it in facets), and a trunk.
-## UV.x: 0 needles, 1 trunk; UV.y: 0 at a tier's tip .. 1 at its rim.
-static func make_fir_mesh() -> ArrayMesh:
+## A fir TREE_H tall, as on zone_01 and zone_06: `tiers` tiers, each wider
+## than the one above, their rims star-shaped (`points` teeth, the teeth
+## drooping) so the edges are ragged, a narrow sharp top, a short dark
+## trunk. Flat shaded in the shader. UV: the needles texture round the tier
+## (u) and down it (v, the tier's rows apart); COLOR.r 1 on the trunk,
+## COLOR.g: 0 at a tier's tip .. 1 at its rim (snow lies on its upper part).
+static func make_fir_mesh(tiers := 6, points := 5) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var sides := 7
-	# tiers: rim radius, rim height, tip height (fraction of TREE_H)
-	var tiers := [[0.33, 0.1, 0.55], [0.26, 0.36, 0.8], [0.17, 0.6, 1.0]]
-	for t: Array in tiers:
-		var r := float(t[0]) * TREE_H
-		var y0 := float(t[1]) * TREE_H
-		var tip := Vector3(0.0, float(t[2]) * TREE_H, 0.0)
-		for i in sides:
-			var a0 := TAU * i / sides
-			var a1 := TAU * (i + 1) / sides
-			var p0 := Vector3(cos(a0) * r, y0, sin(a0) * r)
-			var p1 := Vector3(cos(a1) * r, y0, sin(a1) * r)
-			var nrm := (p1 - tip).cross(p0 - tip).normalized()
-			if nrm.y < 0.0:
-				nrm = -nrm
-			for v: Array in [[tip, 0.0], [p1, 1.0], [p0, 1.0]]:
-				st.set_normal(nrm)
-				st.set_uv(Vector2(0.0, v[1]))
+	var rim0 := 0.12
+	var step := (0.86 - rim0) / float(tiers - 1)
+	for i in tiers:
+		var f := float(i) / float(tiers - 1)
+		var r := lerpf(0.36, 0.085, f) * TREE_H
+		var y0 := (rim0 + step * i) * TREE_H
+		var tip_y := minf(y0 + (0.27 + 0.06 * f) * TREE_H, TREE_H) if i < tiers - 1 else TREE_H
+		var tip := Vector3(0.0, tip_y, 0.0)
+		var rot := float(i) * 0.63
+		var n := points * 2
+		for j in n:
+			var pts := []
+			for jj: int in [j, j + 1]:
+				var a := rot + TAU * float(jj) / n
+				var outer := jj % 2 == 0
+				var rr := r if outer else r * 0.68
+				var yy := y0 - (0.035 * TREE_H if outer else 0.0)
+				pts.append([Vector3(cos(a) * rr, yy, sin(a) * rr), float(jj) / n])
+			for v: Array in [[tip, (float(j) + 0.5) / n, 0.0], [pts[1][0], pts[1][1], 1.0], [pts[0][0], pts[0][1], 1.0]]:
+				st.set_color(Color(0.0, v[2], 0.0))
+				st.set_uv(Vector2(v[1] * 2.0, 0.18 * i + v[2] * 0.45))
 				st.add_vertex(v[0])
-	# the trunk: a square post under the lowest tier
-	var tw := 0.025 * TREE_H
-	var th := 0.16 * TREE_H
-	for i in 4:
-		var a0 := TAU * i / 4.0 + PI / 4.0
-		var a1 := TAU * (i + 1) / 4.0 + PI / 4.0
-		var p0 := Vector3(cos(a0) * tw, 0.0, sin(a0) * tw)
-		var p1 := Vector3(cos(a1) * tw, 0.0, sin(a1) * tw)
-		var nrm := Vector3(cos((a0 + a1) * 0.5), 0.0, sin((a0 + a1) * 0.5))
-		for v: Vector3 in [p0, p1, p1 + Vector3(0, th, 0), p0, p1 + Vector3(0, th, 0), p0 + Vector3(0, th, 0)]:
-			st.set_normal(nrm)
-			st.set_uv(Vector2(1.0, 0.5))
+	# the trunk: two crossed planes, short, under the lowest tier
+	var tw := 0.03 * TREE_H
+	var th := (rim0 + 0.04) * TREE_H
+	for k in 2:
+		var d := Vector3(tw, 0.0, 0.0) if k == 0 else Vector3(0.0, 0.0, tw)
+		for v: Vector3 in [-d, d, d + Vector3(0, th, 0), -d, d + Vector3(0, th, 0), -d + Vector3(0, th, 0)]:
+			st.set_color(Color(1.0, 0.5, 0.0))
+			st.set_uv(Vector2.ZERO)
 			st.add_vertex(v)
 	return st.commit()

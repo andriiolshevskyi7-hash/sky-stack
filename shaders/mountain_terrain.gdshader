@@ -175,6 +175,8 @@ float style_w(vec2 xz) {
 // instead of flickering. The light falls on them in three steps.
 const float TEXEL = 2.5;
 const float TEX_TILE = 128.0 * TEXEL;
+// the rock close up: 1.25 m a texel
+const float CLIFF_TILE = 128.0 * 1.25;
 // tex_forest_top: a crown 8..10 m across (about 28 texels)
 const float FOREST_TILE = 128.0 * 0.32;
 
@@ -199,12 +201,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// the textures: from above on the ground, on the face on the walls
 	vec2 tg = w.xz / TEX_TILE;
 	vec2 hd = normalize(nb.xz + 1e-4);
-	// (the wall's face: the world axis it faces most, upright; fixed axes,
-	// so the texture stays put on the rock)
-	vec2 tw = (abs(n0.x) > abs(n0.z) ? vec2(w.z * sign(n0.x), -w.y) : vec2(-w.x * sign(n0.z), -w.y)) / TEX_TILE;
 	vec3 c_snow = texture(tex_snow, tg).rgb;
 	vec3 c_rocks = texture(tex_snow_rocks, tg).rgb;
-	vec3 c_cliff = texture(tex_cliff, tw).rgb;
 	// the scree band: its stripes turned to run across the fall line (in
 	// eight steps, so they stay whole over a slope)
 	float ang = round(atan(hd.y, hd.x) / (PI * 0.25)) * (PI * 0.25);
@@ -213,60 +211,68 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	float jit = (dot(c_rocks, vec3(0.33)) - 0.6) * 0.06;
 	// the rock muted grey-violet as on zone_06 (the textures' blue taken
 	// down)
-	c_cliff = mix(vec3(dot(c_cliff, vec3(0.3, 0.5, 0.2))), c_cliff, 0.5) * vec3(1.06, 1.0, 0.98);
 	c_slope = mix(vec3(dot(c_slope, vec3(0.3, 0.5, 0.2))), c_slope, 0.65);
 	c_rocks = mix(vec3(dot(c_rocks, vec3(0.3, 0.5, 0.2))), c_rocks, 0.7);
-	vec3 col = c_snow;
-	col = ny < 0.82 + jit ? c_rocks : col;
-	col = ny < 0.72 + jit ? c_slope : col;
-	col = ny < 0.62 + jit ? c_cliff : col;
-	bool rock = ny < 0.62 + jit;
-	// the high peaks: stone ribs and snow couloirs running from the crests
-	// down the fall line (noise stretched along it)
+	// near (a block a few pixels big): the faceted normal of the broken
+	// rock, each block's face its own
+	bool isnear = inp && pxg < tx * 0.6;
+	vec3 nf = isnear ? facet_n(w.xz) : n0;
+	// the rock texture denser close up (1.25 m a texel), projected on the
+	// face's own upright plane: its facing in eight fixed steps (stretch
+	// under 8%), so the texture stays put and is not smeared on the walls
+	vec2 fh = normalize((isnear ? nf.xz : n0.xz) + 1e-4);
+	float fa = round(atan(fh.y, fh.x) / (PI * 0.25)) * (PI * 0.25);
+	vec2 fd = vec2(cos(fa), sin(fa));
+	vec2 tw = vec2(dot(w.xz, vec2(-fd.y, fd.x)), -w.y) / CLIFF_TILE;
+	vec3 c_cliff = texture(tex_cliff, tw).rgb;
+	// (snow on a steep face: on the face's plane too, not smeared from
+	// above)
+	if ((isnear ? nf.y : n0.y) < 0.75) {
+		vec2 tws = tw * (CLIFF_TILE / TEX_TILE);
+		c_snow = texture(tex_snow, tws).rgb;
+		c_rocks = mix(vec3(dot(texture(tex_snow_rocks, tws).rgb, vec3(0.3, 0.5, 0.2))), texture(tex_snow_rocks, tws).rgb, 0.7);
+	}
+	c_cliff = mix(vec3(dot(c_cliff, vec3(0.3, 0.5, 0.2))), c_cliff, 0.5) * vec3(1.06, 1.0, 0.98);
+	// stone ribs and snow couloirs down the fall line (noise stretched
+	// along it), on the high faces
 	vec2 hq = vec2(cos(ang), sin(ang));
 	float across = dot(w.xz, vec2(-hq.y, hq.x));
 	float coul = vnoise(vec2(across / 45.0, h / 380.0) + 17.0) * 0.7 + vnoise(vec2(across / 14.0, h / 120.0)) * 0.3;
 	float hi = smoothstep(1500.0, 1800.0, h);
-	if (hi > 0.0) {
-		// (on the peaks the snow follows the broad faces, ~60 m: no
-		// speckle of small ledges)
-		float e4 = max(tx * 4.0, pxg * 3.0);
-		float nby = normalize(vec3(H(w.xz - vec2(e4, 0.0)) - H(w.xz + vec2(e4, 0.0)), 2.0 * e4, H(w.xz - vec2(0.0, e4)) - H(w.xz + vec2(0.0, e4)))).y;
-		bool face = nby > 0.7 + jit;
-		bool cl = nby > 0.4 && coul > mix(1.1, 0.52, hi) + jit * 2.0;
-		bool snowy = face || cl;
-		if (hi > 0.5) {
-			col = snowy ? c_snow : c_cliff;
-			rock = !snowy;
-		}
-	}
-	// near: the faceted normal of the broken rock - each block's face its
-	// own; snow lies only on the tops of the blocks and ledges, the
-	// upright faces are bare
-	bool isnear = inp && pxg < tx * 1.5;
-	vec3 nf = isnear ? facet_n(w.xz) : n0;
-	if (isnear && ny < 0.82 + jit && hi < 0.5) {
-		if (nf.y > 0.8 + jit) {
-			col = c_snow;
-			rock = false;
-		} else if (nf.y < 0.55) {
+	vec3 col = c_snow;
+	bool rock = false;
+	if (isnear && hi < 0.5) {
+		// snow on every top and shelf, rock on the upright faces
+		if (nf.y < 0.5 + jit) {
 			col = c_cliff;
 			rock = true;
-			// the snow cap's lip: under the edge of a block's snowy top it
-			// hangs 1..3 texture pixels down the face, ragged
-			vec2 inw = w.xz - hd * tx * 0.7;
+			// the snow cap's lip: under a snowy top's edge it hangs 1..3
+			// texture pixels down the face, ragged (only right under it)
+			vec2 inw = w.xz - fh * tx * 0.7;
 			float top = H(inw);
 			float colm = floor(tw.x * 128.0);
-			float lip = (1.0 + floor(3.0 * fract(sin(colm * 12.9898 + floor(top)) * 43758.55))) * TEXEL;
-			if (facet_n(inw).y > 0.8 + jit && top - floor(h / TEXEL) * TEXEL < lip) {
+			float lip = (1.0 + floor(3.0 * fract(sin(colm * 12.9898 + floor(top)) * 43758.55))) * CLIFF_TILE / 128.0;
+			float dl = top - floor(h / (CLIFF_TILE / 128.0)) * (CLIFF_TILE / 128.0);
+			if (nf.y < 0.4 && facet_n(inw).y > 0.62 + jit && dl >= 0.0 && dl < lip) {
 				col = c_snow;
 				rock = false;
 			}
+		} else if (nf.y < 0.62 + jit) {
+			col = c_rocks;
 		}
-	} else if (rock && n0.y > 0.6 + jit && hi < 0.5) {
-		// far: snow on the ledges and shelves of the walls
-		col = c_snow;
-		rock = false;
+	} else if (ny < 0.85 + jit) {
+		// far: the snow by the broad face (~60 m), in whole patches, not a
+		// speckle of small ledges; rock only on the steep broad faces and
+		// between the couloirs
+		float e4 = max(tx * 4.0, pxg * 3.0);
+		float nby = normalize(vec3(H(w.xz - vec2(e4, 0.0)) - H(w.xz + vec2(e4, 0.0)), 2.0 * e4, H(w.xz - vec2(0.0, e4)) - H(w.xz + vec2(0.0, e4)))).y;
+		bool cl = coul > mix(0.62, 0.5, hi) + jit * 2.0;
+		if (nby < 0.5 + jit && !cl) {
+			col = c_cliff;
+			rock = true;
+		} else if (nby < 0.62 + jit && !cl) {
+			col = coul < 0.45 ? c_slope : c_rocks;
+		}
 	}
 	// light: the sun (or the moon) in three hard steps, shadows marched
 	// over the heights (hard edged)

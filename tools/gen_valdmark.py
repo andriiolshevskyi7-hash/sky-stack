@@ -675,7 +675,7 @@ def make_patch(h):
     ny = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
     ny = 0.25 * (ny + np.roll(ny, 1, 0) + np.roll(ny, 1, 1) + np.roll(ny, (1, 1), (0, 1)))
     gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
-    tr = smooth(0.0, 0.14, gr) * smooth(0.74, 0.82, ny) * (1.0 - smooth(1500.0, 1750.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
+    tr = smooth(-0.16, -0.02, gr) * smooth(0.6, 0.7, ny) * (1.0 - smooth(1500.0, 1750.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
     # firs on the ledges and block tops of the broken rock (singly, in
     # clumps of 2..5): flat spots, small noise clumps, below the tree line
     nyl = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
