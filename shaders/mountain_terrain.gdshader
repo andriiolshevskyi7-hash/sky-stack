@@ -64,6 +64,25 @@ float H(vec2 xz) {
 	return texture(hmap, xz / size + 0.5).r;
 }
 
+// The detail patch's faceted normal: the plane of the texel grid's
+// triangle the point lies in (one normal a face, so the light falls on each
+// face of a rock block in its own step - PROMPT_MOUNTAINS)
+vec3 facet_n(vec2 xz) {
+	// (over 2 x 2 texels: a texel's own triangles are slivers on a wall)
+	float N = patch_rect.w * 0.5;
+	vec2 t = patch_uv(xz) * N - 0.5;
+	ivec2 i = ivec2(floor(t));
+	vec2 f = t - floor(t);
+	ivec2 m = ivec2(int(N) - 1);
+	float h00 = texelFetch(patch_tex, clamp(i, ivec2(0), m) * 2, 0).r;
+	float h10 = texelFetch(patch_tex, clamp(i + ivec2(1, 0), ivec2(0), m) * 2, 0).r;
+	float h01 = texelFetch(patch_tex, clamp(i + ivec2(0, 1), ivec2(0), m) * 2, 0).r;
+	float h11 = texelFetch(patch_tex, clamp(i + ivec2(1, 1), ivec2(0), m) * 2, 0).r;
+	float T = patch_rect.z / N;
+	vec2 g = f.x + f.y < 1.0 ? vec2(h10 - h00, h01 - h00) : vec2(h11 - h01, h11 - h10);
+	return normalize(vec3(-g.x, T, -g.y));
+}
+
 // coverage of a shape `d` units inside its edge, antialiased over one pixel
 float cover(float d, float px) {
 	return clamp(d / px + 0.5, 0.0, 1.0);
@@ -202,9 +221,50 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	col = ny < 0.72 + jit ? c_slope : col;
 	col = ny < 0.62 + jit ? c_cliff : col;
 	bool rock = ny < 0.62 + jit;
-	// snow lying on the ledges and shelves of the walls (their own facing,
-	// not the wall's broad one)
-	if (rock && n0.y > 0.6 + jit) {
+	// the high peaks: stone ribs and snow couloirs running from the crests
+	// down the fall line (noise stretched along it)
+	vec2 hq = vec2(cos(ang), sin(ang));
+	float across = dot(w.xz, vec2(-hq.y, hq.x));
+	float coul = vnoise(vec2(across / 45.0, h / 380.0) + 17.0) * 0.7 + vnoise(vec2(across / 14.0, h / 120.0)) * 0.3;
+	float hi = smoothstep(1500.0, 1800.0, h);
+	if (hi > 0.0) {
+		// (on the peaks the snow follows the broad faces, ~60 m: no
+		// speckle of small ledges)
+		float e4 = max(tx * 4.0, pxg * 3.0);
+		float nby = normalize(vec3(H(w.xz - vec2(e4, 0.0)) - H(w.xz + vec2(e4, 0.0)), 2.0 * e4, H(w.xz - vec2(0.0, e4)) - H(w.xz + vec2(0.0, e4)))).y;
+		bool face = nby > 0.7 + jit;
+		bool cl = nby > 0.4 && coul > mix(1.1, 0.52, hi) + jit * 2.0;
+		bool snowy = face || cl;
+		if (hi > 0.5) {
+			col = snowy ? c_snow : c_cliff;
+			rock = !snowy;
+		}
+	}
+	// near: the faceted normal of the broken rock - each block's face its
+	// own; snow lies only on the tops of the blocks and ledges, the
+	// upright faces are bare
+	bool isnear = inp && pxg < tx * 1.5;
+	vec3 nf = isnear ? facet_n(w.xz) : n0;
+	if (isnear && ny < 0.82 + jit && hi < 0.5) {
+		if (nf.y > 0.8 + jit) {
+			col = c_snow;
+			rock = false;
+		} else if (nf.y < 0.55) {
+			col = c_cliff;
+			rock = true;
+			// the snow cap's lip: under the edge of a block's snowy top it
+			// hangs 1..3 texture pixels down the face, ragged
+			vec2 inw = w.xz - hd * tx * 0.7;
+			float top = H(inw);
+			float colm = floor(tw.x * 128.0);
+			float lip = (1.0 + floor(3.0 * fract(sin(colm * 12.9898 + floor(top)) * 43758.55))) * TEXEL;
+			if (facet_n(inw).y > 0.8 + jit && top - floor(h / TEXEL) * TEXEL < lip) {
+				col = c_snow;
+				rock = false;
+			}
+		}
+	} else if (rock && n0.y > 0.6 + jit && hi < 0.5) {
+		// far: snow on the ledges and shelves of the walls
 		col = c_snow;
 		rock = false;
 	}
@@ -228,12 +288,12 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	}
 	float lk = light_strength();
 	vec3 lt = light_tint();
-	vec3 nl = rock ? n0 : normalize(mix(n0, nb, 0.5));
+	vec3 nl = rock ? nf : normalize(mix(isnear ? nf : n0, nb, 0.5));
 	float b = steps3(max(dot(nl, sd), 0.0) * sh * lk);
 	// the steps: lit nearly white on snow, lavender in the shade
-	vec3 lm = b > 1.5 ? vec3(0.93) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.81, 0.9) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
+	vec3 lm = b > 1.5 ? vec3(0.95, 0.935, 0.92) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.81, 0.9) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
 	// (the rock: its shade less blue than the snow's)
-	if (rock) lm = mix(lm, vec3(dot(lm, vec3(0.33))), 0.5);
+	if (rock) lm = mix(lm, vec3(dot(lm, vec3(0.33))), 0.3);
 	col = min(col * lm, vec3(1.0));
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove

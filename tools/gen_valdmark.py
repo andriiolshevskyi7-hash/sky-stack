@@ -505,7 +505,7 @@ def sample_bilinear(h, X, Z):
 # (mission 14's way in: wide enough to fly low), and short crooked side
 # gorges branching off it (grid units; each branch starts on the main one).
 PATCH_MAIN = [(90.1, 40.9), (90.9, 39.4), (90.2, 38.2), (89.3, 37.3), (89.8, 36.0), (91.2, 35.3),
-              (91.9, 34.1), (91.2, 32.9), (90.3, 32.0), (90.8, 30.9), (91.2, 30.3)]
+              (91.9, 34.1), (91.2, 32.9), (90.3, 32.0), (90.8, 30.9)]
 PATCH_BRANCHES = [
     [(89.3, 37.3), (88.4, 36.4), (87.5, 36.7), (86.6, 35.9)],
     [(91.9, 34.1), (92.9, 34.7), (93.4, 35.9), (94.5, 36.4)],
@@ -529,24 +529,93 @@ def block_trend(a, k):
 
 
 def wall_profile(dd, n, X, Z, scale=1.0):
-    """Height above a gorge floor at distance dd outside it: a sheer lower
-    cliff, a ledge, a sheer middle cliff, a ledge, then steep snowy slopes
-    (not sheer) going on up to the peaks."""
-    h1 = (130.0 + 50.0 * fbm(n, X / 900.0 + 31, Z / 900.0, 2)) * scale
-    h2 = (110.0 + 40.0 * fbm(n, X / 1100.0 - 7, Z / 1100.0 + 2, 2)) * scale
-    s1 = 3.8 + 0.8 * fbm(n, X / 600.0, Z / 600.0 - 17, 2)
-    # (the ledges come and go along the wall: no ruled lines)
-    l1 = np.maximum(10.0 + 60.0 * fbm(n, X / 500.0 - 12, Z / 500.0, 3), 0.0)
-    l2 = np.maximum(5.0 + 55.0 * fbm(n, X / 450.0 + 5, Z / 450.0 + 9, 3), 0.0)
-    d1 = h1 / s1
-    d2 = d1 + l1
-    d3 = d2 + h2 / (s1 * 0.85)
-    d4 = d3 + l2
-    up = 1.9 + 0.5 * fbm(n, X / 1300.0 + 2, Z / 1300.0 - 4, 2)
-    return np.select([dd < d1, dd < d2, dd < d3, dd < d4],
-                     [dd * s1, h1 + (dd - d1) * 0.2, h1 + l1 * 0.2 + (dd - d2) * s1 * 0.85,
-                      h1 + l1 * 0.2 + h2 + (dd - d3) * 0.2],
-                     h1 + (l1 + l2) * 0.2 + h2 + (dd - d4) * up)
+    """Height above a gorge floor at distance dd outside it: a V - the
+    lower slopes gentle enough for the forest, then broken cliffs (blocks
+    and ledges come from broken_rock), then steep snowy slopes on up to
+    the peaks."""
+    h0 = (80.0 + 40.0 * fbm(n, X / 700.0 - 21, Z / 700.0, 2)) * scale
+    s0 = 0.62 + 0.1 * fbm(n, X / 500.0 + 4, Z / 500.0, 2)
+    h1 = (230.0 + 70.0 * fbm(n, X / 900.0 + 31, Z / 900.0, 2)) * scale
+    s1 = 2.3 + 0.5 * fbm(n, X / 600.0, Z / 600.0 - 17, 2)
+    d0 = h0 / s0
+    d1 = d0 + h1 / s1
+    up = 1.6 + 0.4 * fbm(n, X / 1300.0 + 2, Z / 1300.0 - 4, 2)
+    return np.select([dd < d0, dd < d1], [dd * s0, h0 + (dd - d0) * s1], h0 + h1 + (dd - d1) * up)
+
+
+def ihash(ix, iz, k):
+    """A hash of integer cells, 0..1 (k picks an independent one)."""
+    v = (ix.astype(np.int64) * 73856093) ^ (iz.astype(np.int64) * 19349663) ^ (k * 83492791 + 1234567)
+    v = (v ^ (v >> 13)) * 1274126177
+    v = v ^ (v >> 16)
+    return (v & 0xFFFFFF).astype(np.float64) / float(0xFFFFFF)
+
+
+def voronoi(X, Z, C, k):
+    """Jittered-grid Voronoi of cell size C: per point the nearest cell's
+    integer key, its feature point, and F1, F2 (distances to the nearest
+    two feature points)."""
+    cx = np.floor(X / C).astype(np.int64)
+    cz = np.floor(Z / C).astype(np.int64)
+    f1 = np.full(X.shape, 1e9)
+    f2 = np.full(X.shape, 1e9)
+    kx = np.zeros(X.shape, np.int64)
+    kz = np.zeros(X.shape, np.int64)
+    px = np.zeros(X.shape)
+    pz = np.zeros(X.shape)
+    for dz in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            ix, iz = cx + dx, cz + dz
+            fx = (ix + 0.1 + 0.8 * ihash(ix, iz, k)) * C
+            fz = (iz + 0.1 + 0.8 * ihash(ix, iz, k + 1)) * C
+            d = np.hypot(X - fx, Z - fz)
+            near = d < f1
+            f2 = np.where(near, f1, np.minimum(f2, d))
+            f1 = np.where(near, d, f1)
+            kx = np.where(near, ix, kx)
+            kz = np.where(near, iz, kz)
+            px = np.where(near, fx, px)
+            pz = np.where(near, fz, pz)
+    return kx, kz, px, pz, f1, f2
+
+
+def broken_rock(out, n, X, Z, T):
+    """PROMPT_MOUNTAINS: the steep rock broken into angular blocks 15..60 m
+    (warped Voronoi cells), each with its own terraces - its own step
+    height, offset and a small tilt of its tops - so the steps of
+    neighbouring blocks do not line up; dark cracks between the blocks.
+    Only on steep ground; gentle ground and the gorge floors are kept."""
+    gz, gx = np.gradient(out, T)
+    sl = np.hypot(gx, gz)
+    # (the slope over ~50 m, so the mask does not follow every bump)
+    sls = sl.copy()
+    for _ in range(3):
+        sls = (np.roll(sls, 1, 0) + np.roll(sls, -1, 0) + np.roll(sls, 1, 1) + np.roll(sls, -1, 1) + 4 * sls) / 8.0
+    # (the close rocks of the gorges; the high peaks above keep their
+    # clean faces for the ribs and couloirs)
+    w = smooth(0.75, 1.3, sls) * (1.0 - smooth(1650.0, 1950.0, out))
+    # warped cells, small blocks in some places, big in others
+    qx = X + 22.0 * fbm(n, X / 140.0 + 70, Z / 140.0, 2)
+    qz = Z + 22.0 * fbm(n, X / 140.0 - 70, Z / 140.0 + 5, 2)
+    res = out.copy()
+    big = smooth(-0.15, 0.15, fbm(n, X / 600.0 + 33, Z / 600.0 - 8, 2))
+    acc = np.zeros(out.shape)
+    for C, k, wt in ((40.0, 11, 1.0 - big), (80.0, 23, big)):
+        kx, kz, px, pz, f1, f2 = voronoi(qx, qz, C, k)
+        S = 30.0 + 45.0 * ihash(kx, kz, k + 2)      # the block's step, 30..75 m
+        off = S * ihash(kx, kz, k + 3)
+        ta = ihash(kx, kz, k + 4) * 2 * np.pi
+        tm = 0.25 * ihash(kx, kz, k + 5)          # its tops' tilt
+        hh = out + (np.cos(ta) * (X - px) + np.sin(ta) * (Z - pz)) * tm + off
+        g = hh / S
+        fi = g - np.floor(g)
+        # a flat top over most of the step, then the sheer drop
+        prof = 0.15 * fi + 0.85 * smooth(0.55, 0.9, fi)
+        blk = (np.floor(g) + prof) * S - off - (np.cos(ta) * (X - px) + np.sin(ta) * (Z - pz)) * tm
+        # cracks between the blocks: a texel-wide cut
+        crack = (1.0 - smooth(0.25 * T, 0.8 * T, f2 - f1)) * (6.0 + 8.0 * ihash(kx, kz, k + 6))
+        acc += (blk - crack) * wt
+    return res + (acc - res) * w, w
 
 
 def make_patch(h):
@@ -576,8 +645,8 @@ def make_patch(h):
     fl_main = np.linspace(620.0, 1080.0, len(path))
     gd, gs, gfl = path_dist_full(X, Z, path, fl_main)
     jag = 70.0 * fbm(n, X / 800.0 + 3, Z / 800.0, 2) + 22.0 * fbm(n, X / 260.0, Z / 260.0 - 8, 2)
-    # the floor changes width along the valley: 140 .. 420 m across
-    hw = 115.0 + 95.0 * fbm(n, X / 1800.0, Z / 1800.0 + 7, 2)
+    # the floor changes width along the valley: ~60 .. 250 m across
+    hw = 70.0 + 55.0 * fbm(n, X / 1800.0, Z / 1800.0 + 7, 2)
     # (the walls carry the mountains' own rock detail, so their upper
     # slopes are not smooth cones)
     rough = (r2 - 0.45) * 120.0 + 60.0 * fbm(n, X / 350.0 + 1, Z / 350.0 - 3, 2)
@@ -594,17 +663,8 @@ def make_patch(h):
         bdd = np.maximum(bd + 0.7 * jag - bhw, 0.0)
         bw = bfl + wall_profile(bdd, n, X, Z, 0.8) + np.maximum(rough, -40.0) * smooth(60.0, 250.0, bd)
         out = np.minimum(out, np.where(bd + 0.7 * jag < bhw, bfl, bw))
-    # snow-catching ledges in the steep rock (small, irregular, only on
-    # the cliffs)
-    gz, gx = np.gradient(out, T)
-    sl = np.hypot(gx, gz)
-    w = smooth(1.3, 2.2, sl) * smooth(-0.3, 0.2, fbm(n, X / 700.0 + 50, Z / 700.0, 2))
-    S = 42.0 + 12.0 * fbm(n, X / 900.0 - 50, Z / 900.0, 2)
-    warp = 30.0 * fbm(n, X / 300.0 + 9, Z / 300.0, 2)
-    g = (out + warp) / S
-    fi = g - np.floor(g)
-    prof = 0.25 * fi + 0.75 * smooth(0.6, 0.95, fi)
-    out = out + ((np.floor(g) + prof) * S - warp - out) * w
+    # the steep rock broken into blocks with ledges (PROMPT_MOUNTAINS)
+    out, rockw = broken_rock(out, n, X, Z, T)
     # fade into the coarse map at the edges
     e = np.minimum.reduce([X - xs[0], xs[-1] - X, Z - zs[0], zs[-1] - Z])
     out = hc + (out - hc) * smooth(0.0, 800.0, e)
@@ -616,6 +676,12 @@ def make_patch(h):
     ny = 0.25 * (ny + np.roll(ny, 1, 0) + np.roll(ny, 1, 1) + np.roll(ny, (1, 1), (0, 1)))
     gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
     tr = smooth(0.0, 0.14, gr) * smooth(0.74, 0.82, ny) * (1.0 - smooth(1500.0, 1750.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
+    # firs on the ledges and block tops of the broken rock (singly, in
+    # clumps of 2..5): flat spots, small noise clumps, below the tree line
+    nyl = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
+    clump = smooth(0.25, 0.4, fbm(n, X / 60.0 + 90, Z / 60.0 - 31, 2))
+    ledge = smooth(0.5, 0.9, rockw) * smooth(0.86, 0.93, nyl) * clump * (1.0 - smooth(1450.0, 1650.0, out))
+    tr = np.maximum(tr, ledge)
     tr *= smooth(0.0, 600.0, e)
     return out.astype(np.float32), tr.astype(np.float32)
 
