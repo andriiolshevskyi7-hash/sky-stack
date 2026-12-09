@@ -45,6 +45,12 @@ uniform float style_fade = 600.0;
 uniform bool has_patch = false;
 uniform sampler2D patch_tex : filter_linear, repeat_disable;
 uniform vec4 patch_rect = vec4(0.0, 0.0, 1.0, 1.0);
+// the pixel-art textures (MountainWorld.TEXTURES, mipmapped in code)
+uniform sampler2D tex_snow : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_snow_rocks : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_cliff : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_slope : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_forest_top : filter_nearest_mipmap, repeat_enable;
 
 #include "res://shaders/pixel_palette.gdshaderinc"
 
@@ -152,7 +158,24 @@ float style_w(vec2 xz) {
 	return 1.0 - smoothstep(0.0, style_fade, max(d.x, d.y));
 }
 
-// The pixel-art ground: returns the lit, hazed colour.
+// The pixel-art ground: returns the lit, hazed colour. Pixel-art textures
+// (docs/art/textures, the user's; 128 px, 2.5 m a texel) picked by the
+// slope with crisp, pixel-stepped edges: snow on the gentle ground, snow with
+// stones steeper, a scree band, the cliff texture on the steep (projected on
+// the wall's own face, upright); far away their mipmaps (nearest within a
+// level: each a block's average) so they turn into their average tone
+// instead of flickering. The light falls on them in three steps.
+const float TEXEL = 2.5;
+const float TEX_TILE = 128.0 * TEXEL;
+// tex_forest_top: a crown 8..10 m across (about 28 texels)
+const float FOREST_TILE = 128.0 * 0.32;
+
+vec2 rot2(vec2 p, float a) {
+	float c = cos(a);
+	float s = sin(a);
+	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
+
 vec3 style2_col(vec3 w, float px, float pxg) {
 	float h = w.y;
 	vec2 pu = patch_uv(w.xz);
@@ -161,32 +184,30 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// the light's normal: over a texel (or a pixel, far away)
 	float e = max(tx, pxg * 0.75);
 	vec3 n0 = normalize(vec3(H(w.xz - vec2(e, 0.0)) - H(w.xz + vec2(e, 0.0)), 2.0 * e, H(w.xz - vec2(0.0, e)) - H(w.xz + vec2(0.0, e))));
-	// snow or rock: decided on a broader normal (no specks of either), at
-	// least ~16 m, or two pixels
+	// the ground's kind: decided on a broader normal (no specks)
 	float e3 = max(tx * 2.0, pxg * 2.0);
 	vec3 nb = normalize(vec3(H(w.xz - vec2(e3, 0.0)) - H(w.xz + vec2(e3, 0.0)), 2.0 * e3, H(w.xz - vec2(0.0, e3)) - H(w.xz + vec2(0.0, e3))));
-	float ny = min(n0.y, nb.y + 0.04);
-	// the snow line on the slope, crisp (antialiased over a pixel)
-	float sw = max(fwidth(ny) * 0.5, 0.01);
-	float snow = smoothstep(0.66 - sw, 0.66 + sw, ny + 0.05 * smoothstep(2400.0, 3600.0, h));
-	// the cliffs: columns down the walls (the light falls on their faces
-	// in steps), while they are a few pixels wide
-	vec3 nf = n0;
-	float wall = 1.0 - smoothstep(0.35, 0.6, n0.y);
-	const float COL = 26.0;
-	vec2 hd = normalize(n0.xz + 1e-4);
-	vec2 across = vec2(-hd.y, hd.x);
-	float a = dot(w.xz, across) / COL;
-	// (by the columns' own width on screen: a wall seen edge-on squeezes
-	// them under a pixel long before its footprint says so)
-	float kc = (1.0 - smoothstep(0.12, 0.25, fwidth(a))) * wall;
-	if (kc > 0.0) {
-		float ci = floor(a);
-		float f = a - ci;
-		// each column a prism: two faces turned either way
-		float tilt = (f < 0.5 ? -1.0 : 1.0) * (0.35 + 0.3 * hash12(vec2(ci, 3.1)));
-		nf = normalize(n0 + vec3(across.x, 0.0, across.y) * tilt * kc);
-	}
+	float ny = min(n0.y, nb.y + 0.04) + 0.05 * smoothstep(2400.0, 3600.0, h);
+	// the textures: from above on the ground, on the face on the walls
+	vec2 tg = w.xz / TEX_TILE;
+	vec2 hd = normalize(nb.xz + 1e-4);
+	// (the wall's face: the world axis it faces most, upright; fixed axes,
+	// so the texture stays put on the rock)
+	vec2 tw = (abs(n0.x) > abs(n0.z) ? vec2(w.z * sign(n0.x), -w.y) : vec2(-w.x * sign(n0.z), -w.y)) / TEX_TILE;
+	vec3 c_snow = texture(tex_snow, tg).rgb;
+	vec3 c_rocks = texture(tex_snow_rocks, tg).rgb;
+	vec3 c_cliff = texture(tex_cliff, tw).rgb;
+	// the scree band: its stripes turned to run across the fall line (in
+	// eight steps, so they stay whole over a slope)
+	float ang = round(atan(hd.y, hd.x) / (PI * 0.25)) * (PI * 0.25);
+	vec3 c_slope = texture(tex_slope, rot2(tg, ang + PI * 0.25)).rgb;
+	// edges between the kinds stepped along the textures' own pixels
+	float jit = (dot(c_rocks, vec3(0.33)) - 0.6) * 0.06;
+	vec3 col = c_snow;
+	col = ny < 0.82 + jit ? c_rocks : col;
+	col = ny < 0.72 + jit ? c_slope : col;
+	col = ny < 0.62 + jit ? c_cliff : col;
+	bool rock = ny < 0.62 + jit;
 	// light: the sun (or the moon) in three hard steps, shadows marched
 	// over the heights (hard edged)
 	vec3 sd = light_dir();
@@ -207,26 +228,29 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	}
 	float lk = light_strength();
 	vec3 lt = light_tint();
-	float bs = steps3(max(dot(normalize(mix(n0, nb, 0.5)), sd), 0.0) * sh * lk);
-	float br = steps3(max(dot(nf, sd), 0.0) * sh * lk);
-	vec3 rock = ramp(br, RK_S, RK_M, RK_L, lt);
-	vec3 sn = ramp(bs, SN_S, SN_M, SN_L, lt);
-	vec3 col = mix(rock, sn, snow);
+	vec3 nl = rock ? n0 : normalize(mix(n0, nb, 0.5));
+	float b = steps3(max(dot(nl, sd), 0.0) * sh * lk);
+	// the steps: lit nearly white on snow, lavender in the shade
+	vec3 lm = b > 1.5 ? vec3(0.99) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.84, 0.85, 0.96) * mix(vec3(1.0), lt, 0.4) : vec3(0.6, 0.64, 0.9));
+	col = min(col * lm, vec3(1.0));
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
-	// takes their average tone, so they never flicker or end in a line
+	// takes the forest texture's (its average, that far)
 	if (inp) {
 		float gv = texture(patch_tex, pu).g;
 		float gw = max(fwidth(gv) * 0.5, 0.02);
-		float grove = smoothstep(0.5 - gw, 0.5 + gw, gv) * snow;
-		float far = 1.0 - smoothstep(2.0, 5.0, TREE_PX / px);
-		vec3 fc = mix(ramp(bs, FR_S, FR_M, FR_L, lt), sn, 0.35);
-		col = mix(col, fc, grove * far * 0.6);
+		float grove = smoothstep(0.5 - gw, 0.5 + gw, gv) * float(!rock);
+		// (a fir's size on screen: by its distance and the pixel's angle,
+		// not the ground's footprint, which grows on a slope seen edge-on)
+		float pa = length(fwidth(normalize(w - cam_pos)));
+		float far = 1.0 - smoothstep(2.0, 5.0, TREE_PX / max(length(w - cam_pos) * pa, 0.05));
+		vec3 fc = texture(tex_forest_top, w.xz / FOREST_TILE).rgb * lm;
+		col = mix(col, fc, grove * far);
 	}
 	// a darker edge where the ground turns away from the eye (ridge lines
 	// against what lies behind them)
 	vec3 vd = normalize(cam_pos - w);
-	col *= mix(0.78, 1.0, smoothstep(0.03, 0.12, dot(n0, vd)));
+	col *= mix(0.8, 1.0, smoothstep(0.03, 0.12, dot(n0, vd)));
 	col = day_tint(col);
 	return fogged_q(col, w, FOG_STEPS);
 }

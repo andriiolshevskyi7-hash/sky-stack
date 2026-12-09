@@ -32,6 +32,15 @@ const VALDMARK_PATCH := "res://assets/terrain/valdmark_patch.res"
 const PATCH_N := 1024
 const PATCH_SIZE := 8000.0
 const PATCH_C := Vector2(26240.0, -10240.0) # MAP_SPEC (91, 34)
+## The pixel-art ground textures (the user's, docs/art/textures, reduced to
+## their real pixel grid, 128 px): shader parameter -> file.
+const TEXTURES := {
+	"tex_snow": "res://assets/terrain/tex/tex_snow.png",
+	"tex_snow_rocks": "res://assets/terrain/tex/tex_snow_rocks.png",
+	"tex_cliff": "res://assets/terrain/tex/tex_cliff.png",
+	"tex_slope": "res://assets/terrain/tex/tex_slope.png",
+	"tex_forest_top": "res://assets/terrain/tex/tex_forest_top.png",
+}
 ## Rings: RING_N cells a side each, the finest RING_S0 apart (the detail
 ## patch's texel), each level twice as coarse and twice as wide (1 .. 64 km).
 const RING_N := 128
@@ -63,6 +72,18 @@ var forest: FirForest
 var patch := PackedFloat32Array()
 var patch_groves := PackedFloat32Array()
 var patch_tex: ImageTexture
+
+
+## A pixel-art texture with mipmaps (each level a block's average: far away
+## the texture turns into its average tone instead of flickering), kept
+## lossless (no VRAM compression on pixel art).
+static func pixel_texture(path: String) -> ImageTexture:
+	var img: Image = (load(path) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGB8)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## The detail patch's square (world x, z).
@@ -148,6 +169,9 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("rings", valdmark)
 	tmat.set_shader_parameter("style2", valdmark)
 	var pr := patch_rect()
+	if valdmark:
+		for k: String in TEXTURES:
+			tmat.set_shader_parameter(k, pixel_texture(TEXTURES[k]))
 	tmat.set_shader_parameter("has_patch", valdmark)
 	tmat.set_shader_parameter("patch_tex", patch_tex if valdmark else null)
 	tmat.set_shader_parameter("patch_rect", Vector4(pr.position.x, pr.position.y, PATCH_SIZE, float(PATCH_N)))
