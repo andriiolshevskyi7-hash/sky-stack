@@ -508,7 +508,7 @@ class Map:
         hh = h[sl]
         mass = 0.5 + 0.5 * fbm(n, X / 2600.0 + 31, Z / 2600.0 - 7, 3)
         clump = 0.5 + 0.5 * fbm(n, X / 700.0 - 3, Z / 700.0 + 19, 2)
-        wood = smooth(0.42, 0.58, mass * 0.7 + clump * 0.3)
+        wood = smooth(0.40, 0.56, mass * 0.7 + clump * 0.3)
         # slopes hold more forest than the open floors (the floors are farmed)
         slope_k = smooth(0.5, 0.68, ny) * (0.7 + 0.3 * smooth(0.985, 0.94, ny))
         line = 1.0 - smooth(900.0, 1450.0, hh + 150.0 * fbm(n, X / 1800.0, Z / 1800.0 + 3, 2))
@@ -801,8 +801,7 @@ def _detail_job(cij):
     macro = macro + add
     # the painted mountains' trial round the airfield
     if "sty_p" in _G:
-        ds = np.hypot(X - wx(STYLE_TRIAL[0]), Z - wx(STYLE_TRIAL[1])) + 600.0 * fbm(n, X / 2000.0 + 3, Z / 2000.0 - 1, 2)
-        sw = 1.0 - smooth(STYLE_R[0], STYLE_R[1], ds)
+        sw = style_w(X, Z, n)
         if sw.max() > 0.0:
             hs = stylize(sample_bilinear(_G["sty_p"], X, Z), sample_bilinear(_G["sty_b"], X, Z), add, X, Z, n)
             macro = macro + (hs - macro) * sw
@@ -853,9 +852,13 @@ def detail_groves(out, rockw, X, Z, n):
     gr = gr + 0.35 * zone
     # (PROMPT_ART_DIRECTION 4.2: about 38% fewer groves than step 3, as
     # dense inside; the open snow is for the buildings later)
-    tr = smooth(0.17, 0.31, gr) * smooth(0.6, 0.7, ny) * line
+    tr = smooth(0.125, 0.265, gr) * smooth(0.6, 0.7, ny) * line
     clump = smooth(0.25, 0.4, fbm(n, X / 60.0 + 90, Z / 60.0 - 31, 2))
     tr = np.maximum(tr, smooth(0.5, 0.9, rockw) * smooth(0.86, 0.93, nyl) * clump * (1.0 - smooth(1450.0, 1650.0, out)))
+    # (the style trial: firs along its tiers' shelves, zone_06)
+    if "sty_p" in _G:
+        shelf = smooth(0.9, 0.96, nyl) * smooth(800.0, 950.0, out) * (1.0 - smooth(1500.0, 1700.0, out))
+        tr = np.maximum(tr, style_w(X, Z, n) * shelf * smooth(0.2, 0.35, fbm(n, X / 90.0 - 5, Z / 90.0 + 12, 2) + 0.15))
     rd = _sample_grid(_G["rd"], -TOTAL / 2, CELL, X, Z)
     rw = _sample_grid(_G["rw"], -TOTAL / 2, CELL, X, Z)
     belt = smooth(rw + 50.0, rw + 160.0, rd) * (1.0 - smooth(600.0, 1100.0, rd)) * smooth(-0.15, 0.0, gr)
@@ -907,8 +910,17 @@ def stylize(hp, hb, add, X, Z, n):
     ht = (np.floor(g) + prof) * S - off
     # on the mountain slopes only: the valley floors, the plains and the
     # gentle ground stay as they were
-    tk = smooth(0.22, 0.45, slp) * smooth(WATER_Y + 200.0, WATER_Y + 420.0, hs)
+    # (not every slope: tiered faces between plain ones, so the tiers keep
+    # a rhythm without ringing every hill like a quarry; none low down)
+    tk = smooth(0.22, 0.45, slp) * smooth(WATER_Y + 380.0, WATER_Y + 650.0, hs)
+    tk = tk * smooth(-0.12, 0.18, fbm(n, X / 1700.0 + 17, Z / 1700.0 - 23, 2))
     return hs + (ht - hs) * tk + add
+
+
+def style_w(X, Z, n):
+    """The painted mountains' trial weight (1 inside, 0 outside)."""
+    ds = np.hypot(X - wx(STYLE_TRIAL[0]), Z - wx(STYLE_TRIAL[1])) + 600.0 * fbm(n, X / 2000.0 + 3, Z / 2000.0 - 1, 2)
+    return 1.0 - smooth(STYLE_R[0], STYLE_R[1], ds)
 
 
 def make_detail(h, m, out_dir, pre=None):
