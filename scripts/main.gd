@@ -528,7 +528,9 @@ func set_world_style(def: Dictionary) -> void:
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
 	pv.set_style(int(def.get("pixel_h", 0)) if pixel_h_override <= 0 or not mt else pixel_h_override, int(def.get("msaa", 4)))
-	pv.set_post("tone_levels", 15.0 if mt else 0.0)
+	# colour steps of the post pass: few on the painted mountain maps, many
+	# (fine steps, no rings across the sky) on the pixel-art Valdmark
+	pv.set_post("tone_levels", float(def.get("tone_levels", 15.0)) if mt else 0.0)
 	pv.set_post("tone_dither", float(def.get("tone_dither", 0.6)))
 	daynight.cloud_shadows = bool(def.get("cloud_shadows", true))
 	# searchlights belong to the missions' own places on the ground, not

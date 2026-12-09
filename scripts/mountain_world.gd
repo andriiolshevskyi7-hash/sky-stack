@@ -458,6 +458,12 @@ func _build_clouds() -> void:
 		var w := rng.randf_range(260.0, 720.0)
 		var hgt := w * rng.randf_range(0.45, 0.8)
 		var n := int(w / 14.0)
+		if valdmark:
+			# the concepts' clouds: long flat banks, low tops, flat bases
+			# (the shader cuts every puff off at the base), many small puffs
+			w = rng.randf_range(500.0, 1400.0)
+			hgt = w * rng.randf_range(0.1, 0.18)
+			n = int(w / 8.0)
 		for i in n:
 			# a dome: bigger puffs low and in the middle, a flat base
 			var u := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
@@ -466,6 +472,10 @@ func _build_clouds() -> void:
 			var top := hgt * sqrt(maxf(1.0 - u.length_squared(), 0.0))
 			var y := base + rng.randf() * top * 0.85
 			var r := lerpf(w * 0.32, w * 0.12, u.length()) * rng.randf_range(0.7, 1.15)
+			if valdmark:
+				r = lerpf(hgt * 0.6, hgt * 0.3, u.length()) * rng.randf_range(0.7, 1.2)
+				specs.append([Vector3(cx + u.x * w, base + rng.randf() * top * 0.5, cz + u.y * w * 0.45), r, base, hgt, rng.randf()])
+				continue
 			specs.append([Vector3(cx + u.x * w, y + r * 0.35, cz + u.y * w * 0.7), r, base, hgt, rng.randf()])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -481,6 +491,7 @@ func _build_clouds() -> void:
 	clouds.multimesh = mm
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/cloud_puff.gdshader")
+	m.set_shader_parameter("pixel_style", valdmark)
 	clouds.material_override = m
 	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	clouds.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))

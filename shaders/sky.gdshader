@@ -16,9 +16,8 @@ uniform float haze = 1.0; // Mie amount (weather)
 uniform vec3 ground_albedo = vec3(0.05, 0.16, 0.3); // far sea / land below the horizon
 uniform float overcast = 0.0; // weather: greys the sky
 uniform vec3 sun_ground = vec3(1.0); // sunlight colour at the surface (CPU, Atmo)
-// The pixel-art maps (Valdmark, as the zone concepts): the sky in flat bands
-// of colour, the glare round a low sun held down to a warm band instead of
-// burning to white, a crisp sun disc.
+// The pixel-art maps (Valdmark, as the zone concepts): the glare round a low
+// sun held down to a warm glow instead of burning to white, a crisp sun disc.
 uniform bool pixel_style = false;
 
 const float RE = 600000.0;      // planet radius (game scale)
@@ -128,13 +127,10 @@ void sky() {
 	vec3 hc = min(c * ((1.0 - exp(-lum * exposure)) / max(lum, 1e-6)), vec3(1.0));
 	c = mix(tc, hc, 0.85);
 	if (pixel_style) {
-		// keep the colour (no white), then in flat bands: the brightness
-		// in steps, the hue held
+		// keep the colour (no white glare); the gradient stays smooth (the
+		// post pass steps it finely, as the concepts' skies)
 		float mx = max(c.r, max(c.g, c.b));
 		c = c / max(mx, 1e-4) * min(mx, 0.86);
-		float lv = max(c.r, max(c.g, c.b));
-		float q = floor(lv * 14.0 + 0.5) / 14.0;
-		c *= q / max(lv, 1e-4);
 	}
 	// night sky floor: deep blue, lighter towards the horizon
 	c = max(c, mix(vec3(0.07, 0.08, 0.16), vec3(0.016, 0.02, 0.05), clamp(d.y * 1.6, 0.0, 1.0)) * night);

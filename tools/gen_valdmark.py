@@ -500,17 +500,6 @@ def sample_bilinear(h, X, Z):
     return (h[y0, x0] * (1 - fx) + h[y0, x0 + 1] * fx) * (1 - fy) + (h[y0 + 1, x0] * (1 - fx) + h[y0 + 1, x0 + 1] * fx) * fy
 
 
-def terrace(h, S, warp):
-    """Benches and cliff bands: each S metres of height become a gently
-    sloping bench and a steep riser (the riser takes the top 40% of the
-    step's span, so on any slope a wall stands between two benches)."""
-    g = (h + warp) / S
-    i = np.floor(g)
-    f = g - i
-    prof = 0.12 * f + 0.88 * smooth(0.7, 0.98, f)
-    return (i + prof) * S - warp
-
-
 def make_patch(h):
     n = Perlin(SEED + 5)
     xs, zs = patch_axes()
@@ -527,35 +516,34 @@ def make_patch(h):
         gd = np.where(near, d, gd)
         gfloor = np.where(near, e, gfloor)
     # the walls are not ruled: bays and buttresses, jagged rock
-    jag = 80.0 * fbm(n, X / 700.0 + 3, Z / 700.0, 2) + 8.0 * fbm(n, X / 160.0, Z / 160.0 - 8, 2)
+    jag = 90.0 * fbm(n, X / 800.0 + 3, Z / 800.0, 2) + 28.0 * fbm(n, X / 260.0, Z / 260.0 - 8, 2)
     gdj = gd + jag
-    hw = 100.0 + 30.0 * fbm(n, X / 1500.0, Z / 1500.0 + 7, 2)  # floor half width
-    depth = 420.0 + 180.0 * (0.5 + 0.5 * fbm(n, X / 2500.0 - 3, Z / 2500.0, 2))
-    # the upland, its relief stretched, the gorges' plateau raised to a rim
-    hb = hc + 0.5 * np.maximum(hc - 450.0, 0.0)
+    hw = 90.0 + 35.0 * fbm(n, X / 1500.0, Z / 1500.0 + 7, 2)  # floor half width
+    depth = 380.0 + 160.0 * (0.5 + 0.5 * fbm(n, X / 2500.0 - 3, Z / 2500.0, 2))
+    # natural mountains (zone_06): the coarse relief a little higher, sharp
+    # crests and gullies from ridged noise over it (finer ones on the high
+    # ground), so peaks come to points and ridges to edges
+    hb = hc + 0.25 * np.maximum(hc - 450.0, 0.0)
+    mtn = smooth(500.0, 1300.0, hc)
+    qx = X + 350.0 * fbm(n, X / 2400.0 + 7, Z / 2400.0, 2)
+    qz = Z + 350.0 * fbm(n, X / 2400.0 - 4, Z / 2400.0 + 9, 2)
+    r1 = ridged(n, qx / 1700.0 + 13, qz / 1700.0, 5)
+    r2 = ridged(n, qx / 520.0 - 6, qz / 520.0 + 3, 3)
+    hb = hb + mtn * ((r1 - 0.42) * 460.0 + (r2 - 0.42) * 90.0 * smooth(900.0, 1800.0, hc))
+    # round the gorges the upland stands as a rim above them
     rim = gfloor + depth
-    k = 1.0 - smooth(400.0, 1100.0, gd)
-    hb = np.maximum(hb, hb + (rim - hb) * k)
-    # side canyons: a network of narrow clefts cut into the upland
-    wp = 250.0 * fbm(n, X / 2000.0 - 30, Z / 2000.0 + 12, 2)
-    r = np.abs(fbm(n, (X + wp) / 2300.0 + 50, (Z - wp) / 2300.0, 3))
-    cleft = smooth(0.07, 0.045, r) * smooth(600.0, 900.0, hb) * smooth(150.0, 500.0, gd)
-    hb = hb - cleft * (180.0 + 120.0 * (0.5 + 0.5 * fbm(n, X / 1300.0, Z / 1300.0 + 1, 2)))
-    # benches and cliff bands; the bands wander
-    # (big, few: a cliff band every 200-330 m of height, only on the
-    # steeper ground and not everywhere on it, so the gentle snowfields and
-    # some smooth ridges stay whole instead of all slopes turning to stripes)
-    S = 265.0 + 65.0 * fbm(n, X / 3000.0 + 11, Z / 3000.0, 2)
-    warp = 120.0 * fbm(n, X / 1100.0, Z / 1100.0 - 5, 2) + 10.0 * fbm(n, X / 300.0 + 9, Z / 300.0, 2)
-    bz, bx = np.gradient(hb, PATCH_SIZE / PATCH_N)
-    sl = np.sqrt(bx * bx + bz * bz)
-    sl = 0.25 * (sl + np.roll(sl, 3, 0) + np.roll(sl, 3, 1) + np.roll(sl, (3, 3), (0, 1)))
-    tk = smooth(0.12, 0.3, sl) * smooth(-0.25, 0.1, fbm(n, X / 1800.0 - 21, Z / 1800.0 + 4, 2))
-    ht = hb + (terrace(hb, S, warp) - hb) * tk
-    # the gorge: a flat floor, walls rising sheer (about 80 degrees) to the
-    # rim, broken by the terraces' ledges
-    wall = gfloor + np.maximum(gdj - hw, 0.0) * 5.5
-    out = np.where(gdj < hw, gfloor, np.minimum(ht, wall))
+    k = 1.0 - smooth(350.0, 1000.0, gd)
+    hb = np.maximum(hb, hb + (rim - hb) * k * 0.85)
+    # the gorges of mission 14 (the only sheer walls on the map): a flat
+    # floor, a sheer lower wall 180-320 m high, a shelf, then a steep but
+    # not sheer upper slope up to the upland
+    dd = np.maximum(gdj - hw, 0.0)
+    hs = 250.0 + 70.0 * fbm(n, X / 900.0 + 31, Z / 900.0, 2)
+    sw = 4.2 + 1.0 * fbm(n, X / 600.0, Z / 600.0 - 17, 2)
+    d1 = hs / sw
+    shelf = 30.0 + 25.0 * (0.5 + 0.5 * fbm(n, X / 700.0 - 12, Z / 700.0, 2))
+    wall = np.where(dd < d1, dd * sw, np.where(dd < d1 + shelf, hs + (dd - d1) * 0.25, hs + shelf * 0.25 + (dd - d1 - shelf) * 1.5))
+    out = np.where(gdj < hw, gfloor, np.minimum(hb, gfloor + wall))
     # fade into the coarse map at the edges
     e = np.minimum.reduce([X - xs[0], xs[-1] - X, Z - zs[0], zs[-1] - Z])
     out = hc + (out - hc) * smooth(0.0, 600.0, e)
@@ -566,7 +554,7 @@ def make_patch(h):
     ny = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
     ny = 0.25 * (ny + np.roll(ny, 1, 0) + np.roll(ny, 1, 1) + np.roll(ny, (1, 1), (0, 1)))
     gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
-    tr = smooth(0.06, 0.18, gr) * smooth(0.8, 0.86, ny) * (1.0 - smooth(1750.0, 1950.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
+    tr = smooth(0.06, 0.18, gr) * smooth(0.74, 0.82, ny) * (1.0 - smooth(1750.0, 1950.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
     tr *= smooth(0.0, 600.0, e)
     return out.astype(np.float32), tr.astype(np.float32)
 
