@@ -26,21 +26,28 @@ float hs(float s, float k) {
 	return fract(sin(s * 12.9898 + k * 78.233) * 43758.5453);
 }
 
-// a corner of the block (local), from its corner k and ring (0, 0.5, 1)
+// a corner of the block (local), from its corner k and ring (0 base, 0.5
+// middle, 0.75 bevel, 1 top): every ring's corners turned and pulled a
+// little differently, so the faces twist and break at uneven angles
 vec3 corner(float s, float k, float ring) {
-	float a = 6.2831853 * k / 6.0 + (hs(s, k) - 0.5) * 0.7;
+	float a = 6.2831853 * k / 6.0 + (hs(s, k) - 0.5) * 0.7 + (hs(s, k + ring * 10.0 + 3.0) - 0.5) * 0.35;
 	float r = 0.5 * (0.7 + 0.55 * hs(s, k + 7.0));
+	vec2 tl = (vec2(hs(s, 41.0), hs(s, 43.0)) - 0.5) * 0.9;
+	float ytop = 1.0 + dot(tl, vec2(cos(a), sin(a)) * r) + (hs(s, k + 51.0) - 0.5) * 0.12;
 	float y;
 	if (ring < 0.25) {
 		y = -0.4;
 		r *= 1.05;
-	} else if (ring < 0.75) {
-		y = 0.3 + 0.4 * hs(s, 21.0) + (hs(s, k + 31.0) - 0.5) * 0.15;
-		r *= 0.95 + 0.25 * hs(s, k + 13.0);
+	} else if (ring < 0.6) {
+		y = 0.3 + 0.35 * hs(s, 21.0) + (hs(s, k + 31.0) - 0.5) * 0.3;
+		r *= 0.95 + 0.3 * hs(s, k + 13.0);
+	} else if (ring < 0.9) {
+		// the bevel: a little under the top, the corner cut back
+		y = ytop - 0.1 - 0.15 * hs(s, k + 61.0);
+		r *= 0.85 + 0.2 * hs(s, k + 67.0);
 	} else {
-		r *= 0.5 + 0.4 * hs(s, k + 17.0) * hs(s, 71.0) + 0.1;
-		vec2 tl = (vec2(hs(s, 41.0), hs(s, 43.0)) - 0.5) * 0.9;
-		y = 1.0 + dot(tl, vec2(cos(a), sin(a)) * r) + (hs(s, k + 51.0) - 0.5) * 0.08;
+		y = ytop;
+		r *= 0.45 + 0.35 * hs(s, k + 17.0);
 	}
 	return vec3(cos(a) * r, y, sin(a) * r);
 }
@@ -50,8 +57,9 @@ void vertex() {
 	float k = round(COLOR.r * 8.0);
 	vec3 p;
 	if (COLOR.b > 0.5) {
-		vec2 tl = (vec2(hs(seed, 41.0), hs(seed, 43.0)) - 0.5) * 0.5;
-		p = vec3(0.0, 1.0 + 0.04 * hs(seed, 61.0), 0.0);
+		// the cap's centre off the middle and raised: the top a low
+		// ridge of facets, not a flat slab
+		p = vec3((hs(seed, 81.0) - 0.5) * 0.25, 1.05 + 0.1 * hs(seed, 61.0), (hs(seed, 83.0) - 0.5) * 0.25);
 	} else {
 		p = corner(seed, k, COLOR.g);
 	}
@@ -72,7 +80,9 @@ void fragment() {
 	if (dot(n, vd) < 0.0) n = -n;
 	vec3 col;
 	bool rock = true;
-	if (n.y > 0.62) {
+	// (far away more of its faces snowy: no dark speckle from high up)
+	float far_k = smoothstep(1000.0, 3000.0, length(wpos - cam_pos));
+	if (n.y > mix(0.62, 0.35, far_k)) {
 		col = texture(tex_snow, wpos.xz / SNOW_TILE).rgb;
 		rock = false;
 	} else {

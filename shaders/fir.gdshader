@@ -37,12 +37,14 @@ void fragment() {
 	float under = trunk < 0.5 && dot(n, vd) < 0.0 ? 1.0 : 0.0;
 	float b = steps3(max(dot(n, sd), 0.0) * light_strength() * (1.0 - under) + 0.12);
 	vec3 lt = light_tint();
-	vec3 lm = b > 1.5 ? vec3(0.95, 0.935, 0.92) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.81, 0.9) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
+	// (the needles' shade less lavender than the snow's: they stay dark
+	// blue-green)
+	vec3 lm = b > 1.5 ? vec3(0.95, 0.94, 0.92) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.83, 0.84) * mix(vec3(1.0), lt, 0.4) : vec3(0.56, 0.61, 0.66));
 	vec3 col;
 	if (trunk > 0.5) {
 		col = RK_J;
 	} else {
-		col = texture(tex_needles, UV + rnd).rgb * lm;
+		col = texture(tex_needles, UV + rnd).rgb * vec3(0.9, 1.04, 0.95) * lm;
 		// snow on the upper part of each tier, its edge scalloped round
 		// the tree, more on some trees than others (not underneath)
 		float ang = atan(lpos.z, lpos.x);

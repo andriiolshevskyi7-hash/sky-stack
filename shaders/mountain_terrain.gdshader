@@ -241,39 +241,44 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	float hi = smoothstep(1500.0, 1800.0, h);
 	vec3 col = c_snow;
 	bool rock = false;
-	if (isnear && hi < 0.5) {
-		// snow on every top and shelf, rock on the upright faces
-		if (nf.y < 0.5 + jit) {
-			col = c_cliff;
-			rock = true;
-			// the snow cap's lip: under a snowy top's edge it hangs 1..3
-			// texture pixels down the face, ragged (only right under it)
-			vec2 inw = w.xz - fh * tx * 0.7;
-			float top = H(inw);
-			float colm = floor(tw.x * 128.0);
-			float lip = (1.0 + floor(3.0 * fract(sin(colm * 12.9898 + floor(top)) * 43758.55))) * CLIFF_TILE / 128.0;
-			float dl = top - floor(h / (CLIFF_TILE / 128.0)) * (CLIFF_TILE / 128.0);
-			if (nf.y < 0.4 && facet_n(inw).y > 0.62 + jit && dl >= 0.0 && dl < lip) {
-				col = c_snow;
-				rock = false;
-			}
-		} else if (nf.y < 0.62 + jit) {
-			col = c_rocks;
-		}
-	} else if (ny < 0.85 + jit) {
-		// far: the snow by the broad face (~60 m), in whole patches, not a
-		// speckle of small ledges; rock only on the steep broad faces and
-		// between the couloirs
+	float dist = length(w - cam_pos);
+	if (ny < 0.85 + jit || isnear) {
+		// where the snow lies: by a smooth normal (not the facets: their
+		// triangles cut it into shards), close up over a texel, farther
+		// over the broad face (~60 m) so it lies in whole patches - the two
+		// blended by the pixel's size, no seam; its edge rounded and ragged
+		// by lumps on the face's texture-pixel grid
 		float e4 = max(tx * 4.0, pxg * 3.0);
 		float nby = normalize(vec3(H(w.xz - vec2(e4, 0.0)) - H(w.xz + vec2(e4, 0.0)), 2.0 * e4, H(w.xz - vec2(0.0, e4)) - H(w.xz + vec2(0.0, e4)))).y;
+		float wfar = inp ? smoothstep(tx * 0.25, tx * 0.9, pxg) : 1.0;
+		vec2 pq = floor(tw * 128.0);
+		float lump = (vnoise(pq / 6.0) - 0.5) * 0.18 + (vnoise(pq / 2.5 + 9.0) - 0.5) * 0.07;
+		float sy = mix(n0.y, nby, wfar) + lump * (1.0 - 0.6 * wfar);
 		bool cl = coul > mix(0.62, 0.5, hi) + jit * 2.0;
-		if (nby < 0.5 + jit && !cl) {
+		if (sy < 0.5 + jit && !cl) {
 			col = c_cliff;
 			rock = true;
-		} else if (nby < 0.62 + jit && !cl) {
-			col = coul < 0.45 ? c_slope : c_rocks;
+			// the snow cap's lip: right under a snowy top's edge it hangs
+			// 1..3 texture pixels down the face, ragged
+			if (wfar < 0.5) {
+				float tp = CLIFF_TILE / 128.0;
+				vec2 inw = w.xz - fh * tx * 0.7;
+				float top = H(inw);
+				float flat_top = abs(H(inw - fh * tx * 0.7) - top) / (tx * 0.7);
+				float lip = (1.0 + floor(3.0 * fract(sin(pq.x * 12.9898 + floor(top)) * 43758.55))) * tp;
+				float dl = top - floor(h / tp) * tp;
+				if (flat_top < 0.8 && dl >= 0.0 && dl < lip) {
+					col = c_snow;
+					rock = false;
+				}
+			}
+		} else if (sy < 0.6 + jit && !cl) {
+			col = coul < 0.45 && wfar > 0.5 ? c_slope : c_rocks;
 		}
 	}
+	// far away the rock a little lighter (its texture's dark average
+	// against the snow read as a speckle from high up)
+	if (rock) col = mix(col, vec3(0.5, 0.48, 0.56), 0.35 * smoothstep(1200.0, 3500.0, dist));
 	// light: the sun (or the moon) in three hard steps, shadows marched
 	// over the heights (hard edged)
 	vec3 sd = light_dir();

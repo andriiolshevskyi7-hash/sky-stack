@@ -135,19 +135,20 @@ func _process(_delta: float) -> void:
 
 
 ## The block: a six-sided prism from y -0.4 (buried) to 1 (its top), a
-## ring half way up where its faces break, a cap. COLOR.r: the corner
-## (0..5)/8, COLOR.g: the ring (0 base, 0.5 middle, 1 top), COLOR.b: 1 on
+## ring half way up where its faces break, a bevel ring under the top
+## (chamfered edges), a cap. 42 triangles. COLOR.r: the corner (0..5)/8,
+## COLOR.g: the ring (0 base, 0.5 middle, 0.75 bevel, 1 top), COLOR.b: 1 on
 ## the cap's centre. The shader moves every corner by the block's seed.
 static func make_block_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := [[-0.4, 0.0], [0.5, 0.5], [1.0, 1.0]]
+	var rings := [[-0.4, 0.0], [0.45, 0.5], [0.85, 0.75], [1.0, 1.0]]
 	var pt := func(k: int, ri: int) -> Array:
 		var a := TAU * float(k % SIDES) / SIDES
 		var y: float = rings[ri][0]
 		return [Vector3(cos(a) * 0.5, y, sin(a) * 0.5), Color(float(k % SIDES) / 8.0, rings[ri][1], 0.0)]
 	for k in SIDES:
-		for ri in 2:
+		for ri in 3:
 			var q := [pt.call(k, ri), pt.call(k + 1, ri), pt.call(k + 1, ri + 1), pt.call(k, ri + 1)]
 			for idx: int in [0, 2, 1, 0, 3, 2]:
 				st.set_color(q[idx][1])
@@ -155,7 +156,7 @@ static func make_block_mesh() -> ArrayMesh:
 	# the cap
 	for k in SIDES:
 		var c := [Vector3(0.0, 1.0, 0.0), Color(0.0, 1.0, 1.0)]
-		for v: Array in [c, pt.call(k + 1, 2), pt.call(k, 2)]:
+		for v: Array in [c, pt.call(k + 1, 3), pt.call(k, 3)]:
 			st.set_color(v[1])
 			st.add_vertex(v[0])
 	st.generate_normals()
