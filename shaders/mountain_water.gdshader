@@ -51,7 +51,7 @@ vec2 floes(vec2 p, float cell, float dens) {
 			}
 		}
 	}
-	float on = step(hash12(id + 5.1), dens) * step(0.11, d2 - d1);
+	float on = step(hash12(id + 5.1), dens) * step(0.07, d2 - d1);
 	return vec2(on, hash12(id + 9.7));
 }
 
@@ -112,13 +112,16 @@ void fragment() {
 	// water's average with them
 	if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0) {
 		float edge_k = clamp(dc / max(open_w, 1.0), 0.0, 1.0);
-		float dens = 0.25 + 0.55 * edge_k * edge_k;
-		float cell = 26.0 + 14.0 * hash12(floor(wpos.xz / 400.0));
-		vec2 fl = floes(wpos.xz + 30.0 * vec2(sin(wpos.z / 90.0), cos(wpos.x / 110.0)), cell, dens);
+		// (zone_04: mostly light floes, the dark water only in narrow
+		// channels between them, a few wider leads in the middle)
+		float dens = 0.72 + 0.26 * edge_k;
+		// (big enough to read from the air: zone_04's floes, 70..120 m)
+		float cell = 70.0 + 50.0 * hash12(floor(wpos.xz / 900.0));
+		vec2 fl = floes(wpos.xz + 60.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0)), cell, dens);
 		float far_f = smoothstep(cell * 0.12, cell * 0.3, px);
-		float on = mix(fl.x, dens * 0.8, far_f);
+		float on = mix(fl.x, dens * 0.85, far_f);
 		ice = max(ice, on);
-		ice_col = mix(ice_col, vec3(0.7 + 0.22 * fl.y), on * (1.0 - far_f));
+		ice_col = mix(ice_col, vec3(0.8 + 0.18 * mix(fl.y, 0.5, far_f)), on);
 	}
 	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
 	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));

@@ -97,9 +97,9 @@ static func dusk() -> PackedColorArray:
 ## 4. Overcast (the port): darker, no bright light, cold, less contrast
 static func overcast() -> PackedColorArray:
 	return _make({
-		"snow": ["#6371a3", "#7b87b9", "#acb5e1", "#cecfec"],
-		"rock": ["#303c5a", "#4f5d86", "#776d7d", "#af9e9e"],
-		"fir": ["#1a1d29", "#232e48", "#303c5a", "#3b4a70"],
+		"snow": ["#5a689b", "#7b87b9", "#acb5e1", "#e2e3f3"],
+		"rock": ["#232c45", "#4f5d86", "#776d7d", "#af9e9e"],
+		"fir": ["#121620", "#1c2540", "#303c5a", "#3b4a70"],
 		"ice": ["#6371a3", "#7b87b9", "#939fd6", "#cecfec"],
 		"water": ["#1a1d29", "#232e48", "#3b4a70"],
 		"sky": ["#333e61", "#47547f", "#576491", "#6774a4", "#7885b6", "#8b96c7", "#9da9de", "#bcc4ed"],
@@ -114,10 +114,10 @@ static func overcast() -> PackedColorArray:
 ## 5. Night (the enemy plain): deep blue, warm lights
 static func night() -> PackedColorArray:
 	return _make({
-		"snow": ["#364072", "#44518e", "#5262a7", "#6474bd"],
-		"rock": ["#1c223c", "#2a3055", "#4b3c4c", "#7b6e91"],
-		"fir": ["#0f1423", "#1c223c", "#2a3055", "#364072"],
-		"ice": ["#364072", "#44518e", "#5262a7", "#6474bd"],
+		"snow": ["#2a3866", "#3e4d8a", "#5262a7", "#8a95cf"],
+		"rock": ["#141a2e", "#24294a", "#4b3c4c", "#7b6e91"],
+		"fir": ["#0a0e1a", "#141a2e", "#1c223c", "#2a3055"],
+		"ice": ["#2a3866", "#3e4d8a", "#5262a7", "#8a95cf"],
 		"water": ["#0f1423", "#1c223c", "#37487a"],
 		"sky": ["#182545", "#1c2a4e", "#202f58", "#253463", "#2a3a69", "#30416f", "#37487a", "#4b5e96"],
 		"fog": "#37487a", "mist": "#44518e",
@@ -140,6 +140,8 @@ static func _mix(a: PackedColorArray, b: PackedColorArray, k: float) -> PackedCo
 	return r
 
 
+## (overcast and night: their darkest and lightest tones pushed out to the
+## concepts' range, which the haze and the pixel average narrowed)
 ## The blend for a sun elevation (sin), night amount and overcast; morning:
 ## the sun is rising (dawn's set, else dusk's).
 static func blend(e: float, night_k: float, overcast_k: float, morning := false) -> PackedColorArray:

@@ -64,7 +64,10 @@ vec3 paint(vec3 tex, float b) {
 	// (lit snow mostly between the half and the lightest tone, the
 	// lightest only on its brightest texels: the concepts' share)
 	if (tl > 0.62) return tone(P_SNOW, 0.85 + b * 0.8 + clamp((tl - 0.95) * 9.0, -0.7, 0.45));
-	return tone(P_ROCK, 1.0 + b + clamp((tl - 0.32) * 3.0, -0.8, 0.7));
+	// (the rock's lit tone is the warm one: only the lit step reaches it,
+	// the shade and the half stay in the cold grey-lilac tones - zone_07)
+	float d = clamp((tl - 0.32) * 3.0, -0.8, 0.7);
+	return tone(P_ROCK, b > 1.5 ? 2.55 + 0.45 * clamp(d + 0.5, 0.0, 1.0) : (b > 0.5 ? 1.7 + 0.3 * d : 0.8 + 0.4 * d));
 }
 
 // light in three hard steps: 0 shade, 1 half, 2 lit

@@ -49,8 +49,9 @@ vec3 mist(vec3 col, vec3 w) {
 	float havg = textureLod(hmean, w.xz / hmean_size + 0.5, 6.0).r;
 	float m = 1.0 - smoothstep(-420.0, -100.0, w.y - havg);
 	float d = length(w - cam_pos);
-	m *= 0.45 + 0.55 * smoothstep(200.0, 2500.0, d);
+	m *= 0.3 + 0.7 * smoothstep(400.0, 6000.0, d);
 	vec3 mc = mix(mix(fog_low, fog_color, 0.6), vec3(0.86, 0.87, 0.95) * mix(vec3(1.0), ambient, 0.7), 0.5);
 	mc = mix(mc, mc * vec3(0.55, 0.6, 0.95), night);
-	return mix(col, mc, m * 0.6 * valley_mist);
+	// (a light haze only, not a band of fog: PROMPT_MOUNTAIN_STAMPS fix 1)
+	return mix(col, mc, m * 0.22 * valley_mist);
 }

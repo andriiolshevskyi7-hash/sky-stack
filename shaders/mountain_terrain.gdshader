@@ -277,12 +277,26 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			// (the trial: rock on the steep faces and along the ribs and
 			// crests - the ground falling away on both sides over ~60 m -
 			// snow in the couloirs between them; ~35% of a slope)
-			float ea = max(60.0, pxg * 2.0);
+			// (over ~90 m: the stamps' broad ribs, not their faint noise)
+			float ea = max(90.0, pxg * 2.0);
 			float lap = 0.25 * (H(w.xz + vec2(ea, 0.0)) + H(w.xz - vec2(ea, 0.0)) + H(w.xz + vec2(0.0, ea)) + H(w.xz - vec2(0.0, ea))) - H(w.xz);
+			// the stamps' look (mtn_XX_look): the rock in columns down the
+			// fall line with snow streaks between them, thin snow ledges
+			// across the steep faces - a noise stretched down the slope
+			// (across it ~20 m a column), faded once a column is a pixel
+			vec2 fall = normalize(nb.xz + vec2(1e-4, 0.0));
+			vec2 acr = vec2(-fall.y, fall.x);
+			float cu = dot(w.xz, acr) / 45.0;
+			float cv = dot(w.xz, fall) / 260.0;
+			float colk = 1.0 - smoothstep(8.0, 16.0, pxg);
+			float coln = (vnoise(vec2(cu, cv)) - 0.5) * 2.0 * colk;
+			// (the ledges broken into short shelves, not ruled lines)
+			float ledge = step(fract(h / 90.0 + 0.6 * vnoise(vec2(cu * 0.4, cv))), 0.08) * step(0.55, vnoise(vec2(cu * 0.7 + 3.0, h / 90.0)))
+				* smoothstep(0.25, 0.4, sy) * (1.0 - smoothstep(0.55, 0.7, sy)) * (1.0 - smoothstep(3.0, 6.0, pxg));
 			// the steeper, the more of it stone: a sheer face is rock but
 			// for its gullies (snow lies in them however steep), a gentle
 			// one snow but for its sharp crests
-			bool trock = -lap > mix(14.0, -6.0, smoothstep(0.8, 0.3, sy)) && h > 700.0;
+			bool trock = -lap + 16.0 * coln > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy)) && h > 700.0 && ledge < 0.5;
 			rock_ny = mix(0.5, trock ? 2.0 : -1.0, step(0.5, tw));
 			cl = cl && tw < 0.5;
 		}
@@ -337,6 +351,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	float lk = light_strength();
 	vec3 nl = rock ? nf : normalize(mix(isnear ? nf : n0, nb, 0.5));
 	float b = steps3(max(dot(nl, sd), 0.0) * sh * lk);
+	// (the rock's lit, warm tone only on the faces turned right at the
+	// light and the crests; the rest of the stone the cold half tone)
+	if (rock && b > 1.5 && max(dot(nl, sd), 0.0) * sh * lk < 0.7) b = 1.0;
 	// the palette's tone by the light step (the concepts: no sun colour,
 	// no sky colour), the texture only picking snow or stone and a little
 	// of its detail
