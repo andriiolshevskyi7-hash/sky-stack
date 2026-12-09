@@ -422,7 +422,7 @@ func _draw() -> void:
 		tr("FC_SPEED") % roundi(speed()),
 		stats_line(),
 	]
-	var pr := Rect2(24 * s, 24 * s, 400 * s, (22.0 + 34.0 * lines.size()) * s)
+	var pr := Rect2(24 * s, 24 * s, 560 * s, (22.0 + 34.0 * lines.size()) * s)
 	UI.panel(self, pr, s)
 	for k in lines.size():
 		UI.text(self, pr.position + Vector2(16 * s, (44.0 + 34.0 * k) * s), lines[k], (24 if k == 0 else 18) * s, UI.GOLD if k == 0 else UI.TEXT)
