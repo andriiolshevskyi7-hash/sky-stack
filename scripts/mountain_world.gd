@@ -23,11 +23,20 @@ const VALDMARK_FN := 1280 # the feature map (river, open water, sea fog)
 const VALDMARK_HEIGHT := "res://assets/terrain/valdmark_height.res"
 const VALDMARK_FEAT := "res://assets/terrain/valdmark_feat.res"
 const VALDMARK_TREES := "res://assets/terrain/valdmark_trees.res" # fir density
-## Rings: RING_N cells a side each, the finest RING_S0 apart, each level
-## twice as coarse and twice as wide (4, 8, 16, 32, 64 km).
+## The pixel-art style's trial area (PROMPT_MAP_STYLE): a detail patch round
+## the Stone Tooth (MAP_SPEC point 7) on the eastern ridge, PATCH_SIZE metres
+## a side at PATCH_N texels (7.8 m): heights (R) and fir groves (G), baked by
+## tools/gen_valdmark.py (make_patch). The style and the firs are only there
+## for now.
+const VALDMARK_PATCH := "res://assets/terrain/valdmark_patch.res"
+const PATCH_N := 1024
+const PATCH_SIZE := 8000.0
+const PATCH_C := Vector2(26240.0, -10240.0) # MAP_SPEC (91, 34)
+## Rings: RING_N cells a side each, the finest RING_S0 apart (the detail
+## patch's texel), each level twice as coarse and twice as wide (1 .. 64 km).
 const RING_N := 128
-const RING_S0 := 31.25
-const RING_LEVELS := 5
+const RING_S0 := 7.8125
+const RING_LEVELS := 7
 ## Valley axis (the river runs along it, towards the sun's azimuth).
 const AX := Vector2(-0.5667, -0.8239)
 
@@ -47,16 +56,18 @@ var hn := HN
 ## The Valdmark map: rings of detail, a feature map, sea fog.
 var valdmark := false
 var feat_tex: ImageTexture
-## The pixel-art style's trial area (PROMPT_MAP_STYLE step 2): the main
-## base's valley round MAP_SPEC point 1 (62, 84), only there for now: the
-## firs 6 x 6 km, the ground 12 x 12 km (so the mountains round the valley
-## show the stone faces too).
-const STYLE_CENTRE := Vector2(7680.0, 21760.0)
-const STYLE_HALF := 6000.0
-const FOREST_HALF := 3000.0
 var trees_img: Image
 var trees_tex: ImageTexture
 var forest: FirForest
+## The detail patch (see VALDMARK_PATCH): heights and groves, row-major.
+var patch := PackedFloat32Array()
+var patch_groves := PackedFloat32Array()
+var patch_tex: ImageTexture
+
+
+## The detail patch's square (world x, z).
+static func patch_rect() -> Rect2:
+	return Rect2(PATCH_C - Vector2.ONE * PATCH_SIZE * 0.5, Vector2.ONE * PATCH_SIZE)
 var rings: Array[MeshInstance3D] = []
 
 
@@ -81,6 +92,14 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		feat_tex = ImageTexture.create_from_image(load(VALDMARK_FEAT))
 		trees_img = load(VALDMARK_TREES)
 		trees_tex = ImageTexture.create_from_image(trees_img)
+		var pimg: Image = load(VALDMARK_PATCH)
+		var pf := pimg.get_data().to_float32_array()
+		patch.resize(PATCH_N * PATCH_N)
+		patch_groves.resize(PATCH_N * PATCH_N)
+		for i in PATCH_N * PATCH_N:
+			patch[i] = pf[i * 2]
+			patch_groves[i] = pf[i * 2 + 1]
+		patch_tex = ImageTexture.create_from_image(pimg)
 	else:
 		size = SIZE
 		hn = HN
@@ -128,9 +147,14 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("feat", feat_tex)
 	tmat.set_shader_parameter("rings", valdmark)
 	tmat.set_shader_parameter("style2", valdmark)
-	tmat.set_shader_parameter("trees_tex", trees_tex if valdmark else null)
-	tmat.set_shader_parameter("forest_rect", Vector4(STYLE_CENTRE.x - FOREST_HALF, STYLE_CENTRE.y - FOREST_HALF, STYLE_CENTRE.x + FOREST_HALF, STYLE_CENTRE.y + FOREST_HALF))
-	tmat.set_shader_parameter("style_rect", Vector4(STYLE_CENTRE.x - STYLE_HALF, STYLE_CENTRE.y - STYLE_HALF, STYLE_CENTRE.x + STYLE_HALF, STYLE_CENTRE.y + STYLE_HALF))
+	var pr := patch_rect()
+	tmat.set_shader_parameter("has_patch", valdmark)
+	tmat.set_shader_parameter("patch_tex", patch_tex if valdmark else null)
+	tmat.set_shader_parameter("patch_rect", Vector4(pr.position.x, pr.position.y, PATCH_SIZE, float(PATCH_N)))
+	# the style: the patch, fading out over its last 400 m (where its
+	# relief fades into the coarse map's)
+	tmat.set_shader_parameter("style_rect", Vector4(pr.position.x + 600.0, pr.position.y + 600.0, pr.end.x - 600.0, pr.end.y - 600.0))
+	tmat.set_shader_parameter("style_fade", 400.0)
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)
 	wm.set_shader_parameter("size", size)
@@ -149,7 +173,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		forest.process_mode = Node.PROCESS_MODE_ALWAYS # (the free camera pauses the game)
 		add_child(forest)
 	if forest != null:
-		forest.setup(self, Rect2(STYLE_CENTRE - Vector2.ONE * FOREST_HALF, Vector2.ONE * FOREST_HALF * 2.0) if valdmark else Rect2())
+		forest.setup(self, patch_rect().grow(-500.0) if valdmark else Rect2())
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
@@ -359,10 +383,32 @@ func _coast(wx: float, wz: float, h: float, hb: float, m: float) -> float:
 	return out
 
 
+## Height of the detail patch at a world point (bilinear), NAN outside it.
+func patch_height(x: float, z: float, arr: PackedFloat32Array = patch) -> float:
+	if arr.is_empty():
+		return NAN
+	var u := (x - PATCH_C.x) / PATCH_SIZE + 0.5
+	var v := (z - PATCH_C.y) / PATCH_SIZE + 0.5
+	if u <= 0.0 or u >= 1.0 or v <= 0.0 or v >= 1.0:
+		return NAN
+	u = u * PATCH_N - 0.5
+	v = v * PATCH_N - 0.5
+	var x0 := clampi(int(floor(u)), 0, PATCH_N - 2)
+	var y0 := clampi(int(floor(v)), 0, PATCH_N - 2)
+	var fx := clampf(u - x0, 0.0, 1.0)
+	var fy := clampf(v - y0, 0.0, 1.0)
+	var i := y0 * PATCH_N + x0
+	return lerpf(lerpf(arr[i], arr[i + 1], fx), lerpf(arr[i + PATCH_N], arr[i + PATCH_N + 1], fx), fy)
+
+
 ## Ground height under a world point (bilinear, like the GPU).
 func height(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
+	if valdmark:
+		var ph := patch_height(x, z)
+		if not is_nan(ph):
+			return maxf(ph, WATER_Y)
 	var u := (x / size + 0.5) * hn - 0.5
 	var v := (z / size + 0.5) * hn - 0.5
 	var x0 := clampi(int(floor(u)), 0, hn - 2)
@@ -385,6 +431,10 @@ func is_water(x: float, z: float) -> bool:
 func height_raw(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
+	if valdmark:
+		var ph := patch_height(x, z)
+		if not is_nan(ph):
+			return ph
 	var u := clampi(int((x / size + 0.5) * hn), 0, hn - 1)
 	var v := clampi(int((z / size + 0.5) * hn), 0, hn - 1)
 	return hmap[v * hn + u]

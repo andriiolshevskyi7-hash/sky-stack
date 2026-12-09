@@ -4,10 +4,13 @@ extends SceneTree
 ##   assets/terrain/valdmark_height.res  heights, half floats (RH)
 ##   assets/terrain/valdmark_feat.res    river / open water / sea fog (RGBA8)
 ##   assets/terrain/valdmark_trees.res   fir density (L8)
+##   assets/terrain/valdmark_patch.res   the style's trial area round the Stone
+##                                       Tooth: heights, groves (RGF, 7.8 m)
 ## Run after changing the generator:
 ##   godot --headless --script res://tools/bake_valdmark.gd
-## Only the fir density, from the heights of the last bake:
+## Only the fir density, or only the trial patch, from the heights of the last bake:
 ##   godot --headless --script res://tools/bake_valdmark.gd -- --trees-only
+##   godot --headless --script res://tools/bake_valdmark.gd -- --patch-only
 
 
 func _init() -> void:
@@ -16,13 +19,28 @@ func _init() -> void:
 	var gen := ProjectSettings.globalize_path("res://tools/gen_valdmark.py")
 	var out: Array = []
 	var trees_only := "--trees-only" in OS.get_cmdline_user_args()
+	var patch_only := "--patch-only" in OS.get_cmdline_user_args()
+	var flags := ["--trees-only"] if trees_only else (["--patch-only"] if patch_only else [])
 	print("bake: gen_valdmark.py (about two minutes)")
-	if OS.execute("python3", [gen, dir] + (["--trees-only"] if trees_only else []), out, true) != 0:
+	if OS.execute("python3", [gen, dir] + flags, out, true) != 0:
 		push_error("gen_valdmark.py failed: %s" % str(out))
 		quit(1)
 		return
 	var hn := MountainWorld.VALDMARK_HN
 	var fn := MountainWorld.VALDMARK_FN
+	var pn := MountainWorld.PATCH_N
+	if not trees_only:
+		var pb := FileAccess.get_file_as_bytes(dir + "/patch.f32")
+		if pb.size() != pn * pn * 8:
+			push_error("bake: wrong patch size %d" % pb.size())
+			quit(1)
+			return
+		var pimg := Image.create_from_data(pn, pn, false, Image.FORMAT_RGF, pb)
+		var e4 := ResourceSaver.save(pimg, MountainWorld.VALDMARK_PATCH, ResourceSaver.FLAG_COMPRESS)
+		if patch_only:
+			print("bake: patch saved (%d)" % e4)
+			quit(0 if e4 == OK else 1)
+			return
 	var tb := FileAccess.get_file_as_bytes(dir + "/trees.u8")
 	if tb.size() != fn * fn:
 		push_error("bake: wrong trees size %d" % tb.size())

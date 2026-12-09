@@ -2,7 +2,7 @@
 // around a small "game" planet, so the horizon visibly dips and curves at
 // 3-5 km. Blue by day, orange-violet at dawn / dusk (the sun light itself
 // reddens through the long path), a glowing sun with a Mie halo; below the
-// horizon the far sea / land seen through the haze. At night: moon, twinkling
+// horizon the far sea / land seen through the haze. At night: moon, still
 // stars and the Milky Way. The same model runs on the CPU (DayNight) for the
 // fog colours, so the world haze matches the sky.
 shader_type sky;
@@ -16,6 +16,10 @@ uniform float haze = 1.0; // Mie amount (weather)
 uniform vec3 ground_albedo = vec3(0.05, 0.16, 0.3); // far sea / land below the horizon
 uniform float overcast = 0.0; // weather: greys the sky
 uniform vec3 sun_ground = vec3(1.0); // sunlight colour at the surface (CPU, Atmo)
+// The pixel-art maps (Valdmark, as the zone concepts): the sky in flat bands
+// of colour, the glare round a low sun held down to a warm band instead of
+// burning to white, a crisp sun disc.
+uniform bool pixel_style = false;
 
 const float RE = 600000.0;      // planet radius (game scale)
 const float RA = RE + 60000.0;  // top of the atmosphere
@@ -109,7 +113,13 @@ void sky() {
 	} else {
 		// sun disc (reddened by the air it shines through) + glow
 		float sdot = dot(d, sd);
-		c += trans * vec3(1.0, 0.92, 0.8) * smoothstep(0.99955, 0.9998, sdot) * 40.0 * sun_amount;
+		if (pixel_style) {
+			// a crisp disc, no halo blown out round it
+			c = min(c, vec3(0.35) + c * 0.25);
+			c += trans * vec3(1.0, 0.9, 0.75) * step(0.99965, sdot) * 6.0 * sun_amount;
+		} else {
+			c += trans * vec3(1.0, 0.92, 0.8) * smoothstep(0.99955, 0.9998, sdot) * 40.0 * sun_amount;
+		}
 	}
 	// exposure tone map, mostly hue-preserving (a sunset stays orange
 	// instead of burning to white)
@@ -117,6 +127,15 @@ void sky() {
 	float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	vec3 hc = min(c * ((1.0 - exp(-lum * exposure)) / max(lum, 1e-6)), vec3(1.0));
 	c = mix(tc, hc, 0.85);
+	if (pixel_style) {
+		// keep the colour (no white), then in flat bands: the brightness
+		// in steps, the hue held
+		float mx = max(c.r, max(c.g, c.b));
+		c = c / max(mx, 1e-4) * min(mx, 0.86);
+		float lv = max(c.r, max(c.g, c.b));
+		float q = floor(lv * 14.0 + 0.5) / 14.0;
+		c *= q / max(lv, 1e-4);
+	}
 	// night sky floor: deep blue, lighter towards the horizon
 	c = max(c, mix(vec3(0.07, 0.08, 0.16), vec3(0.016, 0.02, 0.05), clamp(d.y * 1.6, 0.0, 1.0)) * night);
 	// overcast weather: grey, flat
@@ -132,17 +151,14 @@ void sky() {
 		float dust = n3(d * 9.0) * 0.6 + n3(d * 23.0) * 0.4;
 		float glow = band * (0.55 + 0.6 * dust) * smoothstep(0.38, 0.62, dust + band * 0.3);
 		c += vec3(0.32, 0.34, 0.45) * glow * 0.32 * dark;
-		// stars: two layers, more stars inside the band, tinted, twinkling
-		for (int k = 0; k < 2; k++) {
-			float sc = k == 0 ? 220.0 : 420.0;
-			vec3 q = floor(d * sc);
-			float hs = h3(q + float(k) * 13.1);
-			float thr = (k == 0 ? 0.9975 : 0.9965) - band * 0.004;
-			if (hs > thr) {
-				float tw = 0.6 + 0.4 * sin(TIME * (2.0 + hs * 9.0) + hs * 80.0);
-				vec3 tint = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.86, 0.7), fract(hs * 57.0));
-				c += tint * (k == 0 ? 1.0 : 0.55) * tw * dark * smoothstep(-0.02, 0.15, d.y);
-			}
+		// stars: still and even (the pixel view turned twinkling and a
+		// second layer finer than its pixels into flicker), more of them in
+		// the band, tinted
+		vec3 q = floor(d * 220.0);
+		float hs = h3(q);
+		if (hs > 0.9975 - band * 0.004) {
+			vec3 tint = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.86, 0.7), fract(hs * 57.0));
+			c += tint * (0.75 + 0.25 * fract(hs * 131.0)) * dark * smoothstep(-0.02, 0.15, d.y);
 		}
 		// moon with a soft halo
 		float m = dot(d, normalize(moon_dir));

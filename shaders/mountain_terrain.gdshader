@@ -29,27 +29,43 @@ uniform bool rings = false;
 uniform bool has_feat = false;
 uniform sampler2D feat : filter_linear, repeat_disable;
 
-// The pixel-art style (PROMPT_MAP_STYLE, being tried out on the main base's
-// valley first, `style_rect` x0, z0, x1, z1, faded over `style_fade`):
-// a limited palette from the zone concepts, light in hard steps, stone
-// faces (Voronoi facets with their own tilt and dark joints), snow lying on
-// whatever faces up, the fir woods' floor from the density map (the trees
-// themselves are FirForest's).
+// The pixel-art style (PROMPT_MAP_STYLE), being tried out on the detail
+// patch round the Stone Tooth first (`style_rect` x0, z0, x1, z1, faded over
+// `style_fade`): the relief itself makes the cliffs (the patch's terraces
+// and gorge walls), the shader only colours it in big clean areas from the
+// zone concepts' palette: snow on whatever is gentle enough to hold it, rock
+// on the steep, light in three hard steps; the fir groves are FirForest's
+// trees (all of them in 3D), here only their average tone once they get
+// smaller than a few pixels.
 uniform bool style2 = false;
 uniform vec4 style_rect = vec4(0.0);
 uniform float style_fade = 600.0;
-uniform sampler2D trees_tex : filter_linear, repeat_disable;
-// FirForest draws the firs closer than this (a little inside FirForest.NEAR,
-// whose tiles count from their nearest corner)
-// (and only in forest_rect: x0, z0, x1, z1)
-const float FOREST_NEAR = 1400.0;
-uniform vec4 forest_rect = vec4(0.0);
+// The detail patch (MountainWorld.VALDMARK_PATCH): r height, g fir groves,
+// over patch_rect (x0, z0, size, texels a side).
+uniform bool has_patch = false;
+uniform sampler2D patch_tex : filter_linear, repeat_disable;
+uniform vec4 patch_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
 #include "res://shaders/pixel_palette.gdshaderinc"
 
+// a fir's crown across (FirForest: TREE_H 34 m, the lowest tier 0.33 of it
+// in radius)
+const float TREE_PX = 22.0;
+
 varying vec3 wpos;
 
+// the patch's uv at a world point (outside 0..1: not in it)
+vec2 patch_uv(vec2 xz) {
+	return (xz - patch_rect.xy) / patch_rect.z;
+}
+
+bool in_patch(vec2 u) {
+	return has_patch && u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0;
+}
+
 float H(vec2 xz) {
+	vec2 u = patch_uv(xz);
+	if (in_patch(u)) return texture(patch_tex, u).r;
 	return texture(hmap, xz / size + 0.5).r;
 }
 
@@ -131,32 +147,6 @@ vec3 plains(vec3 col, vec2 xz, float h, float px, vec3 n0) {
 	return col * vec3(0.86, 0.87, 0.9);
 }
 
-// Voronoi cells: xy = the cell's id, z = distance to its point, w = how far
-// inside the cell (to the nearest other cell, roughly), in cell units
-vec4 vor(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = p - i;
-	float d1 = 8.0;
-	float d2 = 8.0;
-	vec2 id = i;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 g = vec2(float(x), float(y));
-			vec2 o = vec2(hash12(i + g), hash12(i + g + 17.3)) * 0.8 + 0.1;
-			vec2 r = g + o - f;
-			float d = dot(r, r);
-			if (d < d1) {
-				d2 = d1;
-				d1 = d;
-				id = i + g;
-			} else if (d < d2) {
-				d2 = d;
-			}
-		}
-	}
-	return vec4(id, sqrt(d1), (sqrt(d2) - sqrt(d1)) * 0.5);
-}
-
 float style_w(vec2 xz) {
 	vec2 d = max(style_rect.xy - xz, xz - style_rect.zw);
 	return 1.0 - smoothstep(0.0, style_fade, max(d.x, d.y));
@@ -165,101 +155,79 @@ float style_w(vec2 xz) {
 // The pixel-art ground: returns the lit, hazed colour.
 vec3 style2_col(vec3 w, float px, float pxg) {
 	float h = w.y;
-	float e = max(size / hn, pxg * 0.75);
+	vec2 pu = patch_uv(w.xz);
+	bool inp = in_patch(pu);
+	float tx = inp ? patch_rect.z / patch_rect.w : size / hn;
+	// the light's normal: over a texel (or a pixel, far away)
+	float e = max(tx, pxg * 0.75);
 	vec3 n0 = normalize(vec3(H(w.xz - vec2(e, 0.0)) - H(w.xz + vec2(e, 0.0)), 2.0 * e, H(w.xz - vec2(0.0, e)) - H(w.xz + vec2(0.0, e))));
-	float e2 = max(size / hn * 2.5, pxg * 1.5);
-	float curv = (H(w.xz + vec2(e2, 0.0)) + H(w.xz - vec2(e2, 0.0)) + H(w.xz + vec2(0.0, e2)) + H(w.xz - vec2(0.0, e2)) - 4.0 * H(w.xz)) / (e2 * 4.0);
-	// stone faces: big blocks, then smaller ones while they are several
-	// pixels across; on steep ground in (across the face, height)
-	float steep = 1.0 - smoothstep(0.55, 0.8, n0.y);
-	vec2 tp = abs(n0.x) > abs(n0.z) ? vec2(w.z, w.y) : vec2(w.x, w.y);
-	tp = steep > 0.5 ? tp : w.xz;
+	// snow or rock: decided on a broader normal (no specks of either), at
+	// least ~16 m, or two pixels
+	float e3 = max(tx * 2.0, pxg * 2.0);
+	vec3 nb = normalize(vec3(H(w.xz - vec2(e3, 0.0)) - H(w.xz + vec2(e3, 0.0)), 2.0 * e3, H(w.xz - vec2(0.0, e3)) - H(w.xz + vec2(0.0, e3))));
+	float ny = min(n0.y, nb.y + 0.04);
+	// the snow line on the slope, crisp (antialiased over a pixel)
+	float sw = max(fwidth(ny) * 0.5, 0.01);
+	float snow = smoothstep(0.66 - sw, 0.66 + sw, ny + 0.05 * smoothstep(2400.0, 3600.0, h));
+	// the cliffs: columns down the walls (the light falls on their faces
+	// in steps), while they are a few pixels wide
 	vec3 nf = n0;
-	float joint = 0.0;
-	float tone = 0.5;
-	float ledge = 0.0;
-	const float C1 = 140.0;
-	const float C2 = 42.0;
-	float k1 = smoothstep(3.0, 6.0, C1 / px);
-	float k2 = smoothstep(4.0, 8.0, C2 / px);
-	if (k1 > 0.0) {
-		vec4 v = vor(tp / C1 * vec2(1.0, 1.6));
-		vec3 t = vec3(hash12(v.xy), hash12(v.xy + 5.1), hash12(v.xy + 9.7)) - 0.5;
-		ledge = step(0.62, hash12(v.xy + 2.3));
-		nf = normalize(mix(n0 + t * 0.7 * k1, vec3(0.0, 1.0, 0.0), ledge * 0.55 * k1 * steep));
-		tone = hash12(v.xy + 7.7);
-		joint = max(joint, cover(1.3 - v.w * C1, px) * step(6.0, C1 / px));
-		if (k2 > 0.0) {
-			vec4 v2 = vor(tp / C2 * vec2(1.0, 1.4) + 31.0);
-			vec3 t2 = vec3(hash12(v2.xy), hash12(v2.xy + 5.1), hash12(v2.xy + 9.7)) - 0.5;
-			nf = normalize(nf + t2 * 0.45 * k2);
-			tone = mix(tone, hash12(v2.xy + 7.7), 0.5 * k2);
-			joint = max(joint, cover(1.1 - v2.w * C2, px) * step(9.0, C2 / px) * 0.85);
-		}
+	float wall = 1.0 - smoothstep(0.35, 0.6, n0.y);
+	const float COL = 26.0;
+	vec2 hd = normalize(n0.xz + 1e-4);
+	vec2 across = vec2(-hd.y, hd.x);
+	float a = dot(w.xz, across) / COL;
+	// (by the columns' own width on screen: a wall seen edge-on squeezes
+	// them under a pixel long before its footprint says so)
+	float kc = (1.0 - smoothstep(0.12, 0.25, fwidth(a))) * wall;
+	if (kc > 0.0) {
+		float ci = floor(a);
+		float f = a - ci;
+		// each column a prism: two faces turned either way
+		float tilt = (f < 0.5 ? -1.0 : 1.0) * (0.35 + 0.3 * hash12(vec2(ci, 3.1)));
+		nf = normalize(n0 + vec3(across.x, 0.0, across.y) * tilt * kc);
 	}
-	// snow lies on whatever faces up enough; a hollow holds it, a ridge
-	// is blown bare; the low gentle ground is all snow
-	float hold = nf.y + clamp(curv * 0.8, -0.12, 0.15) + 0.06 * smoothstep(1800.0, 3200.0, h);
-	float snow = step(0.74, hold);
-	snow = max(snow, step(0.9, n0.y));
-	// light: the sun in three hard steps (no sun under a grey sky), shadows
-	// marched over the heightmap (hard edged)
-	vec3 sd = normalize(sun_dir);
+	// light: the sun (or the moon) in three hard steps, shadows marched
+	// over the heights (hard edged)
+	vec3 sd = light_dir();
 	float sh = 1.0;
-	vec3 p = vec3(w.x, max(w.y, H(w.xz)), w.z) + n0 * 6.0;
-	float t = 25.0;
-	for (int i = 0; i < 24; i++) {
+	// (start a little off the surface along its broad normal: on a sheer
+	// wall the ray would otherwise start inside the rock next to it on one
+	// pixel and outside on the next - a speckle of shade)
+	vec3 p = vec3(w.x, max(w.y, H(w.xz)), w.z) + nb * (6.0 + 14.0 * (1.0 - nb.y)) + vec3(0.0, 2.0, 0.0);
+	float t = 15.0;
+	for (int i = 0; i < 28; i++) {
 		vec3 q = p + sd * t;
 		if (q.y > top_h) break;
 		if (q.y < H(q.xz)) {
 			sh = 0.0;
 			break;
 		}
-		t *= 1.24;
+		t *= 1.22;
 	}
-	float sun_k = sun_strength();
-	vec3 sun_t = sun_tint();
-	vec3 ns = normalize(mix(n0, nf, 0.45));
-	float bs = steps3(max(dot(ns, sd), 0.0) * sh * sun_k);
-	float br = steps3(max(dot(nf, sd), 0.0) * sh * sun_k + (tone - 0.5) * 0.25);
-	vec3 rock = ramp(br, RK_S, RK_M, RK_L, sun_t);
-	rock = mix(rock, RK_J, joint);
-	vec3 sn = ramp(bs, SN_S, SN_M, SN_L, sun_t);
+	float lk = light_strength();
+	vec3 lt = light_tint();
+	float bs = steps3(max(dot(normalize(mix(n0, nb, 0.5)), sd), 0.0) * sh * lk);
+	float br = steps3(max(dot(nf, sd), 0.0) * sh * lk);
+	vec3 rock = ramp(br, RK_S, RK_M, RK_L, lt);
+	vec3 sn = ramp(bs, SN_S, SN_M, SN_L, lt);
 	vec3 col = mix(rock, sn, snow);
-	// the woods (the density map): near, where FirForest's firs stand, their
-	// floor a step darker, crisp edged; farther a dark mass of crowns in
-	// clumps, some catching the sun, snow on single tops; once the clumps
-	// get near a pixel, their average tone
-	float dens = texture(trees_tex, w.xz / size + 0.5).r;
-	float dcam = length(w - cam_pos);
-	float wn = step(0.3, dens + (vnoise(w.xz / 170.0) - 0.5) * 0.14) * snow;
-	vec2 fo = max(forest_rect.xy - w.xz, w.xz - forest_rect.zw);
-	float far = max(step(FOREST_NEAR, dcam), step(0.0, max(fo.x, fo.y)));
-	col = mix(col, bs > 1.5 ? SN_M * mix(vec3(1.0), sun_t, 0.4) : SN_S, wn * (1.0 - far) * step(0.5, bs));
-	if (far > 0.0 && dens > 0.02) {
-		// crowns in cells of 22 m, clumps of 64 m once those get under a
-		// few pixels, at last one crisp-edged mass; snow shows through the
-		// gaps (thin woods break up)
-		vec3 fc = bs > 1.5 ? FR_M * mix(vec3(1.0), sun_t, 0.5) : FR_S;
-		float cc = 22.0 / px > 2.5 ? 22.0 : 64.0;
-		float on;
-		if (cc / px > 2.5) {
-			vec4 v = vor(w.xz / cc + (cc > 30.0 ? 17.0 : 0.0));
-			on = step(hash12(v.xy + 3.1), dens * 1.3 - 0.1);
-			fc = mix(fc, SN_S, step(v.z, 0.2) * step(0.93, hash12(v.xy + 8.3)) * step(cc, 30.0));
-		} else {
-			on = step(0.42, dens + (vnoise(w.xz / 170.0) - 0.5) * 0.14);
-			fc = mix(fc, mix(SN_S, FR_S, 0.6), 0.3);
-		}
-		col = mix(col, fc, on * snow);
+	// the fir groves: the trees themselves are FirForest's (3D, all of
+	// them); once a fir is under a few pixels, the ground under the grove
+	// takes their average tone, so they never flicker or end in a line
+	if (inp) {
+		float gv = texture(patch_tex, pu).g;
+		float gw = max(fwidth(gv) * 0.5, 0.02);
+		float grove = smoothstep(0.5 - gw, 0.5 + gw, gv) * snow;
+		float far = 1.0 - smoothstep(2.0, 5.0, TREE_PX / px);
+		vec3 fc = mix(ramp(bs, FR_S, FR_M, FR_L, lt), sn, 0.35);
+		col = mix(col, fc, grove * far * 0.6);
 	}
 	// a darker edge where the ground turns away from the eye (ridge lines
 	// against what lies behind them)
 	vec3 vd = normalize(cam_pos - w);
-	col *= mix(0.7, 1.0, smoothstep(0.05, 0.14, dot(n0, vd)));
-	// the time of day: everything in the ambient light (dusk warm, night blue)
+	col *= mix(0.78, 1.0, smoothstep(0.03, 0.12, dot(n0, vd)));
 	col = day_tint(col);
-	col *= 1.0 - shadow_amount(w) * 0.4;
 	return fogged_q(col, w, FOG_STEPS);
 }
 

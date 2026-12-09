@@ -473,6 +473,104 @@ class Map:
 
 
 
+# ------------------------------------------------------------------ detail patch
+# The pixel-art style's trial area (PROMPT_MAP_STYLE): the eastern ridge round
+# the Stone Tooth, 8 x 8 km at 7.8 m a texel. Its relief is made for the
+# style: the gorge walls rise sheer from a flat floor to a rim, the slopes
+# break into terraces (benches of snow between cliff bands), groves of firs
+# stand on the benches. Fades into the coarse map over its last 600 m.
+PATCH_C = (91.0, 34.0)
+PATCH_SIZE = 8000.0
+PATCH_N = 1024
+
+
+def patch_axes():
+    w = (np.arange(PATCH_N) + 0.5) * PATCH_SIZE / PATCH_N - PATCH_SIZE / 2
+    return wx(PATCH_C[0]) + w, wx(PATCH_C[1]) + w
+
+
+def sample_bilinear(h, X, Z):
+    """The coarse heights (HN grid over TOTAL) at world points."""
+    u = (X + TOTAL / 2) / CELL - 0.5
+    v = (Z + TOTAL / 2) / CELL - 0.5
+    x0 = np.clip(np.floor(u).astype(int), 0, HN - 2)
+    y0 = np.clip(np.floor(v).astype(int), 0, HN - 2)
+    fx = np.clip(u - x0, 0, 1)
+    fy = np.clip(v - y0, 0, 1)
+    return (h[y0, x0] * (1 - fx) + h[y0, x0 + 1] * fx) * (1 - fy) + (h[y0 + 1, x0] * (1 - fx) + h[y0 + 1, x0 + 1] * fx) * fy
+
+
+def terrace(h, S, warp):
+    """Benches and cliff bands: each S metres of height become a gently
+    sloping bench and a steep riser (the riser takes the top 40% of the
+    step's span, so on any slope a wall stands between two benches)."""
+    g = (h + warp) / S
+    i = np.floor(g)
+    f = g - i
+    prof = 0.12 * f + 0.88 * smooth(0.7, 0.98, f)
+    return (i + prof) * S - warp
+
+
+def make_patch(h):
+    n = Perlin(SEED + 5)
+    xs, zs = patch_axes()
+    X, Z = np.meshgrid(xs, zs)
+    hc = sample_bilinear(h, X, Z)
+    # the gorges: distance to each, and the coarse floor along it
+    gd = np.full(X.shape, np.inf)
+    gfloor = np.zeros(X.shape)
+    for g in TOOTH_GORGES:
+        path = catmull(g, 24)
+        fl = sample_bilinear(h, path[:, 0], path[:, 1])
+        d, _, e = path_dist_full(X, Z, path, fl)
+        near = d < gd
+        gd = np.where(near, d, gd)
+        gfloor = np.where(near, e, gfloor)
+    # the walls are not ruled: bays and buttresses, jagged rock
+    jag = 80.0 * fbm(n, X / 700.0 + 3, Z / 700.0, 2) + 8.0 * fbm(n, X / 160.0, Z / 160.0 - 8, 2)
+    gdj = gd + jag
+    hw = 100.0 + 30.0 * fbm(n, X / 1500.0, Z / 1500.0 + 7, 2)  # floor half width
+    depth = 420.0 + 180.0 * (0.5 + 0.5 * fbm(n, X / 2500.0 - 3, Z / 2500.0, 2))
+    # the upland, its relief stretched, the gorges' plateau raised to a rim
+    hb = hc + 0.5 * np.maximum(hc - 450.0, 0.0)
+    rim = gfloor + depth
+    k = 1.0 - smooth(400.0, 1100.0, gd)
+    hb = np.maximum(hb, hb + (rim - hb) * k)
+    # side canyons: a network of narrow clefts cut into the upland
+    wp = 250.0 * fbm(n, X / 2000.0 - 30, Z / 2000.0 + 12, 2)
+    r = np.abs(fbm(n, (X + wp) / 2300.0 + 50, (Z - wp) / 2300.0, 3))
+    cleft = smooth(0.07, 0.045, r) * smooth(600.0, 900.0, hb) * smooth(150.0, 500.0, gd)
+    hb = hb - cleft * (180.0 + 120.0 * (0.5 + 0.5 * fbm(n, X / 1300.0, Z / 1300.0 + 1, 2)))
+    # benches and cliff bands; the bands wander
+    # (big, few: a cliff band every 200-330 m of height, only on the
+    # steeper ground and not everywhere on it, so the gentle snowfields and
+    # some smooth ridges stay whole instead of all slopes turning to stripes)
+    S = 265.0 + 65.0 * fbm(n, X / 3000.0 + 11, Z / 3000.0, 2)
+    warp = 120.0 * fbm(n, X / 1100.0, Z / 1100.0 - 5, 2) + 10.0 * fbm(n, X / 300.0 + 9, Z / 300.0, 2)
+    bz, bx = np.gradient(hb, PATCH_SIZE / PATCH_N)
+    sl = np.sqrt(bx * bx + bz * bz)
+    sl = 0.25 * (sl + np.roll(sl, 3, 0) + np.roll(sl, 3, 1) + np.roll(sl, (3, 3), (0, 1)))
+    tk = smooth(0.12, 0.3, sl) * smooth(-0.25, 0.1, fbm(n, X / 1800.0 - 21, Z / 1800.0 + 4, 2))
+    ht = hb + (terrace(hb, S, warp) - hb) * tk
+    # the gorge: a flat floor, walls rising sheer (about 80 degrees) to the
+    # rim, broken by the terraces' ledges
+    wall = gfloor + np.maximum(gdj - hw, 0.0) * 5.5
+    out = np.where(gdj < hw, gfloor, np.minimum(ht, wall))
+    # fade into the coarse map at the edges
+    e = np.minimum.reduce([X - xs[0], xs[-1] - X, Z - zs[0], zs[-1] - Z])
+    out = hc + (out - hc) * smooth(0.0, 600.0, e)
+    out = np.maximum(out, WATER_Y + 5.0)
+    # groves of firs: patches with crisp edges on the benches and the gorge
+    # floors, below the tree line; snow between them
+    gz, gx = np.gradient(out, PATCH_SIZE / PATCH_N)
+    ny = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
+    ny = 0.25 * (ny + np.roll(ny, 1, 0) + np.roll(ny, 1, 1) + np.roll(ny, (1, 1), (0, 1)))
+    gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
+    tr = smooth(0.06, 0.18, gr) * smooth(0.8, 0.86, ny) * (1.0 - smooth(1750.0, 1950.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
+    tr *= smooth(0.0, 600.0, e)
+    return out.astype(np.float32), tr.astype(np.float32)
+
+
 def erode(h, out_dir):
     exe = os.path.join(out_dir, "terrain_erode")
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "terrain_erode.c")
@@ -487,6 +585,12 @@ def erode(h, out_dir):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
+    if "--patch-only" in sys.argv:
+        fin = np.fromfile(os.path.join(out, "height.f32"), np.float32).reshape(HN, HN).astype(np.float64)
+        ph, pt = make_patch(fin)
+        np.stack([ph, pt], -1).astype(np.float32).tofile(os.path.join(out, "patch.f32"))
+        print("gen: patch done, %.0f..%.0f m" % (ph.min(), ph.max()))
+        return
     m = Map()
     if "--trees-only" in sys.argv:
         fin = np.fromfile(os.path.join(out, "height.f32"), np.float32).reshape(HN, HN).astype(np.float64)
@@ -504,6 +608,8 @@ def main():
     fin.astype(np.float32).tofile(os.path.join(out, "height.f32"))
     m.features(fin).tofile(os.path.join(out, "feat.u8"))
     m.trees(fin).tofile(os.path.join(out, "trees.u8"))
+    ph, pt = make_patch(fin)
+    np.stack([ph, pt], -1).astype(np.float32).tofile(os.path.join(out, "patch.f32"))
     print("gen: done, %.0f..%.0f m" % (fin.min(), fin.max()))
 
 

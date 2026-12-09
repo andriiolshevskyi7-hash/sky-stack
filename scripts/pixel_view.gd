@@ -23,6 +23,7 @@ var max_h := 720
 var _quality_h := 720
 ## Map art style: render height cap (0 = by graphics quality).
 var style_h := 0
+var _laid_style := -1
 ## UI scale for overlays drawn in world pixels (cockpit HUD): 2 at HD.
 var ui_k := 1
 
@@ -37,6 +38,18 @@ static func compute(screen: Vector2i, cap: int = MAX_H) -> Array:
 		h = screen.y
 	var w := int(ceil(float(screen.x) / s))
 	return [s, Vector2i(w, h)]
+
+
+## A map's own pixel height (`target`): the whole-number scale that comes
+## nearest to it (not the next one under it, as compute does: on a phone
+## 1008 px tall that gave 336 for both 450 and 340), never above `cap`.
+## 1344 px tall: 450 -> 448, 340 -> 336; 1008 px: 450 -> 504, 340 -> 336.
+static func compute_target(screen: Vector2i, target: int, cap: int) -> Array:
+	var s := maxi(1, roundi(float(screen.y) / target))
+	while screen.y / s > cap:
+		s += 1
+	var h := screen.y / s
+	return [s, Vector2i(int(ceil(float(screen.x) / s)), h)]
 
 
 func _ready() -> void:
@@ -88,7 +101,7 @@ func _ready() -> void:
 
 func _relayout() -> void:
 	var screen := Vector2i(get_viewport().get_visible_rect().size)
-	var r := compute(screen, max_h)
+	var r := compute_target(screen, style_h, _quality_h) if style_h > 0 and style_h <= _quality_h else compute(screen, max_h)
 	pixel_scale = r[0]
 	low = r[1]
 	ui_k = maxi(1, low.y / 300)
@@ -122,8 +135,9 @@ func set_style(h: int, msaa: int = 4) -> void:
 func _apply_h() -> void:
 	# the map's pixel height, never above what the graphics quality allows
 	var h := mini(style_h, _quality_h) if style_h > 0 else _quality_h
-	if h != max_h:
+	if h != max_h or style_h != _laid_style:
 		max_h = h
+		_laid_style = style_h
 		_relayout()
 
 

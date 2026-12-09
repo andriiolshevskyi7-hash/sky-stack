@@ -354,7 +354,9 @@ func _button(b: String) -> void:
 		"pix":
 			var i := (PIXELS.find(game.pixel_h_override) + 1) % PIXELS.size()
 			game.pixel_h_override = PIXELS[i]
-			game.set_world_style(game.world_map.current())
+			var def: Dictionary = game.world_map.current()
+			var h: int = game.pixel_h_override if game.pixel_h_override > 0 else int(def.get("pixel_h", 0))
+			game.pv.set_style(h, int(def.get("msaa", 4)))
 
 
 ## Back gesture: closes the point list, else leaves the free camera.

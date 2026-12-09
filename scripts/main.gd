@@ -505,6 +505,8 @@ func _fight_tick() -> void:
 ## Developer: the pixel height of the mountain maps' render instead of the
 ## map's own (free camera PIX button, --pixh=N), 0 = the map's.
 var pixel_h_override := 0
+## The map is drawn in the pixel-art style (Valdmark): no film grain.
+var pixel_art := false
 
 
 func set_world_style(def: Dictionary) -> void:
@@ -529,6 +531,16 @@ func set_world_style(def: Dictionary) -> void:
 	pv.set_post("tone_levels", 15.0 if mt else 0.0)
 	pv.set_post("tone_dither", float(def.get("tone_dither", 0.6)))
 	daynight.cloud_shadows = bool(def.get("cloud_shadows", true))
+	# searchlights belong to the missions' own places on the ground, not
+	# round the camera (the island maps' night-city beams)
+	if mt:
+		daynight.beam_count = 0
+	daynight.pixel_sky = bool(def.get("pixel_sky", false))
+	pixel_art = daynight.pixel_sky
+	if pixel_art:
+		pv.set_post("grain", 0.0)
+	else:
+		pv.set_post("grain", Save.settings.get("grain", 0.0))
 	# fly over the peaks: start / cruise at the map's altitude
 	var alt := float(def.get("alt", 0.0))
 	if jet != null and jet.cfg.has("cruise"):
@@ -1506,7 +1518,9 @@ func apply_settings(key: String) -> void:
 	pv.set_post("bloom", float(st["glow"]) * 0.55 if quality >= 1 else 0.0)
 	pv.set_post("contrast", st["contrast"])
 	pv.set_post("vignette", st["vignette"])
-	pv.set_post("grain", st["grain"])
+	# (no film grain on the pixel-art maps: the tone steps turn it into a
+	# crawling speckle on the flat colours)
+	pv.set_post("grain", 0.0 if pixel_art else st["grain"])
 	Save.apply()
 	fx.realistic_flames = int(st["flames"]) == 1
 	fx.burner_mult = st["afterburner"]

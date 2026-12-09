@@ -813,6 +813,9 @@ func test_stacks() -> void:
 
 func test_pixel_view() -> void:
 	print("[pixel view]")
+	# the map's own pixel height: the nearest whole scale (PIX button)
+	check(PixelView.compute_target(Vector2i(2992, 1344), 450, 720)[1].y == 448 and PixelView.compute_target(Vector2i(2992, 1344), 340, 720)[1].y == 336, "pixel height 448 / 336 on a 1344 px screen")
+	check(PixelView.compute_target(Vector2i(2244, 1008), 450, 720)[1].y == 504 and PixelView.compute_target(Vector2i(2244, 1008), 340, 720)[1].y == 336, "pixel height 504 / 336 on a 1008 px screen (both were 336)")
 	var r: Array = PixelView.compute(Vector2i(2992, 1344))
 	check(r[0] == 4 and r[1] == Vector2i(748, 336), "Pixel 9 Pro XL 2992x1344 -> 748x336 @4x (got %s)" % [r])
 	var hd: Array = PixelView.compute(Vector2i(2992, 1344), PixelView.QUALITY_MAX_H[2])
@@ -1060,7 +1063,7 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	var tris := 0
 	for r in mw.rings:
 		tris += (r.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
-	check(tris < 160000, "the rings: %d triangles (the old map's single plane had 524 288)" % tris)
+	check(tris < 200000, "the rings: %d triangles, 7 levels down to the 7.8 m patch (the old map's single plane had 524 288)" % tris)
 	# the sea (x 0..30) and the sea missions' points
 	var sea := true
 	for p in [[8, 28], [14, 60], [24, 53], [10, 5], [20, 90]]:

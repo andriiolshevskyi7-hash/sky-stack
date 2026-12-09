@@ -1,22 +1,23 @@
 class_name FirForest
 extends Node3D
-## The fir woods of the Valdmark map (PROMPT_MAP_STYLE): single trees from
-## the baked density map (MountainWorld.VALDMARK_TREES), placed the same way
-## every time (hashes of the ground position), in tiles of TILE metres:
-##  - closer than NEAR: low-poly 3D firs, three tiers with snow on them
-##    (shaders/fir.gdshader), 29 triangles each, big (16..30 m) so that they
-##    read as trees in the pixel view, as on the concepts;
-##  - beyond: the terrain shader paints the woods as a dark mass of crowns.
-## (Sprites in between were tried: at 448 lines a fir 1.5 km off is a few
-## pixels tall, and the sprites turned into noise; the 3D firs are cheap
-## enough to go that far.)
+## The fir woods of the Valdmark map (PROMPT_MAP_STYLE): single trees in
+## the detail patch's groves (MountainWorld.VALDMARK_PATCH, G: small woods
+## with a crisp edge, snow between them), placed the same way every time
+## (hashes of the ground position), in tiles of TILE metres. All of them are
+## low-poly 3D firs, three tiers with snow on them (shaders/fir.gdshader),
+## 29 triangles each, big (29..39 m) so that they read as trees in the pixel
+## view, as on the concepts. There is no distance where they end: once a fir
+## is under a few pixels the terrain shader lays the grove's average tone
+## under it, so the woods fade into a patch of colour instead of ending in
+## a circle. (~10k trees in the 8 x 8 km patch; trial 1 ran 13k at 60 FPS.)
 ## Tiles are worked out on worker threads, a few at a time. For now only in
-## the style's trial area (`area`, the main base's valley).
+## the style's trial area (`area`, round the Stone Tooth).
 
-const TILE := 512.0
-const SPACING := 17.0 # metres between tree spots (jittered grid)
-const NEAR := 1500.0 # (the terrain shader draws its woods beyond FOREST_NEAR, 1400)
-const TREE_H := 22.0 # height of a fir at scale 1
+const TILE := 1024.0
+const SPACING := 22.0 # metres between tree spots (jittered grid)
+const KEEP := 0.5 # of the spots inside a grove that hold a tree
+const NEAR := 16000.0 # (beyond the haze: the whole patch)
+const TREE_H := 34.0 # height of a fir at scale 1
 const MAX_JOBS := 3
 
 var mw: MountainWorld
@@ -25,8 +26,6 @@ var tiles := {} # Vector2i -> {"mi": MultiMeshInstance3D, "n": int, "y": float}
 var _jobs := {} # Vector2i -> task id
 var _done := {} # Vector2i -> [buffer, count, mean y] (filled by the workers)
 var _mutex := Mutex.new()
-var _dens := PackedByteArray()
-var _dn := 0
 var fir_mesh: ArrayMesh
 var fir_mat: ShaderMaterial
 ## Firs drawn this frame (debug readout).
@@ -37,15 +36,9 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 	mw = p_mw
 	_clear()
 	area = p_area
-	if area.size == Vector2.ZERO or mw.trees_img == null:
+	if area.size == Vector2.ZERO or mw.patch_groves.is_empty():
 		area = Rect2()
 		return
-	_dn = mw.trees_img.get_width()
-	var img := mw.trees_img.duplicate() as Image
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_L8)
-	_dens = img.get_data()
 	if fir_mesh == null:
 		fir_mesh = make_fir_mesh()
 		fir_mat = ShaderMaterial.new()
@@ -68,19 +61,11 @@ func _exit_tree() -> void:
 	_jobs.clear()
 
 
-## Density 0..1 at a world point (bilinear over the baked map).
+## Grove 0..1 at a world point (the patch's G channel, bilinear); a
+## tree stands where it is over 0.5.
 func density(x: float, z: float) -> float:
-	var u := (x / mw.size + 0.5) * _dn - 0.5
-	var v := (z / mw.size + 0.5) * _dn - 0.5
-	var x0 := clampi(int(floor(u)), 0, _dn - 2)
-	var y0 := clampi(int(floor(v)), 0, _dn - 2)
-	var fx := clampf(u - x0, 0.0, 1.0)
-	var fy := clampf(v - y0, 0.0, 1.0)
-	var a := _dens[y0 * _dn + x0]
-	var b := _dens[y0 * _dn + x0 + 1]
-	var c := _dens[(y0 + 1) * _dn + x0]
-	var d := _dens[(y0 + 1) * _dn + x0 + 1]
-	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy) / 255.0
+	var g := mw.patch_height(x, z, mw.patch_groves)
+	return 0.0 if is_nan(g) else g
 
 
 static func _h(x: int, z: int, s: int) -> float:
@@ -93,31 +78,30 @@ static func _h(x: int, z: int, s: int) -> float:
 ## The trees of one tile: MultiMesh buffer (transform + custom data).
 func _make_tile(key: Vector2i) -> void:
 	var o := Vector2(key) * TILE
-	var n := int(TILE / SPACING)
+	# the grid spots whose cell starts in this tile (no gaps, no doubles)
+	var g0 := Vector2i(floori(o.x / SPACING), floori(o.y / SPACING))
+	var g1 := Vector2i(floori((o.x + TILE) / SPACING), floori((o.y + TILE) / SPACING))
 	var buf := PackedFloat32Array()
 	var count := 0
 	var ysum := 0.0
-	for j in n:
-		for i in n:
-			var gx := int(o.x / SPACING) + i
-			var gz := int(o.y / SPACING) + j
+	for gz in range(g0.y, g1.y):
+		for gx in range(g0.x, g1.x):
 			var x := (gx + 0.15 + 0.7 * _h(gx, gz, 1)) * SPACING
 			var z := (gz + 0.15 + 0.7 * _h(gx, gz, 2)) * SPACING
 			if not area.has_point(Vector2(x, z)):
 				continue
-			var d := density(x, z)
-			if d <= 0.02 or _h(gx, gz, 3) > d * 1.1:
+			if density(x, z) < 0.5 or _h(gx, gz, 3) > KEEP:
 				continue
 			var y := mw.height(x, z)
 			# not on steep ground
-			var sx := mw.height(x + 6.0, z) - mw.height(x - 6.0, z)
-			var sz := mw.height(x, z + 6.0) - mw.height(x, z - 6.0)
-			if sx * sx + sz * sz > 12.0 * 12.0 * 0.6:
+			var sx := mw.height(x + 8.0, z) - mw.height(x - 8.0, z)
+			var sz := mw.height(x, z + 8.0) - mw.height(x, z - 8.0)
+			if sx * sx + sz * sz > 16.0 * 16.0 * 0.5:
 				continue
-			var s := 0.75 + 0.6 * _h(gx, gz, 4)
+			var s := 0.85 + 0.3 * _h(gx, gz, 4)
 			var a := _h(gx, gz, 5) * TAU
 			var b := Basis(Vector3.UP, a).scaled(Vector3.ONE * s)
-			buf.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y - 0.6, b.x.z, b.y.z, b.z.z, z,
+			buf.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y - 1.0, b.x.z, b.y.z, b.z.z, z,
 				_h(gx, gz, 6), _h(gx, gz, 7), s, 0.0])
 			count += 1
 			ysum += y

@@ -8,8 +8,8 @@ const vec3 SN_S = vec3(0.50, 0.54, 0.80);
 const vec3 SN_M = vec3(0.68, 0.69, 0.89);
 const vec3 SN_L = vec3(0.86, 0.86, 0.96);
 const vec3 RK_S = vec3(0.17, 0.18, 0.27);
-const vec3 RK_M = vec3(0.31, 0.30, 0.41);
-const vec3 RK_L = vec3(0.50, 0.45, 0.53);
+const vec3 RK_M = vec3(0.30, 0.27, 0.37);
+const vec3 RK_L = vec3(0.48, 0.41, 0.47);
 const vec3 RK_J = vec3(0.11, 0.11, 0.18); // joints between the stones, trunks
 const vec3 FR_S = vec3(0.10, 0.13, 0.21);
 const vec3 FR_M = vec3(0.15, 0.21, 0.28);
@@ -28,17 +28,29 @@ vec3 ramp(float b, vec3 s, vec3 m, vec3 l, vec3 sun_t) {
 	return b > 1.5 ? l * sun_t : (b > 0.5 ? m * mix(vec3(1.0), sun_t, 0.4) : s);
 }
 
-// how strong the sun is (none at night, little under a grey sky)
-float sun_strength() {
-	return (1.0 - night) * (1.0 - 0.85 * overcast);
+// The light: the sun by day, the moon at night (zone_05: a blue night in
+// which the relief and everything on it still reads). MOON_DIR is the sky
+// shader's moon.
+const vec3 MOON_DIR = vec3(0.45, 0.45, -0.75);
+// the whole picture at night (instead of the dark ambient light)
+const vec3 NIGHT_TINT = vec3(0.50, 0.56, 0.86);
+
+vec3 light_dir() {
+	return normalize(mix(normalize(sun_dir), normalize(MOON_DIR), smoothstep(0.3, 0.7, night)));
 }
 
-// the sun's colour on the lit step
-vec3 sun_tint() {
-	return mix(vec3(1.0), sun_col, 0.4);
+// how strong the light is (little under a grey sky)
+float light_strength() {
+	return (1.0 - night) * (1.0 - 0.85 * overcast) + night * 0.8 * (1.0 - 0.7 * overcast);
+}
+
+// the light's colour on the lit step: the sun's (warm at dawn and dusk),
+// the moon's cold
+vec3 light_tint() {
+	return mix(mix(vec3(1.0), sun_col, 0.4), vec3(0.9, 0.95, 1.08), night);
 }
 
 // the time of day over everything (dusk warm, night blue)
 vec3 day_tint(vec3 c) {
-	return c * mix(vec3(1.0), ambient, 0.85);
+	return c * mix(mix(vec3(1.0), ambient, 0.85), NIGHT_TINT, night);
 }

@@ -22,9 +22,9 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(wn);
-	vec3 sd = normalize(sun_dir);
-	float sun_k = sun_strength();
-	vec3 sun_t = sun_tint();
+	vec3 sd = light_dir();
+	float sun_k = light_strength();
+	vec3 sun_t = light_tint();
 	float b = steps3(max(dot(n, sd), 0.0) * sun_k + 0.12);
 	vec3 col;
 	if (UV.x > 0.5) {

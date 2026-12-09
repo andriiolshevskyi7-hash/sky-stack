@@ -60,6 +60,9 @@ var _fog := [Color(0.62, 0.8, 0.95), Color(0.35, 0.5, 0.7), Color(0.9, 0.85, 0.8
 var beams: Array[MeshInstance3D] = []
 var _bt := 0.0
 var beam_count := 3 # Night City sweeps 4 searchlights
+## The pixel-art maps' sky (sky.gdshader pixel_style): colour in flat bands,
+## no white glare round the sun.
+var pixel_sky := false
 
 
 func _ready() -> void:
@@ -164,6 +167,7 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("exposure", EXPOSURE)
 		sky_mat.set_shader_parameter("ground_albedo", ground_albedo)
 		sky_mat.set_shader_parameter("sun_ground", _sun_ground)
+		sky_mat.set_shader_parameter("pixel_style", pixel_sky)
 	# haze colours: the atmosphere's, deepened into the night palette
 	var nt := HORIZON_NIGHT
 	var hz: Color = (_fog[0] as Color).lerp(nt, night)
