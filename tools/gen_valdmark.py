@@ -637,7 +637,7 @@ def voronoi(X, Z, C, k):
     return kx, kz, px, pz, f1, f2
 
 
-def broken_rock(out, n, X, Z, T):
+def broken_rock(out, n, X, Z, T, keep=None):
     """PROMPT_MOUNTAINS: the steep rock broken into angular blocks 15..60 m
     (warped Voronoi cells), each with its own terraces - its own step
     height, offset and a small tilt of its tops - so the steps of
@@ -652,6 +652,8 @@ def broken_rock(out, n, X, Z, T):
     # (the close rocks of the gorges; the high peaks above keep their
     # clean faces for the ribs and couloirs)
     w = smooth(0.75, 1.3, sls) * (1.0 - smooth(1650.0, 1950.0, out))
+    if keep is not None:
+        w = w * keep
     # warped cells, small blocks in some places, big in others
     qx = X + 22.0 * fbm(n, X / 140.0 + 70, Z / 140.0, 2)
     qz = Z + 22.0 * fbm(n, X / 140.0 - 70, Z / 140.0 + 5, 2)
@@ -800,11 +802,16 @@ def _detail_job(cij):
     add = lowk * (hl + 150.0 * knoll - 50.0 * balka)
     macro = macro + add
     # the painted mountains' trial round the airfield
-    if "sty_p" in _G:
+    keep = None
+    if "sty_s" in _G:
         sw = style_w(X, Z, n)
         if sw.max() > 0.0:
-            hs = stylize(sample_bilinear(_G["sty_p"], X, Z), sample_bilinear(_G["sty_b"], X, Z), add, X, Z, n)
+            hs = stylize(add, r2, X, Z, n)
             macro = macro + (hs - macro) * sw
+            # the broken-rock blocks only on a few front crags low down
+            # (zone_01, zone_07), not over the whole mountain
+            crag = smooth(0.25, 0.4, fbm(n, X / 1400.0 - 41, Z / 1400.0 + 7, 2)) * (1.0 - smooth(1100.0, 1400.0, macro))
+            keep = 1.0 - sw * (1.0 - crag)
     # the trial area's own relief, blended in over its last 800 m
     pm, pw = _G["patch"], _G["patch_w"]
     px0 = PATCH_C_W[0] - PATCH_SIZE / 2
@@ -823,7 +830,7 @@ def _detail_job(cij):
         e = np.minimum.reduce([X - px0, px0 + PATCH_SIZE - X, Z - pz0, pz0 + PATCH_SIZE - Z])
         w = np.where(inside, smooth(250.0, 2300.0, e + 650.0 * fbm(n, X / 1900.0 + 8, Z / 1900.0 - 6, 2)), 0.0)
         macro = macro + (bl(pm) - macro) * w
-    out, rockw = broken_rock(macro, n, X, Z, DT)
+    out, rockw = broken_rock(macro, n, X, Z, DT, keep)
     # the detail fades out at the battle area's edge (outside: coarse only)
     e = np.minimum.reduce([X + DSIZE / 2, DSIZE / 2 - X, Z + DSIZE / 2, DSIZE / 2 - Z])
     out = hc + (out - hc) * smooth(200.0, 1200.0, e)
@@ -855,10 +862,16 @@ def detail_groves(out, rockw, X, Z, n):
     tr = smooth(0.125, 0.265, gr) * smooth(0.6, 0.7, ny) * line
     clump = smooth(0.25, 0.4, fbm(n, X / 60.0 + 90, Z / 60.0 - 31, 2))
     tr = np.maximum(tr, smooth(0.5, 0.9, rockw) * smooth(0.86, 0.93, nyl) * clump * (1.0 - smooth(1450.0, 1650.0, out)))
-    # (the style trial: firs along its tiers' shelves, zone_06)
-    if "sty_p" in _G:
-        shelf = smooth(0.9, 0.96, nyl) * smooth(800.0, 950.0, out) * (1.0 - smooth(1500.0, 1700.0, out))
-        tr = np.maximum(tr, style_w(X, Z, n) * shelf * smooth(0.2, 0.35, fbm(n, X / 90.0 - 5, Z / 90.0 + 12, 2) + 0.15))
+    # (the style trial, zone_01: the mountains' lower slopes under solid
+    # forest, the forest running up the valleys in tongues; a few clearings)
+    if "sty_s" in _G:
+        sw = style_w(X, Z, n)
+        if sw.max() > 0.0:
+            vl = sample_bilinear(_G["sty_v"], X, Z) - out
+            lim = 1000.0 + 1.0 * np.clip(vl, -150.0, 420.0) + 110.0 * fbm(n, X / 700.0 + 3, Z / 700.0 - 8, 2)
+            wood = (1.0 - smooth(lim - 40.0, lim + 40.0, out)) * smooth(0.6, 0.68, ny)
+            wood = wood * smooth(-0.55, -0.4, fbm(n, X / 260.0 - 9, Z / 260.0 + 4, 2))
+            tr = tr * (1.0 - sw) + np.maximum(tr, wood) * sw
     rd = _sample_grid(_G["rd"], -TOTAL / 2, CELL, X, Z)
     rw = _sample_grid(_G["rw"], -TOTAL / 2, CELL, X, Z)
     belt = smooth(rw + 50.0, rw + 160.0, rd) * (1.0 - smooth(600.0, 1100.0, rd)) * smooth(-0.15, 0.0, gr)
@@ -872,13 +885,16 @@ def detail_groves(out, rockw, X, Z, n):
     return (tr >= 0.5).astype(np.uint8) * 255
 
 
-# PROMPT_ART_DIRECTION 3: the mountains as a painter draws them, on trial
-# round our airfield only (not over the whole map until approved): no
-# erosion gullies (the relief before erosion, its small noise smoothed),
-# sharper crests (the ridges lifted out of their broad mass), and tiers -
-# sheer walls of upright columns with broad shelves above them (snow and
-# firs on the shelves), wall, shelf, wall, shelf; the broken-rock blocks
-# then sit on the walls.
+# PROMPT_ART_DIRECTION 3 / PROMPT_PALETTE_MOUNTAINS 2: the mountains as the
+# concepts draw them (zone_01, zone_06), on trial round our airfield only
+# (not over the whole map until approved): big forms with a stone skeleton -
+# several sharp peaks on a mountain, many crests and rock ribs running down
+# from them, snow lying between the ribs and on the gentler ground. The
+# relief's own network of crests and ribs, smoothed of everything under
+# ~100 m (no fine noise, no small gullies), the crests lifted out of the
+# broad mass, the high ground's jagged peaks; no tiers. The broken-rock
+# blocks (ledges) only on a few front crags. The shader puts the rock on the
+# steep faces and along the ribs (~35% of a slope).
 STYLE_TRIAL = AIRFIELD
 STYLE_R = (7000.0, 9500.0)
 
@@ -889,32 +905,13 @@ def blur(a, passes):
     return a
 
 
-def stylize(hp, hb, add, X, Z, n):
-    """The painted mountains at the detail's points: `hp` the relief
-    before erosion (smoothed), `hb` its broad mass, `add` the low hills."""
-    T = X[0, 1] - X[0, 0]
-    # sharper crests: the high ground's rise over its broad mass doubled
-    hs = hp + 0.8 * np.maximum(hp - hb, -60.0) * smooth(700.0, 1300.0, hp)
-    gz, gx = np.gradient(hs, T)
-    slp = blur(np.hypot(gx, gz), 4)
-    # tiers: each 150..260 m high (by district), the wall a quarter of it,
-    # its top edge stepped by columns ~25 m across (each its own height)
-    S = 205.0 + 55.0 * fbm(n, X / 3200.0 + 61, Z / 3200.0 - 9, 2)
-    qx = X + 6.0 * fbm(n, X / 60.0, Z / 60.0 + 3, 1)
-    qz = Z + 6.0 * fbm(n, X / 60.0 + 9, Z / 60.0, 1)
-    kx, kz, _, _, _, _ = voronoi(qx, qz, 24.0, 71)
-    off = S * (0.5 + 0.5 * fbm(n, X / 2600.0 - 3, Z / 2600.0 + 40, 2)) + S * 0.07 * ihash(kx, kz, 72)
-    g = (hs + off) / S
-    fi = g - np.floor(g)
-    prof = 0.1 * fi + 0.9 * smooth(0.62, 0.86, fi)
-    ht = (np.floor(g) + prof) * S - off
-    # on the mountain slopes only: the valley floors, the plains and the
-    # gentle ground stay as they were
-    # (not every slope: tiered faces between plain ones, so the tiers keep
-    # a rhythm without ringing every hill like a quarry; none low down)
-    tk = smooth(0.22, 0.45, slp) * smooth(WATER_Y + 380.0, WATER_Y + 650.0, hs)
-    tk = tk * smooth(-0.12, 0.18, fbm(n, X / 1700.0 + 17, Z / 1700.0 - 23, 2))
-    return hs + (ht - hs) * tk + add
+def stylize(add, r2, X, Z, n):
+    """The painted mountains at the detail's points (`add`: the low hills,
+    `r2`: the jagged high ground's ridged noise)."""
+    hs = sample_bilinear(_G["sty_s"], X, Z)
+    hb = sample_bilinear(_G["sty_b"], X, Z)
+    hs = hs + 0.7 * np.clip(hs - hb, -80.0, 350.0) * smooth(700.0, 1300.0, hs)
+    return hs + (r2 - 0.45) * 170.0 * smooth(1100.0, 1900.0, hs) + add
 
 
 def style_w(X, Z, n):
@@ -930,10 +927,9 @@ def make_detail(h, m, out_dir, pre=None):
     print("gen: detail (patch)")
     pm, pw = make_patch(h)
     _G.update(h=h, patch=pm, patch_w=pw, rd=m.rd, rw=m.rw, pd=m.pd)
-    if pre is not None:
-        # the style trial's relief: before erosion, its small noise
-        # smoothed (~150 m), and its broad mass (~1.2 km)
-        _G.update(sty_p=blur(pre, 6), sty_b=blur(pre, 160))
+    # the style trial's relief: the coarse map smoothed (~60 m), its broad
+    # mass (~350 m) and its valleys (~700 m)
+    _G.update(sty_s=blur(h, 4), sty_b=blur(h, 120), sty_v=blur(h, 500))
     nc = DN // DCH
     det = np.zeros((DN, DN), np.float32)
     gro = np.zeros((DN, DN), np.uint8)

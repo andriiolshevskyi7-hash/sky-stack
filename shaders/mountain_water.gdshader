@@ -27,6 +27,34 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+// Broken floes on the open water (zone_04): irregular cells (Voronoi,
+// `cell` metres) with dark channels between them, `dens` of them holding
+// a floe. x: inside a floe (0/1), y: the floe's own tone (0..1).
+vec2 floes(vec2 p, float cell, float dens) {
+	vec2 q = p / cell;
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	vec2 id = vec2(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = vec2(hash12(i + g), hash12(i + g + 17.3)) * 0.8 + 0.1;
+			float d = length(g + o - f);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				id = i + g;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	float on = step(hash12(id + 5.1), dens) * step(0.11, d2 - d1);
+	return vec2(on, hash12(id + 9.7));
+}
+
 void fragment() {
 	// (the concept palette: the water's own tones, the painted sky in the
 	// reflection, no sun glints or glare)
@@ -79,6 +107,19 @@ void fragment() {
 	}
 	// the ice in the palette's tones (flat: the half-lit to lit step), the
 	// texture's detail up and down the ramp
+	// broken floes in the open channel, denser towards the ice edge, the
+	// channels between them dark; once a floe gets under ~2 pixels, the
+	// water's average with them
+	if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0) {
+		float edge_k = clamp(dc / max(open_w, 1.0), 0.0, 1.0);
+		float dens = 0.25 + 0.55 * edge_k * edge_k;
+		float cell = 26.0 + 14.0 * hash12(floor(wpos.xz / 400.0));
+		vec2 fl = floes(wpos.xz + 30.0 * vec2(sin(wpos.z / 90.0), cos(wpos.x / 110.0)), cell, dens);
+		float far_f = smoothstep(cell * 0.12, cell * 0.3, px);
+		float on = mix(fl.x, dens * 0.8, far_f);
+		ice = max(ice, on);
+		ice_col = mix(ice_col, vec3(0.7 + 0.22 * fl.y), on * (1.0 - far_f));
+	}
 	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
 	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));
 	c = mix(c, lit_ice, ice);

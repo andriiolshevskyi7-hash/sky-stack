@@ -353,6 +353,13 @@ func _parse_args() -> void:
 			# screenshots: an enemy fighter this far in front of the free
 			# camera, flying across the view (--fcplane=metres)
 			_fc_plane_at.call_deferred(float(a.substr(10)))
+		elif a == "--skymask":
+			# screenshots: the sky (and the clouds) as a magenta mask for
+			# the palette check
+			daynight.sky_mat.set_shader_parameter("mask_sky", true)
+			if mountains != null and mountains.clouds != null:
+				mountains.clouds.visible = false
+			pv.set_outline(0.0)
 		elif a == "--fcstyle":
 			free_cam.style_open = true
 		elif a == "--fcpoints":
@@ -514,7 +521,9 @@ var pixel_art := false
 ## The concept style's trims (PROMPT_ART_DIRECTION 5.4: the free camera's
 ## sliders, kept in the settings as "art"): brightness, saturation,
 ## contrast, warmth, the contour's strength, the concepts' grading.
-const ART_DEFAULTS := {"bright": 0.0, "sat": 1.0, "contrast": 0.0, "warm": 0.0, "outline": 0.65, "grade": 1.0}
+## (grade 0: the palette is the concepts' own eyedropper colours; the LUT
+## would shift them a second time - PROMPT_PALETTE_MOUNTAINS)
+const ART_DEFAULTS := {"bright": 0.0, "sat": 1.0, "contrast": 0.0, "warm": 0.0, "outline": 0.65, "grade": 0.0}
 
 
 func art_style() -> Dictionary:
@@ -546,6 +555,9 @@ func apply_art_style() -> void:
 	else:
 		pv.set_post("contrast", float(Save.settings.get("contrast", 0.05)))
 	pv.set_outline(float(a["outline"]) if on else 0.0)
+	# the aircraft in the painted world: stepped light from their own
+	# lighter palette (never black in shade)
+	RenderingServer.global_shader_parameter_set("plane_pixel", 1.0 if on else 0.0)
 
 
 func set_world_style(def: Dictionary) -> void:

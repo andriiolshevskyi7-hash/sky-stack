@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, cull_back;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform vec3 pal[16];
 uniform float flash = 0.0;
@@ -13,6 +14,9 @@ uniform float flash = 0.0;
 global uniform float plane_ambient;
 global uniform float plane_sun;
 global uniform float plane_rim;
+// the painted world (PROMPT_PALETTE_MOUNTAINS): the aircraft lit in hard
+// steps from their own lighter palette (StylePalette PLANE), never black
+global uniform float plane_pixel;
 
 varying vec3 wpos;
 varying vec3 wn;
@@ -34,6 +38,25 @@ void fragment() {
 	float ao = COLOR.a;
 	vec3 n = normalize(mix(normalize(wn), fnrm, 0.1));
 	vec3 v = normalize(cam_pos - wpos);
+	if (plane_pixel > 0.5) {
+		// the paint's own colour, its light picked in three steps; each
+		// step tinted by the plane palette's tone (normalised: the hue and
+		// a little of the time of day, not its darkness)
+		vec3 ld = light_dir();
+		float bq = steps3(max(dot(n, ld), 0.0) * light_strength() + 0.1);
+		int bi = int(bq);
+		vec3 pt = palc(P_PLANE + bi);
+		float pl = max(dot(pt, vec3(0.3, 0.59, 0.11)), 0.05);
+		vec3 tint = mix(vec3(1.0), pt / pl, 0.35);
+		float kk = bi == 0 ? 0.68 : (bi == 1 ? 0.86 : 1.04);
+		vec3 pc = alb * kk * tint * mix(1.0, ao, 0.5);
+		// a light rim on the edges turned away (the concepts' outline glow)
+		float rim = 1.0 - max(dot(n, v), 0.0);
+		if (rim > 0.82) pc = mix(pc, palc(P_PLANE + 3), 0.45);
+		if (m == 13 || m == 14) pc = mix(pc, alb * 1.6, clamp(night * 1.5, 0.0, 1.0));
+		pc = mix(pc, vec3(1.0, 0.95, 0.85), clamp(flash, 0.0, 1.0));
+		ALBEDO = fogged(pc, wpos);
+	} else {
 	vec3 sd = normalize(sun_dir);
 	float day = 1.0 - night;
 	float ndl = dot(n, sd);
@@ -54,4 +77,5 @@ void fragment() {
 	if (m == 13 || m == 14) col = mix(col, alb * 1.6, clamp(night * 1.5, 0.0, 1.0));
 	col = mix(col, vec3(1.0, 0.95, 0.85), clamp(flash, 0.0, 1.0));
 	ALBEDO = fogged(col, wpos);
+	}
 }

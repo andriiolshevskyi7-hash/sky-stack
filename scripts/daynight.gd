@@ -133,14 +133,11 @@ func _write_pal() -> void:
 ## The painted sky's colour at an elevation (sin; the sky shader's
 ## pixel_style gradient, for the reflections).
 func pal_sky(el: float) -> Color:
-	var hz: Color = pal[21]
-	var mid: Color = pal[20]
-	var top: Color = pal[19]
 	if el < 0.0:
 		return pal[22]
-	if el < 0.18:
-		return hz.lerp(mid, smoothstep(0.0, 0.18, el))
-	return mid.lerp(top, smoothstep(0.18, 0.7, el))
+	var p := 6.0 * (1.0 - pow(smoothstep(0.0, 0.8, el), 0.55))
+	var i := mini(int(p), 6)
+	return pal[StylePalette.SKY8 + i].lerp(pal[StylePalette.SKY8 + i + 1], p - i)
 
 
 func sun_elevation() -> float:
@@ -177,7 +174,7 @@ func _update_atmo() -> void:
 		hz = _pixel_grade(hz, sa)
 		low = _pixel_grade(low, sa).lerp(hz, 0.75)
 		tow = _pixel_grade(tow, sa)
-	pal = StylePalette.blend(sun_elevation(), night, overcast)
+	pal = StylePalette.blend(sun_elevation(), night, overcast, fposmod(t, 1.0) < 0.5)
 	if _pal_img != null:
 		_write_pal()
 		pal_tex.update(_pal_img)
@@ -247,7 +244,9 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("sun_dir", sd)
 	RenderingServer.global_shader_parameter_set("sun_col", Vector3(sun_col.r, sun_col.g, sun_col.b) * (1.0 - night))
 	# (the concepts: the far mountains stay readable planes, under a grey sky too)
-	RenderingServer.global_shader_parameter_set("haze_k", haze * (0.75 if pixel_sky else 1.0 + overcast * 0.6))
+	# (PROMPT_PALETTE_MOUNTAINS: the concepts keep their darkest tones -
+	# firs, shade - out to the middle distance; only the far ridges pale)
+	RenderingServer.global_shader_parameter_set("haze_k", haze * (0.45 if pixel_sky else 1.0 + overcast * 0.6))
 	RenderingServer.global_shader_parameter_set("overcast", overcast)
 	if env != null:
 		env.background_color = SKY_DAY.lerp(SKY_NIGHT, night)

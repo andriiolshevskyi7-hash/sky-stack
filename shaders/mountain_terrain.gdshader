@@ -38,6 +38,10 @@ uniform sampler2D feat : filter_linear, repeat_disable;
 // only their average tone once they get smaller than a few pixels.
 uniform bool style2 = false;
 uniform vec4 style_rect = vec4(0.0);
+// the painted mountains' trial (PROMPT_PALETTE_MOUNTAINS 2: centre x, z,
+// radius in, out; 0: none): its big faces of rock where they are steep and
+// along the aretes, the rest under big masses of snow with crisp edges
+uniform vec4 style_trial = vec4(0.0);
 uniform float style_fade = 600.0;
 // The fir groves over the detail's area (MountainWorld.VALDMARK_GROVES,
 // 15.6 m a texel: 1 where firs stand)
@@ -263,9 +267,26 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float wfar = inp ? smoothstep(tx * 0.25, tx * 0.9, pxg) : 1.0;
 		vec2 pq = floor(tw * 128.0);
 		float lump = (vnoise(pq / 6.0) - 0.5) * 0.18 + (vnoise(pq / 2.5 + 9.0) - 0.5) * 0.07;
-		float sy = mix(n0.y, nby, wfar) + lump * (1.0 - 0.6 * wfar);
+		float tw = style_trial.w > 0.0 ? 1.0 - smoothstep(style_trial.z, style_trial.w, distance(w.xz, style_trial.xy)) : 0.0;
+		// (the trial: the snow's edge on the broad face, clean - rock in
+		// whole bands, not a speckle)
+		float sy = mix(mix(n0.y, nby, wfar) + lump * (1.0 - 0.6 * wfar), nby, tw);
 		bool cl = coul > mix(0.74, 0.66, hi) + jit * 2.0;
-		if (sy < 0.5 + jit && !cl) {
+		float rock_ny = 0.5;
+		if (tw > 0.0) {
+			// (the trial: rock on the steep faces and along the ribs and
+			// crests - the ground falling away on both sides over ~60 m -
+			// snow in the couloirs between them; ~35% of a slope)
+			float ea = max(60.0, pxg * 2.0);
+			float lap = 0.25 * (H(w.xz + vec2(ea, 0.0)) + H(w.xz - vec2(ea, 0.0)) + H(w.xz + vec2(0.0, ea)) + H(w.xz - vec2(0.0, ea))) - H(w.xz);
+			// the steeper, the more of it stone: a sheer face is rock but
+			// for its gullies (snow lies in them however steep), a gentle
+			// one snow but for its sharp crests
+			bool trock = -lap > mix(14.0, -6.0, smoothstep(0.8, 0.3, sy)) && h > 700.0;
+			rock_ny = mix(0.5, trock ? 2.0 : -1.0, step(0.5, tw));
+			cl = cl && tw < 0.5;
+		}
+		if (sy < rock_ny + jit && !cl) {
 			col = c_cliff;
 			rock = true;
 			// the snow cap's lip: right under a snowy top's edge it hangs
@@ -320,7 +341,13 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// no sky colour), the texture only picking snow or stone and a little
 	// of its detail
 	vec3 ctex = col;
+	// (the trial: the snow in big clean masses - its texture's darker
+	// pixels would turn into a speckle of stone)
+	if (!rock && style_trial.w > 0.0 && distance(w.xz, style_trial.xy) < style_trial.z) ctex = vec3(max(dot(ctex, vec3(0.3, 0.59, 0.11)), 0.8));
 	col = paint(ctex, b);
+	// (the concepts: the rock faces turned right at the sun take the warm
+	// accent - peach at dawn and dusk, a warm grey by day)
+	if (rock && b > 1.5 && max(dot(nl, sd), 0.0) * sh * lk > 0.9) col = palc(P_ACCENT);
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
@@ -334,7 +361,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float far = 1.0 - smoothstep(2.0, 5.0, TREE_PX / max(length(w - cam_pos) * pa, 0.05));
 		vec3 ft = texture(tex_forest_top, w.xz / FOREST_TILE).rgb;
 		float fl = dot(ft, vec3(0.3, 0.59, 0.11));
-		vec3 fc = fl > 0.62 ? tone(P_SNOW, 1.0 + b) : tone(P_FIR, 1.0 + b + clamp((fl - 0.22) * 4.0, -0.7, 0.6));
+		vec3 fc = fl > 0.8 ? tone(P_SNOW, 1.0 + b) : tone(P_FIR, 1.0 + b + clamp((fl - 0.22) * 4.0, -0.7, 0.6));
 		col = mix(col, fc, grove * far);
 	}
 	// a darker edge where the ground turns away from the eye (ridge lines

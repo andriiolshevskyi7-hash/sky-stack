@@ -74,6 +74,10 @@ plane_sun={
 "type": "float",
 "value": 1.15
 }
+plane_pixel={
+"type": "float",
+"value": 0.0
+}
 plane_rim={
 "type": "float",
 "value": 0.12

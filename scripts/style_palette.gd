@@ -1,82 +1,138 @@
 class_name StylePalette
-## The concept palette (PROMPT_ART_DIRECTION): every material's tones from
-## dark to light, picked from the seven zone concepts (docs/concepts/zones)
-## by clustering their colours (k-means, 24 day colours from zones 1-4 and 7,
-## 16 overcast ones from zone 6, 12 night ones from zone 5). A set each for
-## day, overcast, dusk and night; DayNight blends them by the sun and the
-## weather into the 32 x 1 table the world shaders read (style_pal, see
-## pixel_palette.gdshaderinc for the slots). Display (sRGB) values.
+## The concept palette (PROMPT_PALETTE_MOUNTAINS): five sets - dawn, day,
+## dusk, overcast and night - each material's tones from dark to light,
+## picked with the eyedropper from the five state concepts
+## (docs/concepts/palettes_from_concepts.json: k-means clusters of the
+## sky and the land of each picture). DayNight blends them by the sun and
+## the weather into the 48 x 1 table the world shaders read (style_pal, see
+## pixel_palette.gdshaderinc for the slots). Light and shade pick a tone
+## from the set; nothing multiplies them. Display (sRGB) values.
 
-const N := 32
+const N := 48
 
-static func _c(r: float, g: float, b: float) -> Color:
-	return Color(r, g, b)
+## slot order (see pixel_palette.gdshaderinc):
+const SNOW := 0    # D S M L
+const ROCK := 4    # D S M L: cold in shade, warm in the light
+const FIR := 8     # D S M L
+const ICE := 12    # D S M L
+const WATER := 16  # deep, body, light
+const SKY := 19    # top, mid, horizon (the gradient's short form)
+const FOG := 22    # the far land's haze
+const MIST := 23
+const CLOUD := 24  # shade, mid, lit
+const SUN := 27    # then the contour, the joints, the warm accent, lamps
+const SKY8 := 32   # the sky's gradient, 8 tones from the top to the horizon
+const PLANE := 40  # the aircraft: shade, mid, lit, rim (lighter than the land)
+const BUILD := 44  # walls: shade, mid, lit; roof snow
 
-## slot order: snow D S M L, rock D S M L, fir D S M L, ice D S M L,
-## water deep / body / light, sky top / mid / horizon, far haze, mist,
-## cloud shade / mid / lit, sun, contour, joints, (2 spare)
+
+static func _make(d: Dictionary) -> PackedColorArray:
+	var r := PackedColorArray()
+	r.resize(N)
+	var s8: Array = d["sky"]
+	var rows := [
+		[SNOW, d["snow"]], [ROCK, d["rock"]], [FIR, d["fir"]], [ICE, d["ice"]],
+		[WATER, d["water"]], [SKY, [s8[1], s8[4], s8[7]]], [FOG, [d["fog"], d["mist"]]],
+		[CLOUD, d["cloud"]], [SUN, [d["sun"], d["line"], d["line"], d["accent"], d["lamp"]]],
+		[SKY8, s8], [PLANE, d["plane"]], [BUILD, d["build"]]]
+	for row in rows:
+		var list: Array = row[1]
+		for i in list.size():
+			r[int(row[0]) + i] = Color.html(list[i])
+	return r
+
+
+## 1. Dawn (the airfield, zone_01 at sunrise): white light with a little
+## warm yellow, a peach horizon by the sun
+static func dawn() -> PackedColorArray:
+	return _make({
+		"snow": ["#6473ab", "#7785bf", "#a6a9d7", "#f1dee0"],
+		"rock": ["#3e4762", "#4f546e", "#786d7e", "#a68f91"],
+		"fir": ["#1c202a", "#292f41", "#323c53", "#3e4762"],
+		"ice": ["#5a6087", "#7785bf", "#8d98d1", "#cac0d7"],
+		"water": ["#292f41", "#3e4762", "#7f85ba"],
+		"sky": ["#353e5d", "#4e5984", "#646fa1", "#7f85ba", "#999cce", "#bba2b9", "#ebc0af", "#f3dad1"],
+		"fog": "#a6a9d7", "mist": "#cac0d7",
+		"cloud": ["#646fa1", "#bba2b9", "#ebc0af"],
+		"sun": "#f3dad1", "line": "#1c202a", "accent": "#ebc0af", "lamp": "#f1dee0",
+		"plane": ["#5a6087", "#8d98d1", "#cac0d7", "#f1dee0"],
+		"build": ["#3e4762", "#5a6087", "#786d7e", "#cac0d7"],
+	})
+
+
+## 2. Day (the capital): plain white light, the snow a little blue
 static func day() -> PackedColorArray:
-	return PackedColorArray([
-		_c(0.35, 0.39, 0.59), _c(0.45, 0.50, 0.73), _c(0.60, 0.63, 0.84), _c(0.73, 0.75, 0.91),
-		_c(0.11, 0.12, 0.17), _c(0.19, 0.20, 0.29), _c(0.28, 0.29, 0.39), _c(0.39, 0.39, 0.49),
-		_c(0.09, 0.10, 0.15), _c(0.13, 0.15, 0.21), _c(0.20, 0.24, 0.32), _c(0.29, 0.35, 0.44),
-		_c(0.40, 0.46, 0.68), _c(0.52, 0.57, 0.78), _c(0.64, 0.67, 0.86), _c(0.74, 0.76, 0.91),
-		_c(0.13, 0.20, 0.33), _c(0.22, 0.31, 0.47), _c(0.48, 0.52, 0.73),
-		_c(0.50, 0.54, 0.73), _c(0.60, 0.62, 0.80), _c(0.72, 0.72, 0.86),
-		_c(0.56, 0.59, 0.77), _c(0.66, 0.68, 0.85),
-		_c(0.52, 0.53, 0.70), _c(0.66, 0.66, 0.81), _c(0.84, 0.83, 0.91),
-		_c(0.95, 0.93, 0.90), _c(0.10, 0.11, 0.18), _c(0.11, 0.11, 0.17),
-		_c(0, 0, 0), _c(0, 0, 0)])
+	return _make({
+		"snow": ["#6271a4", "#7585c3", "#adb5e0", "#ebe4ef"],
+		"rock": ["#3b405d", "#484e70", "#776774", "#8e8599"],
+		"fir": ["#1d202b", "#2d3246", "#3b405d", "#484e70"],
+		"ice": ["#6271a4", "#7585c3", "#919cce", "#c2c7e9"],
+		"water": ["#2d3246", "#3b405d", "#7286bc"],
+		"sky": ["#576ea1", "#6479ae", "#7286bc", "#889bce", "#9caad9", "#aab4df", "#b8bee5", "#d6d5ec"],
+		"fog": "#b8bee5", "mist": "#c2c7e9",
+		"cloud": ["#7286bc", "#adb5e0", "#ebe4ef"],
+		"sun": "#f4f2f6", "line": "#1d202b", "accent": "#c0acae", "lamp": "#ebe4ef",
+		"plane": ["#535e88", "#919cce", "#c2c7e9", "#ebe4ef"],
+		"build": ["#3b405d", "#535e88", "#776774", "#c2c7e9"],
+	})
 
 
-## zone_06: dark grey-blue sky, the whole picture darker, little contrast
-static func overcast() -> PackedColorArray:
-	return PackedColorArray([
-		_c(0.30, 0.35, 0.52), _c(0.40, 0.46, 0.66), _c(0.54, 0.60, 0.80), _c(0.70, 0.74, 0.89),
-		_c(0.11, 0.13, 0.19), _c(0.20, 0.22, 0.32), _c(0.30, 0.31, 0.39), _c(0.40, 0.39, 0.46),
-		_c(0.07, 0.09, 0.14), _c(0.10, 0.13, 0.19), _c(0.17, 0.21, 0.30), _c(0.24, 0.29, 0.40),
-		_c(0.34, 0.40, 0.60), _c(0.44, 0.50, 0.70), _c(0.56, 0.61, 0.80), _c(0.66, 0.70, 0.86),
-		_c(0.12, 0.17, 0.27), _c(0.20, 0.26, 0.39), _c(0.40, 0.46, 0.63),
-		_c(0.25, 0.29, 0.42), _c(0.38, 0.43, 0.60), _c(0.60, 0.65, 0.82),
-		_c(0.45, 0.51, 0.69), _c(0.62, 0.67, 0.84),
-		_c(0.22, 0.25, 0.36), _c(0.34, 0.38, 0.52), _c(0.50, 0.55, 0.71),
-		_c(0.70, 0.73, 0.85), _c(0.08, 0.09, 0.15), _c(0.09, 0.10, 0.15),
-		_c(0, 0, 0), _c(0, 0, 0)])
-
-
-## zones 1 and 4 at sunset: lavender light, a peach horizon, violet shade
+## 3. Dusk (the citadel): pink-violet, warm, peach by the sun
 static func dusk() -> PackedColorArray:
-	return PackedColorArray([
-		_c(0.33, 0.35, 0.55), _c(0.43, 0.47, 0.70), _c(0.62, 0.62, 0.82), _c(0.82, 0.76, 0.86),
-		_c(0.12, 0.13, 0.19), _c(0.21, 0.21, 0.30), _c(0.33, 0.30, 0.40), _c(0.50, 0.42, 0.48),
-		_c(0.08, 0.09, 0.14), _c(0.12, 0.14, 0.20), _c(0.19, 0.22, 0.31), _c(0.28, 0.31, 0.40),
-		_c(0.38, 0.43, 0.64), _c(0.50, 0.54, 0.75), _c(0.65, 0.67, 0.85), _c(0.86, 0.80, 0.86),
-		_c(0.13, 0.20, 0.33), _c(0.22, 0.29, 0.45), _c(0.80, 0.70, 0.74),
-		_c(0.42, 0.42, 0.62), _c(0.62, 0.58, 0.74), _c(0.90, 0.74, 0.68),
-		_c(0.55, 0.53, 0.70), _c(0.66, 0.62, 0.78),
-		_c(0.45, 0.42, 0.58), _c(0.66, 0.58, 0.70), _c(0.92, 0.76, 0.68),
-		_c(1.00, 0.88, 0.70), _c(0.10, 0.10, 0.17), _c(0.11, 0.10, 0.16),
-		_c(0, 0, 0), _c(0, 0, 0)])
+	return _make({
+		"snow": ["#6e79c4", "#8c85ad", "#c4bee1", "#ebe0e4"],
+		"rock": ["#3c4063", "#514e70", "#716e9a", "#9f7579"],
+		"fir": ["#151725", "#202640", "#2d3252", "#3c4063"],
+		"ice": ["#6e79c4", "#8c85ad", "#9197d8", "#c4bee1"],
+		"water": ["#202640", "#2d3252", "#6e6ca0"],
+		"sky": ["#1d1f35", "#343758", "#585482", "#6e6ca0", "#8a87be", "#a2728d", "#ec9c84", "#ec9c84"],
+		"fog": "#8c85ad", "mist": "#c4bee1",
+		"cloud": ["#343758", "#585482", "#ec9c84"],
+		"sun": "#d8d2e1", "line": "#151725", "accent": "#dfa590", "lamp": "#dfa590",
+		"plane": ["#514e70", "#8c85ad", "#c4bee1", "#dfa590"],
+		"build": ["#2d3252", "#514e70", "#716e9a", "#c4bee1"],
+	})
 
 
-## zone_05: a deep blue night in which the relief still reads
+## 4. Overcast (the port): darker, no bright light, cold, less contrast
+static func overcast() -> PackedColorArray:
+	return _make({
+		"snow": ["#6371a3", "#7b87b9", "#acb5e1", "#cecfec"],
+		"rock": ["#303c5a", "#4f5d86", "#776d7d", "#af9e9e"],
+		"fir": ["#1a1d29", "#232e48", "#303c5a", "#3b4a70"],
+		"ice": ["#6371a3", "#7b87b9", "#939fd6", "#cecfec"],
+		"water": ["#1a1d29", "#232e48", "#3b4a70"],
+		"sky": ["#333e61", "#47547f", "#576491", "#6774a4", "#7885b6", "#8b96c7", "#9da9de", "#bcc4ed"],
+		"fog": "#8b96c7", "mist": "#acb5e1",
+		"cloud": ["#333e61", "#576491", "#8b96c7"],
+		"sun": "#bcc4ed", "line": "#1a1d29", "accent": "#af9e9e", "lamp": "#e9e7f3",
+		"plane": ["#4f5d86", "#7b87b9", "#acb5e1", "#e9e7f3"],
+		"build": ["#303c5a", "#4f5d86", "#776d7d", "#acb5e1"],
+	})
+
+
+## 5. Night (the enemy plain): deep blue, warm lights
 static func night() -> PackedColorArray:
-	return PackedColorArray([
-		_c(0.13, 0.17, 0.30), _c(0.20, 0.25, 0.45), _c(0.29, 0.35, 0.60), _c(0.40, 0.46, 0.73),
-		_c(0.06, 0.07, 0.11), _c(0.10, 0.12, 0.20), _c(0.18, 0.19, 0.28), _c(0.28, 0.26, 0.33),
-		_c(0.05, 0.06, 0.10), _c(0.08, 0.10, 0.16), _c(0.11, 0.14, 0.23), _c(0.15, 0.19, 0.30),
-		_c(0.16, 0.21, 0.37), _c(0.22, 0.28, 0.48), _c(0.30, 0.37, 0.62), _c(0.40, 0.46, 0.72),
-		_c(0.06, 0.08, 0.15), _c(0.10, 0.14, 0.25), _c(0.26, 0.32, 0.54),
-		_c(0.05, 0.07, 0.13), _c(0.10, 0.13, 0.24), _c(0.20, 0.25, 0.42),
-		_c(0.16, 0.20, 0.35), _c(0.22, 0.27, 0.45),
-		_c(0.09, 0.11, 0.19), _c(0.14, 0.17, 0.29), _c(0.24, 0.28, 0.45),
-		_c(0.90, 0.92, 1.00), _c(0.04, 0.05, 0.09), _c(0.05, 0.05, 0.09),
-		_c(0, 0, 0), _c(0, 0, 0)])
+	return _make({
+		"snow": ["#364072", "#44518e", "#5262a7", "#6474bd"],
+		"rock": ["#1c223c", "#2a3055", "#4b3c4c", "#7b6e91"],
+		"fir": ["#0f1423", "#1c223c", "#2a3055", "#364072"],
+		"ice": ["#364072", "#44518e", "#5262a7", "#6474bd"],
+		"water": ["#0f1423", "#1c223c", "#37487a"],
+		"sky": ["#182545", "#1c2a4e", "#202f58", "#253463", "#2a3a69", "#30416f", "#37487a", "#4b5e96"],
+		"fog": "#37487a", "mist": "#44518e",
+		"cloud": ["#1c223c", "#2a3a69", "#697db9"],
+		"sun": "#bbc2dd", "line": "#0f1423", "accent": "#7b6e91", "lamp": "#e4b594",
+		"plane": ["#364072", "#5262a7", "#969fd3", "#ece3d8"],
+		"build": ["#1c223c", "#2a3055", "#44518e", "#6474bd"],
+	})
 
 
 static func _mix(a: PackedColorArray, b: PackedColorArray, k: float) -> PackedColorArray:
 	if k <= 0.0:
 		return a
+	if k >= 1.0:
+		return b
 	var r := PackedColorArray()
 	r.resize(N)
 	for i in N:
@@ -84,9 +140,15 @@ static func _mix(a: PackedColorArray, b: PackedColorArray, k: float) -> PackedCo
 	return r
 
 
-## The blend for a sun elevation (sin), night amount and overcast.
-static func blend(e: float, night_k: float, overcast_k: float) -> PackedColorArray:
-	var dusk_k := clampf(1.0 - absf(e) / 0.3, 0.0, 1.0) * (1.0 - night_k)
-	var p := _mix(day(), dusk(), dusk_k)
-	p = _mix(p, overcast(), overcast_k * (1.0 - night_k))
-	return _mix(p, night(), night_k)
+## The blend for a sun elevation (sin), night amount and overcast; morning:
+## the sun is rising (dawn's set, else dusk's).
+static func blend(e: float, night_k: float, overcast_k: float, morning := false) -> PackedColorArray:
+	if _sets.is_empty():
+		_sets = {"dawn": dawn(), "day": day(), "dusk": dusk(), "overcast": overcast(), "night": night()}
+	var low_k := clampf(1.0 - (absf(e) - 0.1) / 0.22, 0.0, 1.0) * (1.0 - night_k)
+	var p := _mix(_sets["day"], _sets["dawn"] if morning else _sets["dusk"], low_k)
+	p = _mix(p, _sets["overcast"], overcast_k * (1.0 - night_k))
+	return _mix(p, _sets["night"], night_k)
+
+
+static var _sets := {}

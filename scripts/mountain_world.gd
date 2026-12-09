@@ -207,6 +207,11 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("grove_tex", groves_tex if valdmark else null)
 	# the style: everywhere on the map
 	tmat.set_shader_parameter("style_rect", Vector4(-1e6, -1e6, 1e6, 1e6))
+	# the painted mountains' trial round our airfield (tools/gen_valdmark.py
+	# STYLE_TRIAL, STYLE_R): rock on the steep faces and along the aretes
+	if valdmark:
+		var af := Airfield.home_for(self)
+		tmat.set_shader_parameter("style_trial", Vector4(af.x, af.y, 7000.0, 9500.0))
 	tmat.set_shader_parameter("style_fade", 400.0)
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)

@@ -48,7 +48,13 @@ void fragment() {
 		// the tree, more on some trees than others (not underneath)
 		float ang = atan(lpos.z, lpos.x);
 		float edge = 0.38 + 0.12 * sin(ang * 9.0 + rnd.x * 6.28) + (rnd.y - 0.5) * 0.25;
+		// (farther off the tiers' snow thins: the forest reads as a dark
+		// mass, as on the concepts, not a white speckle)
+		edge -= 0.3 * smoothstep(350.0, 800.0, length(cam_pos - wpos));
 		if (tier_v < edge && under < 0.5) col = tone(P_SNOW, 1.0 + b);
+		// (zone_01: a cap of snow on the crown; only close up - farther
+		// off the caps would speckle the dark forest white)
+		if (lpos.y > 34.0 * (0.8 + 0.06 * rnd.x) && under < 0.5 && length(cam_pos - wpos) < 450.0) col = tone(P_SNOW, 1.4 + b);
 		col = mix(col, tone(P_FIR, 0.0), under * 0.6);
 	}
 	col = day_tint(col);

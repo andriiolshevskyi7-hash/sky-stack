@@ -121,53 +121,61 @@ float fbm2(vec2 p) {
 	return n2(p) * 0.5 + n2(p * 2.03 + 7.1) * 0.27 + n2(p * 4.1 + 3.7) * 0.15 + n2(p * 8.3 + 1.3) * 0.08;
 }
 
-// The painted sky (PROMPT_ART_DIRECTION, as the concepts): a calm gradient
-// from the palette, lighter grey-lavender towards the horizon, below the
-// dipped horizon the far land's haze; big painted cloud masses in three
-// tones (shade under, mid, lit towards the sun), more under a grey sky; a
-// pale sun without glare.
+// The painted sky (PROMPT_PALETTE_MOUNTAINS, as the concepts): a smooth
+// gradient through the palette's eight sky tones from the top down to the
+// horizon (the last, warm ones only towards the sun at dawn and dusk);
+// below the dipped horizon the far land's haze; big pixel cloud masses in
+// three hard tones (shade under, mid, lit along the far edge and towards
+// the sun), more under a grey sky; a pale sun without glare.
+vec3 sky8(float p) {
+	p = clamp(p, 0.0, 7.0);
+	int i = min(int(p), 6);
+	return mix(palc(32 + i), palc(33 + i), p - float(i));
+}
+
 vec3 painted(vec3 d, vec3 sd, float alt) {
 	float yh = -sqrt(max(1.0 - pow(RE / (RE + alt), 2.0), 0.0));
 	float e = (d.y - yh) / (1.0 - yh);
-	vec3 hz = palc(21);
-	vec3 c = mix(hz, palc(20), smoothstep(0.0, 0.2, e));
-	c = mix(c, palc(19), smoothstep(0.2, 0.75, e));
 	vec2 df = normalize(d.xz + vec2(1e-5));
 	vec2 sf = normalize(sd.xz + vec2(1e-5));
 	float toward = max(dot(df, sf), 0.0);
-	// a glow along the horizon under the sun (warm at dusk: the palette's)
-	c = mix(c, palc(27), pow(toward, 5.0) * (1.0 - smoothstep(0.0, 0.25, e)) * 0.3 * (1.0 - overcast));
-	// the clouds: big masses on a plane above, seen to the horizon; as
-	// painted, each lit along its top edge (its far side, and towards the
-	// sun), shaded along its base, the middle tone between
-	if (e > 0.0) {
+	// (the horizon's tone: its lightest, warm, under the sun; two tones
+	// darker away from it)
+	float cap = mix(5.0, 7.0, pow(toward, 4.0));
+	float p = cap * (1.0 - pow(smoothstep(0.0, 0.8, e), 0.55));
+	vec3 c = sky8(p);
+	vec3 hz = sky8(cap);
+	// the clouds: big masses on a plane above, seen nearly to the horizon;
+	// hard pixel edges and three hard tones as painted, each lit along its
+	// far edge (and towards the sun), shaded along its base
+	if (e > 0.03) {
 		vec2 uv = d.xz / (e + 0.06) * 0.36 + cloud_offset / 9000.0;
 		float cover = mix(0.6, 0.38, overcast);
 		float n = fbm2(uv);
-		float a = smoothstep(cover, cover + 0.03, n);
 		// (thinned towards the zenith: the masses stand along the horizon)
-		a *= 1.0 - smoothstep(0.3, 0.75, e) * (1.0 - overcast * 0.7);
-		if (a > 0.0) {
+		float thin = smoothstep(0.3, 0.75, e) * (1.0 - overcast * 0.7);
+		if (n > cover + thin * 0.25) {
 			vec2 far_d = df * 0.07 + sf * 0.03;
 			float top = n - fbm2(uv + far_d);
 			float base = n - fbm2(uv - far_d);
-			vec3 cc = palc(25);
-			// (the density falling off farther on: the far edge, lit; nearer
-			// on: the near edge, the shaded base)
-			if (top > 0.012) cc = palc(26);
-			else if (base > 0.02) cc = palc(24);
-			// far masses melt into the horizon's tone
-			cc = mix(cc, hz, (1.0 - smoothstep(0.0, 0.12, e)) * 0.55);
-			c = mix(c, cc, a);
+			int t = 1;
+			if (top > 0.012) t = 2;
+			else if (base > 0.02) t = 0;
+			// (the far masses a tone darker into the horizon's: no smear)
+			if (e < 0.09 && t == 2) t = 1;
+			c = palc(24 + t);
 		}
 	}
 	// the sun: a pale disc, no glare
 	float sdot = dot(d, sd);
 	c = mix(c, palc(27), step(0.99955, sdot) * sun_amount * (1.0 - overcast));
-	c = mix(c, palc(27), smoothstep(0.996, 0.9995, sdot) * 0.25 * sun_amount * (1.0 - overcast));
 	if (e < 0.0) c = mix(palc(22), hz, smoothstep(-0.012, 0.0, e));
 	return c;
 }
+
+// screenshots: the sky (and what lies on it) in pure magenta, a mask for
+// the palette check (--skymask)
+uniform bool mask_sky = false;
 
 void sky() {
 	vec3 d = EYEDIR;
@@ -189,7 +197,7 @@ void sky() {
 			float m = dot(d, normalize(moon_dir));
 			if (m > 0.9988) c = mix(c, vec3(0.9, 0.92, 1.0), dark);
 		}
-		COLOR = c;
+		COLOR = mask_sky ? vec3(1.0, 0.0, 1.0) : c;
 	} else {
 	vec3 sun_i = vec3(1.0) * sun_amount;
 	vec3 c = atmosphere(ro, d, sd, trans, ground) * 20.0 * sun_amount;
