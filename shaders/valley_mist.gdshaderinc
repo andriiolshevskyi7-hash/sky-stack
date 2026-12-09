@@ -1,25 +1,50 @@
-// Low haze lying in the valleys and gorges of the mountains (zone_06),
-// there in every weather but a clear mission's (`valley_mist` 0..1): the
-// ground below its surroundings' mean height (the detail patch's mipmap,
-// ~1 km blocks) fades into a pale haze, more so farther from the eye.
-// Shared by the terrain and the firs. Needs the detail patch's uniforms.
-uniform bool has_patch = false;
-uniform sampler2D patch_tex : filter_linear_mipmap, repeat_disable;
-uniform vec4 patch_rect = vec4(0.0, 0.0, 1.0, 1.0); // x0, z0, size, texels a side
+// The Valdmark detail (MountainWorld.VALDMARK_DETAIL) and the low haze in
+// its valleys. Shared by the terrain, the firs and the rock blocks.
+//
+// The detail: over the 64 km battle area (`det_rect` x0, z0, size, texels a
+// side; 7.8 m a texel) the height's residual against the coarse map (r8:
+// metres + 128), faded out with the distance from the eye over
+// det_near .. det_far: the far rings show the coarse map alone, which over
+// the battle area holds the detail's 4 x 4 means (smoothed, no ripple).
+//
+// The haze: in every weather but a clear mission's (`valley_mist` 0..1) the
+// ground below its surroundings' mean height (the coarse map's mipmap, ~1 km
+// blocks) fades into a pale haze, more so farther from the eye.
+uniform bool has_det = false;
+uniform sampler2D det_tex : filter_linear, repeat_disable;
+uniform vec4 det_rect = vec4(-32000.0, -32000.0, 64000.0, 8192.0);
+uniform float det_near = 3500.0;
+uniform float det_far = 6000.0;
+// the coarse map again, with mipmaps (its size: `hmean_size`)
+uniform sampler2D hmean : filter_linear_mipmap, repeat_disable;
+uniform float hmean_size = 80000.0;
 uniform float valley_mist = 0.0;
 
-vec2 patch_uv(vec2 xz) {
-	return (xz - patch_rect.xy) / patch_rect.z;
+vec2 det_uv(vec2 xz) {
+	return (xz - det_rect.xy) / det_rect.z;
 }
 
-bool in_patch(vec2 u) {
-	return has_patch && u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0;
+bool in_det(vec2 u) {
+	return has_det && u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0;
+}
+
+// the detail's weight at a point: 1 near the eye, 0 past det_far
+float det_w(vec2 xz) {
+	return 1.0 - smoothstep(det_near, det_far, length(xz - cam_pos.xz));
+}
+
+// the residual (metres) at a point, faded with the distance
+float det_res(vec2 xz) {
+	vec2 u = det_uv(xz);
+	if (!in_det(u)) return 0.0;
+	float dk = det_w(xz);
+	if (dk <= 0.0) return 0.0;
+	return (textureLod(det_tex, u, 0.0).r * 255.0 - 128.0) * dk;
 }
 
 vec3 mist(vec3 col, vec3 w) {
-	vec2 u = patch_uv(w.xz);
-	if (valley_mist <= 0.0 || !in_patch(u)) return col;
-	float havg = textureLod(patch_tex, u, 6.0).r;
+	if (valley_mist <= 0.0) return col;
+	float havg = textureLod(hmean, w.xz / hmean_size + 0.5, 5.0).r;
 	float m = 1.0 - smoothstep(-320.0, -60.0, w.y - havg);
 	float d = length(w - cam_pos);
 	m *= 0.45 + 0.55 * smoothstep(200.0, 2500.0, d);

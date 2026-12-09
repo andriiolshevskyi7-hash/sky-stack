@@ -23,15 +23,22 @@ const VALDMARK_FN := 1280 # the feature map (river, open water, sea fog)
 const VALDMARK_HEIGHT := "res://assets/terrain/valdmark_height.res"
 const VALDMARK_FEAT := "res://assets/terrain/valdmark_feat.res"
 const VALDMARK_TREES := "res://assets/terrain/valdmark_trees.res" # fir density
-## The pixel-art style's trial area (PROMPT_MAP_STYLE): a detail patch round
-## the Stone Tooth (MAP_SPEC point 7) on the eastern ridge, PATCH_SIZE metres
-## a side at PATCH_N texels (7.8 m): heights (R) and fir groves (G), baked by
-## tools/gen_valdmark.py (make_patch). The style and the firs are only there
-## for now.
-const VALDMARK_PATCH := "res://assets/terrain/valdmark_patch.res"
-const PATCH_N := 1024
-const PATCH_SIZE := 8000.0
-const PATCH_C := Vector2(26240.0, -10240.0) # MAP_SPEC (91, 34)
+## The detail over the 64 km battle area (MAP_SPEC; PROMPT_MAP_STYLE, the
+## style of the trial round the Stone Tooth carried over to the whole map):
+## DETAIL_N texels a side (7.8 m) of the height's residual against the coarse
+## map (R8: metres + 128; the coarse map holds the detail's 4 x 4 means
+## there), and the fir groves at half that (L8, 15.6 m: 255 where firs
+## stand). Baked by tools/gen_valdmark.py (make_detail).
+const VALDMARK_DETAIL := "res://assets/terrain/valdmark_detail.res"
+const VALDMARK_GROVES := "res://assets/terrain/valdmark_groves.res"
+const DETAIL_N := 8192
+const DETAIL_SIZE := 64000.0
+const DETAIL_T := DETAIL_SIZE / DETAIL_N
+const GROVES_N := DETAIL_N / 2
+## The detail fades out with the distance from the eye (the far rings show
+## the coarse map, smoothed: no ripple from high up)
+const DETAIL_NEAR := 3500.0
+const DETAIL_FAR := 6000.0
 ## The pixel-art ground textures (the user's, docs/art/textures, reduced to
 ## their real pixel grid, 128 px): shader parameter -> file.
 const TEXTURES := {
@@ -41,8 +48,8 @@ const TEXTURES := {
 	"tex_slope": "res://assets/terrain/tex/tex_slope.png",
 	"tex_forest_top": "res://assets/terrain/tex/tex_forest_top.png",
 }
-## Rings: RING_N cells a side each, the finest RING_S0 apart (the detail
-## patch's texel), each level twice as coarse and twice as wide (1 .. 64 km).
+## Rings: RING_N cells a side each, the finest RING_S0 apart (the detail's
+## texel), each level twice as coarse and twice as wide (1 .. 64 km).
 const RING_N := 128
 const RING_S0 := 7.8125
 const RING_LEVELS := 7
@@ -69,10 +76,14 @@ var trees_img: Image
 var trees_tex: ImageTexture
 var forest: FirForest
 var blocks: RockBlocks
-## The detail patch (see VALDMARK_PATCH): heights and groves, row-major.
-var patch := PackedFloat32Array()
-var patch_groves := PackedFloat32Array()
-var patch_tex: ImageTexture
+## The detail (see VALDMARK_DETAIL): residual and groves, row-major, and
+## their textures; the coarse map with mipmaps (the valley haze).
+var det := PackedByteArray()
+var groves := PackedByteArray()
+var det_tex: ImageTexture
+var groves_tex: ImageTexture
+var hmean_tex: ImageTexture
+var height_tex: ImageTexture
 ## Low haze in the valleys (0 clear .. 1), the map's own (missions: clear
 ## ones set 0); see shaders/valley_mist.gdshaderinc.
 var valley_mist := 1.0
@@ -90,9 +101,23 @@ static func pixel_texture(path: String) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## The detail patch's square (world x, z).
-static func patch_rect() -> Rect2:
-	return Rect2(PATCH_C - Vector2.ONE * PATCH_SIZE * 0.5, Vector2.ONE * PATCH_SIZE)
+## The detail's square (world x, z): the battle area.
+static func detail_rect() -> Rect2:
+	return Rect2(-Vector2.ONE * DETAIL_SIZE * 0.5, Vector2.ONE * DETAIL_SIZE)
+
+
+## The detail's and the haze's shader parameters (the terrain, the firs and
+## the rock blocks share them: shaders/valley_mist.gdshaderinc).
+func set_detail_params(m: ShaderMaterial) -> void:
+	var on := valdmark and det_tex != null
+	m.set_shader_parameter("has_det", on)
+	m.set_shader_parameter("det_tex", det_tex if on else null)
+	m.set_shader_parameter("det_rect", Vector4(-DETAIL_SIZE * 0.5, -DETAIL_SIZE * 0.5, DETAIL_SIZE, float(DETAIL_N)))
+	m.set_shader_parameter("det_near", DETAIL_NEAR)
+	m.set_shader_parameter("det_far", DETAIL_FAR)
+	m.set_shader_parameter("hmean", hmean_tex)
+	m.set_shader_parameter("hmean_size", size)
+	m.set_shader_parameter("valley_mist", valley_mist if valdmark else 0.0)
 var rings: Array[MeshInstance3D] = []
 
 
@@ -111,22 +136,23 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		hn = VALDMARK_HN
 		var img: Image = load(VALDMARK_HEIGHT)
 		ht = ImageTexture.create_from_image(img)
+		height_tex = ht
 		var cpu := img.duplicate() as Image
 		cpu.convert(Image.FORMAT_RF)
 		hmap = cpu.get_data().to_float32_array()
 		feat_tex = ImageTexture.create_from_image(load(VALDMARK_FEAT))
 		trees_img = load(VALDMARK_TREES)
 		trees_tex = ImageTexture.create_from_image(trees_img)
-		var pimg: Image = load(VALDMARK_PATCH)
-		var pf := pimg.get_data().to_float32_array()
-		patch.resize(PATCH_N * PATCH_N)
-		patch_groves.resize(PATCH_N * PATCH_N)
-		for i in PATCH_N * PATCH_N:
-			patch[i] = pf[i * 2]
-			patch_groves[i] = pf[i * 2 + 1]
 		# (with mipmaps: the valley haze reads the mean height round a point)
-		pimg.generate_mipmaps()
-		patch_tex = ImageTexture.create_from_image(pimg)
+		var mimg := img.duplicate() as Image
+		mimg.generate_mipmaps()
+		hmean_tex = ImageTexture.create_from_image(mimg)
+		var dimg: Image = load(VALDMARK_DETAIL)
+		det = dimg.get_data()
+		det_tex = ImageTexture.create_from_image(dimg)
+		var gimg: Image = load(VALDMARK_GROVES)
+		groves = gimg.get_data()
+		groves_tex = ImageTexture.create_from_image(gimg)
 	else:
 		size = SIZE
 		hn = HN
@@ -174,17 +200,13 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("feat", feat_tex)
 	tmat.set_shader_parameter("rings", valdmark)
 	tmat.set_shader_parameter("style2", valdmark)
-	var pr := patch_rect()
 	if valdmark:
 		for k: String in TEXTURES:
 			tmat.set_shader_parameter(k, pixel_texture(TEXTURES[k]))
-	tmat.set_shader_parameter("valley_mist", valley_mist if valdmark else 0.0)
-	tmat.set_shader_parameter("has_patch", valdmark)
-	tmat.set_shader_parameter("patch_tex", patch_tex if valdmark else null)
-	tmat.set_shader_parameter("patch_rect", Vector4(pr.position.x, pr.position.y, PATCH_SIZE, float(PATCH_N)))
-	# the style: the patch, fading out over its last 400 m (where its
-	# relief fades into the coarse map's)
-	tmat.set_shader_parameter("style_rect", Vector4(pr.position.x + 600.0, pr.position.y + 600.0, pr.end.x - 600.0, pr.end.y - 600.0))
+	set_detail_params(tmat)
+	tmat.set_shader_parameter("grove_tex", groves_tex if valdmark else null)
+	# the style: everywhere on the map
+	tmat.set_shader_parameter("style_rect", Vector4(-1e6, -1e6, 1e6, 1e6))
 	tmat.set_shader_parameter("style_fade", 400.0)
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)
@@ -192,6 +214,10 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	wm.set_shader_parameter("water_y", WATER_Y)
 	wm.set_shader_parameter("has_feat", valdmark)
 	wm.set_shader_parameter("feat", feat_tex)
+	if valdmark:
+		wm.set_shader_parameter("tex_ice", pixel_texture("res://assets/terrain/tex/tex_ice.png"))
+		# MAP_SPEC 14, 15 (tools/gen_valdmark.py ICE_FIELDS), grid cells of 640 m
+		wm.set_shader_parameter("ice_fields", Vector4(-32000.0 + 72.0 * 640.0, -32000.0 + 51.5 * 640.0, -32000.0 + 43.0 * 640.0, -32000.0 + 49.5 * 640.0))
 	(water.mesh as PlaneMesh).size = Vector2(size, size)
 	terrain.visible = not valdmark
 	if valdmark and rings.is_empty():
@@ -204,14 +230,14 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		forest.process_mode = Node.PROCESS_MODE_ALWAYS # (the free camera pauses the game)
 		add_child(forest)
 	if forest != null:
-		forest.setup(self, patch_rect().grow(-500.0) if valdmark else Rect2())
+		forest.setup(self, detail_rect() if valdmark else Rect2())
 	if valdmark and blocks == null:
 		blocks = RockBlocks.new()
 		blocks.name = "RockBlocks"
 		blocks.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(blocks)
 	if blocks != null:
-		blocks.setup(self, patch_rect().grow(-500.0) if valdmark else Rect2())
+		blocks.setup(self, detail_rect() if valdmark else Rect2())
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
@@ -421,32 +447,44 @@ func _coast(wx: float, wz: float, h: float, hb: float, m: float) -> float:
 	return out
 
 
-## Height of the detail patch at a world point (bilinear), NAN outside it.
-func patch_height(x: float, z: float, arr: PackedFloat32Array = patch) -> float:
-	if arr.is_empty():
-		return NAN
-	var u := (x - PATCH_C.x) / PATCH_SIZE + 0.5
-	var v := (z - PATCH_C.y) / PATCH_SIZE + 0.5
-	if u <= 0.0 or u >= 1.0 or v <= 0.0 or v >= 1.0:
-		return NAN
-	u = u * PATCH_N - 0.5
-	v = v * PATCH_N - 0.5
-	var x0 := clampi(int(floor(u)), 0, PATCH_N - 2)
-	var y0 := clampi(int(floor(v)), 0, PATCH_N - 2)
+## The detail's residual (metres) at a world point (bilinear), 0 outside
+## the battle area.
+func detail_res(x: float, z: float) -> float:
+	if det.is_empty():
+		return 0.0
+	var u := (x + DETAIL_SIZE * 0.5) / DETAIL_T - 0.5
+	var v := (z + DETAIL_SIZE * 0.5) / DETAIL_T - 0.5
+	if u < -0.5 or v < -0.5 or u > DETAIL_N - 0.5 or v > DETAIL_N - 0.5:
+		return 0.0
+	var x0 := clampi(int(floor(u)), 0, DETAIL_N - 2)
+	var y0 := clampi(int(floor(v)), 0, DETAIL_N - 2)
 	var fx := clampf(u - x0, 0.0, 1.0)
 	var fy := clampf(v - y0, 0.0, 1.0)
-	var i := y0 * PATCH_N + x0
-	return lerpf(lerpf(arr[i], arr[i + 1], fx), lerpf(arr[i + PATCH_N], arr[i + PATCH_N + 1], fx), fy)
+	var i := y0 * DETAIL_N + x0
+	return lerpf(lerpf(det[i], det[i + 1], fx), lerpf(det[i + DETAIL_N], det[i + DETAIL_N + 1], fx), fy) - 128.0
+
+
+## Fir grove 0..1 at a world point (bilinear; firs stand over 0.5).
+func grove(x: float, z: float) -> float:
+	if groves.is_empty():
+		return 0.0
+	var t := DETAIL_T * 2.0
+	var u := (x + DETAIL_SIZE * 0.5) / t - 0.5
+	var v := (z + DETAIL_SIZE * 0.5) / t - 0.5
+	if u < 0.0 or v < 0.0 or u > GROVES_N - 1 or v > GROVES_N - 1:
+		return 0.0
+	var x0 := mini(int(u), GROVES_N - 2)
+	var y0 := mini(int(v), GROVES_N - 2)
+	var fx := u - x0
+	var fy := v - y0
+	var i := y0 * GROVES_N + x0
+	return lerpf(lerpf(groves[i], groves[i + 1], fx), lerpf(groves[i + GROVES_N], groves[i + GROVES_N + 1], fx), fy) / 255.0
 
 
 ## Ground height under a world point (bilinear, like the GPU).
 func height(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
-	if valdmark:
-		var ph := patch_height(x, z)
-		if not is_nan(ph):
-			return maxf(ph, WATER_Y)
 	var u := (x / size + 0.5) * hn - 0.5
 	var v := (z / size + 0.5) * hn - 0.5
 	var x0 := clampi(int(floor(u)), 0, hn - 2)
@@ -457,7 +495,7 @@ func height(x: float, z: float) -> float:
 	var b := hmap[y0 * hn + x0 + 1]
 	var c := hmap[(y0 + 1) * hn + x0]
 	var d := hmap[(y0 + 1) * hn + x0 + 1]
-	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy), WATER_Y)
+	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy) + detail_res(x, z), WATER_Y)
 
 
 ## Is this point open water (sea or river)?
@@ -469,13 +507,9 @@ func is_water(x: float, z: float) -> bool:
 func height_raw(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
-	if valdmark:
-		var ph := patch_height(x, z)
-		if not is_nan(ph):
-			return ph
 	var u := clampi(int((x / size + 0.5) * hn), 0, hn - 1)
 	var v := clampi(int((z / size + 0.5) * hn), 0, hn - 1)
-	return hmap[v * hn + u]
+	return hmap[v * hn + u] + detail_res(x, z)
 
 
 # ------------------------------------------------------------ clouds

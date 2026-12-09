@@ -2,38 +2,42 @@ class_name RockBlocks
 extends Node3D
 ## The broken rock of the Valdmark mountains, close up (PROMPT_MOUNTAINS,
 ## variant 2): angular blocks of stone standing out of the steep ground of
-## the detail patch, over the heightmap's own blocks and ledges, so the
+## the detail, over the heightmap's own blocks and ledges, so the
 ## cliffs get real overhangs, undercuts and jumbled edges the heightmap
 ## cannot hold. One prism mesh (six sides, a break half way up, a tilted
 ## top) shaped anew for every block in the vertex shader from its seed
 ## (shaders/rock_block.gdshader), so all blocks differ and a tile is one
 ## draw call. Placed the same way every time (hashes of the ground
 ## position), partly sunk into the slope; only below the high peaks.
-## Tiles of TILE metres, shown within NEAR (beyond it a block is a pixel or
-## two and the ground's own texture stands for it).
+## Tiles of TILE metres worked out on worker threads, a few at a time, shown
+## within NEAR (beyond it a block is a pixel or two and the ground's own
+## texture stands for it); tiles past DROP are freed again.
 
-const TILE := 1024.0
+const TILE := 512.0
 const SPACING := 40.0 # metres between block spots (jittered grid)
 const KEEP := 0.55
-const NEAR := 3000.0
+const NEAR := 2000.0
+const DROP := NEAR + 2.0 * TILE
 const TOP_H := 1700.0 # no blocks above (the peaks keep their clean faces)
 const SIDES := 6
+const MAX_JOBS := 3
 
 var mw: MountainWorld
 var area := Rect2()
-var tiles := [] # [{"mi": MultiMeshInstance3D, "rect": Rect2, "y": float, "n": int}]
+var tiles := {} # Vector2i -> {"mi": MultiMeshInstance3D or null, "y": float, "n": int}
+var _jobs := {} # Vector2i -> task id
+var _done := {} # Vector2i -> [buffer, count, mean y] (filled by the workers)
+var _mutex := Mutex.new()
 var mesh: ArrayMesh
 var mat: ShaderMaterial
 var total := 0
 var shown_n := 0
+var _frame := 0
 
 
 func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 	mw = p_mw
-	for t: Dictionary in tiles:
-		t["mi"].queue_free()
-	tiles.clear()
-	total = 0
+	_clear()
 	area = p_area
 	if area.size == Vector2.ZERO:
 		return
@@ -43,18 +47,27 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 		mat.shader = preload("res://shaders/rock_block.gdshader")
 		mat.set_shader_parameter("tex_cliff", MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_cliff"]))
 		mat.set_shader_parameter("tex_snow", MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_snow"]))
-	var pr := MountainWorld.patch_rect()
-	mat.set_shader_parameter("has_patch", true)
-	mat.set_shader_parameter("patch_tex", mw.patch_tex)
-	mat.set_shader_parameter("patch_rect", Vector4(pr.position.x, pr.position.y, MountainWorld.PATCH_SIZE, float(MountainWorld.PATCH_N)))
-	mat.set_shader_parameter("valley_mist", mw.valley_mist)
-	var t0 := Time.get_ticks_msec()
-	var k0 := Vector2i(floori(area.position.x / TILE), floori(area.position.y / TILE))
-	var k1 := Vector2i(floori(area.end.x / TILE), floori(area.end.y / TILE))
-	for kz in range(k0.y, k1.y + 1):
-		for kx in range(k0.x, k1.x + 1):
-			_make_tile(Vector2i(kx, kz))
-	print("RockBlocks: %d blocks in %d tiles, %d ms" % [total, tiles.size(), Time.get_ticks_msec() - t0])
+	mw.set_detail_params(mat)
+	mat.set_shader_parameter("hmap", mw.height_tex)
+	mat.set_shader_parameter("size", mw.size)
+
+
+func _clear() -> void:
+	for k in _jobs:
+		WorkerThreadPool.wait_for_task_completion(_jobs[k])
+	_jobs.clear()
+	_done.clear()
+	for k in tiles:
+		if tiles[k]["mi"] != null:
+			tiles[k]["mi"].queue_free()
+	tiles.clear()
+	total = 0
+
+
+func _exit_tree() -> void:
+	for k in _jobs:
+		WorkerThreadPool.wait_for_task_completion(_jobs[k])
+	_jobs.clear()
 
 
 static func _h(x: int, z: int, s: int) -> float:
@@ -101,8 +114,15 @@ func _make_tile(key: Vector2i) -> void:
 				_h(gx, gz, 21) * 97.0, _h(gx, gz, 22), 0.0, 0.0])
 			count += 1
 			ysum += y
+	_mutex.lock()
+	var c := o + Vector2.ONE * TILE * 0.5
+	_done[key] = [buf, count, ysum / count if count > 0 else mw.height(c.x, c.y)]
+	_mutex.unlock()
+
+
+func _tile_node(buf: PackedFloat32Array, count: int) -> MultiMeshInstance3D:
 	if count == 0:
-		return
+		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -115,23 +135,84 @@ func _make_tile(key: Vector2i) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visible = false
 	add_child(mi)
-	tiles.append({"mi": mi, "rect": Rect2(o, Vector2.ONE * TILE), "y": ysum / count, "n": count})
-	total += count
+	return mi
 
 
 func _process(_delta: float) -> void:
-	shown_n = 0
+	if area.size == Vector2.ZERO or not is_visible_in_tree():
+		shown_n = 0
+		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var cp := cam.global_position
-	for t: Dictionary in tiles:
-		var r: Rect2 = t["rect"]
-		var q := Vector2(clampf(cp.x, r.position.x, r.end.x), clampf(cp.z, r.position.y, r.end.y))
-		var d := Vector3(q.x - cp.x, float(t["y"]) - cp.y, q.y - cp.z).length()
-		t["mi"].visible = d < NEAR
-		if d < NEAR:
-			shown_n += int(t["n"])
+	_mutex.lock()
+	var ready := _done.duplicate()
+	_done.clear()
+	_mutex.unlock()
+	for key: Vector2i in ready:
+		WorkerThreadPool.wait_for_task_completion(_jobs[key])
+		_jobs.erase(key)
+		var r: Array = ready[key]
+		tiles[key] = {"mi": _tile_node(r[0], r[1]), "y": r[2], "n": r[1]}
+		total += int(r[1])
+	# (the tiles round the eye looked over every few frames, or at once when
+	# new ones came in)
+	_frame += 1
+	if _frame % 4 != 0 and ready.is_empty():
+		return
+	shown_n = 0
+	var drop := []
+	for key: Vector2i in tiles:
+		var t: Dictionary = tiles[key]
+		var d := _dist(Rect2(Vector2(key) * TILE, Vector2.ONE * TILE), cp, t["y"])
+		if d > DROP:
+			drop.append(key)
+		elif t["mi"] != null:
+			t["mi"].visible = d < NEAR
+			if d < NEAR:
+				shown_n += int(t["n"])
+	for key: Vector2i in drop:
+		if tiles[key]["mi"] != null:
+			tiles[key]["mi"].queue_free()
+		total -= int(tiles[key]["n"])
+		tiles.erase(key)
+	if _jobs.size() >= MAX_JOBS:
+		return
+	var reach := NEAR + TILE * 0.5
+	var k0 := Vector2i(floori((cp.x - reach) / TILE), floori((cp.z - reach) / TILE))
+	var k1 := Vector2i(floori((cp.x + reach) / TILE), floori((cp.z + reach) / TILE))
+	var best := []
+	for kz in range(k0.y, k1.y + 1):
+		for kx in range(k0.x, k1.x + 1):
+			var key := Vector2i(kx, kz)
+			if tiles.has(key) or _jobs.has(key):
+				continue
+			var rect := Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)
+			if not rect.intersects(area):
+				continue
+			# (blocks stand on the slopes only: the tile's ground taken as at
+			# most TOP_H, so a tile seen from above is not put off)
+			var d := _dist(rect, cp, minf(cp.y, TOP_H))
+			if d < reach:
+				best.append([d, key])
+	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for e: Array in best:
+		if _jobs.size() >= MAX_JOBS:
+			break
+		var key: Vector2i = e[1]
+		_jobs[key] = WorkerThreadPool.add_task(_make_tile.bind(key))
+
+
+## Distance from the camera to a tile (its ground at height y).
+static func _dist(rect: Rect2, cp: Vector3, y: float) -> float:
+	var q := Vector2(clampf(cp.x, rect.position.x, rect.end.x), clampf(cp.z, rect.position.y, rect.end.y))
+	return Vector3(q.x - cp.x, y - cp.y, q.y - cp.z).length()
+
+
+## Blocks in view now.
+func shown() -> int:
+	return shown_n
 
 
 ## The block: a six-sided prism from y -0.4 (buried) to 1 (its top), a

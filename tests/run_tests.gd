@@ -1063,7 +1063,7 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	var tris := 0
 	for r in mw.rings:
 		tris += (r.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
-	check(tris < 200000, "the rings: %d triangles, 7 levels down to the 7.8 m patch (the old map's single plane had 524 288)" % tris)
+	check(tris < 200000, "the rings: %d triangles, 7 levels down to the 7.8 m detail (the old map's single plane had 524 288)" % tris)
 	# the sea (x 0..30) and the sea missions' points
 	var sea := true
 	for p in [[8, 28], [14, 60], [24, 53], [10, 5], [20, 90]]:
@@ -1085,8 +1085,9 @@ func _check_valdmark(mw: MountainWorld) -> void:
 			river = false
 			bad.append([x, "gorge"])
 	check(river, "the river runs through the three bridges, the pontoon, both ice fields and the gorge %s" % [bad])
-	# the river's valley floor is low and flat beside the water, the gorge deep
-	check(H.call(65, 55) < 200.0 and H.call(43, 46) < 200.0, "the plains along the river are low (%.0f, %.0f m)" % [H.call(65, 55), H.call(43, 46)])
+	# the river's valley floor is low beside the water (farther out the
+	# hills begin), the gorge deep
+	check(H.call(65, 53.5) < 160.0 and H.call(43, 48) < 160.0, "the floodplain beside the river is low (%.0f, %.0f m)" % [H.call(65, 53.5), H.call(43, 48)])
 	var gw: float = maxf(H.call(95, 49), H.call(95, 54))
 	check(gw > H.call(95, 51.5) + 300.0, "where it crosses the eastern ridge the river runs in a deep gorge (walls %.0f m)" % gw)
 	# Cold Harbour on the liman, land between the liman and the sea

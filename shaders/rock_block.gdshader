@@ -5,7 +5,7 @@
 // terrain's broken rock), the user's pixel-art cliff texture on the faces
 // (1.25 m a texel, on the face's own upright plane), snow on the top with
 // a ragged lip hanging 1..3 texture pixels down the faces. Shaded by the
-// relief's shadows (marched over the detail patch), hazed like the ground.
+// relief's shadows (marched over the heights), hazed like the ground.
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 
@@ -70,8 +70,12 @@ void vertex() {
 	vtop = (MODEL_MATRIX * vec4(pt, 1.0)).y;
 }
 
+// the relief's height (the coarse map and the detail, as the terrain's)
+uniform sampler2D hmap : filter_linear, repeat_disable;
+uniform float size = 80000.0;
+
 float HP(vec2 xz) {
-	return textureLod(patch_tex, patch_uv(xz), 0.0).r;
+	return textureLod(hmap, xz / size + 0.5, 0.0).r + det_res(xz);
 }
 
 void fragment() {
@@ -103,7 +107,7 @@ void fragment() {
 	// the relief's shadow on the block
 	vec3 sd = light_dir();
 	float sh = 1.0;
-	if (in_patch(patch_uv(wpos.xz))) {
+	if (has_det) {
 		vec3 p = wpos + n * 3.0 + vec3(0.0, 2.0, 0.0);
 		float t = 12.0;
 		for (int i = 0; i < 18; i++) {

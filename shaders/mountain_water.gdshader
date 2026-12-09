@@ -13,6 +13,12 @@ uniform float water_y = 60.0;
 // g = its half width / 4 m, b = open water (0 = frozen solid)
 uniform bool has_feat = false;
 uniform sampler2D feat : filter_linear, repeat_disable;
+// The Valdmark river's ice: the user's pixel-art texture (1.5 m a texel),
+// and the two landing fields (MAP_SPEC 14, 15: xz, xz), where it lies solid,
+// level and calmer (its cracks and floes toned down)
+uniform sampler2D tex_ice : filter_nearest_mipmap, repeat_enable;
+uniform vec4 ice_fields = vec4(1e9);
+const float ICE_TILE = 128.0 * 1.5;
 
 varying vec3 wpos;
 
@@ -60,9 +66,17 @@ void fragment() {
 	// floes drift in the river channel and along the sea shore
 	ice = max(ice, floe * step(px, 12.0) * max(in_river, 1.0 - smoothstep(8.0, 40.0, depth)));
 	vec3 ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), step(0.5, hash12(floor(wpos.xz / 7.0))));
-	if (has_feat) ice_col *= vec3(0.82, 0.88, 0.95); // the river's ice: greyer than the snow, so it reads from far off
-	float crack = step(abs(fract((wpos.x + wpos.z * 0.6) / 31.0) - 0.5), 0.03) * step(0.6, hash12(floor(wpos.xz / 31.0)));
-	ice_col *= 1.0 - crack * 0.25 * step(px, 6.0);
+	if (has_feat) {
+		float calm = 1.0 - smoothstep(900.0, 1500.0, min(distance(wpos.xz, ice_fields.xy), distance(wpos.xz, ice_fields.zw)));
+		// (the texture's average: its lowest mip)
+		vec3 t = texture(tex_ice, wpos.xz / ICE_TILE).rgb;
+		vec3 tm = textureLod(tex_ice, vec2(0.5), 7.0).rgb;
+		ice_col = mix(t, mix(tm, t, 0.3), calm) * vec3(0.9, 0.93, 0.97); // greyer than the snow, so it reads from far off
+		ice = mix(ice, step(dc, rw * 1.7), calm); // solid, no open channel or floes
+	} else {
+		float crack = step(abs(fract((wpos.x + wpos.z * 0.6) / 31.0) - 0.5), 0.03) * step(0.6, hash12(floor(wpos.xz / 31.0)));
+		ice_col *= 1.0 - crack * 0.25 * step(px, 6.0);
+	}
 	vec3 lit_ice = ice_col * (fog_color * 0.45 + sun_col * 0.6 * max(sun_dir.y, 0.1) * (1.0 - night) + ambient * 0.1);
 	c = mix(c, lit_ice, ice);
 	ALBEDO = fogged(c, wpos);

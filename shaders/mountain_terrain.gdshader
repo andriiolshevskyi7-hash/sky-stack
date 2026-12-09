@@ -29,19 +29,19 @@ uniform bool rings = false;
 uniform bool has_feat = false;
 uniform sampler2D feat : filter_linear, repeat_disable;
 
-// The pixel-art style (PROMPT_MAP_STYLE), being tried out on the detail
-// patch round the Stone Tooth first (`style_rect` x0, z0, x1, z1, faded over
-// `style_fade`): the relief itself makes the cliffs (the patch's terraces
-// and gorge walls), the shader only colours it in big clean areas from the
-// zone concepts' palette: snow on whatever is gentle enough to hold it, rock
-// on the steep, light in three hard steps; the fir groves are FirForest's
-// trees (all of them in 3D), here only their average tone once they get
-// smaller than a few pixels.
+// The pixel-art style (PROMPT_MAP_STYLE) over the whole Valdmark map
+// (`style_rect` x0, z0, x1, z1, faded over `style_fade`): the relief itself
+// makes the cliffs (the detail's broken rock and gorge walls), the shader
+// only colours it in big clean areas from the zone concepts' palette: snow on
+// whatever is gentle enough to hold it, rock on the steep, light in three
+// hard steps; the fir groves are FirForest's trees (all of them in 3D), here
+// only their average tone once they get smaller than a few pixels.
 uniform bool style2 = false;
 uniform vec4 style_rect = vec4(0.0);
 uniform float style_fade = 600.0;
-// The detail patch (MountainWorld.VALDMARK_PATCH): r height, g fir groves,
-// over patch_rect (x0, z0, size, texels a side).
+// The fir groves over the detail's area (MountainWorld.VALDMARK_GROVES,
+// 15.6 m a texel: 1 where firs stand)
+uniform sampler2D grove_tex : filter_linear, repeat_disable;
 // the pixel-art textures (MountainWorld.TEXTURES, mipmapped in code)
 uniform sampler2D tex_snow : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_snow_rocks : filter_nearest_mipmap, repeat_enable;
@@ -58,27 +58,36 @@ const float TREE_PX = 22.0;
 
 varying vec3 wpos;
 
-float H(vec2 xz) {
-	vec2 u = patch_uv(xz);
-	if (in_patch(u)) return textureLod(patch_tex, u, 0.0).r;
-	return texture(hmap, xz / size + 0.5).r;
+float HC(vec2 xz) {
+	return textureLod(hmap, xz / size + 0.5, 0.0).r;
 }
 
-// The detail patch's faceted normal: the plane of the texel grid's
-// triangle the point lies in (one normal a face, so the light falls on each
-// face of a rock block in its own step - PROMPT_MOUNTAINS)
+float H(vec2 xz) {
+	return HC(xz) + det_res(xz);
+}
+
+// The detail's faceted normal: the plane of the texel grid's triangle the
+// point lies in (one normal a face, so the light falls on each face of a
+// rock block in its own step - PROMPT_MOUNTAINS). Only close up (the
+// detail's full weight there).
+float det_corner(ivec2 i, ivec2 m) {
+	ivec2 c = clamp(i, ivec2(0), m) * 2;
+	vec2 p = det_rect.xy + (vec2(c) + 0.5) * (det_rect.z / det_rect.w);
+	return HC(p) + texelFetch(det_tex, c, 0).r * 255.0 - 128.0;
+}
+
 vec3 facet_n(vec2 xz) {
 	// (over 2 x 2 texels: a texel's own triangles are slivers on a wall)
-	float N = patch_rect.w * 0.5;
-	vec2 t = patch_uv(xz) * N - 0.5;
+	float N = det_rect.w * 0.5;
+	vec2 t = det_uv(xz) * N - 0.25;
 	ivec2 i = ivec2(floor(t));
 	vec2 f = t - floor(t);
 	ivec2 m = ivec2(int(N) - 1);
-	float h00 = texelFetch(patch_tex, clamp(i, ivec2(0), m) * 2, 0).r;
-	float h10 = texelFetch(patch_tex, clamp(i + ivec2(1, 0), ivec2(0), m) * 2, 0).r;
-	float h01 = texelFetch(patch_tex, clamp(i + ivec2(0, 1), ivec2(0), m) * 2, 0).r;
-	float h11 = texelFetch(patch_tex, clamp(i + ivec2(1, 1), ivec2(0), m) * 2, 0).r;
-	float T = patch_rect.z / N;
+	float h00 = det_corner(i, m);
+	float h10 = det_corner(i + ivec2(1, 0), m);
+	float h01 = det_corner(i + ivec2(0, 1), m);
+	float h11 = det_corner(i + ivec2(1, 1), m);
+	float T = det_rect.z / N;
 	vec2 g = f.x + f.y < 1.0 ? vec2(h10 - h00, h01 - h00) : vec2(h11 - h01, h11 - h10);
 	return normalize(vec3(-g.x, T, -g.y));
 }
@@ -188,9 +197,9 @@ vec2 rot2(vec2 p, float a) {
 
 vec3 style2_col(vec3 w, float px, float pxg) {
 	float h = w.y;
-	vec2 pu = patch_uv(w.xz);
-	bool inp = in_patch(pu);
-	float tx = inp ? patch_rect.z / patch_rect.w : size / hn;
+	vec2 pu = det_uv(w.xz);
+	bool inp = in_det(pu);
+	float tx = inp ? det_rect.z / det_rect.w : size / hn;
 	// the light's normal: over a texel (or a pixel, far away)
 	float e = max(tx, pxg * 0.75);
 	vec3 n0 = normalize(vec3(H(w.xz - vec2(e, 0.0)) - H(w.xz + vec2(e, 0.0)), 2.0 * e, H(w.xz - vec2(0.0, e)) - H(w.xz + vec2(0.0, e))));
@@ -215,7 +224,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	c_rocks = mix(vec3(dot(c_rocks, vec3(0.3, 0.5, 0.2))), c_rocks, 0.7);
 	// near (a block a few pixels big): the faceted normal of the broken
 	// rock, each block's face its own
-	bool isnear = inp && pxg < tx * 0.6;
+	bool isnear = inp && pxg < tx * 0.6 && det_w(w.xz) > 0.999;
 	vec3 nf = isnear ? facet_n(w.xz) : n0;
 	// the rock texture denser close up (1.25 m a texel), projected on the
 	// face's own upright plane: its facing in eight fixed steps (stretch
@@ -272,6 +281,12 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 					rock = false;
 				}
 			}
+		} else if (wfar < 0.9 && nb.y < 0.8 && !cl
+				&& 0.5 * (H(w.xz + vec2(-fh.y, fh.x) * tx * 1.5) + H(w.xz - vec2(-fh.y, fh.x) * tx * 1.5)) - H(w.xz) > 2.5) {
+			// a crack between two blocks down a wall: too narrow to hold
+			// snow (it would run down the wall as a white stripe)
+			col = c_cliff;
+			rock = true;
 		} else if (sy < 0.6 + jit && !cl) {
 			col = coul < 0.45 && wfar > 0.5 ? c_slope : c_rocks;
 		}
@@ -310,7 +325,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
 	if (inp) {
-		float gv = textureLod(patch_tex, pu, 0.0).g;
+		float gv = textureLod(grove_tex, pu, 0.0).r;
 		float gw = max(fwidth(gv) * 0.5, 0.02);
 		float grove = smoothstep(0.5 - gw, 0.5 + gw, gv) * float(!rock);
 		// (a fir's size on screen: by its distance and the pixel's angle,

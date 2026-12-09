@@ -1,7 +1,7 @@
 class_name FirForest
 extends Node3D
 ## The fir woods of the Valdmark map (PROMPT_MAP_STYLE): single trees in
-## the detail patch's groves (MountainWorld.VALDMARK_PATCH, G: small woods
+## the detail's groves (MountainWorld.VALDMARK_GROVES: small woods
 ## with a crisp edge, snow between them), placed the same way every time
 ## (hashes of the ground position), in tiles of TILE metres. All of them are
 ## low-poly 3D firs as on zone_01 / zone_06: six ragged tiers with the
@@ -10,9 +10,8 @@ extends Node3D
 ## they read as trees in the pixel view, as on the concepts. There is no distance where they end: once a fir
 ## is under a few pixels the terrain shader lays the grove's average tone
 ## under it, so the woods fade into a patch of colour instead of ending in
-## a circle. (~10k trees in the 8 x 8 km patch; trial 1 ran 13k at 60 FPS.)
-## Tiles are worked out on worker threads, a few at a time. For now only in
-## the style's trial area (`area`, round the Stone Tooth).
+## a circle. Tiles are worked out on worker threads, a few at a time, over
+## the whole battle area (`area`), and freed again past DROP.
 
 const TILE := 512.0
 const SPACING := 22.0 # metres between tree spots (jittered grid)
@@ -21,6 +20,7 @@ const NEAR := 6000.0 # (past it a fir is a few pixels: the ground shows the grov
 const TREE_H := 34.0 # height of a fir at scale 1
 const MAX_JOBS := 4
 const FAR_LOD := 1100.0 # metres: past it a tile's firs take the cheap mesh
+const DROP := NEAR + 3.0 * TILE
 
 var mw: MountainWorld
 var area := Rect2()
@@ -33,13 +33,14 @@ var fir_far: ArrayMesh # (fewer tiers and teeth, beyond FAR_LOD)
 var fir_mat: ShaderMaterial
 ## Firs drawn this frame (debug readout).
 var shown_n := 0
+var _frame := 0
 
 
 func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 	mw = p_mw
 	_clear()
 	area = p_area
-	if area.size == Vector2.ZERO or mw.patch_groves.is_empty():
+	if area.size == Vector2.ZERO or mw.groves.is_empty():
 		area = Rect2()
 		return
 	if fir_mesh == null:
@@ -48,12 +49,8 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 		fir_mat = ShaderMaterial.new()
 		fir_mat.shader = preload("res://shaders/fir.gdshader")
 		fir_mat.set_shader_parameter("tex_needles", MountainWorld.pixel_texture("res://assets/terrain/tex/tex_fir_needles.png"))
-	# the valley haze over the firs too (the patch's heights)
-	var pr := MountainWorld.patch_rect()
-	fir_mat.set_shader_parameter("has_patch", true)
-	fir_mat.set_shader_parameter("patch_tex", mw.patch_tex)
-	fir_mat.set_shader_parameter("patch_rect", Vector4(pr.position.x, pr.position.y, MountainWorld.PATCH_SIZE, float(MountainWorld.PATCH_N)))
-	fir_mat.set_shader_parameter("valley_mist", mw.valley_mist)
+	# the valley haze over the firs too
+	mw.set_detail_params(fir_mat)
 
 
 func _clear() -> void:
@@ -72,11 +69,10 @@ func _exit_tree() -> void:
 	_jobs.clear()
 
 
-## Grove 0..1 at a world point (the patch's G channel, bilinear); a
-## tree stands where it is over 0.5.
+## Grove 0..1 at a world point (bilinear); a tree stands where it is over
+## 0.5.
 func density(x: float, z: float) -> float:
-	var g := mw.patch_height(x, z, mw.patch_groves)
-	return 0.0 if is_nan(g) else g
+	return mw.grove(x, z)
 
 
 static func _h(x: int, z: int, s: int) -> float:
@@ -123,8 +119,8 @@ func _make_tile(key: Vector2i) -> void:
 
 
 func _process(_delta: float) -> void:
-	shown_n = 0
 	if area.size == Vector2.ZERO or not is_visible_in_tree():
+		shown_n = 0
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -140,6 +136,20 @@ func _process(_delta: float) -> void:
 		_jobs.erase(key)
 		var r: Array = ready[key]
 		tiles[key] = _tile_nodes(r[0], r[1], r[2])
+	# (the tiles round the eye looked over every few frames, or at once when
+	# new ones came in)
+	_frame += 1
+	if _frame % 4 != 0 and ready.is_empty():
+		return
+	var drop := []
+	for key: Vector2i in tiles:
+		var rr := Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)
+		if _dist(rr, cp, tiles[key]["y"]) > DROP:
+			drop.append(key)
+	for key: Vector2i in drop:
+		tiles[key]["mi"].queue_free()
+		tiles.erase(key)
+	shown_n = 0
 	# tiles to work out: the nearest missing ones within NEAR
 	var reach := NEAR + TILE
 	var k0 := Vector2i(floor((cp.x - reach) / TILE), floor((cp.z - reach) / TILE))

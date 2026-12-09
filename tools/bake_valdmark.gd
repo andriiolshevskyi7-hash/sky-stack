@@ -4,13 +4,14 @@ extends SceneTree
 ##   assets/terrain/valdmark_height.res  heights, half floats (RH)
 ##   assets/terrain/valdmark_feat.res    river / open water / sea fog (RGBA8)
 ##   assets/terrain/valdmark_trees.res   fir density (L8)
-##   assets/terrain/valdmark_patch.res   the style's trial area round the Stone
-##                                       Tooth: heights, groves (RGF, 7.8 m)
-## Run after changing the generator:
+##   assets/terrain/valdmark_detail.res  the 7.8 m detail over the battle area:
+##                                       what the heights miss, 1 m steps (R8)
+##   assets/terrain/valdmark_groves.res  fir groves, 15.6 m (L8)
+## Run after changing the generator (about fifteen minutes):
 ##   godot --headless --script res://tools/bake_valdmark.gd
-## Only the fir density, or only the trial patch, from the heights of the last bake:
-##   godot --headless --script res://tools/bake_valdmark.gd -- --trees-only
-##   godot --headless --script res://tools/bake_valdmark.gd -- --patch-only
+## Only the detail again, from the coarse heights of the last full run:
+##   godot --headless --script res://tools/bake_valdmark.gd -- --detail-only
+## Only save what the generator last wrote:  ... -- --no-gen
 
 
 func _init() -> void:
@@ -18,40 +19,25 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var gen := ProjectSettings.globalize_path("res://tools/gen_valdmark.py")
 	var out: Array = []
-	var trees_only := "--trees-only" in OS.get_cmdline_user_args()
-	var patch_only := "--patch-only" in OS.get_cmdline_user_args()
-	var flags := ["--trees-only"] if trees_only else (["--patch-only"] if patch_only else [])
-	print("bake: gen_valdmark.py (about two minutes)")
-	if OS.execute("python3", [gen, dir] + flags, out, true) != 0:
+	var flags := ["--detail-only"] if "--detail-only" in OS.get_cmdline_user_args() else []
+	print("bake: gen_valdmark.py")
+	if "--no-gen" not in OS.get_cmdline_user_args() and OS.execute("python3", [gen, dir] + flags, out, true) != 0:
 		push_error("gen_valdmark.py failed: %s" % str(out))
 		quit(1)
 		return
 	var hn := MountainWorld.VALDMARK_HN
 	var fn := MountainWorld.VALDMARK_FN
-	var pn := MountainWorld.PATCH_N
-	if not trees_only:
-		var pb := FileAccess.get_file_as_bytes(dir + "/patch.f32")
-		if pb.size() != pn * pn * 8:
-			push_error("bake: wrong patch size %d" % pb.size())
-			quit(1)
-			return
-		var pimg := Image.create_from_data(pn, pn, false, Image.FORMAT_RGF, pb)
-		var e4 := ResourceSaver.save(pimg, MountainWorld.VALDMARK_PATCH, ResourceSaver.FLAG_COMPRESS)
-		if patch_only:
-			print("bake: patch saved (%d)" % e4)
-			quit(0 if e4 == OK else 1)
-			return
+	var dn := MountainWorld.DETAIL_N
+	var db := FileAccess.get_file_as_bytes(dir + "/detail.u8")
+	var gb := FileAccess.get_file_as_bytes(dir + "/groves.u8")
 	var tb := FileAccess.get_file_as_bytes(dir + "/trees.u8")
-	if tb.size() != fn * fn:
-		push_error("bake: wrong trees size %d" % tb.size())
+	if db.size() != dn * dn or gb.size() != dn * dn / 4 or tb.size() != fn * fn:
+		push_error("bake: wrong detail / groves / trees size %d %d %d" % [db.size(), gb.size(), tb.size()])
 		quit(1)
 		return
-	var trees := Image.create_from_data(fn, fn, false, Image.FORMAT_L8, tb)
-	var e3 := ResourceSaver.save(trees, MountainWorld.VALDMARK_TREES, ResourceSaver.FLAG_COMPRESS)
-	if trees_only:
-		print("bake: trees saved (%d)" % e3)
-		quit(0 if e3 == OK else 1)
-		return
+	var e4 := ResourceSaver.save(Image.create_from_data(dn, dn, false, Image.FORMAT_R8, db), MountainWorld.VALDMARK_DETAIL, ResourceSaver.FLAG_COMPRESS)
+	var e5 := ResourceSaver.save(Image.create_from_data(dn / 2, dn / 2, false, Image.FORMAT_L8, gb), MountainWorld.VALDMARK_GROVES, ResourceSaver.FLAG_COMPRESS)
+	var e3 := ResourceSaver.save(Image.create_from_data(fn, fn, false, Image.FORMAT_L8, tb), MountainWorld.VALDMARK_TREES, ResourceSaver.FLAG_COMPRESS)
 	var hb := FileAccess.get_file_as_bytes(dir + "/height.f32")
 	var fb := FileAccess.get_file_as_bytes(dir + "/feat.u8")
 	if hb.size() != hn * hn * 4 or fb.size() != fn * fn * 4:
@@ -63,5 +49,5 @@ func _init() -> void:
 	var e1 := ResourceSaver.save(img, MountainWorld.VALDMARK_HEIGHT, ResourceSaver.FLAG_COMPRESS)
 	var feat := Image.create_from_data(fn, fn, false, Image.FORMAT_RGBA8, fb)
 	var e2 := ResourceSaver.save(feat, MountainWorld.VALDMARK_FEAT, ResourceSaver.FLAG_COMPRESS)
-	print("bake: saved (%d, %d, %d)" % [e1, e2, e3])
-	quit(0 if e1 == OK and e2 == OK and e3 == OK else 1)
+	print("bake: saved (%d, %d, %d, %d, %d)" % [e1, e2, e3, e4, e5])
+	quit(0 if e1 == OK and e2 == OK and e3 == OK and e4 == OK and e5 == OK else 1)

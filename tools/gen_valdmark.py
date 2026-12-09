@@ -254,14 +254,15 @@ class Map:
         rw = []
         for p in self.river:
             g = ((p[0] + 32000) / G, (p[1] + 32000) / G)
-            w = 105.0 + 25 * np.sin(p[0] / 2300.0)
+            # (300..500 m across, PROMPT_MAP_STYLE step 3)
+            w = 190.0 + 45.0 * np.sin(p[0] / 2300.0) + 15.0 * np.sin(p[0] / 900.0 + 1.0)
             if GORGE_X[0] <= g[0] <= GORGE_X[1]:
                 w = 62.0 + 10 * np.sin(p[0] / 700.0)
             for ice in ICE_FIELDS:
                 w = max(w, 330.0 * (1 - smooth(900, 2200, np.hypot(p[0] - wx(ice[0]), p[1] - wx(ice[1])))))
             for b in BRIDGES:
-                w = w - max(w - 95.0, 0.0) * (1.0 - smooth(250, 900, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
-            w = max(w, 105 + 400 * (1 - smooth(0, 2500, p[0] - wx(29))))  # the mouth widens
+                w = w - max(w - 150.0, 0.0) * (1.0 - smooth(250, 900, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
+            w = max(w, 190 + 400 * (1 - smooth(0, 2500, p[0] - wx(29))))  # the mouth widens
             rw.append(w)
         self.rw_v = np.array(rw)
         self.rd, self.rs, self.rw = path_dist(self.X, self.Z, self.river, self.rw_v)
@@ -308,6 +309,15 @@ class Map:
         foot = ridged(n, qx / 3800.0 + 5, qz / 3800.0, 4)
         roll = ridged(n, qx / 5200.0 - 13, qz / 5200.0 + 2, 3)
         hills = 70.0 * (0.5 + 0.5 * self.lownoise) + 120.0 * roll * roll + 420.0 * smooth(0.0, 0.6, mm) * foot
+        # (step 3) the foothills reach far out towards the river in spurs,
+        # the plains are never bare: hills, ridges, low rocky heights
+        jy2 = 1.4 * jy
+        spur = np.maximum(smooth(51.0, 66.0, self.GY + jy2), smooth(45.0, 30.0, self.GY + jy2)) * smooth(24.0, 34.0, gx)
+        spur *= smooth(0.35, 0.6, 0.5 + 0.5 * fbm(n, self.X / 9000.0 + 17, self.Z / 9000.0 - 3, 2) + 0.25 * smooth(0.0, 0.5, mm))
+        ridge = ridged(n, qx / 2600.0 + 44, qz / 2600.0 - 9, 4)
+        rocky = smooth(0.62, 0.8, 0.5 + 0.5 * fbm(n, self.X / 5200.0 - 61, self.Z / 5200.0 + 13, 3)) * ridged(n, qx / 1100.0 + 2, qz / 1100.0 + 71, 3)
+        plain = 1.0 - smooth(0.2, 0.7, mm)
+        hills = hills + 520.0 * spur * np.power(foot, 1.3) + plain * (90.0 * ridge * ridge + 230.0 * rocky * rocky)
         h = 100.0 + hills + amp * (0.18 + 0.82 * m * m) * np.power(r, 1.7) * smooth(0.12, 0.85, mm) ** 1.5
         return h
 
@@ -359,11 +369,21 @@ class Map:
         gx_r = GX
         in_gorge = smooth(GORGE_X[0] - 1.5, GORGE_X[0] + 1.0, gx_r)
         fp = 72.0 + 4.0 * fine
-        w_plain = 900.0 + 300.0 * self.lownoise
-        k_plain = 1.0 - smooth(w_plain, w_plain + 2600.0, self.rd)
+        w_plain = 450.0 + 250.0 * self.lownoise
+        k_plain = 1.0 - smooth(w_plain, w_plain + 1600.0, self.rd)
+        # (step 3) stretches where the river runs between rocky banks: no
+        # floodplain, the land stands in cliffs at the water's edge - not at
+        # the bridges, the pontoon, the ice fields or the mouth
+        rb = smooth(0.15, 0.35, fbm(n, self.rs * 22.0, self.rs * 0.0 + 5.0, 2) + 0.3 * self.lownoise)
+        for pp in BRIDGES + ICE_FIELDS + [(58, 49), HARBOUR]:
+            rb = rb * smooth(1500.0, 3200.0, np.hypot(X - wx(pp[0]), Z - wx(pp[1])))
+        rb = rb * smooth(wx(36.0), wx(40.0), X)
+        k_plain = k_plain * (1.0 - rb * smooth(self.rw + 30.0, self.rw + 120.0, self.rd))
         k_gorge = 1.0 - smooth(self.rw + 140.0, self.rw + 520.0, self.rd)
         kv = k_plain * (1.0 - in_gorge) + k_gorge * in_gorge
         h = h + (fp - h) * kv
+        cliff = (50.0 + 70.0 * (0.5 + 0.5 * fine)) * smooth(self.rw - 10.0, self.rw + 50.0, self.rd) * (1.0 - smooth(self.rw + 700.0, self.rw + 1600.0, self.rd))
+        h = np.maximum(h, h + (fp + cliff - h) * rb * (1.0 - in_gorge) * (1.0 - smooth(self.rw + 200.0, self.rw + 900.0, self.rd)))
         bed = WATER_Y - 14.0 * (1.0 - (self.rd / np.maximum(self.rw, 1.0)) ** 2)
         bank = 1.0 - smooth(self.rw * 0.85, self.rw * 1.15, self.rd)
         h = h + (np.minimum(h, bed) - h) * bank
@@ -482,6 +502,7 @@ class Map:
 PATCH_C = (91.0, 34.0)
 PATCH_SIZE = 8000.0
 PATCH_N = 1024
+PATCH_C_W = (-32000.0 + PATCH_C[0] * 640.0, -32000.0 + PATCH_C[1] * 640.0)
 
 
 def patch_axes():
@@ -619,6 +640,9 @@ def broken_rock(out, n, X, Z, T):
 
 
 def make_patch(h):
+    """The trial area's own relief (approved in trial 8): the winding gorge
+    of mission 14 with its branches, the Stone Tooth. Returns it and its
+    blend weight."""
     n = Perlin(SEED + 5)
     xs, zs = patch_axes()
     X, Z = np.meshgrid(xs, zs)
@@ -663,27 +687,180 @@ def make_patch(h):
         bdd = np.maximum(bd + 0.7 * jag - bhw, 0.0)
         bw = bfl + wall_profile(bdd, n, X, Z, 0.8) + np.maximum(rough, -40.0) * smooth(60.0, 250.0, bd)
         out = np.minimum(out, np.where(bd + 0.7 * jag < bhw, bfl, bw))
-    # the steep rock broken into blocks with ledges (PROMPT_MOUNTAINS)
-    out, rockw = broken_rock(out, n, X, Z, T)
-    # fade into the coarse map at the edges
+    # (the blocks, the groves and the fade come in make_detail, over the
+    # whole map; here the trial's own relief and its weight: 1 inside, 0
+    # at its edge, over 800 m)
     e = np.minimum.reduce([X - xs[0], xs[-1] - X, Z - zs[0], zs[-1] - Z])
-    out = hc + (out - hc) * smooth(0.0, 800.0, e)
-    out = np.maximum(out, WATER_Y + 5.0)
-    # groves of firs: patches with crisp edges on the valley floors and the
-    # gentler slopes, below the tree line; snow between them
-    gz, gx = np.gradient(out, T)
-    ny = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
-    ny = 0.25 * (ny + np.roll(ny, 1, 0) + np.roll(ny, 1, 1) + np.roll(ny, (1, 1), (0, 1)))
-    gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
-    tr = smooth(-0.16, -0.02, gr) * smooth(0.6, 0.7, ny) * (1.0 - smooth(1500.0, 1750.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
-    # firs on the ledges and block tops of the broken rock (singly, in
-    # clumps of 2..5): flat spots, small noise clumps, below the tree line
+    return out.astype(np.float32), smooth(0.0, 800.0, e).astype(np.float32)
+
+
+# ------------------------------------------------------------------ the detail map
+# Step 3: the approved style's relief over the whole 64 x 64 km battle area
+# at 7.8 m a texel: the coarse map (bilinear) plus jagged rock on the high
+# ground and the broken rock (blocks with ledges, cracks) on all the steep
+# ground; the trial area keeps its own relief (the winding gorge, the
+# Tooth). Worked out in 8 km chunks on all cores. Then the coarse map takes
+# the detail's 4 x 4 means over the battle area, and what the coarse map
+# (as stored: half floats, bilinear) misses is kept as the residual, one
+# byte a texel (1 m steps, +-127 m): the GPU and the CPU both add it back.
+
+DN = 8192
+DSIZE = 64000.0
+DT = DSIZE / DN
+DCH = 1024
+DPAD = 48
+_G = {}
+
+
+def _detail_axes(i0, n):
+    return -DSIZE / 2 + (np.arange(i0, i0 + n) + 0.5) * DT
+
+
+def _sample_grid(a, x0, cell, X, Z):
+    """Bilinear sample of a grid `a` whose texel 0 centre is at x0 + cell/2."""
+    u = (X - x0) / cell - 0.5
+    v = (Z - x0) / cell - 0.5
+    N = a.shape[0]
+    xi = np.clip(np.floor(u).astype(int), 0, N - 2)
+    yi = np.clip(np.floor(v).astype(int), 0, N - 2)
+    fx = np.clip(u - xi, 0, 1)
+    fy = np.clip(v - yi, 0, 1)
+    return (a[yi, xi] * (1 - fx) + a[yi, xi + 1] * fx) * (1 - fy) + (a[yi + 1, xi] * (1 - fx) + a[yi + 1, xi + 1] * fx) * fy
+
+
+def _detail_job(cij):
+    ci, cj = cij
+    n = Perlin(SEED + 5)
+    N = DCH + 2 * DPAD
+    xs = _detail_axes(cj * DCH - DPAD, N)
+    zs = _detail_axes(ci * DCH - DPAD, N)
+    X, Z = np.meshgrid(xs, zs)
+    h = _G["h"]
+    hc = sample_bilinear(h, X, Z)
+    gz, gx = np.gradient(hc, DT)
+    slc = np.hypot(gx, gz)
+    # jagged rock on the high ground and on the steep (zone_06): fine
+    # ridged noise the coarse map cannot hold
+    qx = X + 420.0 * fbm(n, X / 2600.0 + 7, Z / 2600.0, 2)
+    qz = Z + 420.0 * fbm(n, X / 2600.0 - 4, Z / 2600.0 + 9, 2)
+    r2 = ridged(n, qx / 600.0 - 6, qz / 600.0 + 3, 3)
+    rough = (r2 - 0.45) * 90.0 + 40.0 * fbm(n, X / 350.0 + 1, Z / 350.0 - 3, 2)
+    macro = hc + (r2 - 0.45) * 170.0 * smooth(1100.0, 1900.0, hc) + rough * smooth(0.45, 1.0, slc) * smooth(WATER_Y + 60.0, WATER_Y + 250.0, hc)
+    # (step 3) the low ground is never a bare plain: hill ridges ~1.5 km
+    # apart, balkas cut between them, low rocky knolls here and there;
+    # not on the river's floodplain, the pass road or the flat sites
+    rd = _sample_grid(_G["rd"], -TOTAL / 2, CELL, X, Z)
+    rw = _sample_grid(_G["rw"], -TOTAL / 2, CELL, X, Z)
+    pdd = _sample_grid(_G["pd"], -TOTAL / 2, CELL, X, Z)
+    rr = ridged(n, qx / 1500.0 + 31, qz / 1500.0 - 17, 3)
+    hl = 120.0 * rr * rr + 35.0 * fbm(n, X / 650.0 - 8, Z / 650.0 + 5, 2)
+    balka = smooth(0.84, 0.97, ridged(n, qx / 2100.0 - 50, qz / 2100.0 + 8, 2))
+    knoll = smooth(0.6, 0.8, 0.5 + 0.5 * fbm(n, X / 3000.0 + 5, Z / 3000.0 - 2, 2)) * ridged(n, qx / 700.0 + 12, qz / 700.0 - 40, 3) ** 2
+    lowk = smooth(rw + 150.0, rw + 700.0, rd) * (1.0 - smooth(700.0, 1100.0, hc)) * smooth(WATER_Y + 15.0, WATER_Y + 70.0, hc)
+    lowk = lowk * smooth(900.0, 1800.0, pdd) * smooth(1200.0, 2600.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
+    for p in (CITADEL, HARBOUR):
+        lowk = lowk * smooth(900.0, 1600.0, np.hypot(X - wx(p[0]), Z - wx(p[1])))
+    macro = macro + lowk * (hl + 150.0 * knoll - 50.0 * balka)
+    # the trial area's own relief, blended in over its last 800 m
+    pm, pw = _G["patch"], _G["patch_w"]
+    px0 = PATCH_C_W[0] - PATCH_SIZE / 2
+    pz0 = PATCH_C_W[1] - PATCH_SIZE / 2
+    if xs[-1] > px0 and xs[0] < px0 + PATCH_SIZE and zs[-1] > pz0 and zs[0] < pz0 + PATCH_SIZE:
+        u = (X - px0) / PATCH_SIZE * PATCH_N - 0.5
+        v = (Z - pz0) / PATCH_SIZE * PATCH_N - 0.5
+        inside = (u > 0) & (v > 0) & (u < PATCH_N - 1) & (v < PATCH_N - 1)
+        xi = np.clip(np.floor(u).astype(int), 0, PATCH_N - 2)
+        yi = np.clip(np.floor(v).astype(int), 0, PATCH_N - 2)
+        fx = np.clip(u - xi, 0, 1)
+        fy = np.clip(v - yi, 0, 1)
+        def bl(a):
+            return (a[yi, xi] * (1 - fx) + a[yi, xi + 1] * fx) * (1 - fy) + (a[yi + 1, xi] * (1 - fx) + a[yi + 1, xi + 1] * fx) * fy
+        w = np.where(inside, bl(pw), 0.0)
+        macro = macro + (bl(pm) - macro) * w
+    out, rockw = broken_rock(macro, n, X, Z, DT)
+    # the detail fades out at the battle area's edge (outside: coarse only)
+    e = np.minimum.reduce([X + DSIZE / 2, DSIZE / 2 - X, Z + DSIZE / 2, DSIZE / 2 - Z])
+    out = hc + (out - hc) * smooth(200.0, 1200.0, e)
+    # the flat sites and the water stay as the coarse map has them
+    out = np.where(hc < WATER_Y + 3.0, np.minimum(out, hc), out)
+    for (c, r, fh) in FLATS:
+        k = 1.0 - smooth(r * 0.75, r * 1.2, np.hypot(X - wx(c[0]), Z - wx(c[1])))
+        out = out + (hc - out) * k
+    tr = detail_groves(out, rockw, X, Z, n)
+    s = slice(DPAD, DPAD + DCH)
+    return ci, cj, out[s, s].astype(np.float32), tr[s, s]
+
+
+def detail_groves(out, rockw, X, Z, n):
+    """Fir groves (0..1) at 7.8 m: patches with crisp edges on the valley
+    floors and the gentler slopes below the tree line, a belt along the
+    river, firs on the ledges of the broken rock; none on the water, the
+    flat sites or our airfield's clearing."""
+    gz, gx = np.gradient(out, DT)
     nyl = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
+    ny = 0.25 * (nyl + np.roll(nyl, 1, 0) + np.roll(nyl, 1, 1) + np.roll(nyl, (1, 1), (0, 1)))
+    gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
+    line = 1.0 - smooth(1500.0, 1750.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2))
+    # woods by districts (wooded valleys and slopes, open snowfields
+    # between them), groves inside a district
+    zone = fbm(n, X / 2600.0 - 70, Z / 2600.0 + 15, 2)
+    gr = gr + 0.35 * zone
+    tr = smooth(0.06, 0.2, gr) * smooth(0.6, 0.7, ny) * line
     clump = smooth(0.25, 0.4, fbm(n, X / 60.0 + 90, Z / 60.0 - 31, 2))
-    ledge = smooth(0.5, 0.9, rockw) * smooth(0.86, 0.93, nyl) * clump * (1.0 - smooth(1450.0, 1650.0, out))
-    tr = np.maximum(tr, ledge)
-    tr *= smooth(0.0, 600.0, e)
-    return out.astype(np.float32), tr.astype(np.float32)
+    tr = np.maximum(tr, smooth(0.5, 0.9, rockw) * smooth(0.86, 0.93, nyl) * clump * (1.0 - smooth(1450.0, 1650.0, out)))
+    rd = _sample_grid(_G["rd"], -TOTAL / 2, CELL, X, Z)
+    rw = _sample_grid(_G["rw"], -TOTAL / 2, CELL, X, Z)
+    belt = smooth(rw + 50.0, rw + 160.0, rd) * (1.0 - smooth(600.0, 1100.0, rd)) * smooth(-0.15, 0.0, gr)
+    tr = np.maximum(tr, belt * smooth(0.6, 0.7, ny) * line)
+    tr = tr * smooth(rw + 30.0, rw + 70.0, rd) * (out > WATER_Y + 4.0)
+    for (c, r, fh) in FLATS:
+        tr = tr * smooth(r * 0.55, r * 0.8, np.hypot(X - wx(c[0]), Z - wx(c[1])))
+    tr = tr * smooth(650.0, 900.0, np.hypot((X - wx(AIRFIELD[0])) * 0.8, Z - wx(AIRFIELD[1])))
+    for p in (HARBOUR, CITADEL):
+        tr = tr * smooth(900.0, 1300.0, np.hypot(X - wx(p[0]), Z - wx(p[1])))
+    return (tr >= 0.5).astype(np.uint8) * 255
+
+
+def make_detail(h, m, out_dir):
+    """The detail map; returns the coarse map with the battle area replaced
+    by the detail's means, writes detail.u8 (residual) and groves.u8."""
+    import multiprocessing as mp
+    print("gen: detail (patch)")
+    pm, pw = make_patch(h)
+    _G.update(h=h, patch=pm, patch_w=pw, rd=m.rd, rw=m.rw, pd=m.pd)
+    nc = DN // DCH
+    det = np.zeros((DN, DN), np.float32)
+    gro = np.zeros((DN, DN), np.uint8)
+    jobs = [(i, j) for i in range(nc) for j in range(nc)]
+    print("gen: detail, %d chunks" % len(jobs))
+    with mp.get_context("fork").Pool(4) as pool:
+        for k, (ci, cj, o, t) in enumerate(pool.imap_unordered(_detail_job, jobs)):
+            det[ci * DCH:(ci + 1) * DCH, cj * DCH:(cj + 1) * DCH] = o
+            gro[ci * DCH:(ci + 1) * DCH, cj * DCH:(cj + 1) * DCH] = t
+            if k % 8 == 7:
+                print("gen: detail %d/%d" % (k + 1, len(jobs)))
+    # the coarse map over the battle area: the detail's 4 x 4 means
+    i0 = int(round((TOTAL / 2 - DSIZE / 2) / CELL))
+    hn = DN // 4
+    h2 = h.copy()
+    h2[i0:i0 + hn, i0:i0 + hn] = det.reshape(hn, 4, hn, 4).mean(axis=(1, 3))
+    hq = h2.astype(np.float16).astype(np.float64)
+    # the residual against the coarse map as stored (half floats, bilinear)
+    res = np.zeros((DN, DN), np.uint8)
+    clipped = 0
+    for r0 in range(0, DN, 512):
+        zs = _detail_axes(r0, 512)
+        X, Z = np.meshgrid(_detail_axes(0, DN), zs)
+        d = det[r0:r0 + 512].astype(np.float64) - sample_bilinear(hq, X, Z)
+        clipped += int(np.sum(np.abs(d) > 127.0))
+        res[r0:r0 + 512] = np.clip(np.round(d), -127, 127).astype(np.int16) + 128
+    print("gen: residual clipped on %.3f%% of texels" % (100.0 * clipped / DN / DN))
+    res.tofile(os.path.join(out_dir, "detail.u8"))
+    # groves at half the resolution (15.6 m): a cell holds firs if any of
+    # its four does
+    g2 = gro.reshape(DN // 2, 2, DN // 2, 2).max(axis=(1, 3))
+    g2.tofile(os.path.join(out_dir, "groves.u8"))
+    return h2.astype(np.float32)
 
 
 def erode(h, out_dir):
@@ -700,32 +877,25 @@ def erode(h, out_dir):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
-    if "--patch-only" in sys.argv:
-        fin = np.fromfile(os.path.join(out, "height.f32"), np.float32).reshape(HN, HN).astype(np.float64)
-        ph, pt = make_patch(fin)
-        np.stack([ph, pt], -1).astype(np.float32).tofile(os.path.join(out, "patch.f32"))
-        print("gen: patch done, %.0f..%.0f m" % (ph.min(), ph.max()))
-        return
     m = Map()
-    if "--trees-only" in sys.argv:
-        fin = np.fromfile(os.path.join(out, "height.f32"), np.float32).reshape(HN, HN).astype(np.float64)
-        m.trees(fin).tofile(os.path.join(out, "trees.u8"))
-        print("gen: trees done")
-        return
-    base = m.mountains()
-    print("gen: shape")
-    pre = m.shape(base)
-    if os.environ.get("NO_ERODE"):
-        fin = pre
+    if "--detail-only" in sys.argv:
+        # the detail again, from the coarse map of the last full run
+        fin = np.fromfile(os.path.join(out, "height_pre.f32"), np.float32).reshape(HN, HN).astype(np.float64)
     else:
-        print("gen: erode")
-        fin = m.shape(erode(pre, out))
-    fin.astype(np.float32).tofile(os.path.join(out, "height.f32"))
-    m.features(fin).tofile(os.path.join(out, "feat.u8"))
-    m.trees(fin).tofile(os.path.join(out, "trees.u8"))
-    ph, pt = make_patch(fin)
-    np.stack([ph, pt], -1).astype(np.float32).tofile(os.path.join(out, "patch.f32"))
-    print("gen: done, %.0f..%.0f m" % (fin.min(), fin.max()))
+        base = m.mountains()
+        print("gen: shape")
+        pre = m.shape(base)
+        if os.environ.get("NO_ERODE"):
+            fin = pre
+        else:
+            print("gen: erode")
+            fin = m.shape(erode(pre, out))
+        fin.astype(np.float32).tofile(os.path.join(out, "height_pre.f32"))
+    h2 = make_detail(fin, m, out).astype(np.float64)
+    h2.astype(np.float32).tofile(os.path.join(out, "height.f32"))
+    m.features(h2).tofile(os.path.join(out, "feat.u8"))
+    m.trees(h2).tofile(os.path.join(out, "trees.u8"))
+    print("gen: done, %.0f..%.0f m" % (h2.min(), h2.max()))
 
 
 if __name__ == "__main__":
