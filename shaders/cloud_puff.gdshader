@@ -41,16 +41,14 @@ void fragment() {
 	vec3 wp = centre + n * rad;
 	if (pixel_style) {
 		if (wp.y < base_y) discard;
+		// lit per cloud, not per puff (no row of balls): the tone follows the
+		// height in the whole cloud, the sun side a little brighter
 		vec3 ld = light_dir();
-		float b = steps3(max(dot(n, ld) * 0.5 + 0.5, 0.0) * mix(0.55, 1.0, light_strength()) - 0.08 + (seed - 0.5) * 0.12);
+		float hf = clamp((wp.y - base_y) / max(ch, 1.0), 0.0, 1.0);
+		vec3 ns = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.6));
+		float b = steps3((0.1 + 0.9 * hf) * (0.75 + 0.25 * dot(ns, ld)) * mix(0.6, 1.0, light_strength()) + 0.02 + (seed - 0.5) * 0.06);
 		vec3 lt = mix(vec3(1.0), light_tint(), 0.5);
 		vec3 cc = b > 1.5 ? vec3(0.95, 0.94, 0.99) * lt : (b > 0.5 ? vec3(0.78, 0.78, 0.92) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
-		// each puff's edge a tone down (the cauliflower outline of the
-		// concepts' clouds), seen from anywhere
-		float rim = step(0.82, dot(d, d));
-		cc = mix(cc, b > 1.5 ? vec3(0.78, 0.78, 0.92) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8), rim);
-		// the belly a tone darker near the flat base
-		cc = mix(cc, vec3(0.58, 0.6, 0.8), step(wp.y - base_y, ch * 0.12) * step(b, 1.5) * 0.6);
 		// a grey sky greys them too
 		cc = mix(cc, vec3(dot(cc, vec3(0.33))) * vec3(0.86, 0.88, 0.93), overcast * 0.7);
 		ALBEDO = fogged(day_tint(cc), wp);

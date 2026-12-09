@@ -43,6 +43,12 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 		fir_mesh = make_fir_mesh()
 		fir_mat = ShaderMaterial.new()
 		fir_mat.shader = preload("res://shaders/fir.gdshader")
+	# the valley haze over the firs too (the patch's heights)
+	var pr := MountainWorld.patch_rect()
+	fir_mat.set_shader_parameter("has_patch", true)
+	fir_mat.set_shader_parameter("patch_tex", mw.patch_tex)
+	fir_mat.set_shader_parameter("patch_rect", Vector4(pr.position.x, pr.position.y, MountainWorld.PATCH_SIZE, float(MountainWorld.PATCH_N)))
+	fir_mat.set_shader_parameter("valley_mist", mw.valley_mist)
 
 
 func _clear() -> void:

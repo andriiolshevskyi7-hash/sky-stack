@@ -72,6 +72,9 @@ var forest: FirForest
 var patch := PackedFloat32Array()
 var patch_groves := PackedFloat32Array()
 var patch_tex: ImageTexture
+## Low haze in the valleys (0 clear .. 1), the map's own (missions: clear
+## ones set 0); see shaders/valley_mist.gdshaderinc.
+var valley_mist := 1.0
 
 
 ## A pixel-art texture with mipmaps (each level a block's average: far away
@@ -120,6 +123,8 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		for i in PATCH_N * PATCH_N:
 			patch[i] = pf[i * 2]
 			patch_groves[i] = pf[i * 2 + 1]
+		# (with mipmaps: the valley haze reads the mean height round a point)
+		pimg.generate_mipmaps()
 		patch_tex = ImageTexture.create_from_image(pimg)
 	else:
 		size = SIZE
@@ -172,6 +177,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	if valdmark:
 		for k: String in TEXTURES:
 			tmat.set_shader_parameter(k, pixel_texture(TEXTURES[k]))
+	tmat.set_shader_parameter("valley_mist", valley_mist if valdmark else 0.0)
 	tmat.set_shader_parameter("has_patch", valdmark)
 	tmat.set_shader_parameter("patch_tex", patch_tex if valdmark else null)
 	tmat.set_shader_parameter("patch_rect", Vector4(pr.position.x, pr.position.y, PATCH_SIZE, float(PATCH_N)))
@@ -473,34 +479,10 @@ func _build_clouds() -> void:
 	rng.seed = _seed * 7 + 3
 	var specs: Array = []
 	var spread := 34000.0 if valdmark else 16000.0
-	for c in (420 if valdmark else 110):
-		var a := rng.randf() * TAU
-		var dist := sqrt(rng.randf()) * spread
-		var cx := cos(a) * dist
-		var cz := sin(a) * dist
-		var base := rng.randf_range(1500.0, 3800.0)
-		var w := rng.randf_range(260.0, 720.0)
-		var hgt := w * rng.randf_range(0.45, 0.8)
-		var n := int(w / 14.0)
-		if valdmark:
-			# the concepts' clouds: long flat banks, low tops, flat bases
-			# (the shader cuts every puff off at the base), many small puffs
-			w = rng.randf_range(500.0, 1400.0)
-			hgt = w * rng.randf_range(0.1, 0.18)
-			n = int(w / 8.0)
-		for i in n:
-			# a dome: bigger puffs low and in the middle, a flat base
-			var u := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
-			if u.length() > 1.0:
-				u = u.normalized() * rng.randf()
-			var top := hgt * sqrt(maxf(1.0 - u.length_squared(), 0.0))
-			var y := base + rng.randf() * top * 0.85
-			var r := lerpf(w * 0.32, w * 0.12, u.length()) * rng.randf_range(0.7, 1.15)
-			if valdmark:
-				r = lerpf(hgt * 0.6, hgt * 0.3, u.length()) * rng.randf_range(0.7, 1.2)
-				specs.append([Vector3(cx + u.x * w, base + rng.randf() * top * 0.5, cz + u.y * w * 0.45), r, base, hgt, rng.randf()])
-				continue
-			specs.append([Vector3(cx + u.x * w, y + r * 0.35, cz + u.y * w * 0.7), r, base, hgt, rng.randf()])
+	if valdmark:
+		_cloud_groups(rng, specs, spread)
+	else:
+		_cloud_domes(rng, specs, spread)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -520,3 +502,56 @@ func _build_clouds() -> void:
 	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	clouds.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))
 	add_child(clouds)
+
+
+## The painted maps' clouds: domes of puffs (`specs`: centre, radius, base,
+## height, seed).
+func _cloud_domes(rng: RandomNumberGenerator, specs: Array, spread: float) -> void:
+	for c in 110:
+		var a := rng.randf() * TAU
+		var dist := sqrt(rng.randf()) * spread
+		var cx := cos(a) * dist
+		var cz := sin(a) * dist
+		var base := rng.randf_range(1500.0, 3800.0)
+		var w := rng.randf_range(260.0, 720.0)
+		var hgt := w * rng.randf_range(0.45, 0.8)
+		var n := int(w / 14.0)
+		for i in n:
+			# a dome: bigger puffs low and in the middle, a flat base
+			var u := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+			if u.length() > 1.0:
+				u = u.normalized() * rng.randf()
+			var top := hgt * sqrt(maxf(1.0 - u.length_squared(), 0.0))
+			var y := base + rng.randf() * top * 0.85
+			var r := lerpf(w * 0.32, w * 0.12, u.length()) * rng.randf_range(0.7, 1.15)
+			specs.append([Vector3(cx + u.x * w, y + r * 0.35, cz + u.y * w * 0.7), r, base, hgt, rng.randf()])
+
+
+## Valdmark's clouds (as the zone concepts): groups of flat banks, uneven,
+## of every size, each turned its own way; the shader cuts every puff off
+## level at its base.
+func _cloud_groups(rng: RandomNumberGenerator, specs: Array, spread: float) -> void:
+	for g in 120:
+		var a := rng.randf() * TAU
+		var dist := sqrt(rng.randf()) * spread
+		var gc := Vector2(cos(a), sin(a)) * dist
+		var gbase := rng.randf_range(1600.0, 3600.0)
+		for c in rng.randi_range(1, 6):
+			var cc := gc + Vector2(rng.randf_range(-1800.0, 1800.0), rng.randf_range(-1800.0, 1800.0))
+			var base := gbase + rng.randf_range(-150.0, 150.0)
+			# mostly small, a few big
+			var w := lerpf(150.0, 1500.0, pow(rng.randf(), 2.2))
+			var hgt := w * rng.randf_range(0.12, 0.24)
+			var rot := rng.randf() * TAU
+			var asp := rng.randf_range(0.4, 0.9)
+			for i in maxi(int(w / 9.0), 4):
+				var u := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+				if u.length() > 1.0:
+					u = u.normalized() * rng.randf()
+				# a ragged outline: some puffs strung out beyond it
+				if rng.randf() < 0.15:
+					u *= 1.1
+				var top := hgt * sqrt(maxf(1.0 - u.length_squared(), 0.0))
+				var r := lerpf(hgt * 0.6, hgt * 0.3, u.length()) * rng.randf_range(0.6, 1.25)
+				var o := Vector2(u.x * w, u.y * w * asp).rotated(rot)
+				specs.append([Vector3(cc.x + o.x, base + rng.randf() * top * 0.5, cc.y + o.y), maxf(r, 12.0), base, hgt, rng.randf()])

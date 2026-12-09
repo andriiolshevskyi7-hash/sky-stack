@@ -131,6 +131,9 @@ void sky() {
 		// post pass steps it finely, as the concepts' skies)
 		float mx = max(c.r, max(c.g, c.b));
 		c = c / max(mx, 1e-4) * min(mx, 0.86);
+		// a calmer day sky (zone_06): less saturated, a touch of lavender
+		float sl = dot(c, vec3(0.3, 0.55, 0.15));
+		c = mix(c, mix(vec3(sl), vec3(sl) * vec3(0.95, 0.96, 1.08), 0.6), 0.38 * sun_amount);
 	}
 	// night sky floor: deep blue, lighter towards the horizon
 	c = max(c, mix(vec3(0.07, 0.08, 0.16), vec3(0.016, 0.02, 0.05), clamp(d.y * 1.6, 0.0, 1.0)) * night);

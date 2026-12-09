@@ -500,61 +500,122 @@ def sample_bilinear(h, X, Z):
     return (h[y0, x0] * (1 - fx) + h[y0, x0 + 1] * fx) * (1 - fy) + (h[y0 + 1, x0] * (1 - fx) + h[y0 + 1, x0 + 1] * fx) * fy
 
 
+# The trial patch's own valley layout (PROMPT_MAP_STYLE, zone_06): one main
+# winding gorge-valley from the south up to the foot of the Stone Tooth
+# (mission 14's way in: wide enough to fly low), and short crooked side
+# gorges branching off it (grid units; each branch starts on the main one).
+PATCH_MAIN = [(90.1, 40.9), (90.9, 39.4), (90.2, 38.2), (89.3, 37.3), (89.8, 36.0), (91.2, 35.3),
+              (91.9, 34.1), (91.2, 32.9), (90.3, 32.0), (90.8, 30.9), (91.2, 30.3)]
+PATCH_BRANCHES = [
+    [(89.3, 37.3), (88.4, 36.4), (87.5, 36.7), (86.6, 35.9)],
+    [(91.9, 34.1), (92.9, 34.7), (93.4, 35.9), (94.5, 36.4)],
+    [(90.9, 39.4), (91.9, 38.6), (93.1, 38.9)],
+    [(90.3, 32.0), (89.3, 31.7), (88.9, 30.6)],
+    [(91.2, 35.3), (90.4, 34.4), (89.2, 34.3)],
+]
+
+
+def block_trend(a, k):
+    """A smooth trend of a field: means over k x k blocks, blurred, back up."""
+    n = a.shape[0] // k
+    b = a[:n * k, :n * k].reshape(n, k, n, k).mean(axis=(1, 3))
+    for _ in range(2):
+        b = (np.roll(b, 1, 0) + np.roll(b, -1, 0) + np.roll(b, 1, 1) + np.roll(b, -1, 1) + 4 * b) / 8.0
+    u = (np.arange(a.shape[0]) + 0.5) / k - 0.5
+    i0 = np.clip(np.floor(u).astype(int), 0, n - 2)
+    f = np.clip(u - i0, 0, 1)
+    rows = b[i0] * (1 - f)[:, None] + b[i0 + 1] * f[:, None]
+    return rows[:, i0] * (1 - f)[None, :] + rows[:, i0 + 1] * f[None, :]
+
+
+def wall_profile(dd, n, X, Z, scale=1.0):
+    """Height above a gorge floor at distance dd outside it: a sheer lower
+    cliff, a ledge, a sheer middle cliff, a ledge, then steep snowy slopes
+    (not sheer) going on up to the peaks."""
+    h1 = (130.0 + 50.0 * fbm(n, X / 900.0 + 31, Z / 900.0, 2)) * scale
+    h2 = (110.0 + 40.0 * fbm(n, X / 1100.0 - 7, Z / 1100.0 + 2, 2)) * scale
+    s1 = 3.8 + 0.8 * fbm(n, X / 600.0, Z / 600.0 - 17, 2)
+    # (the ledges come and go along the wall: no ruled lines)
+    l1 = np.maximum(10.0 + 60.0 * fbm(n, X / 500.0 - 12, Z / 500.0, 3), 0.0)
+    l2 = np.maximum(5.0 + 55.0 * fbm(n, X / 450.0 + 5, Z / 450.0 + 9, 3), 0.0)
+    d1 = h1 / s1
+    d2 = d1 + l1
+    d3 = d2 + h2 / (s1 * 0.85)
+    d4 = d3 + l2
+    up = 1.9 + 0.5 * fbm(n, X / 1300.0 + 2, Z / 1300.0 - 4, 2)
+    return np.select([dd < d1, dd < d2, dd < d3, dd < d4],
+                     [dd * s1, h1 + (dd - d1) * 0.2, h1 + l1 * 0.2 + (dd - d2) * s1 * 0.85,
+                      h1 + l1 * 0.2 + h2 + (dd - d3) * 0.2],
+                     h1 + (l1 + l2) * 0.2 + h2 + (dd - d4) * up)
+
+
 def make_patch(h):
     n = Perlin(SEED + 5)
     xs, zs = patch_axes()
     X, Z = np.meshgrid(xs, zs)
     hc = sample_bilinear(h, X, Z)
-    # the gorges: distance to each, and the coarse floor along it
-    gd = np.full(X.shape, np.inf)
-    gfloor = np.zeros(X.shape)
-    for g in TOOTH_GORGES:
-        path = catmull(g, 24)
-        fl = sample_bilinear(h, path[:, 0], path[:, 1])
-        d, _, e = path_dist_full(X, Z, path, fl)
-        near = d < gd
-        gd = np.where(near, d, gd)
-        gfloor = np.where(near, e, gfloor)
-    # the walls are not ruled: bays and buttresses, jagged rock
-    jag = 90.0 * fbm(n, X / 800.0 + 3, Z / 800.0, 2) + 28.0 * fbm(n, X / 260.0, Z / 260.0 - 8, 2)
-    gdj = gd + jag
-    hw = 90.0 + 35.0 * fbm(n, X / 1500.0, Z / 1500.0 + 7, 2)  # floor half width
-    depth = 380.0 + 160.0 * (0.5 + 0.5 * fbm(n, X / 2500.0 - 3, Z / 2500.0, 2))
-    # natural mountains (zone_06): the coarse relief a little higher, sharp
-    # crests and gullies from ridged noise over it (finer ones on the high
-    # ground), so peaks come to points and ridges to edges
-    hb = hc + 0.25 * np.maximum(hc - 450.0, 0.0)
-    mtn = smooth(500.0, 1300.0, hc)
-    qx = X + 350.0 * fbm(n, X / 2400.0 + 7, Z / 2400.0, 2)
-    qz = Z + 350.0 * fbm(n, X / 2400.0 - 4, Z / 2400.0 + 9, 2)
-    r1 = ridged(n, qx / 1700.0 + 13, qz / 1700.0, 5)
-    r2 = ridged(n, qx / 520.0 - 6, qz / 520.0 + 3, 3)
-    hb = hb + mtn * ((r1 - 0.42) * 460.0 + (r2 - 0.42) * 90.0 * smooth(900.0, 1800.0, hc))
-    # round the gorges the upland stands as a rim above them
-    rim = gfloor + depth
-    k = 1.0 - smooth(350.0, 1000.0, gd)
-    hb = np.maximum(hb, hb + (rim - hb) * k * 0.85)
-    # the gorges of mission 14 (the only sheer walls on the map): a flat
-    # floor, a sheer lower wall 180-320 m high, a shelf, then a steep but
-    # not sheer upper slope up to the upland
-    dd = np.maximum(gdj - hw, 0.0)
-    hs = 250.0 + 70.0 * fbm(n, X / 900.0 + 31, Z / 900.0, 2)
-    sw = 4.2 + 1.0 * fbm(n, X / 600.0, Z / 600.0 - 17, 2)
-    d1 = hs / sw
-    shelf = 30.0 + 25.0 * (0.5 + 0.5 * fbm(n, X / 700.0 - 12, Z / 700.0, 2))
-    wall = np.where(dd < d1, dd * sw, np.where(dd < d1 + shelf, hs + (dd - d1) * 0.25, hs + shelf * 0.25 + (dd - d1 - shelf) * 1.5))
-    out = np.where(gdj < hw, gfloor, np.minimum(hb, gfloor + wall))
+    T = PATCH_SIZE / PATCH_N
+    # the coarse map's trend only (its old straight gorges smoothed away)
+    trend = block_trend(hc, 128)
+    # mountains to their tops (zone_06): ridged noise, crests to points;
+    # jagged rock on the high ones; the Stone Tooth a jagged peak above all
+    qx = X + 420.0 * fbm(n, X / 2600.0 + 7, Z / 2600.0, 2)
+    qz = Z + 420.0 * fbm(n, X / 2600.0 - 4, Z / 2600.0 + 9, 2)
+    r1 = ridged(n, qx / 2300.0 + 13, qz / 2300.0, 6)
+    r2 = ridged(n, qx / 600.0 - 6, qz / 600.0 + 3, 3)
+    hb = 0.55 * trend + 380.0 + np.power(r1, 1.5) * 1500.0
+    hb = hb + (r2 - 0.45) * 170.0 * smooth(1300.0, 2100.0, hb)
+    tx, tz = wx(STONE_TOOTH[0]), wx(STONE_TOOTH[1])
+    dt = np.hypot(X - tx, (Z - tz) * 0.8)
+    hb = hb + 1100.0 * np.exp(-(dt / 1700.0) ** 2) * (0.55 + 0.45 * r1)
+    # its spike: a jagged cone to ~2950 m (MAP_SPEC: the highest point)
+    hb = np.maximum(hb, 2950.0 - 1.45 * dt + 90.0 * fbm(n, X / 300.0 + 21, Z / 300.0, 2) + 140.0 * (r2 - 0.45))
+    # the gorges: the main one, then the branches (shallower towards their
+    # heads, crooked, narrow)
+    path = catmull(PATCH_MAIN, 24)
+    fl_main = np.linspace(620.0, 1080.0, len(path))
+    gd, gs, gfl = path_dist_full(X, Z, path, fl_main)
+    jag = 70.0 * fbm(n, X / 800.0 + 3, Z / 800.0, 2) + 22.0 * fbm(n, X / 260.0, Z / 260.0 - 8, 2)
+    # the floor changes width along the valley: 140 .. 420 m across
+    hw = 115.0 + 95.0 * fbm(n, X / 1800.0, Z / 1800.0 + 7, 2)
+    # (the walls carry the mountains' own rock detail, so their upper
+    # slopes are not smooth cones)
+    rough = (r2 - 0.45) * 120.0 + 60.0 * fbm(n, X / 350.0 + 1, Z / 350.0 - 3, 2)
+    out = np.minimum(hb, gfl + wall_profile(np.maximum(gd + jag - hw, 0.0), n, X, Z) + np.maximum(rough, -40.0) * smooth(80.0, 300.0, gd))
+    out = np.where(gd + jag < hw, gfl, out)
+    for b in PATCH_BRANCHES:
+        bp = catmull(b, 24)
+        j = np.argmin(np.hypot(path[:, 0] - bp[0, 0], path[:, 1] - bp[0, 1]))
+        f0 = fl_main[j]
+        bd, bs, _ = path_dist_full(X, Z, bp)
+        bfl = f0 + 40.0 + 320.0 * bs ** 1.3
+        # the head of the branch closes up (the floor climbs into the slope)
+        bhw = (55.0 + 30.0 * fbm(n, X / 900.0 - 3, Z / 900.0, 2)) * (1.0 - 0.7 * bs)
+        bdd = np.maximum(bd + 0.7 * jag - bhw, 0.0)
+        bw = bfl + wall_profile(bdd, n, X, Z, 0.8) + np.maximum(rough, -40.0) * smooth(60.0, 250.0, bd)
+        out = np.minimum(out, np.where(bd + 0.7 * jag < bhw, bfl, bw))
+    # snow-catching ledges in the steep rock (small, irregular, only on
+    # the cliffs)
+    gz, gx = np.gradient(out, T)
+    sl = np.hypot(gx, gz)
+    w = smooth(1.3, 2.2, sl) * smooth(-0.3, 0.2, fbm(n, X / 700.0 + 50, Z / 700.0, 2))
+    S = 42.0 + 12.0 * fbm(n, X / 900.0 - 50, Z / 900.0, 2)
+    warp = 30.0 * fbm(n, X / 300.0 + 9, Z / 300.0, 2)
+    g = (out + warp) / S
+    fi = g - np.floor(g)
+    prof = 0.25 * fi + 0.75 * smooth(0.6, 0.95, fi)
+    out = out + ((np.floor(g) + prof) * S - warp - out) * w
     # fade into the coarse map at the edges
     e = np.minimum.reduce([X - xs[0], xs[-1] - X, Z - zs[0], zs[-1] - Z])
-    out = hc + (out - hc) * smooth(0.0, 600.0, e)
+    out = hc + (out - hc) * smooth(0.0, 800.0, e)
     out = np.maximum(out, WATER_Y + 5.0)
-    # groves of firs: patches with crisp edges on the benches and the gorge
-    # floors, below the tree line; snow between them
-    gz, gx = np.gradient(out, PATCH_SIZE / PATCH_N)
+    # groves of firs: patches with crisp edges on the valley floors and the
+    # gentler slopes, below the tree line; snow between them
+    gz, gx = np.gradient(out, T)
     ny = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
     ny = 0.25 * (ny + np.roll(ny, 1, 0) + np.roll(ny, 1, 1) + np.roll(ny, (1, 1), (0, 1)))
     gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
-    tr = smooth(0.06, 0.18, gr) * smooth(0.74, 0.82, ny) * (1.0 - smooth(1750.0, 1950.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
+    tr = smooth(0.0, 0.14, gr) * smooth(0.74, 0.82, ny) * (1.0 - smooth(1500.0, 1750.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2)))
     tr *= smooth(0.0, 600.0, e)
     return out.astype(np.float32), tr.astype(np.float32)
 

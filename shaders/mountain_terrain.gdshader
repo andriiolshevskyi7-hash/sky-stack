@@ -42,9 +42,6 @@ uniform vec4 style_rect = vec4(0.0);
 uniform float style_fade = 600.0;
 // The detail patch (MountainWorld.VALDMARK_PATCH): r height, g fir groves,
 // over patch_rect (x0, z0, size, texels a side).
-uniform bool has_patch = false;
-uniform sampler2D patch_tex : filter_linear, repeat_disable;
-uniform vec4 patch_rect = vec4(0.0, 0.0, 1.0, 1.0);
 // the pixel-art textures (MountainWorld.TEXTURES, mipmapped in code)
 uniform sampler2D tex_snow : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_snow_rocks : filter_nearest_mipmap, repeat_enable;
@@ -53,6 +50,7 @@ uniform sampler2D tex_slope : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_forest_top : filter_nearest_mipmap, repeat_enable;
 
 #include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/valley_mist.gdshaderinc"
 
 // a fir's crown across (FirForest: TREE_H 34 m, the lowest tier 0.33 of it
 // in radius)
@@ -60,18 +58,9 @@ const float TREE_PX = 22.0;
 
 varying vec3 wpos;
 
-// the patch's uv at a world point (outside 0..1: not in it)
-vec2 patch_uv(vec2 xz) {
-	return (xz - patch_rect.xy) / patch_rect.z;
-}
-
-bool in_patch(vec2 u) {
-	return has_patch && u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0;
-}
-
 float H(vec2 xz) {
 	vec2 u = patch_uv(xz);
-	if (in_patch(u)) return texture(patch_tex, u).r;
+	if (in_patch(u)) return textureLod(patch_tex, u, 0.0).r;
 	return texture(hmap, xz / size + 0.5).r;
 }
 
@@ -203,11 +192,22 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	vec3 c_slope = texture(tex_slope, rot2(tg, ang + PI * 0.25)).rgb;
 	// edges between the kinds stepped along the textures' own pixels
 	float jit = (dot(c_rocks, vec3(0.33)) - 0.6) * 0.06;
+	// the rock muted grey-violet as on zone_06 (the textures' blue taken
+	// down)
+	c_cliff = mix(vec3(dot(c_cliff, vec3(0.3, 0.5, 0.2))), c_cliff, 0.5) * vec3(1.06, 1.0, 0.98);
+	c_slope = mix(vec3(dot(c_slope, vec3(0.3, 0.5, 0.2))), c_slope, 0.65);
+	c_rocks = mix(vec3(dot(c_rocks, vec3(0.3, 0.5, 0.2))), c_rocks, 0.7);
 	vec3 col = c_snow;
 	col = ny < 0.82 + jit ? c_rocks : col;
 	col = ny < 0.72 + jit ? c_slope : col;
 	col = ny < 0.62 + jit ? c_cliff : col;
 	bool rock = ny < 0.62 + jit;
+	// snow lying on the ledges and shelves of the walls (their own facing,
+	// not the wall's broad one)
+	if (rock && n0.y > 0.6 + jit) {
+		col = c_snow;
+		rock = false;
+	}
 	// light: the sun (or the moon) in three hard steps, shadows marched
 	// over the heights (hard edged)
 	vec3 sd = light_dir();
@@ -231,13 +231,15 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	vec3 nl = rock ? n0 : normalize(mix(n0, nb, 0.5));
 	float b = steps3(max(dot(nl, sd), 0.0) * sh * lk);
 	// the steps: lit nearly white on snow, lavender in the shade
-	vec3 lm = b > 1.5 ? vec3(0.99) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.84, 0.85, 0.96) * mix(vec3(1.0), lt, 0.4) : vec3(0.6, 0.64, 0.9));
+	vec3 lm = b > 1.5 ? vec3(0.93) * mix(vec3(1.0), lt, 0.35) : (b > 0.5 ? vec3(0.8, 0.81, 0.9) * mix(vec3(1.0), lt, 0.4) : vec3(0.58, 0.6, 0.8));
+	// (the rock: its shade less blue than the snow's)
+	if (rock) lm = mix(lm, vec3(dot(lm, vec3(0.33))), 0.5);
 	col = min(col * lm, vec3(1.0));
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
 	if (inp) {
-		float gv = texture(patch_tex, pu).g;
+		float gv = textureLod(patch_tex, pu, 0.0).g;
 		float gw = max(fwidth(gv) * 0.5, 0.02);
 		float grove = smoothstep(0.5 - gw, 0.5 + gw, gv) * float(!rock);
 		// (a fir's size on screen: by its distance and the pixel's angle,
@@ -252,6 +254,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	vec3 vd = normalize(cam_pos - w);
 	col *= mix(0.8, 1.0, smoothstep(0.03, 0.12, dot(n0, vd)));
 	col = day_tint(col);
+	col = mist(col, w);
 	return fogged_q(col, w, FOG_STEPS);
 }
 

@@ -7,6 +7,7 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/valley_mist.gdshaderinc"
 
 varying vec3 wpos;
 varying vec3 wn;
@@ -38,5 +39,6 @@ void fragment() {
 		col = mix(ramp(b, FR_S, FR_M, FR_L, sun_t), ramp(b, SN_S, SN_M, SN_L, sun_t), snow);
 	}
 	col = day_tint(col);
+	col = mist(col, wpos);
 	ALBEDO = fogged_q(col, wpos, FOG_STEPS);
 }
