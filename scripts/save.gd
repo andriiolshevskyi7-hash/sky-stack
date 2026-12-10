@@ -1,9 +1,8 @@
 extends Node
-## Autoload "Save": high score + all settings in user://save.cfg
+## Autoload "Save": all settings in user://save.cfg
 
 const PATH := "user://save.cfg"
-const VERSION := 4
-var high_score := 0
+const VERSION := 7
 var settings := {}
 
 var sprite_snap: bool:
@@ -16,11 +15,6 @@ var cam_mode: int:
 		return int(settings.get("view", 1))
 	set(v):
 		settings["view"] = v
-var day_cycle: bool:
-	get:
-		return bool(settings.get("day_cycle", false))
-	set(v):
-		settings["day_cycle"] = v
 var invert_pitch: bool:
 	get:
 		return bool(settings.get("invert", false))
@@ -32,11 +26,10 @@ func _ready() -> void:
 	settings = SettingsScreen.defaults()
 	var cf := ConfigFile.new()
 	if cf.load(PATH) == OK:
-		high_score = cf.get_value("game", "high_score", 0)
 		var saved: Dictionary = cf.get_value("settings", "values", {})
 		var ver: int = cf.get_value("settings", "version", 1)
 		for k in saved:
-			if settings.has(k) or k in ["map", "last_mode", "last_duel"]:
+			if settings.has(k) or k == "view":
 				settings[k] = saved[k]
 		if ver < 2:
 			# world became 2x bigger: altitudes/speed defaults changed
@@ -46,6 +39,23 @@ func _ready() -> void:
 			# realistic flight: crashes are fatal and you may fly down to 4 m
 			settings["clearance"] = SettingsScreen.defaults()["clearance"]
 			settings["crashes"] = true
+		if ver < 5:
+			# controls: aim + joystick / aim + swipe / stick (stick was 1);
+			# the chase camera moved close; the overhead view is gone
+			if saved.has("scheme") and int(saved["scheme"]) == 1:
+				settings["scheme"] = 2
+			if int(settings.get("view", 1)) == 0:
+				settings["view"] = 1
+		if ver < 6:
+			# controls: assisted stick (default) / manual stick / aim +
+			# joystick / aim + swipe; everyone starts on the new assisted
+			# flying (the camera follows the plane again)
+			settings["scheme"] = 0
+		if ver < 7:
+			# one way to fly (assisted stick on a fixed joystick); "invert"
+			# changed meaning: off = finger up raises the nose (it used to be
+			# the pilot's pull-back), so everyone starts on the new default
+			settings["invert"] = false
 		if ver < 3:
 			# calmer look for long sessions
 			for k in ["glow", "contrast", "vignette", "grain"]:
@@ -74,7 +84,6 @@ func apply_language() -> void:
 
 func store() -> void:
 	var cf := ConfigFile.new()
-	cf.set_value("game", "high_score", high_score)
 	cf.set_value("settings", "values", settings)
 	cf.set_value("settings", "version", VERSION)
 	cf.save(PATH)
@@ -83,12 +92,3 @@ func store() -> void:
 func reset_defaults() -> void:
 	settings = SettingsScreen.defaults()
 	store()
-
-
-## Returns true if this is a new record.
-func submit_score(score: int) -> bool:
-	if score > high_score:
-		high_score = score
-		store()
-		return true
-	return false

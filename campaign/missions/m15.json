@@ -1,0 +1,60 @@
+{
+	"id": "m15",
+	"num": 15,
+	"day": 42,
+	"title": "C_M15",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "coast",
+	"map_wanted": "harbour",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "torpedo",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 5,
+					"skill": 0.4,
+					"role": "attacker"
+				},
+				{
+					"team": 1,
+					"count": 1,
+					"skill": 0.8,
+					"role": "dogfighter",
+					"tag": "ace"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_TORPEDO",
+					"count": 5
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M15"
+}

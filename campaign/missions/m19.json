@@ -1,0 +1,106 @@
+{
+	"id": "m19",
+	"num": 19,
+	"day": 56,
+	"title": "C_M19",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "citadel",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_DED",
+			"skill": 0.85
+		},
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "gates",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_GATES",
+					"targets": {
+						"team": 1,
+						"group": "front"
+					},
+					"count": 5,
+					"mark": [
+						254,
+						-1771
+					]
+				}
+			]
+		},
+		{
+			"id": "fortress",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 4,
+					"skill": 0.55,
+					"role": "dogfighter"
+				},
+				{
+					"team": 1,
+					"count": 1,
+					"skill": 0.9,
+					"role": "dogfighter",
+					"tag": "baron",
+					"name": "C_NAME_BARON"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_KILL",
+					"count": 4
+				}
+			]
+		},
+		{
+			"id": "chase",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_CHASE",
+					"at": [
+						-6000,
+						-9000
+					],
+					"radius": 900,
+					"mark": [
+						-6000,
+						-9000
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"rating": {
+		"fixed": 10
+	},
+	"temp_note": "C_TEMP_M19",
+	"plane_label": "C_PLANE_BOMBER_FIGHTER",
+	"fuel": true
+}

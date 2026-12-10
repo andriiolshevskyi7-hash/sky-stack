@@ -7,12 +7,11 @@ signal closed
 
 const TABS := ["TOUCH", "CONTROLLER", "MOUSE + KEYS"]
 const ROWS := {
-	"TOUCH": [["FLY", ""], ["STICK", "Touch anywhere: that point is the stick centre"], ["TURN", "Drag left or right"], ["CLIMB / DIVE", "Drag down to climb, up to dive"], ["THROTTLE", "Drag the lever on the right edge; the top zone is afterburner"], ["CHANGE VIEW", "VIEW"], ["LOOK AROUND", "In the cockpit hold the eye and drag"],
-		["ENERGY", "Climbing and hard turns cost speed, diving gains it"], ["STALL", "Too slow with the stick back: the nose drops"], ["AFTERBURNER", "Hold BOOST. It overheats, then needs to cool"],
-		["TRICKS", ""], ["ROLL", "Double tap anywhere free"], ["LOOP", "LOOP (flown for you), or pull fully back"], ["CRASH", "Hitting anything is fatal: the pilot ejects"],
-		["FIGHT", ""], ["CANNON", "Hold FIRE"], ["LOCK ON", "Keep an enemy ahead until the box turns red"], ["MISSILE", "MISSILE"], ["DODGE A MISSILE", "Roll as the two rings meet"], ["COUNTER", "Missile straight after a dodge fires three, free"], ["AMMO", "300 rounds, 6 missiles. Run out and it takes 5 s to reload"]],
-	"CONTROLLER": [["FLY", ""], ["TURN / PITCH", "Left stick"], ["THRUSTERS", "Right trigger"], ["CANNON", "A / Cross"], ["MISSILE", "B / Circle"], ["ROLL", "X / Square"], ["LOOP", "Y / Triangle"], ["VIEW", "Back / Select"], ["PAUSE", "Start"]],
-	"MOUSE + KEYS": [["FLY", ""], ["TURN", "A / D or arrows"], ["CLIMB / DIVE", "S climbs, W dives"], ["THRUSTERS", "Shift"], ["CANNON", "Space, J or mouse button"], ["MISSILE", "M"], ["ROLL", "R"], ["LOOP", "L"], ["VIEW", "C or V"], ["LOOK AROUND", "Hold Q / E, or drag with the middle mouse button"], ["PAUSE / INTEL", "Esc / I"]],
+	"TOUCH": [["FLY", ""], ["JOYSTICK", "Joystick direction = where the cockpit's top turns and pulls: up = climb (held = loop), right = turn right, down-right = diving turn, down = nose down"], ["GENTLE", "How far = how hard it pulls. The ring stays put; full deflection is a short move inside it"], ["LET GO", "Let go and the plane levels its wings by itself in 2-3 s"], ["INVERT", "Settings: Invert up / down for a pilot's stick; Joystick left / right"], ["THROTTLE", "Drag the lever on the right edge; the top zone is afterburner"], ["LOOK AROUND", "Drag in the free half of the screen; let go and the view returns"], ["CHANGE VIEW", "VIEW: chase or cockpit"],
+		["ENERGY", "Climbing and hard turns cost speed, diving gains it"], ["LOOP", "LOOP (flown for you)"], ["CRASH", "Hitting anything is fatal: the pilot ejects"],
+		["FIGHT", ""], ["CANNON", "Hold FIRE; put the nose on the diamond to lead the target"], ["LOCK ON", "Keep an enemy ahead until the box turns red"], ["MISSILE", "MISSILE"], ["FLARES", "Double tap anywhere free. Best 1-2 s before the missile hits"], ["MISSILE DEFENCE", "Turn hard across its path: it bleeds energy and loses you"], ["AMMO", "300 rounds, 6 missiles. Run out and it takes 5 s to reload"]],
+	"CONTROLLER": [["FLY", ""], ["TURN / PITCH", "Left stick"], ["THRUSTERS", "Right trigger"], ["CANNON", "A / Cross"], ["MISSILE", "B / Circle"], ["FLARES", "X / Square"], ["LOOP", "Y / Triangle"], ["VIEW", "Back / Select"], ["PAUSE", "Start"]],
+	"MOUSE + KEYS": [["FLY", ""], ["TURN", "A / D or arrows"], ["CLIMB / DIVE", "W / up raises the nose, S / down lowers it"], ["THROTTLE", "T / G or the mouse wheel"], ["CANNON", "Space, J or mouse button"], ["MISSILE", "M"], ["FLARES", "R"], ["LOOP", "L"], ["VIEW", "C or V"], ["LOOK AROUND", "Hold Q / E, or drag with the middle mouse button"], ["PAUSE / INTEL", "Esc / I"]],
 }
 
 var tab := 0

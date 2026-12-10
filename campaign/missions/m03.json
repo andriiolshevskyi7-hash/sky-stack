@@ -1,0 +1,72 @@
+{
+	"id": "m03",
+	"num": 3,
+	"day": 2,
+	"title": "C_M03",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "winter",
+	"map_wanted": "capital",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_DED",
+			"skill": 0.85
+		},
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "bombers",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 4,
+					"skill": 0.3,
+					"role": "attacker",
+					"tag": "bombers"
+				},
+				{
+					"team": 1,
+					"count": 1,
+					"skill": 0.8,
+					"role": "dogfighter",
+					"tag": "baron",
+					"name": "C_NAME_BARON"
+				},
+				{
+					"team": 1,
+					"count": 2,
+					"skill": 0.4,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_BOMBERS",
+					"tag": "bombers"
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M03"
+}

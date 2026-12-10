@@ -1,0 +1,72 @@
+{
+	"id": "m18",
+	"num": 18,
+	"day": 55,
+	"title": "C_M18",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "citadel",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_DED",
+			"skill": 0.85
+		},
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "aa",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_AA",
+					"targets": {
+						"team": 1,
+						"group": "aa_rear"
+					},
+					"mark": [
+						-1501,
+						-4216
+					]
+				},
+				{
+					"type": "destroy",
+					"text": "C_OBJ_FRONT_AA",
+					"targets": {
+						"team": 1,
+						"group": "front"
+					},
+					"count": 4,
+					"mark": [
+						254,
+						-1771
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"rating": {
+		"min": 9
+	},
+	"temp_note": "C_TEMP_M18"
+}

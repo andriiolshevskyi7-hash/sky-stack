@@ -8,7 +8,7 @@ config_version=5
 config/name="Sky Stack"
 config/description="Defend the city in a sprite-stacked pixel-art fighter jet."
 run/main_scene="res://main.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/use_filter=false
@@ -54,8 +54,8 @@ common/physics_ticks_per_second=60
 
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
 textures/canvas_textures/default_texture_filter=0
 textures/default_filters/use_nearest_mipmap_filter=true
 anti_aliasing/quality/msaa_3d=0
@@ -66,6 +66,26 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+plane_ambient={
+"type": "float",
+"value": 1.25
+}
+plane_sun={
+"type": "float",
+"value": 1.15
+}
+plane_pixel={
+"type": "float",
+"value": 0.0
+}
+plane_rim={
+"type": "float",
+"value": 0.12
+}
+plane_outline={
+"type": "float",
+"value": 0.45
+}
 gfx_quality={
 "type": "float",
 "value": 2.0
@@ -125,6 +145,66 @@ cam_pos={
 fog_far={
 "type": "float",
 "value": 0.0
+}
+fog_zone_tex={
+"type": "sampler2D",
+"value": ""
+}
+fog_zone_size={
+"type": "float",
+"value": 0.0
+}
+overcast={
+"type": "float",
+"value": 0.0
+}
+sun_dir={
+"type": "vec3",
+"value": Vector3(-0.5, 0.6, -0.6)
+}
+sun_col={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+fog_low={
+"type": "vec3",
+"value": Vector3(0.35, 0.5, 0.7)
+}
+fog_sun={
+"type": "vec3",
+"value": Vector3(0.9, 0.85, 0.8)
+}
+haze_k={
+"type": "float",
+"value": 1.0
+}
+cloud_cov_tex={
+"type": "sampler2D",
+"value": ""
+}
+style_pal={
+"type": "sampler2D",
+"value": ""
+}
+px_angle={
+"type": "float",
+"value": 0.004
+}
+sky_lut={
+"type": "sampler2D",
+"value": ""
+}
+water_nrm={
+"type": "sampler2D",
+"value": ""
+}
+cloud_thick={
+"type": "float",
+"value": 500.0
+}
+cloud_base={
+"type": "float",
+"value": 650.0
 }
 fog_color={
 "type": "vec3",

@@ -50,6 +50,9 @@ func _process(_d: float) -> void:
 		queue_redraw()
 
 
+var px_k := 1.0
+
+
 func _draw() -> void:
 	if game == null or game.cockpit3d == null:
 		return
@@ -60,11 +63,13 @@ func _draw() -> void:
 	var g: Color = c3.glow
 	HUD = Color(g.r, g.g, g.b, lerpf(0.85, 1.0, night))
 	HUD_DIM = Color(g.r, g.g, g.b, lerpf(0.45, 0.6, night))
-	var ly := c3.lip_y()
+	# the overlay is drawn in "classic" low-res pixels (px_k = 2 at HD), so
+	# the symbology keeps its size on screen and gets twice as sharp
+	var ly := c3.lip_y() / px_k
 	DASH_FRAC = clampf(ly / maxf(1.0, size.y), 0.3, 1.0)
 	var hs: Array = c3.hud_screen()
-	var hr: Rect2 = hs[0]
-	var bs: Vector2 = hs[1]
+	var hr: Rect2 = Rect2(hs[0].position / px_k, hs[0].size / px_k)
+	var bs: Vector2 = hs[1] / px_k if hs[1] != Vector2.INF else Vector2.INF
 	var head_turned: bool = game.cam.look.length() > 0.25
 	# the HUD is only readable looking through the combiner
 	if hr.size.x > 10.0 and bs != Vector2.INF and game.cam.look.length() < 0.3:
@@ -168,12 +173,14 @@ func _hud(jet: Jet, hr: Rect2, c: Vector2, tier: int) -> void:
 	ptext(Vector2(lx, ry + 12), "%d" % int(jet.ammo), HUD_DIM)
 	var aam := "M%d" % game.missiles_left()
 	ptext(Vector2(rx - PixFont.width(aam, 2), ry), aam, HUD, false, 2)
+	var fl := "F%d" % jet.flares
+	ptext(Vector2(rx - PixFont.width(fl), ry - 12), fl, (ORANGE if jet.flares_active > 0.0 else HUD_DIM) if jet.flares > 0 else RED)
 	var thr := ("AB" if jet.boosting else "%d" % int(jet.throttle * 100.0))
 	ptext(Vector2(rx - PixFont.width(thr), ry + 12), thr, ORANGE if jet.boosting else HUD_DIM)
 	if jet.stalling and int(Time.get_ticks_msec() / 220) % 2 == 0:
 		ptext(Vector2(c.x, _clip.end.y - 14), "STALL", RED, true)
-	if game.missiles.counter_t > 0.0:
-		ptext(Vector2(c.x, by + 10), "COUNTER", RED, true)
+	if game.missiles.incoming_t < 5.0 and int(Time.get_ticks_msec() / 150) % 2 == 0:
+		ptext(Vector2(c.x, by + 10), "MISSILE", RED, true)
 	if jet.multiplier > 1:
 		ptext(Vector2(c.x, by + 18), "LOW X%d" % jet.multiplier, YEL, true)
 
@@ -206,9 +213,6 @@ func _targets(jet: Jet, c: Vector2, lip: float, head_turned: bool) -> void:
 	var m: Missiles = game.missiles
 	var w := size.x
 	var tgts: Array = []
-	for e0 in game.enemies.pool:
-		if e0.active:
-			tgts.append(e0)
 	for pl in game.fleet.planes:
 		if pl.alive and pl.team != jet.team:
 			tgts.append(pl)
@@ -230,7 +234,7 @@ func _targets(jet: Jet, c: Vector2, lip: float, head_turned: bool) -> void:
 		var behind: bool = game.cam.is_position_behind(ep)
 		var sp := Vector2.ZERO
 		if not behind:
-			sp = game.cam.unproject_position(ep).round()
+			sp = (game.cam.unproject_position(ep) / px_k).round()
 		var on_glass := not behind and sp.y < lip - 4 and sp.y > 4 and sp.x > 6 and sp.x < w - 6
 		var ang := atan2(-to.dot(cam_u), to.dot(cam_r)) if (behind or not on_glass or sp.distance_to(c) > sr) else (sp - c).angle()
 		if dist < nearest:
@@ -251,7 +255,7 @@ func _targets(jet: Jet, c: Vector2, lip: float, head_turned: bool) -> void:
 		draw_colored_polygon(PackedVector2Array([tp + tn * 6.0, tp + tt * 3.0, tp - tt * 3.0]), YEL)
 	var lpos: Vector3 = Missiles.tpos(m.lock_target)
 	if lpos != Vector3.INF and not game.cam.is_position_behind(lpos):
-		var lp2: Vector2 = game.cam.unproject_position(lpos).round()
+		var lp2: Vector2 = (game.cam.unproject_position(lpos) / px_k).round()
 		if lp2.y < lip:
 			var k := clampf(m.lock_t / m.lock_time, 0.0, 1.0)
 			var rr := lerpf(26.0, 9.0, k)
@@ -260,7 +264,7 @@ func _targets(jet: Jet, c: Vector2, lip: float, head_turned: bool) -> void:
 			var dist2: float = jet.position.distance_to(lpos)
 			var lead: Vector3 = lpos + Vector3(-sin(e.yaw), 0, -cos(e.yaw)) * e.speed * dist2 / 600.0
 			if not game.cam.is_position_behind(lead):
-				var ld: Vector2 = game.cam.unproject_position(lead).round()
+				var ld: Vector2 = (game.cam.unproject_position(lead) / px_k).round()
 				draw_arc(ld, 3.0, 0, TAU, 10, YEL, 1.0)
 				draw_line(lp2, ld, Color(YEL.r, YEL.g, YEL.b, 0.4), 1.0)
 			if m.locked:

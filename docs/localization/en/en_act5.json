@@ -1,0 +1,652 @@
+{
+  "cut.night_before_assault.01": {
+    "speaker": "hanna",
+    "text": "Eat up, sonnies. Who knows when we'll eat again.",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.02": {
+    "speaker": "pelmen",
+    "text": "Aunt Hanna, don't say that. You'll kill my appetite.",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.03": {
+    "speaker": "lida",
+    "text": "I checked every plane. Every last bolt. If anything breaks, don't blame me.",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.04": {
+    "speaker": "ded",
+    "text": "If anything breaks, Dumpling sat on the wing again.",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.05": {
+    "speaker": "pelmen",
+    "text": "Once! That happened once!",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.06": {
+    "speaker": "iniy",
+    "text": "Major... What happens after the war?",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.07": {
+    "speaker": "ded",
+    "text": "After the war... Lida opens a garage. Hanna opens a bakery. Dumpling eats her out of business.",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.08": {
+    "speaker": "pelmen",
+    "text": "And you?",
+    "radio_noise": false
+  },
+  "cut.night_before_assault.09": {
+    "speaker": "ded",
+    "text": "I'll sit on my porch rating pigeons. Three out of ten. My grandpa landed better.",
+    "radio_noise": false
+  },
+  "m18.brief.01": {
+    "speaker": "ded",
+    "text": "Twenty AA batteries guard the Citadel. No bomber gets near the gates until they're gone. We hit them today. Assault tomorrow.",
+    "radio_noise": false
+  },
+  "m18.brief.02": {
+    "speaker": "lida",
+    "text": "Gramps, you're really flying? With one arm?",
+    "radio_noise": false
+  },
+  "m18.brief.03": {
+    "speaker": "ded",
+    "text": "One arm's plenty for this kid.",
+    "radio_noise": false
+  },
+  "m18.brief.04": {
+    "speaker": "iniy",
+    "text": "Major, you know I'm leading now, right?",
+    "radio_noise": false
+  },
+  "m18.brief.05": {
+    "speaker": "ded",
+    "text": "...I know.",
+    "radio_noise": false
+  },
+  "m18.brief.05_2": {
+    "speaker": "ded",
+    "text": "Lead on, kid. I'm right behind you.",
+    "radio_noise": false
+  },
+  "m18.radio.start": {
+    "speaker": "ded",
+    "text": "Airborne again. God, I missed this racket.",
+    "radio_noise": false
+  },
+  "m18.radio.start_2": {
+    "speaker": "pelmen",
+    "text": "Welcome back, Gramps! Frost, now you get to boss us both around!",
+    "radio_noise": false
+  },
+  "m18.radio.start_3": {
+    "speaker": "iniy",
+    "text": "Split up. I'll take the northern guns. Gramps, east. Dumpling, cover us.",
+    "radio_noise": false
+  },
+  "m18.radio.start_4": {
+    "speaker": "ded",
+    "text": "Yes, sir.",
+    "radio_noise": false
+  },
+  "m18.radio.start_4_part_2": {
+    "speaker": "ded",
+    "text": "Never thought I'd say that to you.",
+    "radio_noise": false
+  },
+  "m18.radio.battery_1": {
+    "speaker": "ded",
+    "text": "First one's down. Not bad. Six out of ten.",
+    "radio_noise": false
+  },
+  "m18.radio.battery_5": {
+    "speaker": "pelmen",
+    "text": "Five batteries! I'm counting fair! I always count fair now!",
+    "radio_noise": false
+  },
+  "m18.radio.ded_one_hand": {
+    "speaker": "ded",
+    "text": "Who says one arm isn't enough? There's another one!",
+    "radio_noise": false
+  },
+  "m18.radio.heavy_flak": {
+    "speaker": "iniy",
+    "text": "A whole nest of them. Watch out.",
+    "radio_noise": false
+  },
+  "m18.radio.fighters_scramble": {
+    "speaker": "pelmen",
+    "text": "Fighters launching from the Citadel! I'll handle them!",
+    "radio_noise": false
+  },
+  "m18.radio.half_batteries": {
+    "speaker": "ded",
+    "text": "Half down. They're not shooting so confidently now.",
+    "radio_noise": false
+  },
+  "m18.radio.grey_glimpse": {
+    "speaker": "iniy",
+    "text": "Hangar in the cliff. The greys are in there. Lots of them.",
+    "radio_noise": false
+  },
+  "m18.radio.grey_glimpse_2": {
+    "speaker": "ded",
+    "text": "They'll launch tomorrow. Be ready.",
+    "radio_noise": false
+  },
+  "m18.radio.last_battery": {
+    "speaker": "iniy",
+    "text": "Last one.",
+    "radio_noise": false
+  },
+  "m18.radio.victory": {
+    "speaker": "ded",
+    "text": "The sky over the Citadel is open.",
+    "radio_noise": false
+  },
+  "m18.radio.victory_part_2": {
+    "speaker": "ded",
+    "text": "Frost. Nine out of ten. You led better than I ever did.",
+    "radio_noise": false
+  },
+  "m18.radio.victory_2": {
+    "speaker": "pelmen",
+    "text": "Nine?! Gramps, are you sick?",
+    "radio_noise": false
+  },
+  "m18.radio.victory_3": {
+    "speaker": "ded",
+    "text": "I'm getting old, Dumpling. Worse.",
+    "radio_noise": false
+  },
+  "m18.radio.defeat": {
+    "speaker": "ded",
+    "text": "Fall back. We'll try again.",
+    "radio_noise": false
+  },
+  "m19.brief.01": {
+    "speaker": "ded",
+    "text": "Today's the day. First, the Cow blows the gates and Bulldozer's tanks roll in. Dumpling and I cover her. Second, clear the skies. Third... we'll see.",
+    "radio_noise": false
+  },
+  "m19.brief.02": {
+    "speaker": "hanna",
+    "text": "Frost, you're flying the Cow today. I'll be beside you. As always.",
+    "radio_noise": false
+  },
+  "m19.brief.03": {
+    "speaker": "lida",
+    "text": "I'm staying here. But there's a piece of me in every plane. Mostly my best wrenches. Don't lose them.",
+    "radio_noise": false
+  },
+  "m19.brief.04": {
+    "speaker": "pelmen",
+    "text": "Can I bring a sandwich aboard the Cow? Just in case?",
+    "radio_noise": false
+  },
+  "m19.brief.05": {
+    "speaker": "hanna",
+    "text": "Of course, sonny. I packed you three.",
+    "radio_noise": false
+  },
+  "m19.brief.06": {
+    "speaker": "ded",
+    "text": "Right. We fly out. And we all come back. That's an order.",
+    "radio_noise": false
+  },
+  "m19.radio.start": {
+    "speaker": "hanna",
+    "text": "The Cow is heading for the Citadel! Sonny, she's all yours!",
+    "radio_noise": false
+  },
+  "m19.radio.start_2": {
+    "speaker": "buldozer",
+    "text": "Air team, Bulldozer here! Tanks at the walls. Waiting for you to open the door!",
+    "radio_noise": false
+  },
+  "m19.radio.start_3": {
+    "speaker": "iniy",
+    "text": "Bulldozer, we're coming. Frost here.",
+    "radio_noise": false
+  },
+  "m19.radio.start_4": {
+    "speaker": "buldozer",
+    "text": "Frost! You're alive! I still owe you that beer!",
+    "radio_noise": false
+  },
+  "m19.radio.korven_fighters": {
+    "speaker": "pelmen",
+    "text": "Korven fighters on the Cow! Lots of them! We're outnumbered... but better fed!",
+    "radio_noise": false
+  },
+  "m19.radio.korven_fighters_2": {
+    "speaker": "ded",
+    "text": "Dumpling, take the left pair. I've got the right. Keep them off the Cow!",
+    "radio_noise": false
+  },
+  "m19.radio.flak": {
+    "speaker": "myron",
+    "text": "AA guns on the walls! Heading... two-three-seven! As always!",
+    "radio_noise": false
+  },
+  "m19.radio.flak_2": {
+    "speaker": "stas",
+    "text": "Even now?!",
+    "radio_noise": false
+  },
+  "m19.radio.timko": {
+    "speaker": "tymko",
+    "text": "Tail's clear! I've got the tail! I've got it!",
+    "radio_noise": false
+  },
+  "m19.radio.gate_run": {
+    "speaker": "hanna",
+    "text": "Over the gates! Drop everything, sonny! Even Dumpling's sandwich! He left it aboard!",
+    "radio_noise": false
+  },
+  "m19.radio.gate_run_2": {
+    "speaker": "pelmen",
+    "text": "No! Not the sandwich!",
+    "radio_noise": false
+  },
+  "m19.radio.gate_hit_2": {
+    "speaker": "buldozer",
+    "text": "Gates are open! Tanks, move in! Thank you, air team!",
+    "radio_noise": false
+  },
+  "m19.radio.gate_hit_3": {
+    "speaker": "hanna",
+    "text": "Oh, we're good! You're all so good!",
+    "radio_noise": false
+  },
+  "m19.radio.bulldozer_guns_silenced": {
+    "speaker": "buldozer",
+    "text": "The runway guns are silent! Path's clear. Taking the airstrip!",
+    "radio_noise": false
+  },
+  "m19.radio.airstrip_taken": {
+    "speaker": "buldozer",
+    "text": "The fortress airstrip is ours! Land if you like! It's safe now. Mostly.",
+    "radio_noise": false
+  },
+  "m19.radio.ded_lands": {
+    "speaker": "ded",
+    "text": "Frost, land on their strip. I'm landing too. One arm's no use in this fight. Take my plane.",
+    "radio_noise": false
+  },
+  "m19.radio.ded_lands_2": {
+    "speaker": "iniy",
+    "text": "Your plane? You never let anyone fly it.",
+    "radio_noise": false
+  },
+  "m19.radio.ded_lands_3": {
+    "speaker": "ded",
+    "text": "No one. That's why I'm giving it to you. Bring her back the way you took her. Well, close enough.",
+    "radio_noise": false
+  },
+  "cut.between_phases_m19.01": {
+    "speaker": "ded",
+    "text": "Go. And remember: pride makes lousy fuel.",
+    "radio_noise": false
+  },
+  "cut.between_phases_m19.02": {
+    "speaker": "iniy",
+    "text": "I'm not flying out of pride.",
+    "radio_noise": false
+  },
+  "cut.between_phases_m19.03": {
+    "speaker": "ded",
+    "text": "I know. That's why I'm handing it over.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.start": {
+    "speaker": "lida",
+    "text": "You're taking Gramps's plane?! Her tank's half empty! Frost, don't chase them too far!",
+    "radio_noise": true
+  },
+  "m19.radio.phase2.start_2": {
+    "speaker": "ded",
+    "text": "The skies above the Citadel are ours or nobody's! Dumpling's with you.",
+    "radio_noise": true
+  },
+  "m19.radio.phase2.baron_arrives": {
+    "speaker": "pelmen",
+    "text": "New squadron from the north! Korven! Black tail, lightning bolt... It's the Baron!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_sees_player": {
+    "speaker": "baron",
+    "text": "Frost... You again. I did promise to shoot you down next time.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_sees_player_2": {
+    "speaker": "iniy",
+    "text": "Still thinking about it, Baron?",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_sees_player_3": {
+    "speaker": "baron",
+    "text": "I was. For ages. Still haven't decided.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.grey_emerge_2": {
+    "speaker": "pelmen",
+    "text": "The greys! They're shooting everyone! Even Korven pilots!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.grey_emerge_3": {
+    "speaker": "korven_pilot",
+    "text": "Baron! We're under attack! Who are they?! Who?!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.grey_emerge_4": {
+    "speaker": "baron",
+    "text": "...Well. That settles it.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_turn": {
+    "speaker": "baron",
+    "text": "Korven! Baron Storm speaking! The enemy isn't there! It's the greys! Follow me!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_turn_2": {
+    "speaker": "ded",
+    "text": "...Would you look at that. First sensible thing he's ever said.",
+    "radio_noise": true
+  },
+  "m19.radio.phase2.baron_turn_3": {
+    "speaker": "baron",
+    "text": "Frost! Cover my tail. I'll cover yours.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_turn_4": {
+    "speaker": "iniy",
+    "text": "Deal.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_together_kill": {
+    "speaker": "baron",
+    "text": "Magnificent! Best duo of the war, you and I! Pity we're on opposite sides!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.baron_together_kill_2": {
+    "speaker": "iniy",
+    "text": "Not today.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.grey_ace": {
+    "speaker": "pelmen",
+    "text": "Frost, one grey is faster than the rest! No propeller! Is that... a jet?!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.grey_ace_down": {
+    "speaker": "baron",
+    "text": "Got him! We took him down together! I'm claiming half!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.grey_ace_down_2": {
+    "speaker": "pelmen",
+    "text": "Hey, claiming kills is my thing!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.phase2_done": {
+    "speaker": "ded",
+    "text": "The skies above the fortress are clear!",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.start": {
+    "speaker": "ded",
+    "text": "Frost! A grey transport is taking off behind the fortress! That's him!",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.yakir_coastal_warning": {
+    "speaker": "yakir",
+    "text": "Air team, Valiant here. Grey transport heading for the coastal fog. Sending bearing!",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.chase": {
+    "speaker": "iniy",
+    "text": "Transport in sight. Heading out to sea.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.varga_radio": {
+    "speaker": "varga",
+    "text": "Kid... is that you? Good to hear you. You've grown.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.varga_radio_2": {
+    "speaker": "iniy",
+    "text": "You brought me coffee every morning.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.varga_radio_3": {
+    "speaker": "varga",
+    "text": "I did. Good coffee, wasn't it? I was good at my job. Both jobs.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.varga_radio_4": {
+    "speaker": "iniy",
+    "text": "The Cow nearly died because of you. Gramps ended up in a cast.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.varga_radio_5": {
+    "speaker": "varga",
+    "text": "I thought I could delay Valdmark's defeat while others negotiated. But they only wanted more war. I truly liked you, Frost.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.grey_escort": {
+    "speaker": "pelmen",
+    "text": "Four greys escorting him! Frost, I'm right behind you!",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.baron_joins": {
+    "speaker": "baron",
+    "text": "And so am I! Korven has words for this gentleman too!",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.fuel_warning": {
+    "speaker": "lida",
+    "text": "Frost, your fuel! You're running on fumes!",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.near_coast": {
+    "speaker": "iniy",
+    "text": "Just a little closer... and I've got him...",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.fog_2": {
+    "speaker": "iniy",
+    "text": "Fog. I can't see him.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.fuel_out": {
+    "speaker": "lida",
+    "text": "Fuel gauge is at zero! Turn back or you'll land in the sea!",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.varga_gone": {
+    "speaker": "varga",
+    "text": "Until next time, kid. Small world. We'll have coffee again.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.ded_final": {
+    "speaker": "ded",
+    "text": "Frost. Come home. He won't vanish forever. The sea has heroes of its own.",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.victory": {
+    "speaker": "ded",
+    "text": "The Citadel is ours. The war... I think it's over.",
+    "radio_noise": true
+  },
+  "m19.final_grade.01": {
+    "speaker": "ded",
+    "text": "Ten out of ten.",
+    "radio_noise": false
+  },
+  "m19.final_grade.02": {
+    "speaker": "iniy",
+    "text": "Major... You said you never give tens.",
+    "radio_noise": false
+  },
+  "m19.final_grade.03": {
+    "speaker": "ded",
+    "text": "Never did. You're the first.",
+    "radio_noise": false
+  },
+  "m19.final_grade.03_2": {
+    "speaker": "ded",
+    "text": "My grandpa never landed like that. Nobody did.",
+    "radio_noise": false
+  },
+  "cut.epilogue.newspaper": {
+    "speaker": "caption",
+    "text": "CEASEFIRE. VEIL ARRESTED. TALKS CONTINUE",
+    "radio_noise": false
+  },
+  "radio_korven.epilogue.01": {
+    "speaker": "radio_korven",
+    "text": "Citizens of mighty Korven! Today, we have... uh... triumphantly... heroically... You know what? I'm going home. Good night, everyone.",
+    "radio_noise": false
+  },
+  "cut.epilogue.01": {
+    "speaker": "hanna",
+    "text": "Here you go, sonny. Homemade. Rolled them myself.",
+    "radio_noise": false
+  },
+  "cut.epilogue.02": {
+    "speaker": "pelmen",
+    "text": "...Aunt Hanna. Best day of my life.",
+    "radio_noise": false
+  },
+  "cut.epilogue.03": {
+    "speaker": "ded",
+    "text": "Dumpling, you said that at every lunch this war.",
+    "radio_noise": false
+  },
+  "cut.epilogue.04": {
+    "speaker": "pelmen",
+    "text": "And I meant it every time!",
+    "radio_noise": false
+  },
+  "cut.epilogue.05": {
+    "speaker": "lida",
+    "text": "...one hundred fifteen, one hundred sixteen... one hundred seventeen. New record. And it's not even his plane.",
+    "radio_noise": false
+  },
+  "cut.epilogue.06": {
+    "speaker": "ded",
+    "text": "Mine?!",
+    "radio_noise": false
+  },
+  "cut.epilogue.06_2": {
+    "speaker": "ded",
+    "text": "...Frost. Two out of ten.",
+    "radio_noise": false
+  },
+  "cut.epilogue.07": {
+    "speaker": "iniy",
+    "text": "But you already gave me ten.",
+    "radio_noise": false
+  },
+  "cut.epilogue.08": {
+    "speaker": "ded",
+    "text": "That was for the war. This is for my plane.",
+    "radio_noise": false
+  },
+  "cut.epilogue.09": {
+    "speaker": "lida",
+    "text": "Frost, I hate you.",
+    "radio_noise": false
+  },
+  "cut.epilogue.10": {
+    "speaker": "iniy",
+    "text": "Hate you too, Lida.",
+    "radio_noise": false
+  },
+  "cut.epilogue.11": {
+    "speaker": "lida",
+    "text": "I know.",
+    "radio_noise": false
+  },
+  "cut.epilogue.12": {
+    "speaker": "baron",
+    "text": "Valdmark. Frost. Storm speaking. Not Baron. Just Storm. Found Veil's files. Millions in Albatross Export invoices. And coordinates. An island in the Misty Sea. They're there. The Grey Hand.",
+    "radio_noise": true
+  },
+  "cut.epilogue.13": {
+    "speaker": "ded",
+    "text": "Thank you, Storm.",
+    "radio_noise": false
+  },
+  "cut.epilogue.14": {
+    "speaker": "baron",
+    "text": "Don't thank me. My brother cooked aboard the cruiser Proud. Worst soup in the fleet. I want his killers to pay.",
+    "radio_noise": true
+  },
+  "cut.epilogue.14_2": {
+    "speaker": "baron",
+    "text": "And Frost? I still intend to shoot you down. Someday. In training. With paint rounds.",
+    "radio_noise": true
+  },
+  "cut.epilogue.15": {
+    "speaker": "iniy",
+    "text": "Deal.",
+    "radio_noise": false
+  },
+  "cut.epilogue.16": {
+    "speaker": "ded",
+    "text": "This isn't a job for the sky, kid. It's for the sea.",
+    "radio_noise": false
+  },
+  "cut.post_credits.01": {
+    "speaker": "varga",
+    "text": "Coffee, Mr. Grey.",
+    "radio_noise": false
+  },
+  "cut.post_credits.02": {
+    "speaker": "grey",
+    "text": "Thank you, Varga.",
+    "radio_noise": false
+  },
+  "cut.post_credits.02_2": {
+    "speaker": "grey",
+    "text": "You lost me an entire war.",
+    "radio_noise": false
+  },
+  "cut.post_credits.03": {
+    "speaker": "varga",
+    "text": "My apologies.",
+    "radio_noise": false
+  },
+  "cut.post_credits.04": {
+    "speaker": "grey",
+    "text": "Don't apologize. I sold both sides everything I had. War was extremely profitable.",
+    "radio_noise": false
+  },
+  "cut.post_credits.04_2": {
+    "speaker": "grey",
+    "text": "But it's over.",
+    "radio_noise": false
+  },
+  "cut.post_credits.05": {
+    "speaker": "varga",
+    "text": "What now?",
+    "radio_noise": false
+  },
+  "cut.post_credits.06": {
+    "speaker": "grey",
+    "text": "Wars end, Varga.",
+    "radio_noise": false
+  },
+  "cut.post_credits.06_2": {
+    "speaker": "grey",
+    "text": "We don't.",
+    "radio_noise": false
+  }
+}

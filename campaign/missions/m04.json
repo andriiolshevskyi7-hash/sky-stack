@@ -1,0 +1,59 @@
+{
+	"id": "m04",
+	"num": 4,
+	"day": 5,
+	"title": "C_M04",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "mountains",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_DED",
+			"skill": 0.85
+		},
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "convoy",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_CONVOY",
+					"targets": {
+						"team": 1,
+						"group": "convoy"
+					},
+					"mark": [
+						-1914,
+						-6007
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"rating": {
+		"min": 6
+	},
+	"temp_note": "C_TEMP_M04"
+}

@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 #include "res://shaders/common.gdshaderinc"
 
-uniform sampler2D ground_tex : source_color, filter_nearest;
+uniform sampler2D ground_tex : filter_nearest;
 
 varying vec3 wpos;
 

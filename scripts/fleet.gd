@@ -14,7 +14,6 @@ var game: Node
 var chunks: ChunkManager
 var combat: Combat
 var fx: Fx
-var enemies: Node
 var missiles: Missiles
 var clouds: Node
 var cam: Camera3D
@@ -226,10 +225,6 @@ func enemy_targets(team: int) -> Array:
 	for j in planes:
 		if j.alive and j.team != team:
 			out.append(j)
-	if team == 0 and enemies != null:
-		for e in enemies.pool:
-			if e.active:
-				out.append(e)
 	if extra_targets.is_valid():
 		out.append_array(extra_targets.call(team))
 	return out

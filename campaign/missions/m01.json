@@ -1,0 +1,109 @@
+{
+	"id": "m01",
+	"num": 1,
+	"day": 0,
+	"title": "C_M01",
+	"plane": "fighter",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "mountains",
+	"time": "day",
+	"weather": "clear",
+	"ground": "none",
+	"par_time": 420,
+	"allies": [
+		{
+			"name": "C_NAME_DED",
+			"skill": 0.85
+		},
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "patrol1",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_REACH",
+					"at": [
+						0,
+						-1200
+					],
+					"radius": 700,
+					"mark": [
+						0,
+						-1200
+					]
+				}
+			]
+		},
+		{
+			"id": "patrol2",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_REACH",
+					"at": [
+						-3200,
+						-3600
+					],
+					"radius": 700,
+					"mark": [
+						-3200,
+						-3600
+					]
+				}
+			]
+		},
+		{
+			"id": "patrol3",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_REACH",
+					"at": [
+						-4200,
+						1800
+					],
+					"radius": 700,
+					"mark": [
+						-4200,
+						1800
+					]
+				}
+			]
+		},
+		{
+			"id": "return",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_RETURN",
+					"at": [
+						2702,
+						5200
+					],
+					"radius": 900,
+					"mark": [
+						2702,
+						5200
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M01",
+	"rating": {
+		"no_accuracy": true
+	}
+}

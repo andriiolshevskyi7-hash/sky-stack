@@ -1,0 +1,54 @@
+{
+	"id": "m05",
+	"num": 5,
+	"day": 8,
+	"title": "C_M05",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "mountains",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "bridges",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_BRIDGES",
+					"targets": {
+						"team": 1,
+						"group": "aa_rear"
+					},
+					"count": 3,
+					"mark": [
+						-1501,
+						-4216
+					]
+				}
+			],
+			"time_limit": 420
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M05"
+}

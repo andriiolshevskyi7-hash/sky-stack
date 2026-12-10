@@ -1,20 +1,22 @@
 class_name GameCamera
 extends Camera3D
-## Perspective camera with three views that blend smoothly (no cuts):
-##  OVERHEAD - high above, looking straight down, north up, jet in the centre
-##  CHASE    - behind and above the jet, real perspective ground plane receding
-##             to the horizon (Mode-7 style), sprite stacks scale with distance
+## Perspective camera with two views that blend smoothly (no cuts):
+##  CHASE    - behind and a little above the plane, the plane about a fifth
+##             of the screen wide; the camera rides with the plane (no lag
+##             that grows with speed), swings in behind it through turns,
+##             looks a little ahead of it, keeps the horizon steady (tilts
+##             only a little with the bank) and never goes into the plane or
+##             the ground. Numbers: config/flight_tuning.cfg [camera].
 ##  COCKPIT  - first person from the canopy; horizon tilts with the jet's roll
 ## The camera eases towards the target transform of the current mode, so
 ## switching modes swoops the camera between viewpoints.
 
+## OVERHEAD (the old top-down view) is gone; the value stays so saved view
+## numbers keep their meaning, and it is shown as CHASE.
 enum Mode { OVERHEAD, CHASE, COCKPIT }
 const MODE_NAMES := ["OVERHEAD", "CHASE", "COCKPIT"]
 const FOV := [48.0, 62.0, 76.0]
 const FOG_FAR := [0.0, 7000.0, 7000.0]
-## chase framing: jet width as a fraction of the screen height
-const CHASE_JET_FRAC := 0.19
-const CHASE_HEIGHT_DEG := 25.0
 
 var mode := Mode.CHASE
 var view_h := 336.0 # unused in perspective, kept for API compatibility
@@ -29,6 +31,8 @@ var _pos := Vector3.ZERO
 var _rot := Quaternion.IDENTITY
 var _fov := 62.0
 var _fog := 0.0
+## Map override of the haze distance (0 = the mode's default).
+var fog_far_override := 0.0
 var _since_switch := 10.0
 ## when set, the camera frames this node in a close-up (ejection)
 var override: Node3D
@@ -36,9 +40,11 @@ var override: Node3D
 ## point it looks at, both relative to the override node
 var override_offset := Vector3(26.0, 10.0, 26.0)
 var override_look := Vector3(0, 4, 0)
-var overhead_follow := 0.6
-var chase_dist := 2.6 # jet lengths (1 length = 64 units incl. trail)
-var chase_height := 25.0
+## chase rig state: smoothed flight direction, camera up, last side vector
+var _fs := Vector3.ZERO
+var _up := Vector3.UP
+var _side := Vector3.RIGHT
+var _free := 0.0 # 1 = the view follows a loop freely (no dive / climb limit)
 var transition := 1.4 # seconds for a view change
 var shake_mult := 1.0
 ## Cockpit head look (x = yaw, + = left; y = pitch, + = up), radians:
@@ -47,6 +53,12 @@ var look := Vector2.ZERO
 var look_target := Vector2.ZERO
 const LOOK_MAX := Vector2(2.0, 1.2) # ~115 deg to the side: the seat blocks the view further back
 const LOOK_MIN_PITCH := -0.45
+## Chase free look: how far round the plane (rad), how quickly the view
+## follows the finger, and how gently it comes back behind the tail.
+const CHASE_LOOK_MAX := 3.05
+const LOOK_FOLLOW := 10.0
+const LOOK_RETURN := 4.0
+const LOOK_MAX_RATE := 3.0 # rad/s
 
 
 func _ready() -> void:
@@ -62,8 +74,9 @@ func _ready() -> void:
 	current = true
 
 
+## VIEW button: chase <-> cockpit.
 func cycle_mode() -> void:
-	mode = ((mode + 1) % 3) as Mode
+	mode = Mode.CHASE if mode == Mode.COCKPIT else Mode.COCKPIT
 	_since_switch = 0.0
 
 
@@ -83,37 +96,156 @@ func screen_up() -> Vector3:
 func _target(m: int, jet: Node3D) -> Transform3D:
 	var jp: Vector3 = jet.position
 	match m:
-		Mode.OVERHEAD:
-			var a: float = jet.yaw * overhead_follow
-			var up := Vector3(-sin(a), 0.0, -cos(a))
-			var p := jp + Vector3(0.0, 560.0, 0.0) - up * 50.0
-			return Transform3D(Basis.IDENTITY, p).looking_at(jp + up * 6.0, up)
-		Mode.CHASE:
-			var f: Vector3 = jet.forward()
-			var f3: Vector3 = jet.forward3()
-			# 2.6 jet lengths ~ jet wingspan at ~0.19 of the screen height
-			var dist := chase_dist * 64.0
-			var el := deg_to_rad(chase_height)
-			var p := jp - f * dist * cos(el) + Vector3.UP * (dist * sin(el) - sin(jet.pitch) * dist * 0.5)
-			var t := jp + f3 * dist * 0.6
-			var tr := Transform3D(Basis.IDENTITY, p).looking_at(t, Vector3.UP)
-			tr.basis = tr.basis * Basis(Vector3.BACK, -jet.roll * 0.22)
-			return tr
+		Mode.CHASE, Mode.OVERHEAD:
+			return _chase(0.0, jet)
 		_:
 			var b: Basis = jet.visual_basis()
 			var eye := jp + b * Vector3(0.0, 6.4, -7.0)
 			return Transform3D(b * Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, look.y), eye)
 
 
+## Distance that makes the plane's wingspan `screen_fraction` of the
+## screen width at the chase field of view.
+func chase_distance(jet: Node3D) -> float:
+	var span: float = jet.span_units() if jet.has_method("span_units") else 44.0
+	var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
+	var aspect := vs.x / maxf(vs.y, 1.0)
+	var th := tan(deg_to_rad(FOV[Mode.CHASE]) * 0.5) * aspect
+	return span / maxf(0.05, FlightTuning.screen_fraction * 2.0 * th) * FlightTuning.cam_distance
+
+
+## The chase camera for this frame (delta 0 = just look, no smoothing step).
+func _chase(delta: float, jet: Node3D) -> Transform3D:
+	var jp: Vector3 = jet.position
+	var f3: Vector3 = jet.forward3()
+	var want := f3
+	var plane_up: Vector3 = jet.orient.y if "orient" in jet else Vector3.UP
+	if _fs == Vector3.ZERO:
+		_fs = want
+		_up = Vector3.UP
+	elif delta > 0.0:
+		var k := 1.0 - exp(-delta * FlightTuning.follow)
+		if _fs.dot(want) < -0.95:
+			# turned right round (respawn, loop exit): swing over the plane's up
+			_fs = _fs.rotated(plane_up, PI * k).normalized()
+		else:
+			_fs = _fs.slerp(want, k).normalized()
+		# up: mostly the sky's, a little of the plane's bank; the plane's own
+		# up takes over going vertical (loops) so the view rolls through
+		var vert := smoothstep(0.55, 0.9, absf(_fs.y)) * maxf(_free, _pitch_locked())
+		var kr := maxf(FlightTuning.roll_follow, vert)
+		var up_t := Vector3.UP * (1.0 - kr) + plane_up * kr
+		if up_t.length_squared() < 1e-4:
+			up_t = plane_up
+		_up = _up.lerp(up_t.normalized(), 1.0 - exp(-delta * FlightTuning.up_follow)).normalized()
+	# the view's own direction: the flight direction, but in a dive (or a
+	# climb) it looks no steeper than view_down / view_up, so a strip of
+	# the horizon stays on screen; loops (the LOOP button) roll freely
+	var free_k := 1.0 if (jet.has_method("in_maneuver") and jet.in_maneuver()) else 0.0
+	_free = move_toward(_free, free_k, delta * 2.0) if delta > 0.0 else free_k
+	var vf := _fs
+	var fl := Vector3(_fs.x, 0.0, _fs.z)
+	if fl.length_squared() > 1e-4 and _free < 1.0 and _pitch_locked() < 1.0:
+		var pc := clampf(asin(clampf(_fs.y, -1.0, 1.0)), -deg_to_rad(FlightTuning.view_down_deg), deg_to_rad(FlightTuning.view_up_deg))
+		vf = _fs.slerp(fl.normalized() * cos(pc) + Vector3.UP * sin(pc), 1.0 - _free).normalized()
+	var side := vf.cross(_up)
+	if side.length_squared() > 1e-6:
+		_side = side.normalized()
+	var up_o := _side.cross(vf).normalized()
+	# the horizon tilts at most roll_max_deg (more while going vertical)
+	var lvl := Vector3.UP - vf * vf.dot(Vector3.UP)
+	if lvl.length_squared() > 1e-4:
+		lvl = lvl.normalized()
+		var ang := lvl.signed_angle_to(up_o, vf)
+		var lim := lerpf(deg_to_rad(FlightTuning.roll_max_deg), PI, smoothstep(0.55, 0.9, absf(vf.y)))
+		if absf(ang) > lim:
+			up_o = lvl.rotated(vf, signf(ang) * lim)
+	var d := chase_distance(jet)
+	# behind and above, looking along the view direction: the plane sits at
+	# plane_screen_y of the screen height
+	var el := atan(2.0 * (FlightTuning.plane_screen_y - 0.5) * tan(deg_to_rad(FOV[Mode.CHASE]) * 0.5))
+	var hh := deg_to_rad(FlightTuning.cam_height_deg)
+	# the screen centre is the guns' convergence point (Combat.CONVERGE
+	# ahead along the view direction, i.e. the nose in steady flight): the
+	# camera rises by e so the plane still sits el under that line
+	var e := el
+	for _i in 4:
+		e = el + atan(d * sin(e) / (d * cos(e) + Combat.CONVERGE))
+	var p := jp - vf * d * cos(e + hh) + up_o * d * sin(e + hh)
+	# (height_deg raises the camera further: the plane sits lower, seen
+	# more from above, and the centre stays on the convergence point)
+	var t := p + (jp + vf * Combat.CONVERGE - p).normalized() * 4000.0
+	if look != Vector2.ZERO:
+		# free look: orbit around the plane
+		var off := p - jp
+		off = Basis(up_o, look.x) * off
+		var right := off.cross(up_o).normalized()
+		if right.length_squared() > 0.5:
+			off = Basis(right, clampf(-look.y, -0.9, 1.1)) * off
+		p = jp + off
+		# turn the gaze from far ahead onto the plane by the angle (sliding
+		# the point along the line jerked the view as it neared the camera)
+		var d_far := (t - p).normalized()
+		var d_jet := (jp - p).normalized()
+		t = p + d_far.slerp(d_jet, smoothstep(0.0, 0.6, look.length())) * 4000.0
+	# never under the ground (or the sea)
+	var gy := 0.0
+	if Jet.ground != null:
+		gy = Jet.ground.height(p.x, p.z)
+	p.y = maxf(p.y, gy + FlightTuning.ground_clearance)
+	return Transform3D(Basis.IDENTITY, p).looking_at(t, up_o)
+
+
+## 1 = the view pitches with the nose all the way (view_down / view_up at
+## 85 deg or more): a dive looks down, a climb looks up.
+func _pitch_locked() -> float:
+	return 1.0 if FlightTuning.view_down_deg >= 85.0 and FlightTuning.view_up_deg >= 85.0 else 0.0
+
+
+## Put the camera right behind the plane at once (mission start, respawn):
+## no easing in from wherever it was.
+func snap_behind(jet: Node3D) -> void:
+	_fs = Vector3.ZERO
+	_first = false
+	_since_switch = transition
+	var t := _chase(0.0, jet) if mode != Mode.COCKPIT else _target(mode, jet)
+	snap_to(t, FOV[mode])
+
+
+## A fixed shot (the title scene) or a snap: pose, field of view.
+func snap_to(xf: Transform3D, p_fov: float) -> void:
+	_pos = xf.origin
+	_rot = xf.basis.get_rotation_quaternion()
+	_fov = p_fov
+	global_transform = xf
+	fov = p_fov
+	RenderingServer.global_shader_parameter_set("cam_pos", xf.origin)
+
+
 func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	_since_switch += delta
-	if mode != Mode.COCKPIT or override != null:
+	if mode == Mode.OVERHEAD:
+		mode = Mode.CHASE
+	if override != null:
 		look_target = Vector2.ZERO
 	var lt := Vector2(clampf(look_target.x, -LOOK_MAX.x, LOOK_MAX.x), clampf(look_target.y, LOOK_MIN_PITCH, LOOK_MAX.y))
-	look = look.lerp(lt, 1.0 - exp(-delta * 9.0))
+	if mode == Mode.CHASE:
+		# round the plane up to (nearly) straight back, never wrapped: a
+		# wrap at 180 deg flung the view round the plane the other way each
+		# time the finger wobbled across it
+		lt = Vector2(clampf(look_target.x, -CHASE_LOOK_MAX, CHASE_LOOK_MAX), clampf(look_target.y, -0.9, 1.1))
+	# the finger on: the view swings after it; let go: back behind the tail
+	# more gently
+	# (at most LOOK_MAX_RATE: a quick flick of the finger still turns the
+	# view round smoothly, never in a jump)
+	var step := (lt - look) * (1.0 - exp(-delta * (LOOK_FOLLOW if look_target != Vector2.ZERO else LOOK_RETURN)))
+	look += step.limit_length(LOOK_MAX_RATE * delta)
 	if look.length() < 0.002 and lt == Vector2.ZERO:
 		look = Vector2.ZERO
-	var t := _target(mode, jet)
+	if _first or (mode != Mode.COCKPIT and _pos.distance_to(jet.position) > chase_distance(jet) * 4.0):
+		_fs = Vector3.ZERO # teleported / first frame: start right behind the plane
+	var chase_t := _chase(delta, jet) # the rig runs every frame (ready for a view change)
+	var t := chase_t if mode != Mode.COCKPIT else _target(mode, jet)
 	if override != null and is_instance_valid(override):
 		var op := override.global_position
 		t = Transform3D(Basis.IDENTITY, op + override_offset).looking_at(op + override_look, Vector3.UP)
@@ -128,10 +260,7 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	var tk := 1.4 / maxf(0.2, transition)
 	var rate_p := 7.0
 	var rate_r := 6.0
-	if mode == Mode.OVERHEAD:
-		rate_p = 5.0
-		rate_r = 4.0
-	elif mode == Mode.COCKPIT and override == null:
+	if mode == Mode.COCKPIT and override == null:
 		# ease in, then lock rigidly to the canopy (a lagging follow would
 		# never catch a jet doing ~100 units/s)
 		var k := clampf((_since_switch - transition * 0.43) / (transition * 0.57), 0.0, 1.0)
@@ -140,12 +269,20 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	elif _since_switch < transition * 0.85:
 		rate_p = minf(rate_p, 3.2 * tk)
 		rate_r = minf(rate_r, 3.0 * tk)
-	_pos = _pos.lerp(t.origin, 1.0 - exp(-delta * rate_p))
-	if mode == Mode.COCKPIT and _since_switch > transition and override == null:
-		_pos = t.origin
-	_rot = _rot.slerp(t.basis.get_rotation_quaternion(), 1.0 - exp(-delta * rate_r))
+	if override == null and mode != Mode.COCKPIT:
+		# chase: the rig is already smooth; ease only in the plane's frame
+		# (a view change), so the lag never grows with the speed
+		var off := (_pos - jet.position).lerp(t.origin - jet.position, 1.0 - exp(-delta * (rate_p if _since_switch < transition else 60.0)))
+		_pos = jet.position + off
+		_rot = _rot.slerp(t.basis.get_rotation_quaternion(), 1.0 - exp(-delta * (rate_r if _since_switch < transition else 60.0)))
+	else:
+		_pos = _pos.lerp(t.origin, 1.0 - exp(-delta * rate_p))
+		if mode == Mode.COCKPIT and _since_switch > transition and override == null:
+			_pos = t.origin
+		_rot = _rot.slerp(t.basis.get_rotation_quaternion(), 1.0 - exp(-delta * rate_r))
 	_fov = lerpf(_fov, t_fov, 1.0 - exp(-delta * 3.0))
-	_fog = lerpf(_fog, FOG_FAR[mode] if fog_enabled else 0.0, 1.0 - exp(-delta * 2.0))
+	var fog_target: float = fog_far_override if fog_far_override > 0.0 else FOG_FAR[mode]
+	_fog = lerpf(_fog, fog_target if fog_enabled else 0.0, 1.0 - exp(-delta * 2.0))
 	cockpit_blend = 0.0 if override != null else clampf(1.0 - (_pos.distance_to(_target(Mode.COCKPIT, jet).origin) - 2.0) / 20.0, 0.0, 1.0)
 	shake = maxf(0.0, shake - delta * 14.0)
 	var b := Basis(_rot)
@@ -155,9 +292,9 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	global_transform = Transform3D(b, _pos + off)
 	fov = _fov
 	focus = jet.position
-	# steering frame: overhead is north-up, otherwise follow the camera
+	# steering frame: follow the camera
 	var fwd := -b.z
-	cam_yaw = 0.0 if mode == Mode.OVERHEAD else atan2(-fwd.x, -fwd.z)
+	cam_yaw = atan2(-fwd.x, -fwd.z)
 	RenderingServer.global_shader_parameter_set("cam_pos", global_position)
 	RenderingServer.global_shader_parameter_set("fog_far", _fog if _fog > 50.0 else 0.0)
 

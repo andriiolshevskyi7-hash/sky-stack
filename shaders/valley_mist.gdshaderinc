@@ -1,0 +1,57 @@
+// The Valdmark detail (MountainWorld.VALDMARK_DETAIL) and the low haze in
+// its valleys. Shared by the terrain, the firs and the rock blocks.
+//
+// The detail: over the 64 km battle area (`det_rect` x0, z0, size, texels a
+// side; 7.8 m a texel) the height's residual against the coarse map (r8:
+// metres + 128), faded out with the distance from the eye over
+// det_near .. det_far: the far rings show the coarse map alone, which over
+// the battle area holds the detail's 4 x 4 means (smoothed, no ripple).
+//
+// The haze: in every weather but a clear mission's (`valley_mist` 0..1) the
+// ground below its surroundings' mean height (the coarse map's mipmap, ~1 km
+// blocks) fades into a pale haze, more so farther from the eye.
+uniform bool has_det = false;
+uniform sampler2D det_tex : filter_linear, repeat_disable;
+uniform vec4 det_rect = vec4(-32000.0, -32000.0, 64000.0, 8192.0);
+uniform float det_near = 3500.0;
+uniform float det_far = 6000.0;
+// the coarse map again, with mipmaps (its size: `hmean_size`)
+uniform sampler2D hmean : filter_linear_mipmap, repeat_disable;
+uniform float hmean_size = 80000.0;
+uniform float valley_mist = 0.0;
+
+vec2 det_uv(vec2 xz) {
+	return (xz - det_rect.xy) / det_rect.z;
+}
+
+bool in_det(vec2 u) {
+	return has_det && u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0;
+}
+
+// the detail's weight at a point: 1 near the eye, 0 past det_far
+float det_w(vec2 xz) {
+	return 1.0 - smoothstep(det_near, det_far, length(xz - cam_pos.xz));
+}
+
+// the residual (metres) at a point, faded with the distance
+float det_res(vec2 xz) {
+	vec2 u = det_uv(xz);
+	if (!in_det(u)) return 0.0;
+	float dk = det_w(xz);
+	if (dk <= 0.0) return 0.0;
+	return (textureLod(det_tex, u, 0.0).r * 255.0 - 128.0) * dk;
+}
+
+vec3 mist(vec3 col, vec3 w) {
+	if (valley_mist <= 0.0) return col;
+	// (the mean over ~2 km: over ~1 km the gorge walls rose through its
+	// bilinear steps and the haze stood on them in pale columns)
+	float havg = textureLod(hmean, w.xz / hmean_size + 0.5, 6.0).r;
+	float m = 1.0 - smoothstep(-420.0, -100.0, w.y - havg);
+	float d = length(w - cam_pos);
+	m *= 0.3 + 0.7 * smoothstep(400.0, 6000.0, d);
+	vec3 mc = mix(mix(fog_low, fog_color, 0.6), vec3(0.86, 0.87, 0.95) * mix(vec3(1.0), ambient, 0.7), 0.5);
+	mc = mix(mc, mc * vec3(0.55, 0.6, 0.95), night);
+	// (a light haze only, not a band of fog: PROMPT_MOUNTAIN_STAMPS fix 1)
+	return mix(col, mc, m * 0.22 * valley_mist);
+}

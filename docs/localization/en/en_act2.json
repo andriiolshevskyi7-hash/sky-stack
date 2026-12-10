@@ -1,0 +1,617 @@
+{
+  "cut.retreat.01": {
+    "speaker": "ded",
+    "text": "The front's broken. Our army is pulling back across the Siver River. We must buy them time.",
+    "radio_noise": false
+  },
+  "cut.retreat.02": {
+    "speaker": "varga",
+    "text": "Korven tanks will reach the bridges in two days. Maybe sooner.",
+    "radio_noise": false
+  },
+  "cut.retreat.03": {
+    "speaker": "ded",
+    "text": "Then the bridges disappear tomorrow.",
+    "radio_noise": false
+  },
+  "cut.retreat.04": {
+    "speaker": "ded",
+    "text": "What's that?",
+    "radio_noise": false
+  },
+  "cut.retreat.05": {
+    "speaker": "pelmen",
+    "text": "For scale. The bridge is this big, the sausage is this big. See? Huge bridge.",
+    "radio_noise": false
+  },
+  "cut.retreat.06": {
+    "speaker": "ded",
+    "text": "...Leave it. Actually makes sense.",
+    "radio_noise": false
+  },
+  "m05.brief.01": {
+    "speaker": "ded",
+    "text": "Three bridges across the Siver River. Korven's column is coming. Blow all three before it arrives, and our army lives.",
+    "radio_noise": false
+  },
+  "m05.brief.02": {
+    "speaker": "varga",
+    "text": "Approach from the southern mountains. Their AA is weak there. I checked.",
+    "radio_noise": false
+  },
+  "m05.brief.03": {
+    "speaker": "lida",
+    "text": "Loaded the heaviest missiles I could find. She'll turn like Dumpling after lunch.",
+    "radio_noise": false
+  },
+  "m05.brief.04": {
+    "speaker": "pelmen",
+    "text": "I turn just fine after lunch! Toward the fridge.",
+    "radio_noise": false
+  },
+  "m05.radio.start": {
+    "speaker": "ded",
+    "text": "Clock's ticking. Column's moving. Bridges are yours, Frost.",
+    "radio_noise": true
+  },
+  "m05.radio.bridge_1": {
+    "speaker": "pelmen",
+    "text": "First one's in the river! That sausage map was surprisingly accurate.",
+    "radio_noise": false
+  },
+  "m05.radio.aa_fire_north": {
+    "speaker": "iniy",
+    "text": "AA guns to the south! Lots of them!",
+    "radio_noise": false
+  },
+  "m05.radio.aa_fire_north_2": {
+    "speaker": "pelmen",
+    "text": "Varga said AA was weak here! Someone didn't check very well!",
+    "radio_noise": false
+  },
+  "m05.radio.bridge_2": {
+    "speaker": "ded",
+    "text": "Second bridge down. Column's five kilometers out.",
+    "radio_noise": true
+  },
+  "m05.radio.column_close": {
+    "speaker": "ded",
+    "text": "Tanks at the bridges! Move!",
+    "radio_noise": true
+  },
+  "m05.radio.grey_bridge_3": {
+    "speaker": "pelmen",
+    "text": "Wait... Who's that? A grey! Over the third bridge!",
+    "radio_noise": false
+  },
+  "m05.radio.grey_bridge_3_3": {
+    "speaker": "iniy",
+    "text": "He blew the bridge. Instead of us.",
+    "radio_noise": false
+  },
+  "m05.radio.grey_bridge_3_4": {
+    "speaker": "pelmen",
+    "text": "So... do we thank him? Or not? I'm confused.",
+    "radio_noise": false
+  },
+  "m05.radio.grey_bridge_3_5": {
+    "speaker": "ded",
+    "text": "Come home. Both of you. Quietly.",
+    "radio_noise": true
+  },
+  "m05.radio.defeat": {
+    "speaker": "ded",
+    "text": "Tanks on the bridge. Too late. Pull back.",
+    "radio_noise": true
+  },
+  "cut.after_m05.01": {
+    "speaker": "ded",
+    "text": "Frost. Which way did you approach?",
+    "radio_noise": false
+  },
+  "cut.after_m05.02": {
+    "speaker": "iniy",
+    "text": "From the south. Like Varga said.",
+    "radio_noise": false
+  },
+  "cut.after_m05.03": {
+    "speaker": "ded",
+    "text": "And AA guns were waiting. Right on your flight path.",
+    "radio_noise": false
+  },
+  "cut.after_m05.04": {
+    "speaker": "iniy",
+    "text": "Could be a coincidence.",
+    "radio_noise": false
+  },
+  "cut.after_m05.05": {
+    "speaker": "ded",
+    "text": "Could be.",
+    "radio_noise": false
+  },
+  "m06.brief.01": {
+    "speaker": "ded",
+    "text": "Our tanks are crossing the Siver River on pontoons. On the water, they're sitting ducks. We're their roof.",
+    "radio_noise": false
+  },
+  "m06.brief.02": {
+    "speaker": "pelmen",
+    "text": "A roof with guns. I like it.",
+    "radio_noise": false
+  },
+  "m06.brief.03": {
+    "speaker": "varga",
+    "text": "Lieutenant Boyko, callsign “Bulldozer”, leads the column. Keep his tanks afloat. We need them to hold the river.",
+    "radio_noise": false
+  },
+  "m06.radio.start": {
+    "speaker": "buldozer",
+    "text": "Air cover, Bulldozer here. We're on pontoons. Shoot anything flying. We're ducks at a shooting gallery.",
+    "radio_noise": false
+  },
+  "m06.radio.start_2": {
+    "speaker": "ded",
+    "text": "Bulldozer, Frost and Dumpling are overhead. Sleep easy.",
+    "radio_noise": true
+  },
+  "m06.radio.start_3": {
+    "speaker": "buldozer",
+    "text": "Sleep on a pontoon under fire? You're an optimist, Major.",
+    "radio_noise": false
+  },
+  "m06.radio.wave_1": {
+    "speaker": "ded",
+    "text": "First bomber wave. From the east.",
+    "radio_noise": true
+  },
+  "m06.radio.wave_1_done": {
+    "speaker": "buldozer",
+    "text": "Saw that! The boys are cheering! Well, those not seasick.",
+    "radio_noise": false
+  },
+  "m06.radio.tank_lost": {
+    "speaker": "buldozer",
+    "text": "Pontoon hit! One tank's sunk! Crew made it out... wet and furious.",
+    "radio_noise": false
+  },
+  "m06.radio.wave_2": {
+    "speaker": "ded",
+    "text": "Second wave. Attack planes, skimming the water!",
+    "radio_noise": true
+  },
+  "m06.radio.pelmen_save": {
+    "speaker": "pelmen",
+    "text": "Frost, left! I see him... Hands are shaking. But I've got you! Yes! Drove him off!",
+    "radio_noise": false
+  },
+  "m06.radio.bulldozer_pontoon_rescue": {
+    "speaker": "buldozer",
+    "text": "Pontoon's damaged! I'll drive the last tank myself. Get that crew out of the water! No one left behind!",
+    "radio_noise": false
+  },
+  "m06.radio.pelmen_admits_fear": {
+    "speaker": "pelmen",
+    "text": "Thought I was too late. Scores don't matter when our people are in danger.",
+    "radio_noise": false
+  },
+  "m06.radio.half_crossed": {
+    "speaker": "buldozer",
+    "text": "Half our tanks are across! Almost there!",
+    "radio_noise": false
+  },
+  "m06.radio.wave_3": {
+    "speaker": "ded",
+    "text": "Third wave! They're throwing everything they've got! Hold on!",
+    "radio_noise": true
+  },
+  "m06.radio.crossing_done": {
+    "speaker": "buldozer",
+    "text": "Everyone's ashore! Air cover, you're heroes! Frost, right? I'll remember. Beer on me after the war!",
+    "radio_noise": false
+  },
+  "m06.radio.crossing_done_2": {
+    "speaker": "pelmen",
+    "text": "What about me? I was here too!",
+    "radio_noise": false
+  },
+  "m06.radio.crossing_done_3": {
+    "speaker": "buldozer",
+    "text": "You get a sausage. Heard about your map.",
+    "radio_noise": false
+  },
+  "m06.radio.defeat": {
+    "speaker": "buldozer",
+    "text": "Pontoons destroyed... We're going under... Pulling back.",
+    "radio_noise": false
+  },
+  "cut.after_m06.01": {
+    "speaker": "varga",
+    "text": "Good work, kid. Bulldozer sends his thanks.",
+    "radio_noise": false
+  },
+  "cut.after_m06.02": {
+    "speaker": "iniy",
+    "text": "Thank you.",
+    "radio_noise": false
+  },
+  "cut.after_m06.03": {
+    "speaker": "varga",
+    "text": "Say... where's Gramps sending you next week? So I can scout ahead.",
+    "radio_noise": false
+  },
+  "cut.after_m06.04": {
+    "speaker": "iniy",
+    "text": "Don't know. He won't say.",
+    "radio_noise": false
+  },
+  "cut.after_m06.05": {
+    "speaker": "varga",
+    "text": "Smart man. Always careful, our Gramps.",
+    "radio_noise": false
+  },
+  "m07.brief.01": {
+    "speaker": "ded",
+    "text": "Special orders from General Kovtun. Escort a transport to the capital.",
+    "radio_noise": false
+  },
+  "m07.brief.02": {
+    "speaker": "pelmen",
+    "text": "What's aboard? Documents? Gold? A secret weapon?",
+    "radio_noise": false
+  },
+  "m07.brief.03": {
+    "speaker": "ded",
+    "text": "A piano.",
+    "radio_noise": false
+  },
+  "m07.brief.04": {
+    "speaker": "pelmen",
+    "text": "...A piano?",
+    "radio_noise": false
+  },
+  "m07.brief.05": {
+    "speaker": "ded",
+    "text": "The General's family piano. He asked very nicely.",
+    "radio_noise": false
+  },
+  "m07.brief.06": {
+    "speaker": "lida",
+    "text": "My two best pilots, guarding a piano in wartime. I'll treasure this forever.",
+    "radio_noise": false
+  },
+  "m07.radio.start": {
+    "speaker": "kovtun",
+    "text": "Pilots! General Kovtun speaking! So much depends on this cargo! Especially for me!",
+    "radio_noise": false
+  },
+  "m07.radio.start_2": {
+    "speaker": "pelmen",
+    "text": "General, is the piano at least in tune?",
+    "radio_noise": false
+  },
+  "m07.radio.start_3": {
+    "speaker": "kovtun",
+    "text": "My wife tuned it. Our daughter learned to play on it. It's all that's left of our home.",
+    "radio_noise": false
+  },
+  "m07.radio.enemy_1": {
+    "speaker": "ded",
+    "text": "Enemy interceptors. Two of them.",
+    "radio_noise": true
+  },
+  "m07.radio.enemy_1_2": {
+    "speaker": "kovtun",
+    "text": "Keep them away from that piano! Not an inch closer!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit": {
+    "speaker": "transport_pilot",
+    "text": "Hit in the tail! Cargo's shifting!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit_2": {
+    "speaker": "kovtun",
+    "text": "Is it scratched?! Pilot, check for scratches!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit_3": {
+    "speaker": "transport_pilot",
+    "text": "General, our engine's on fire!",
+    "radio_noise": false
+  },
+  "m07.radio.transport_hit_4": {
+    "speaker": "kovtun",
+    "text": "Engines can be replaced! That piano can't! ...Fine, save the engine too!",
+    "radio_noise": false
+  },
+  "m07.radio.enemy_2": {
+    "speaker": "ded",
+    "text": "Four more. Korven really wants that piano.",
+    "radio_noise": true
+  },
+  "m07.radio.enemy_2_2": {
+    "speaker": "pelmen",
+    "text": "Maybe their grannies played waltzes too.",
+    "radio_noise": false
+  },
+  "m07.radio.near_capital": {
+    "speaker": "transport_pilot",
+    "text": "Capital in sight! Coming in to land!",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_1": {
+    "speaker": "transport_pilot",
+    "text": "Oh. The cargo hatch just opened.",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_3": {
+    "speaker": "pelmen",
+    "text": "...I can hear a waltz.",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_4": {
+    "speaker": "kovtun",
+    "text": "MARTA, I'M SORRY! ...Why's it playing while it falls?!",
+    "radio_noise": false
+  },
+  "m07.radio.final_gag_5": {
+    "speaker": "ded",
+    "text": "Transport intact. Crew alive. Mission complete. Leave the piano out of the report.",
+    "radio_noise": true
+  },
+  "m07.radio.defeat": {
+    "speaker": "ded",
+    "text": "Transport's down. The General will never forgive us. Let's try again.",
+    "radio_noise": true
+  },
+  "m08.brief.01": {
+    "speaker": "ded",
+    "text": "Free hunt over the river. Korven sends scouts; we shoot them down. Three of us: me, Frost, Dumpling. Frost, protect your wingman. Forget glory.",
+    "radio_noise": false
+  },
+  "m08.brief.02": {
+    "speaker": "varga",
+    "text": "One more thing. Baron Storm is on our front this week. He's hunting you, Frost. Word is he's furious about the capital.",
+    "radio_noise": false
+  },
+  "m08.brief.03": {
+    "speaker": "ded",
+    "text": "So I'll repeat for the proud ones: hold formation. Nobody flies off alone. Clear, Frost?",
+    "radio_noise": false
+  },
+  "m08.brief.04": {
+    "speaker": "iniy",
+    "text": "Clear.",
+    "radio_noise": false
+  },
+  "m08.brief.05": {
+    "speaker": "pelmen",
+    "text": "He said “clear” the way I say “I'm on a diet.”",
+    "radio_noise": false
+  },
+  "m08.radio.start": {
+    "speaker": "ded",
+    "text": "Spread into a wedge. Eyes open.",
+    "radio_noise": false
+  },
+  "m08.radio.scouts_down": {
+    "speaker": "ded",
+    "text": "Two scouts down. Clean work.",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call": {
+    "speaker": "baron",
+    "text": "Number Seven! I know you hear me! Your chatty friend is in my sights. Can you save him in time?",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call_2": {
+    "speaker": "ded",
+    "text": "Dumpling's under fire! Frost, cover him, but stay out of the deep clouds!",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call_3": {
+    "speaker": "baron",
+    "text": "Number Seven, your friend is losing altitude. Hurry!",
+    "radio_noise": false
+  },
+  "m08.radio.baron_call_4": {
+    "speaker": "pelmen",
+    "text": "Smoke from my wing! Frost, keep him off me!",
+    "radio_noise": false
+  },
+  "m08.radio.player_breaks_formation": {
+    "speaker": "ded",
+    "text": "Frost! Don't break away! I'll cover Dumpling. Get out of those clouds!",
+    "radio_noise": false
+  },
+  "m08.radio.player_breaks_formation_2": {
+    "speaker": "iniy",
+    "text": "He'll get on Dumpling's tail again! I'll draw him away!",
+    "radio_noise": false
+  },
+  "m08.radio.player_breaks_formation_3": {
+    "speaker": "ded",
+    "text": "He's baiting you! Dumpling, on me! We're getting Frost out!",
+    "radio_noise": false
+  },
+  "m08.radio.trap_start": {
+    "speaker": "baron",
+    "text": "You saved your friend, Number Seven. Now save yourself. Gentlemen, your entrance!",
+    "radio_noise": false
+  },
+  "m08.radio.trap_start_2": {
+    "speaker": "pelmen",
+    "text": "Six of them! Out of the clouds! Frost, it's an ambush!",
+    "radio_noise": false
+  },
+  "m08.radio.trap_fight": {
+    "speaker": "ded",
+    "text": "Stay with me, Frost! Back to back!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_shields": {
+    "speaker": "ded",
+    "text": "On your tail! I've got him!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_hit": {
+    "speaker": "ded",
+    "text": "I've been hit... It's fine. Still flying.",
+    "radio_noise": false
+  },
+  "m08.radio.ded_hit_2": {
+    "speaker": "pelmen",
+    "text": "Gramps, your engine's smoking!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_hit_3": {
+    "speaker": "ded",
+    "text": "I see it. Frost, get us out of here!",
+    "radio_noise": false
+  },
+  "m08.radio.ded_down": {
+    "speaker": "ded",
+    "text": "That's it... Landing on the ice. Dumpling, guide me... Frost, go home. That's an order too.",
+    "radio_noise": false
+  },
+  "m08.radio.ded_down_2": {
+    "speaker": "pelmen",
+    "text": "I'm with you, Gramps! Frost, go! I've got him!",
+    "radio_noise": false
+  },
+  "m08.radio.pelmen_fears_for_iniy": {
+    "speaker": "pelmen",
+    "text": "Gramps, I'm scared for Frost. He's alone, and I can't go back... Tell me he'll make it.",
+    "radio_noise": false
+  },
+  "m08.radio.pelmen_fears_for_iniy_2": {
+    "speaker": "ded",
+    "text": "I don't know, Dumpling. Hold formation. We have to give him a chance.",
+    "radio_noise": false
+  },
+  "m08.radio.player_heavy_hit_2": {
+    "speaker": "baron",
+    "text": "And so it ends, Number Seven. You burn beautifully. Tonight, snow will be your blanket.",
+    "radio_noise": false
+  },
+  "m08.radio.limp_start": {
+    "speaker": "iniy",
+    "text": "Engine's dying... Controls barely respond...",
+    "radio_noise": false
+  },
+  "m08.radio.limp_radio": {
+    "speaker": "dispatcher",
+    "text": "Seven, base here. We hear you. Head west, toward the river. Our men are there.",
+    "radio_noise": false
+  },
+  "m08.radio.limp_mid": {
+    "speaker": "iniy",
+    "text": "Losing altitude... Come on, old girl... Lida kept you warm all night...",
+    "radio_noise": false
+  },
+  "m08.radio.engine_stops": {
+    "speaker": "iniy",
+    "text": "Engine's dead. Gliding.",
+    "radio_noise": false
+  },
+  "m08.radio.river_visible": {
+    "speaker": "iniy",
+    "text": "River in sight. Landing on the ice.",
+    "radio_noise": false
+  },
+  "m08.radio.rescue": {
+    "speaker": "buldozer",
+    "text": "Sky's falling! Boys, get over there! ...Frost? That you? You madman. I promised you a beer. Didn't expect to pay up so soon.",
+    "radio_noise": false
+  },
+  "m08.radio.rescue_2": {
+    "speaker": "iniy",
+    "text": "Hey, Bulldozer. I said she could fly. Never said she could land.",
+    "radio_noise": false
+  },
+  "m08.radio.rescue_team_secured": {
+    "speaker": "buldozer",
+    "text": "Easy with that wing! Pilot's alive. Get him to our lines while the ice holds.",
+    "radio_noise": false
+  },
+  "m08.radio.defeat": {
+    "speaker": "dispatcher",
+    "text": "Seven's not responding... Seven...",
+    "radio_noise": false
+  },
+  "cut.hospital.01": {
+    "speaker": "iniy",
+    "text": "Major... I saved Dumpling, but should've turned back. I fell for the chase.",
+    "radio_noise": false
+  },
+  "cut.hospital.02": {
+    "speaker": "ded",
+    "text": "Quiet. Listen. Saving your friend was right. But then you chased the Baron to prove you're better. I once turned back too late. My wingman never came home. I did. Pride makes lousy fuel, kid.",
+    "radio_noise": false
+  },
+  "cut.hospital.03": {
+    "speaker": "ded",
+    "text": "Your landing today... ice, no engine, holes everywhere... Zero out of ten. But you're alive. That's worth a point.",
+    "radio_noise": false
+  },
+  "cut.hospital.04": {
+    "speaker": "pelmen",
+    "text": "Gramps, you said ratings start at one.",
+    "radio_noise": false
+  },
+  "cut.hospital.05": {
+    "speaker": "ded",
+    "text": "He's on a special scale.",
+    "radio_noise": false
+  },
+  "cut.hospital.06": {
+    "speaker": "lida",
+    "text": "Doctor says no flying for a month.",
+    "radio_noise": false
+  },
+  "cut.hospital.07": {
+    "speaker": "ded",
+    "text": "The doctor can handle medicine. I'll command by radio. Frost leads the pair now. Dumpling's his wingman.",
+    "radio_noise": false
+  },
+  "cut.hospital.08": {
+    "speaker": "pelmen",
+    "text": "Me?! I'm his wingman?!",
+    "radio_noise": false
+  },
+  "cut.hospital.09": {
+    "speaker": "ded",
+    "text": "You're everyone's wingman, Dumpling. It's your calling.",
+    "radio_noise": false
+  },
+  "cut.bullet_in_safe.01": {
+    "speaker": "lida",
+    "text": "Pulled this from Frost's wing after that mountain run. The grey fired it. Not ours. Not Korven's. Never seen one like it.",
+    "radio_noise": false
+  },
+  "cut.bullet_in_safe.02": {
+    "speaker": "lida",
+    "text": "Gramps? Nothing to say?",
+    "radio_noise": false
+  },
+  "cut.bullet_in_safe.03": {
+    "speaker": "ded",
+    "text": "You didn't see anything either. Not yet.",
+    "radio_noise": false
+  },
+  "radio_korven.end_act2.01": {
+    "speaker": "radio_korven",
+    "text": "Breaking news: enemy pilot Number Seven has officially been shot down. Messages bearing his callsign intercepted after the battle were declared “radio malfunctions” by headquarters.",
+    "radio_noise": false
+  },
+  "cut.after_m05.06": {
+    "speaker": "ded",
+    "text": "I don't believe in coincidences, kid. Or grey planes that come to our rescue.",
+    "radio_noise": false
+  },
+  "cut.after_m06.06": {
+    "speaker": "varga",
+    "text": "Drink it while it's hot.",
+    "radio_noise": false
+  }
+}

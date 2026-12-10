@@ -1,0 +1,71 @@
+{
+	"id": "m02",
+	"num": 2,
+	"day": 1,
+	"title": "C_M02",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "coast",
+	"map_wanted": "harbour",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "barges",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_BARGES",
+					"targets": {
+						"team": 1,
+						"group": "convoy"
+					},
+					"mark": [
+						-1914,
+						-6007
+					]
+				}
+			],
+			"time_limit": 600
+		},
+		{
+			"id": "fighters",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 3,
+					"skill": 0.35,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_KILL",
+					"count": 3
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M02"
+}

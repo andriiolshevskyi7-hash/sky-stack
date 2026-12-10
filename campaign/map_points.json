@@ -1,0 +1,26 @@
+{
+	"_note": "Key points of MAP_SPEC.md section 3. grid = MAP_SPEC grid (x 0-100 west to east, y 0-100 north to south): where the object stands in the 3D world. pic = where it is painted on assets/campaign/campaign_map.png (percent of the whole image, docs/campaign/MAP_IMAGE_OFFSETS.md): where the campaign screen puts its mark.",
+	"points": [
+		{"id": "airfield", "num": 1, "name": "Аеродром ескадрильї", "grid": [62, 84], "pic": [70, 85], "missions": [1]},
+		{"id": "capital", "num": 2, "name": "Столиця Вальдмарку", "grid": [55, 66], "pic": [50.5, 63], "missions": [3, 7]},
+		{"id": "harbour", "num": 3, "name": "Холодна Гавань", "grid": [34, 58], "pic": [28, 60], "missions": [2, 9]},
+		{"id": "bridge_w", "num": 4, "name": "Міст 1 (західний)", "grid": [50, 51], "pic": [47, 49], "missions": [5]},
+		{"id": "bridge_m", "num": 4, "name": "Міст 2 (середній)", "grid": [65, 52], "pic": [64.5, 47.5], "missions": [5]},
+		{"id": "bridge_e", "num": 4, "name": "Міст 3 (східний)", "grid": [80, 50], "pic": [80.5, 45.5], "missions": [5]},
+		{"id": "pontoon", "num": 5, "name": "Понтонна переправа", "grid": [58, 49], "pic": [56, 48.5], "missions": [6]},
+		{"id": "serpentine", "num": 6, "name": "Серпантин і перевал", "grid": [62, 21], "pic": [55, 12], "missions": [4]},
+		{"id": "stone_tooth", "num": 7, "name": "Кам'яний Зуб (радар)", "grid": [91, 29], "pic": [92, 19], "missions": [14]},
+		{"id": "krota", "num": 8, "name": "Крота", "grid": [52, 36], "pic": [36, 33.5], "missions": [12]},
+		{"id": "vels", "num": 9, "name": "Вельс", "grid": [72, 36], "pic": [69.5, 33], "missions": [16]},
+		{"id": "wolf_ravine", "num": 10, "name": "Вовчий Яр (приманка)", "grid": [84, 42], "pic": [83, 40], "missions": [13]},
+		{"id": "convoy", "num": 10, "name": "Справжній конвой", "grid": [84, 32], "pic": [83, 30], "missions": [13]},
+		{"id": "factory", "num": 11, "name": "Завод", "grid": [62, 29], "pic": [50, 29], "missions": [10, 11]},
+		{"id": "citadel", "num": 12, "name": "Цитадель", "grid": [40, 12], "pic": [27.5, 13.5], "missions": [18, 19]},
+		{"id": "gordyi", "num": 13, "name": "Загибель «Гордого»", "grid": [8, 28], "pic": [8, 28], "missions": [0]},
+		{"id": "ice_inii", "num": 14, "name": "Крига: посадка Інія", "grid": [72, 51.5], "pic": [72, 47.5], "missions": [8]},
+		{"id": "ice_duel", "num": 15, "name": "Крига: «На льоду»", "grid": [43, 49.5], "pic": [41, 50], "missions": [17]},
+		{"id": "transport_field", "num": 16, "name": "Старт транспортника", "grid": [86, 76], "pic": [84, 76], "missions": [7]},
+		{"id": "sea_battle", "num": 17, "name": "Морський бій", "grid": [14, 60], "pic": [12, 62], "missions": [15]},
+		{"id": "barges", "num": 18, "name": "Підхід барж", "grid": [24, 53], "pic": [10, 50], "missions": [2]}
+	]
+}

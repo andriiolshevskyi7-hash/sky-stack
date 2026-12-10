@@ -1,0 +1,105 @@
+{
+	"id": "m08",
+	"num": 8,
+	"day": 15,
+	"title": "C_M08",
+	"plane": "fighter",
+	"missiles": "homing",
+	"map": "winter",
+	"map_wanted": "mountains",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_DED",
+			"skill": 0.85
+		},
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "hunt",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 3,
+					"skill": 0.45,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "kill",
+					"text": "C_OBJ_KILL",
+					"count": 3
+				}
+			]
+		},
+		{
+			"id": "baron",
+			"spawn": [
+				{
+					"team": 1,
+					"count": 1,
+					"skill": 0.85,
+					"role": "dogfighter",
+					"tag": "baron",
+					"name": "C_NAME_BARON"
+				},
+				{
+					"team": 1,
+					"count": 3,
+					"skill": 0.55,
+					"role": "dogfighter"
+				}
+			],
+			"objectives": [
+				{
+					"type": "survive",
+					"text": "C_OBJ_SURVIVE",
+					"seconds": 90
+				}
+			]
+		},
+		{
+			"id": "home",
+			"objectives": [
+				{
+					"type": "reach",
+					"text": "C_OBJ_RETURN",
+					"at": [
+						2702,
+						5200
+					],
+					"radius": 900,
+					"mark": [
+						2702,
+						5200
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"rating": {
+		"none": true
+	},
+	"temp_note": "C_TEMP_M08",
+	"plane_label": "C_PLANE_FIGHTER_HIT"
+}

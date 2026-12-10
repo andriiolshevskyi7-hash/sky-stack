@@ -1,0 +1,52 @@
+{
+	"id": "m14",
+	"num": 14,
+	"day": 38,
+	"title": "C_M14",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "mountains",
+	"time": "day",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "radar",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_RADAR",
+					"targets": {
+						"team": 1,
+						"group": "battery"
+					},
+					"mark": [
+						-574,
+						-3488
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M14"
+}

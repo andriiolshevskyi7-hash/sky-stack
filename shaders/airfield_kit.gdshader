@@ -1,0 +1,209 @@
+// The airfield's buildings (AirfieldKit): the sheet's colours, light in
+// the world's three hard steps (the lit face warm, the shaded cold), every
+// colour carried into the state's palette (dawn .. night) by the snow's lit
+// tone; snow on the roofs and the tops of things in a ragged pixel pattern;
+// windows and lamps dark by day, warm at dusk and night (`lights`), the
+// mast's lights red. COLOR.a the material (AirfieldKit.PLAIN .. BAG), UV
+// its pattern's coordinate.
+// The buildings drawn on the sheet carry its drawings (AirfieldKit.TEX,
+// AirfieldKit.material): the front view projected on the faces turned
+// to the front and back, the side view on those turned to the sides (an
+// arch shed's whole curved shell), the front view's roof rows laid over a
+// flat roof; nearest, the sheet's pixels. The drawing's alpha: 1 itself,
+// 0.5 a lit window or lamp (dark by day, as drawn at dusk and night), 0
+// not drawn there (the plain colours instead).
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+
+#include "res://shaders/common.gdshaderinc"
+#include "res://shaders/pixel_palette.gdshaderinc"
+
+// 0 dark windows .. 1 lit (Airfield: dusk and night, off for a blackout)
+uniform float lights = 0.0;
+uniform sampler2D tex_f : source_color, filter_nearest_mipmap, repeat_disable;
+uniform sampler2D tex_s : source_color, filter_nearest_mipmap, repeat_disable;
+// the drawings' left edge, top (model units), width, height; the side's
+// left edge on +z
+uniform vec4 f_map = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec4 s_map = vec4(0.0, 0.0, 1.0, 1.0);
+// an arch shed's side view: the span its shell is drawn whole over
+uniform vec2 s_clip = vec2(0.0, 1.0);
+// 0 no drawings, 1 a block, 2 an arch shed
+uniform int mode = 0;
+// a flat roof: its front and back z, the front view's rows (0..1) there
+uniform vec4 roof = vec4(0.0);
+// or the sheet's flat roof seen from above (AirfieldKit: the garage's),
+// laid once over the roof (this size, centred on the origin)
+uniform sampler2D tex_r : source_color, filter_nearest_mipmap, repeat_disable;
+uniform vec2 r_tile = vec2(0.0);
+// an arch shed: its half width, wall, height (its shell's crown takes the
+// side view's top rows by the arch's angle, not its height)
+uniform vec3 arch = vec3(0.0);
+// the props atlas (crates, barrels, the windsock: AirfieldKit.ATLAS), at
+// the faces' UV, for AirfieldKit.TEXP and TEXN
+uniform sampler2D tex_p : source_color, filter_nearest_mipmap, repeat_disable;
+
+varying vec3 wpos;
+varying vec3 lp;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lp = VERTEX;
+}
+
+// the sheet's drawing on this face, or alpha 0
+vec4 drawing(vec3 an, float m, vec2 buv) {
+	if (mode == 3) {
+		// sandbags: one bag of the sheet's on each bag's faces (UV.x along
+		// it, UV.y up; f_map.zw the bag's length and height)
+		// (UV.x -0.5..0.5 along the bag, UV.y 0..1 up + 8 x its variant:
+		// the atlas's six bags side by side)
+		if (m > 0.15 || m < 0.075 || an.y > 0.75) return vec4(0.0);
+		float vr = floor(buv.y / 8.0);
+		float bu = (clamp(buv.x + 0.5, 0.01, 0.99) + vr) / 6.0;
+		return texture(tex_f, vec2(bu, clamp(1.0 - (buv.y - vr * 8.0), 0.03, 0.97)));
+	}
+	if (mode == 4) {
+		// a vehicle: the side view on its sides, the top view from above
+		// (f_map: the top view's), its front and back plain
+		vec2 q;
+		if (an.y > 0.6) {
+			q = vec2((f_map.x - lp.z) / f_map.z, (lp.x - f_map.y) / f_map.w);
+			if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec4(0.0);
+			return texture(tex_f, q);
+		}
+		if (an.x < an.z) return vec4(0.0);
+		q = vec2((s_map.x - lp.z) / s_map.z, (s_map.y - lp.y) / s_map.w);
+		if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec4(0.0);
+		return texture(tex_s, q);
+	}
+	if (mode == 0 || m < 0.075 || (m > 0.15 && m < 0.25) || (m > 0.35 && m < 0.45) || (m > 0.65 && m < 0.75)) return vec4(0.0);
+	vec2 uv;
+	bool front;
+	if (an.y > 0.75 && mode == 1) {
+		if (r_tile.x > 0.0) {
+			return texture(tex_r, clamp(lp.xz / r_tile + 0.5, 0.0, 1.0));
+		}
+		if (roof.x == roof.y) return vec4(0.0);
+		uv = vec2((lp.x - f_map.x) / f_map.z, mix(roof.z, roof.w, clamp((roof.x - lp.z) / (roof.x - roof.y), 0.0, 1.0)));
+		return texture(tex_f, uv);
+	}
+	front = mode == 2 ? an.z > 0.7 : an.z >= an.x;
+	vec4 t;
+	if (front) {
+		uv = vec2(((lp.z >= 0.0 ? lp.x : -lp.x) - f_map.x) / f_map.z, (f_map.y - lp.y) / f_map.w);
+		t = texture(tex_f, uv);
+	} else {
+		float yy = lp.y;
+		if (mode == 2 && arch.x > 0.0) {
+			// the crown: the rows by the angle round the arch (else its top
+			// rows stretched over the whole crown)
+			float sa = clamp((lp.y - arch.y) / (arch.z - arch.y), 0.0, 1.0);
+			if (sa > 0.7) {
+				float a = atan(sa, abs(lp.x) / arch.x);
+				float a0 = asin(0.7);
+				yy = arch.y + (arch.z - arch.y) * mix(0.7, 1.0, clamp((a - a0) / (PI * 0.5 - a0), 0.0, 1.0));
+			}
+		}
+		uv = vec2((s_map.x - (lp.x >= 0.0 ? lp.z : -lp.z)) / s_map.z, (s_map.y - yy) / s_map.w);
+		// (an arch's crown: not the drawing's dark outline over its top)
+		// (nor its rounded ends' transparent corners)
+		if (mode == 2) {
+			uv.y = max(uv.y, 6.0 / float(textureSize(tex_s, 0).y));
+			uv.x = clamp(uv.x, s_clip.x, s_clip.y);
+		} else if (uv.x > s_clip.y || uv.x < s_clip.x) {
+			// (a porch or step past the wall: the wall's corner reflected,
+			// not a blank face)
+			uv.x = uv.x > s_clip.y ? max(2.0 * s_clip.y - uv.x, s_clip.x) : min(2.0 * s_clip.x - uv.x, s_clip.y);
+			uv.y = clamp(uv.y, 0.0, 1.0);
+		}
+		t = texture(tex_s, uv);
+	}
+	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+	return t;
+}
+
+float h21(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float vn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+
+void fragment() {
+	vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
+	if (dot(n, cam_pos - wpos) < 0.0) n = -n;
+	float m = COLOR.a;
+	vec3 base = COLOR.rgb;
+	vec2 uv = UV;
+	// the patterns
+	if (m > 0.85 && m < 0.95) {
+		// corrugation: a dark rib every 2.6
+		if (fract(uv.x / 2.6) < 0.2) base *= 0.82;
+	} else if ((m > 0.25 && m < 0.35) || (m > 0.65 && m < 0.75)) {
+		if (fract(uv.x / 1.6) < 0.16) base *= 0.78;
+	} else if (m > 0.15 && m < 0.25) {
+		// chain-link: two sets of wires
+		float a = fract((uv.x + uv.y) / 1.8);
+		float b2 = fract((uv.x - uv.y) / 1.8);
+		if (min(a, b2) > 0.12 && uv.y > 0.3 && uv.y < 11.6) discard;
+		base *= 0.7;
+	} else if (m < 0.15 && m > 0.075) {
+		// sandbags: a darker seam along the bottom and the ends
+		if (uv.y < 0.22 || abs(uv.x) > 0.0 && fract(uv.x * 0.5 + 0.5) < 0.04) base *= 0.82;
+	}
+	vec3 ld = light_dir();
+	float b = steps3(max(dot(n, ld), 0.0) * light_strength() + 0.08);
+	// the state's palette: its snow's lit tone over the day palette's
+	vec3 st = palc(P_SNOW + 3) / vec3(0.86, 0.86, 0.96);
+	vec3 col = b > 1.5 ? base * 1.06 * light_tint() : (b > 0.5 ? base * 0.86 : base * 0.62 * vec3(0.84, 0.9, 1.12));
+	col *= st;
+	// snow: on what faces up, in ragged pixels (0.7 m), more on the flat
+	// roofs than on the arches' flanks
+	// (the props atlas: snow on the crates' tops, not on the windsock)
+	bool snowed = false;
+	bool can_snow = m > 0.75 || (m < 0.15 && m > 0.04) || (m > 0.95 && n.y > 0.9);
+	if (can_snow && n.y > 0.35) {
+		vec2 q = floor(wpos.xz / 0.7 + vec2(wpos.y * 0.37, 0.0));
+		float nz = 0.65 * vn(wpos.xz / 5.0 + wpos.y * 0.2) + 0.35 * h21(q);
+		float need = m > 0.75 && m < 0.85 ? 0.22 : (n.y > 0.85 ? 0.38 : mix(0.78, 0.5, (n.y - 0.35) / 0.5));
+		// (the sandbags: a little snow on their tops, as the sheet's)
+		if (m < 0.15 && m > 0.075) need = 0.62;
+		if (nz > need) {
+			col = tone(P_SNOW, 0.85 + b * 0.8);
+			snowed = true;
+		}
+	}
+	// windows and lamps
+	if (m > 0.55 && m < 0.65) {
+		vec3 dark = vec3(0.2, 0.22, 0.32) * st * (b > 0.5 ? 1.15 : 0.9);
+		col = mix(dark, palc(P_LAMP) * 1.05, lights);
+	} else if (m > 0.45 && m < 0.55) {
+		col = mix(vec3(0.3, 0.3, 0.38) * st, palc(P_LAMP) * 1.25, lights);
+	} else if (m > 0.35 && m < 0.45) {
+		col = mix(base * st, vec3(1.0, 0.25, 0.18), max(lights, night));
+	}
+	// the sheet's drawing over it all, lit as the face
+	vec3 ln = cross(dFdx(lp), dFdy(lp));
+	vec3 an = abs(normalize(ln));
+	vec4 dr = m < 0.075 ? texture(tex_p, UV) : drawing(an, m, UV);
+	if (m < 0.075 && dr.a < 0.25) discard;
+	if (dr.a > 0.25 && !(snowed && m < 0.075)) {
+		float k = b > 1.5 ? 1.0 : (b > 0.5 ? 0.9 : 0.74);
+		// (no warm light on what faces up: the roofs the sheet's own white)
+		vec3 warm = an.y > 0.75 ? vec3(1.0) : light_tint();
+		vec3 tc = dr.rgb * k * (b > 1.5 ? warm : (b > 0.5 ? vec3(1.0) : vec3(0.9, 0.94, 1.08))) * st;
+		if (dr.a < 0.75) {
+			// a window or a lamp: dark glass by day (the drawing's frame
+			// lines kept), lit as drawn at dusk and night
+			vec3 dark = (dr.rgb * 0.22 + vec3(0.07, 0.08, 0.13)) * st;
+			tc = mix(dark, dr.rgb * 1.08, lights);
+		}
+		col = tc;
+	}
+	ALBEDO = fogged(col, wpos);
+}

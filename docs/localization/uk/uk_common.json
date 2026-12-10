@@ -1,0 +1,222 @@
+{
+  "common.player_kill.ded": {
+    "speaker": "ded",
+    "variants": [
+      "Чисто.",
+      "Мінус один. Працюй далі.",
+      "Непогано. Не задирай носа."
+    ],
+    "radio_noise": false
+  },
+  "common.player_kill.pelmen": {
+    "speaker": "pelmen",
+    "variants": [
+      "Ого! Записую... тобі. Цього разу.",
+      "Красиво впав! Як млинець!",
+      "Ще один! Так ми скоро без роботи лишимось."
+    ],
+    "radio_noise": false
+  },
+  "common.pelmen_kill": {
+    "speaker": "pelmen",
+    "variants": [
+      "Мій! Точно мій! Ну, майже точно.",
+      "Записуй: сьомий! ...Добре, шостий. Але гарний!",
+      "Бачили? Ніхто не бачив? Ну от..."
+    ],
+    "radio_noise": false
+  },
+  "common.player_hit.ded": {
+    "speaker": "ded",
+    "variants": [
+      "Тебе зачепили!",
+      "Не підставляй хвіст!"
+    ],
+    "radio_noise": false
+  },
+  "common.player_hit.pelmen": {
+    "speaker": "pelmen",
+    "variants": [
+      "Ой, Ліда тебе вб'є.",
+      "Там у тебе дірка. І ще одна. О, і ще."
+    ],
+    "radio_noise": false
+  },
+  "common.hull_low.ded": {
+    "speaker": "ded",
+    "text": "Корпус тримається на чесному слові. Виходь з бою!",
+    "radio_noise": false
+  },
+  "common.hull_low.iniy": {
+    "speaker": "iniy",
+    "variants": [
+      "Літак розвалюється...",
+      "Тримайся, залізяко..."
+    ],
+    "radio_noise": false
+  },
+  "common.fuel_low": {
+    "speaker": "ded",
+    "text": "Пальне на нулі. Додому, негайно.",
+    "radio_noise": false
+  },
+  "common.missile_out": {
+    "speaker": "iniy",
+    "text": "Ракети скінчились.",
+    "radio_noise": false
+  },
+  "common.enemy_on_tail.ded": {
+    "speaker": "ded",
+    "variants": [
+      "На хвості! Різко вбік!",
+      "Позаду тебе! Маневруй!"
+    ],
+    "radio_noise": false
+  },
+  "common.enemy_on_tail.pelmen": {
+    "speaker": "pelmen",
+    "text": "Іній, у тебе гість! Без запрошення!",
+    "radio_noise": false
+  },
+  "common.saved_by_pelmen": {
+    "speaker": "pelmen",
+    "text": "Знято з хвоста! З тебе вечеря.",
+    "radio_noise": false
+  },
+  "common.low_altitude": {
+    "speaker": "ded",
+    "variants": [
+      "Скелі! Вище!",
+      "Землю не цілуй, вона тверда!"
+    ],
+    "radio_noise": false
+  },
+  "common.mission_failed": {
+    "speaker": "ded",
+    "text": "Відбій. Повертаємось. Спробуємо ще раз.",
+    "radio_noise": false
+  },
+  "common.player_crashed": {
+    "speaker": "pelmen",
+    "text": "Іній?! Іній, відповідай!..",
+    "radio_noise": false
+  },
+  "grade.1": {
+    "speaker": "ded",
+    "variants": [
+      "Один з десяти. За те, що літак хоч упізнати можна.",
+      "Один. Я бачив, як корова сідає м'якше. Справжня корова, не Ганнина."
+    ],
+    "radio_noise": false
+  },
+  "grade.2": {
+    "speaker": "ded",
+    "variants": [
+      "Два. Я таке бачив тільки раз, і той пілот тепер працює кухарем.",
+      "Два. Злетів ти добре. На цьому все хороше закінчилось."
+    ],
+    "radio_noise": false
+  },
+  "grade.3": {
+    "speaker": "ded",
+    "variants": [
+      "Три з десяти. Мій дід сідав краще. На возі.",
+      "Три. Ну, хоча б у правильний аеродром."
+    ],
+    "radio_noise": false
+  },
+  "grade.4": {
+    "speaker": "ded",
+    "variants": [
+      "Чотири. Не соромно. Але й не гордо.",
+      "Чотири з десяти. Пельменю, не плескай, це не комплімент."
+    ],
+    "radio_noise": false
+  },
+  "grade.5": {
+    "speaker": "ded",
+    "variants": [
+      "П'ять. Середненько. Як Пельменів борщ.",
+      "П'ять з десяти. Рівно посередині між «ну» і «ого»."
+    ],
+    "radio_noise": false
+  },
+  "grade.6": {
+    "speaker": "ded",
+    "variants": [
+      "Шість з десяти. Не звикай.",
+      "Шість. Я вже почав хвилюватись, що ти вмієш літати."
+    ],
+    "radio_noise": false
+  },
+  "grade.7": {
+    "speaker": "ded",
+    "variants": [
+      "Сім. Тихо. Нікому не кажи, що я сказав сім.",
+      "Сім з десяти. Ліда навіть не лаялась. Майже."
+    ],
+    "radio_noise": false
+  },
+  "grade.8": {
+    "speaker": "ded",
+    "variants": [
+      "Вісім. ...Що ви на мене так дивитесь? Заслужив.",
+      "Вісім з десяти. Добра робота, Іній."
+    ],
+    "radio_noise": false
+  },
+  "grade.9": {
+    "speaker": "ded",
+    "variants": [
+      "Дев'ять. Мій дід так не сідав. Навіть тверезий.",
+      "Дев'ять з десяти. Я... пишаюсь. Все, забули."
+    ],
+    "radio_noise": false
+  },
+  "grade.10": {
+    "speaker": "ded",
+    "variants": [
+      "Десять. Не питай мене, як це сталося. Сам не знаю.",
+      "Десять з десяти. Пельменю, запиши. Це я не скоро повторю."
+    ],
+    "radio_noise": false
+  },
+  "lida.upgrade_screen_open": {
+    "speaker": "lida",
+    "variants": [
+      "Ну, показуй, що ти зробив з моїм літаком.",
+      "Знову дірки. Я вже по них можу карту зіркового неба малювати."
+    ],
+    "radio_noise": false
+  },
+  "lida.upgrade_armor": {
+    "speaker": "lida",
+    "text": "Броню поставила. Тепер у тебе стрілятимуть довше, перш ніж влучать.",
+    "radio_noise": false
+  },
+  "lida.upgrade_missiles": {
+    "speaker": "lida",
+    "text": "Ракети нові. Спробуй повернути хоч одну. Ні, жартую, стріляй ними!",
+    "radio_noise": false
+  },
+  "lida.upgrade_guns": {
+    "speaker": "lida",
+    "text": "Кулемети почистила й посилила. Тепер вони стріляють, а не кашляють.",
+    "radio_noise": false
+  },
+  "lida.upgrade_engine": {
+    "speaker": "lida",
+    "text": "Двигун перебрала. Тягне, як голодний Пельмень до кухні.",
+    "radio_noise": false
+  },
+  "lida.upgrade_not_enough": {
+    "speaker": "lida",
+    "text": "Очок не вистачає. Літай краще, тоді й поговоримо.",
+    "radio_noise": false
+  },
+  "lida.upgrade_leave_none": {
+    "speaker": "lida",
+    "text": "Нічого не береш? Ну й добре, мені менше роботи.",
+    "radio_noise": false
+  }
+}

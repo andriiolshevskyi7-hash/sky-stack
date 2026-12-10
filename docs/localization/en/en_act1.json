@@ -1,0 +1,632 @@
+{
+  "cut.gordyi.01": {
+    "speaker": "gordyi_watch",
+    "text": "Captain, radar's clear. Quiet as a graveyard.",
+    "radio_noise": false
+  },
+  "cut.gordyi.02": {
+    "speaker": "gordyi_captain",
+    "text": "Don't jinx it.",
+    "radio_noise": false
+  },
+  "cut.gordyi.03": {
+    "speaker": "gordyi_watch",
+    "text": "Aircraft! Flying low! No markings... Who are they?!",
+    "radio_noise": false
+  },
+  "cut.gordyi.04": {
+    "speaker": "gordyi_captain",
+    "text": "Battle stations! All hands!",
+    "radio_noise": false
+  },
+  "cut.gordyi.05": {
+    "speaker": "unknown_radio_voice",
+    "text": "Package delivered. We may begin.",
+    "radio_noise": false
+  },
+  "cut.gordyi.06": {
+    "speaker": "lida",
+    "text": "Come on, you hunk of junk, start... I kept you warm all night, you ungrateful tin can!",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.01": {
+    "speaker": "ded",
+    "text": "New kid? Got a callsign?",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.02": {
+    "speaker": "iniy",
+    "text": "Not yet, Major.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.03": {
+    "speaker": "ded",
+    "text": "Good. Earn one, I'll give you one. Fail, I'll give you a worse one.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.04": {
+    "speaker": "pelmen",
+    "text": "Relax, he says that to everyone. Promised I'd be “Eagle.” Now I'm Dumpling.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.05": {
+    "speaker": "ded",
+    "text": "Eagles don't bring three sandwiches into the cockpit.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.06": {
+    "speaker": "pelmen",
+    "text": "Four. One's in my boot. Emergency rations.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.07": {
+    "speaker": "varga",
+    "text": "Captain Varga, intelligence. Here, hot coffee. You'll freeze before takeoff without it.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.08": {
+    "speaker": "iniy",
+    "text": "Thank you, Captain.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.09": {
+    "speaker": "varga",
+    "text": "Just Varga, kid. Everyone grumbles here, but they've got hearts of gold. Except Gramps. He's platinum.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.10": {
+    "speaker": "ded",
+    "text": "Varga, I can hear you.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.11": {
+    "speaker": "varga",
+    "text": "That's why I'm speaking up.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.12": {
+    "speaker": "lida",
+    "text": "Who's the new kid? Number Seven is yours. Fixed her yesterday. Bring her back the way you took her. Well, close enough.",
+    "radio_noise": false
+  },
+  "m01.brief.01": {
+    "speaker": "ded",
+    "text": "Easy patrol today. Up, around the mountains, back. No shooting, no heroics.",
+    "radio_noise": false
+  },
+  "m01.brief.02": {
+    "speaker": "pelmen",
+    "text": "Is lunch before or after?",
+    "radio_noise": false
+  },
+  "m01.brief.03": {
+    "speaker": "ded",
+    "text": "After. If you land.",
+    "radio_noise": false
+  },
+  "m01.brief.04": {
+    "speaker": "ded",
+    "text": "New kid, stick with me. Show me you can fly and we'll call it a win.",
+    "radio_noise": false
+  },
+  "m01.radio.start": {
+    "speaker": "ded",
+    "text": "Seven, you're airborne. Show me you can hold altitude.",
+    "radio_noise": false
+  },
+  "m01.radio.tut_turn": {
+    "speaker": "ded",
+    "text": "Easy left. EASY! It's a plane, not a tractor.",
+    "radio_noise": false
+  },
+  "m01.radio.tut_turn_done": {
+    "speaker": "ded",
+    "text": "That's it. Now right.",
+    "radio_noise": false
+  },
+  "m01.radio.tut_throttle": {
+    "speaker": "ded",
+    "text": "Full throttle. See that emergency boost? Don't overdo it. Fuel doesn't grow on trees.",
+    "radio_noise": false
+  },
+  "m01.radio.tut_targets": {
+    "speaker": "pelmen",
+    "text": "Targets on the cliff. Take a few shots. That's how I warm up. That and chewing.",
+    "radio_noise": false
+  },
+  "m01.radio.tut_targets_done": {
+    "speaker": "ded",
+    "text": "You hit it. Don't celebrate. Targets don't shoot back.",
+    "radio_noise": false
+  },
+  "m01.radio.tut_missile": {
+    "speaker": "ded",
+    "text": "Now a missile. ONE! Lida counts them.",
+    "radio_noise": false
+  },
+  "m01.radio.heater_break": {
+    "speaker": "iniy",
+    "text": "Major... my heater just died.",
+    "radio_noise": false
+  },
+  "m01.radio.heater_break_2": {
+    "speaker": "ded",
+    "text": "Freeze quietly. A real pilot runs on pride.",
+    "radio_noise": false
+  },
+  "m01.radio.heater_break_3": {
+    "speaker": "pelmen",
+    "text": "Want me to toss you a pie? Still warm. Sort of.",
+    "radio_noise": false
+  },
+  "m01.radio.cold_mid": {
+    "speaker": "iniy",
+    "text": "Can't feel my fingers... or my nose... or myself, I think.",
+    "radio_noise": false
+  },
+  "m01.radio.grey_appear": {
+    "speaker": "pelmen",
+    "text": "Uh... Gramps? Clouds to the right. Aircraft in there.",
+    "radio_noise": false
+  },
+  "m01.radio.grey_appear_2": {
+    "speaker": "ded",
+    "text": "I see them. No markings... Everyone, hold fire. Stay in formation.",
+    "radio_noise": false
+  },
+  "m01.radio.grey_pass": {
+    "speaker": "pelmen",
+    "text": "They didn't even look at us. Rude.",
+    "radio_noise": false
+  },
+  "m01.radio.grey_gone": {
+    "speaker": "ded",
+    "text": "We saw nothing. Leave it out of your report.",
+    "radio_noise": false
+  },
+  "m01.radio.return_to_base": {
+    "speaker": "ded",
+    "text": "Heading home. Seven, you land first. Let's see what you've got.",
+    "radio_noise": false
+  },
+  "m01.radio.landing_done": {
+    "speaker": "ded",
+    "text": "...Runway's intact. That's something.",
+    "radio_noise": false
+  },
+  "cut.after_m01.01": {
+    "speaker": "lida",
+    "text": "Who broke his heater?! I... oh. Forgot to tighten that bolt.",
+    "radio_noise": false
+  },
+  "cut.after_m01.02": {
+    "speaker": "pelmen",
+    "text": "Look at him! Covered in frost! Like a Christmas tree!",
+    "radio_noise": false
+  },
+  "cut.after_m01.03": {
+    "speaker": "ded",
+    "text": "There's your callsign. Frost. Wear it proudly, icicle.",
+    "radio_noise": false
+  },
+  "cut.varga_trust.01": {
+    "speaker": "iniy",
+    "text": "You could've burned alive!",
+    "radio_noise": false
+  },
+  "cut.varga_trust.02": {
+    "speaker": "varga",
+    "text": "Then who'd bring you coffee? Next time, call the fire crew first, hero.",
+    "radio_noise": false
+  },
+  "cut.varga_trust.03": {
+    "speaker": "lida",
+    "text": "And stop stacking crates by the fuel! Both of you!",
+    "radio_noise": false
+  },
+  "cut.siren.01": {
+    "speaker": "radio_korven",
+    "text": "Citizens of mighty Korven! Treacherous Valdmark has sunk our cruiser Proud! The Emperor orders a righteous response! Victory shall be swift, easy, and, of course, victorious!",
+    "radio_noise": false
+  },
+  "cut.siren.02": {
+    "speaker": "varga",
+    "text": "Well... here we go.",
+    "radio_noise": false
+  },
+  "cut.siren.03": {
+    "speaker": "ded",
+    "text": "Everyone to your planes. Dumpling, leave the plate.",
+    "radio_noise": false
+  },
+  "cut.siren.04": {
+    "speaker": "pelmen",
+    "text": "I'm taking it. War can wait; breakfast can't.",
+    "radio_noise": false
+  },
+  "cut.siren.05": {
+    "speaker": "ded",
+    "text": "We saw nothing. Remember? Especially now.",
+    "radio_noise": false
+  },
+  "m02.brief.01": {
+    "speaker": "varga",
+    "text": "Intelligence reports a Korven landing force headed for Cold Harbour. Twenty barges, maybe more.",
+    "radio_noise": false
+  },
+  "m02.brief.02": {
+    "speaker": "ded",
+    "text": "Our fleet's holding the harbour. Sink those barges before they reach shore. Frost, you're flying an attack plane today.",
+    "radio_noise": false
+  },
+  "m02.brief.03": {
+    "speaker": "iniy",
+    "text": "I've flown one twice.",
+    "radio_noise": false
+  },
+  "m02.brief.04": {
+    "speaker": "ded",
+    "text": "Then this makes three. Rockets at barges, not seagulls.",
+    "radio_noise": false
+  },
+  "m02.brief.05": {
+    "speaker": "lida",
+    "text": "Fresh rockets, fitted this morning. Fire them, don't bring them home as souvenirs.",
+    "radio_noise": false
+  },
+  "m02.radio.start": {
+    "speaker": "ded",
+    "text": "Approaching the sea. Barges at nine o'clock. Go!",
+    "radio_noise": false
+  },
+  "m02.radio.first_barge": {
+    "speaker": "pelmen",
+    "text": "She's sinking! Mark one down for me.",
+    "radio_noise": false
+  },
+  "m02.radio.first_barge_2": {
+    "speaker": "ded",
+    "text": "That was his.",
+    "radio_noise": false
+  },
+  "m02.radio.first_barge_3": {
+    "speaker": "pelmen",
+    "text": "Mark one down for us.",
+    "radio_noise": false
+  },
+  "m02.radio.half_barges": {
+    "speaker": "korniychuk",
+    "text": "Thank you, pilots! You hold the sky; we'll hold the sea.",
+    "radio_noise": false
+  },
+  "m02.radio.enemy_fighters": {
+    "speaker": "ded",
+    "text": "Enemy fighters over the port! Dumpling, cover the attack plane!",
+    "radio_noise": false
+  },
+  "m02.radio.enemy_fighters_2": {
+    "speaker": "pelmen",
+    "text": "On it! Just let me finish chewing!",
+    "radio_noise": false
+  },
+  "m02.radio.flagship_hit": {
+    "speaker": "korniychuk",
+    "text": "Hit amidships... fire in the engine room... Pilots, don't let them land...",
+    "radio_noise": false
+  },
+  "m02.radio.flagship_lost": {
+    "speaker": "ded",
+    "text": "Flagship's going down. ...Keep fighting. For him.",
+    "radio_noise": false
+  },
+  "m02.radio.barges_near_shore": {
+    "speaker": "ded",
+    "text": "They're nearly ashore! Move!",
+    "radio_noise": false
+  },
+  "m02.radio.last_barge": {
+    "speaker": "iniy",
+    "text": "Last one.",
+    "radio_noise": false
+  },
+  "m02.radio.last_barge_2": {
+    "speaker": "ded",
+    "text": "Good. Very good.",
+    "radio_noise": false
+  },
+  "m02.radio.victory": {
+    "speaker": "pelmen",
+    "text": "We stopped them! We... Why's everyone so quiet?",
+    "radio_noise": false
+  },
+  "m02.radio.victory_2": {
+    "speaker": "ded",
+    "text": "Because this was real war, Dumpling. Heading home.",
+    "radio_noise": false
+  },
+  "m02.radio.defeat": {
+    "speaker": "ded",
+    "text": "They made landfall. Too late. Fall back. We'll try again.",
+    "radio_noise": false
+  },
+  "radio_korven.after_m02.01": {
+    "speaker": "radio_korven",
+    "text": "Official report: the landing went exactly as planned. Questions about why our barges returned without troops are deemed inappropriate by military censors.",
+    "radio_noise": false
+  },
+  "m03.brief.01": {
+    "speaker": "ded",
+    "text": "Korven bombers are headed for the capital. We're the last thing between them and the city.",
+    "radio_noise": false
+  },
+  "m03.brief.02": {
+    "speaker": "varga",
+    "text": "Baron Storm is escorting them. Korven's top ace. Twenty kills.",
+    "radio_noise": false
+  },
+  "m03.brief.03": {
+    "speaker": "pelmen",
+    "text": "I've got twenty too.",
+    "radio_noise": false
+  },
+  "m03.brief.04": {
+    "speaker": "ded",
+    "text": "You've got two.",
+    "radio_noise": false
+  },
+  "m03.brief.05": {
+    "speaker": "pelmen",
+    "text": "Twenty, if you round up with confidence.",
+    "radio_noise": false
+  },
+  "m03.brief.06": {
+    "speaker": "lida",
+    "text": "One more thing. Your fighters have new missiles. They seek targets on their own. Never seen anything like them.",
+    "radio_noise": false
+  },
+  "m03.brief.07": {
+    "speaker": "iniy",
+    "text": "Where'd they come from?",
+    "radio_noise": false
+  },
+  "m03.brief.08": {
+    "speaker": "lida",
+    "text": "Crates from some outfit called Albatross Export. Nobody's heard of them. HQ pays and asks no questions.",
+    "radio_noise": false
+  },
+  "m03.brief.09": {
+    "speaker": "varga",
+    "text": "Reliable company. Signed the papers myself. Don't worry, kid. They hit what they're meant to.",
+    "radio_noise": false
+  },
+  "m03.brief.10": {
+    "speaker": "ded",
+    "text": "Frost, bombers are your targets. Don't chase the Baron. I repeat: leave the Baron alone.",
+    "radio_noise": false
+  },
+  "m03.radio.start": {
+    "speaker": "ded",
+    "text": "Bombers at two thousand. Attack from above.",
+    "radio_noise": false
+  },
+  "m03.radio.bomber_down_1": {
+    "speaker": "ded",
+    "text": "One down. Keep moving.",
+    "radio_noise": false
+  },
+  "m03.radio.baron_intro": {
+    "speaker": "baron",
+    "text": "Hear me, little birds of Valdmark! I am Baron Storm! Today your skies shall bear witness to my glory, and your wings shall be confetti at my parade!",
+    "radio_noise": false
+  },
+  "m03.radio.baron_intro_2": {
+    "speaker": "pelmen",
+    "text": "Can you make it shorter? My soup's getting cold.",
+    "radio_noise": false
+  },
+  "m03.radio.baron_intro_3": {
+    "speaker": "baron",
+    "text": "Who said that?! Insolent brat!",
+    "radio_noise": false
+  },
+  "m03.radio.baron_attacks_player": {
+    "speaker": "baron",
+    "text": "You! Number Seven! Dance with me!",
+    "radio_noise": false
+  },
+  "m03.radio.baron_on_tail": {
+    "speaker": "ded",
+    "text": "Frost, Baron's on your tail! Dive hard!",
+    "radio_noise": false
+  },
+  "m03.radio.baron_missile": {
+    "speaker": "pelmen",
+    "text": "He fired a missile! It's TURNING after you! They have those too?!",
+    "radio_noise": false
+  },
+  "m03.radio.player_chases_baron": {
+    "speaker": "ded",
+    "text": "I said BOMBERS! Not the Baron!",
+    "radio_noise": false
+  },
+  "m03.radio.bomb_on_city": {
+    "speaker": "varga",
+    "text": "Bombs hitting the suburbs! Hurry, boys!",
+    "radio_noise": true
+  },
+  "m03.radio.half_bombers": {
+    "speaker": "ded",
+    "text": "Half are down. Keep it up.",
+    "radio_noise": false
+  },
+  "m03.radio.last_bomber": {
+    "speaker": "iniy",
+    "text": "Last bomber's burning.",
+    "radio_noise": false
+  },
+  "m03.radio.baron_retreat": {
+    "speaker": "baron",
+    "text": "You've had your luck today! But Baron Storm always returns! ALWAYS! Remember my name!",
+    "radio_noise": false
+  },
+  "m03.radio.baron_retreat_2": {
+    "speaker": "pelmen",
+    "text": "What was it? Baron Storm... Boring Storm... Nope. Gone.",
+    "radio_noise": false
+  },
+  "m03.radio.victory": {
+    "speaker": "ded",
+    "text": "City's safe. Well done. Both of you.",
+    "radio_noise": false
+  },
+  "m03.radio.defeat": {
+    "speaker": "ded",
+    "text": "They reached the city... Fall back. Try again.",
+    "radio_noise": false
+  },
+  "radio_korven.after_m03.01": {
+    "speaker": "radio_korven",
+    "text": "Today Baron Storm destroyed Valdmark's entire air force! It no longer exists! Anyone who spots Valdmark aircraft should clean their glasses.",
+    "radio_noise": false
+  },
+  "radio_korven.after_m03.02": {
+    "speaker": "radio_korven",
+    "text": "Our army also has miracle missiles that find enemies themselves! Invented by our brilliant scientists. Or purchased. Either way, ours!",
+    "radio_noise": false
+  },
+  "m04.brief.01": {
+    "speaker": "varga",
+    "text": "A vehicle convoy is climbing the mountain road to the pass. Tanks, trucks, fuel.",
+    "radio_noise": false
+  },
+  "m04.brief.02": {
+    "speaker": "ded",
+    "text": "That pass controls the valley. We stop them. Frost, attack plane. Dumpling, cover from above.",
+    "radio_noise": false
+  },
+  "m04.brief.03": {
+    "speaker": "pelmen",
+    "text": "I'm always on top. Better view of who's eating what.",
+    "radio_noise": false
+  },
+  "m04.brief.04": {
+    "speaker": "ded",
+    "text": "Hit the first and last vehicles. The rest get stuck.",
+    "radio_noise": false
+  },
+  "m04.brief.05": {
+    "speaker": "varga",
+    "text": "Careful: there may be AA trucks. Come back safe, kid. I've got more coffee for you.",
+    "radio_noise": false
+  },
+  "m04.radio.start": {
+    "speaker": "ded",
+    "text": "Convoy on the switchbacks. Line up along the road.",
+    "radio_noise": false
+  },
+  "m04.radio.head_destroyed": {
+    "speaker": "ded",
+    "text": "Lead vehicle's burning. Now hit the tail.",
+    "radio_noise": false
+  },
+  "m04.radio.tail_destroyed": {
+    "speaker": "ded",
+    "text": "Road's blocked. They're trapped.",
+    "radio_noise": false
+  },
+  "m04.radio.aa_fire": {
+    "speaker": "pelmen",
+    "text": "AA guns! On trucks! That's cheating!",
+    "radio_noise": false
+  },
+  "m04.radio.fuel_truck_destroyed": {
+    "speaker": "pelmen",
+    "text": "Whoa! Was that fuel? Lovely fire. I feel warmer already.",
+    "radio_noise": false
+  },
+  "m04.radio.pelmen_claims": {
+    "speaker": "pelmen",
+    "text": "Put me down for five tanks.",
+    "radio_noise": false
+  },
+  "m04.radio.pelmen_claims_2": {
+    "speaker": "ded",
+    "text": "You haven't dropped a single bomb.",
+    "radio_noise": false
+  },
+  "m04.radio.pelmen_claims_3": {
+    "speaker": "pelmen",
+    "text": "I provided moral support.",
+    "radio_noise": false
+  },
+  "m04.radio.enemy_fighters": {
+    "speaker": "ded",
+    "text": "Two fighters from the valley. Dumpling, they're yours.",
+    "radio_noise": false
+  },
+  "m04.radio.enemy_fighters_2": {
+    "speaker": "pelmen",
+    "text": "Finally, some real work!",
+    "radio_noise": false
+  },
+  "m04.radio.grey_burst_2": {
+    "speaker": "iniy",
+    "text": "Someone shot at me! From above! Who was that?",
+    "radio_noise": false
+  },
+  "m04.radio.grey_burst_3": {
+    "speaker": "pelmen",
+    "text": "I saw it! A grey plane! Like the ones on day one!",
+    "radio_noise": false
+  },
+  "m04.radio.grey_burst_4": {
+    "speaker": "ded",
+    "text": "Quiet. Focus on the mission. We'll talk later.",
+    "radio_noise": false
+  },
+  "m04.radio.column_escaping": {
+    "speaker": "ded",
+    "text": "They're reaching the pass! Don't let them through!",
+    "radio_noise": false
+  },
+  "m04.radio.victory": {
+    "speaker": "ded",
+    "text": "Convoy stopped. Pass secured.",
+    "radio_noise": false
+  },
+  "m04.radio.defeat": {
+    "speaker": "ded",
+    "text": "They broke through the pass. We're heading back.",
+    "radio_noise": false
+  },
+  "cut.after_m04.01": {
+    "speaker": "ded",
+    "text": "...Six out of ten. Don't get used to it.",
+    "radio_noise": false
+  },
+  "cut.after_m04.02": {
+    "speaker": "pelmen",
+    "text": "WHAT?! He hasn't given me more than four all year!",
+    "radio_noise": false
+  },
+  "cut.after_m04.03": {
+    "speaker": "ded",
+    "text": "Because you haven't landed once without eating in the cockpit.",
+    "radio_noise": false
+  },
+  "cut.bullet.01": {
+    "speaker": "lida",
+    "text": "Right... This one's ours. That's Korven's. And who are you?",
+    "radio_noise": false
+  },
+  "cut.bullet.02": {
+    "speaker": "lida",
+    "text": "Not our caliber. Not theirs either... Interesting.",
+    "radio_noise": false
+  },
+  "radio_korven.end_act1.01": {
+    "speaker": "radio_korven",
+    "text": "The war is going exactly to plan! Our plan is to win. Details are still being worked out.",
+    "radio_noise": false
+  }
+}

@@ -1,0 +1,53 @@
+{
+	"id": "m12",
+	"num": 12,
+	"day": 31,
+	"title": "C_M12",
+	"plane": "attacker",
+	"missiles": "rockets",
+	"map": "winter",
+	"map_wanted": "plain",
+	"time": "night",
+	"weather": "clear",
+	"ground": "war",
+	"par_time": 540,
+	"allies": [
+		{
+			"name": "C_NAME_PELMEN",
+			"skill": 0.6
+		}
+	],
+	"phases": [
+		{
+			"id": "airfield",
+			"objectives": [
+				{
+					"type": "destroy",
+					"text": "C_OBJ_AIRFIELD",
+					"targets": {
+						"team": 1,
+						"group": "depot"
+					},
+					"mark": [
+						-1710,
+						-5618
+					]
+				}
+			]
+		}
+	],
+	"bonus": [
+		{
+			"type": "hull_above",
+			"text": "C_BONUS_HULL",
+			"value": 0.6
+		},
+		{
+			"type": "time_under",
+			"text": "C_BONUS_TIME",
+			"seconds": 600
+		}
+	],
+	"temp_note": "C_TEMP_M12",
+	"plane_label": "C_PLANE_BOMBER"
+}

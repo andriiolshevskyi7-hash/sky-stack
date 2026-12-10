@@ -1,0 +1,175 @@
+// Rivers and lakes of the mountain map: the shared water shading (waves,
+// sky / cloud reflections, sun path) plus a broad glittering path towards a
+// low sun.
+shader_type spatial;
+render_mode unshaded;
+
+#include "res://shaders/common.gdshaderinc"
+#include "res://shaders/pixel_palette.gdshaderinc"
+
+uniform sampler2D hmap : filter_linear, repeat_disable;
+uniform float size = 36000.0;
+uniform float water_y = 60.0;
+// The Valdmark map's feature map: r = distance to the river's centre / 10 m,
+// g = its half width / 4 m, b = open water (0 = frozen solid)
+uniform bool has_feat = false;
+uniform sampler2D feat : filter_linear, repeat_disable;
+// The Valdmark river's ice: the user's pixel-art texture (1.5 m a texel),
+// and the two landing fields (MAP_SPEC 14, 15: xz, xz), where it lies solid,
+// level and calmer (its cracks and floes toned down)
+uniform sampler2D tex_ice : filter_nearest_mipmap, repeat_enable;
+uniform vec4 ice_fields = vec4(1e9);
+const float ICE_TILE = 128.0 * 1.5;
+
+varying vec3 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+// Broken floes on the open water (zone_04): Voronoi cells (`cell`
+// metres), a floe in `dens` of them, rounded (the cell's polygon cut by a
+// circle round its point) with ragged edges (the point warped by a small
+// noise first), `gap` (cell units) of dark water between neighbours.
+// x: inside a floe (0/1), y: the floe's own tone (0..1).
+float vn2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+vec2 floes(vec2 p, float cell, float dens, float gap) {
+	vec2 q = p / cell;
+	q += 0.12 * vec2(vn2(q * 3.1) - 0.5, vn2(q * 3.1 + 7.7) - 0.5) + 0.05 * vec2(vn2(q * 9.0) - 0.5, vn2(q * 9.0 + 3.3) - 0.5);
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	vec2 id = vec2(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = vec2(hash12(i + g), hash12(i + g + 17.3)) * 0.8 + 0.1;
+			float d = length(g + o - f);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				id = i + g;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	float r = 0.42 + 0.2 * hash12(id + 2.3);
+	float on = step(hash12(id + 5.1), dens) * step(gap, d2 - d1) * step(d1, r);
+	return vec2(on, hash12(id + 9.7));
+}
+
+void fragment() {
+	// (the concept palette: the water's own tones, the painted sky in the
+	// reflection, no sun glints or glare)
+	vec3 body = palc(P_WATER + 1);
+	vec3 dv = wpos - cam_pos;
+	float dd = length(dv);
+	vec3 vv = -dv / max(dd, 0.001);
+	vec3 wn = water_normal(wpos.xz, dd, 0.5);
+	float F = 0.02 + 0.98 * pow(1.0 - max(dot(wn, vv), 0.0), 5.0);
+	vec3 rr = reflect(-vv, wn);
+	rr.y = abs(rr.y) + 0.004;
+	vec3 c = mix(body, mix(sky_refl(rr), palc(P_WATER + 2), 0.3), F * 0.8);
+	float depth = water_y - texture(hmap, wpos.xz / size + 0.5).r;
+	// open sea (deep water): steel blue-grey, a little lighter than the
+	// river, with slow swell bands; the river stays dark
+	float sea = smoothstep(60.0, 160.0, depth);
+	c = mix(mix(c, palc(P_WATER), 0.45), mix(c, body, 0.3), sea);
+	// shore ice: snowy shelves along the banks, broken floes drifting in
+	// the open channel, cracks in the ice
+	float px = length(fwidth(wpos.xz));
+	// ice from the banks in towards an open channel down the middle
+	vec2 AX = vec2(-0.5667, -0.8239);
+	float va = dot(wpos.xz, AX);
+	float dc = abs(-wpos.x * AX.y + wpos.z * AX.x - (1500.0 * sin(va / 3400.0) + 600.0 * sin(va / 1150.0 + 1.0)));
+	float rw = 150.0 + 80.0 * sin(va / 1700.0);
+	float open_w = rw * (0.22 + 0.16 * sin(va / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
+	if (has_feat) {
+		vec4 fm = texture(feat, wpos.xz / size + 0.5);
+		dc = fm.r * 2550.0;
+		rw = max(fm.g * 1020.0, 1.0);
+		// open water: a channel down the middle, as wide as `b` says
+		open_w = rw * fm.b * (0.55 + 0.25 * sin(dot(wpos.xz, vec2(0.7, 0.7)) / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
+	}
+	float ice = step(open_w, dc) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth)); // river ice only (shallow bed, not the sea)
+	// (the feature map: how far from the open lead to the solid ice, 0..1,
+	// its edge wandering - no oval)
+	float fl_t = 1.0;
+	if (has_feat) {
+		float ow = open_w * (0.55 + 0.9 * vn2(wpos.xz / 650.0));
+		fl_t = smoothstep(0.1, 2.6, dc / max(ow, 1.0));
+		// more open patches along the whole river (not one oval), and the
+		// solid ice breaking up into packed floes at its edge
+		float pol = smoothstep(0.58, 0.82, vn2(wpos.xz / 760.0 + 11.0)) * step(dc, rw * 1.3);
+		fl_t = min(fl_t, 1.0 - 0.9 * pol);
+		fl_t = min(fl_t, 0.97 + step(0.45, vn2(wpos.xz / 260.0 + 3.0)));
+		ice = step(0.999, fl_t) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth));
+	}
+	ice = max(ice, 1.0 - smoothstep(4.0, 7.0, depth)); // a rim of shore ice
+	float in_river = step(dc, rw * 2.2);
+	// (no square floes on the open water: they read as light squares by
+	// the bridges)
+	vec3 ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), step(0.5, hash12(floor(wpos.xz / 7.0))));
+	if (has_feat) {
+		float calm = 1.0 - smoothstep(900.0, 1500.0, min(distance(wpos.xz, ice_fields.xy), distance(wpos.xz, ice_fields.zw)));
+		// (the texture's average: its lowest mip)
+		vec3 t = texture(tex_ice, wpos.xz / ICE_TILE).rgb;
+		vec3 tm = textureLod(tex_ice, vec2(0.5), 7.0).rgb;
+		ice_col = mix(t, mix(tm, t, 0.3), calm) * vec3(0.9, 0.93, 0.97); // greyer than the snow, so it reads from far off
+		ice = mix(ice, step(dc, rw * 1.7), calm); // solid, no open channel or floes
+	} else {
+		float crack = step(abs(fract((wpos.x + wpos.z * 0.6) / 31.0) - 0.5), 0.03) * step(0.6, hash12(floor(wpos.xz / 31.0)));
+		ice_col *= 1.0 - crack * 0.25 * step(px, 6.0);
+	}
+	// the ice in the palette's tones (flat: the half-lit to lit step), the
+	// texture's detail up and down the ramp
+	// broken floes (zone_04): from the solid ice at the banks to the open
+	// water, the floes ever smaller and fewer, the dark leads between them
+	// ever wider - not one oval of floes; big and small floes mixed; once
+	// a floe gets under ~2 pixels, the water's average with them
+	if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0 && fl_t < 1.0) {
+		float k = fl_t; // 0 open water .. 1 solid ice
+		float big = vn2(wpos.xz / 900.0);
+		float cb = 95.0 + 60.0 * big;
+		float cs = 28.0 + 12.0 * vn2(wpos.xz / 500.0 + 4.0);
+		vec2 wp = wpos.xz + 60.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0));
+		vec2 fb = floes(wp, cb, mix(0.45, 0.95, k), mix(0.16, 0.03, k));
+		vec2 fs = floes(wp + 37.0, cs, mix(0.5, 0.85, k), mix(0.22, 0.06, k));
+		// (each size faded to its own average once under ~2 pixels: the
+		// big floes still read from high up)
+		float far_b = smoothstep(cb * 0.06, cb * 0.16, px);
+		float far_s = smoothstep(cs * 0.12, cs * 0.3, px);
+		float on_b = mix(fb.x, mix(0.3, 0.8, k), far_b);
+		float on_s = mix(fs.x, mix(0.2, 0.6, k), far_s);
+		float on = max(on_b, on_s * (1.0 - on_b));
+		vec2 fl = on_b > 0.5 ? fb : fs;
+		float far_f = fb.x > 0.5 ? far_b : far_s;
+		ice = max(ice, on);
+		ice_col = mix(ice_col, vec3(0.8 + 0.18 * mix(fl.y, 0.5, far_f)), on);
+	}
+	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
+	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));
+	c = mix(c, lit_ice, ice);
+	// the haze by the depth along the view (its steps in straight bands
+	// across the water, as a painted sea: the screen's tone steps, post
+	// `tone_levels`, drew the ray-length haze as rings round the camera),
+	// and now and then a faint short stroke a tone lighter along them
+	vec3 fwd = -normalize(INV_VIEW_MATRIX[2].xyz);
+	c = fogged_qd(c, wpos, 0.0, max(dot(wpos - cam_pos, fwd), 1.0));
+	float lv = exp2(ceil(log2(max(px * 1.2, 1.5))));
+	vec2 cs = vec2(lv * 10.0, lv);
+	// (along whichever world axis lies across the view)
+	vec2 sp = abs(fwd.z) > abs(fwd.x) ? wpos.xz : wpos.zx;
+	float row = floor(sp.y / cs.y);
+	vec2 ci = vec2(floor(sp.x / cs.x + hash12(vec2(row, lv))), row);
+	c += step(0.86, hash12(ci + lv * 0.37)) * 0.022 * (1.0 - ice);
+	ALBEDO = c;
+}

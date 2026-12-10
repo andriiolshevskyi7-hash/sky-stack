@@ -1,0 +1,902 @@
+{
+  "cut.polar_night.01": {
+    "speaker": "ded",
+    "text": "Radio check. Dumpling, you hear me?",
+    "radio_noise": true
+  },
+  "cut.polar_night.02": {
+    "speaker": "pelmen",
+    "text": "Loud and clear, Gramps! How are you?",
+    "radio_noise": false
+  },
+  "cut.polar_night.03": {
+    "speaker": "ded",
+    "text": "Lying here. Bored stiff. Nurse took my smokes and paper. Now I'm dangerous. Listen up: no sun for another month. You'll fly at night. At night you spot enemy lights, not planes. And they spot yours.",
+    "radio_noise": true
+  },
+  "cut.polar_night.04": {
+    "speaker": "iniy",
+    "text": "We'll manage.",
+    "radio_noise": false
+  },
+  "cut.polar_night.05": {
+    "speaker": "ded",
+    "text": "I know. That's why I'm resting easy. Almost.",
+    "radio_noise": true
+  },
+  "m09.brief.01": {
+    "speaker": "varga",
+    "text": "Korven's raiding fuel depots near Cold Harbour at night. Low, lights out.",
+    "radio_noise": false
+  },
+  "m09.brief.02": {
+    "speaker": "ded",
+    "text": "Ground searchlights will find them. Watch the beams. See an engine glow? Aim just ahead.",
+    "radio_noise": true
+  },
+  "m09.brief.03": {
+    "speaker": "lida",
+    "text": "Fitted red cockpit lights to save your night vision. Dumpling, they're not for reading menus.",
+    "radio_noise": false
+  },
+  "m09.brief.04": {
+    "speaker": "pelmen",
+    "text": "I wasn't reading! I was... looking at the pictures.",
+    "radio_noise": false
+  },
+  "m09.radio.start": {
+    "speaker": "ded",
+    "text": "Both airborne. Frost leads. Don't let me down, kid.",
+    "radio_noise": true
+  },
+  "m09.radio.searchlights_on": {
+    "speaker": "searchlight_op",
+    "text": "Searchlights on! Scanning!",
+    "radio_noise": false
+  },
+  "m09.radio.first_contact": {
+    "speaker": "pelmen",
+    "text": "A light! There! No, a star... Wait, a light! No...",
+    "radio_noise": false
+  },
+  "m09.radio.first_contact_2": {
+    "speaker": "iniy",
+    "text": "Got him in the beam. Attacking.",
+    "radio_noise": false
+  },
+  "m09.radio.first_kill": {
+    "speaker": "ded",
+    "text": "Dumpling! Status! Report!",
+    "radio_noise": true
+  },
+  "m09.radio.first_kill_2": {
+    "speaker": "pelmen",
+    "text": "Frost got one! Lit up like New Year's Eve!",
+    "radio_noise": false
+  },
+  "m09.radio.first_kill_3": {
+    "speaker": "ded",
+    "text": "And quit chewing into the radio!",
+    "radio_noise": true
+  },
+  "m09.radio.first_kill_4": {
+    "speaker": "pelmen",
+    "text": "I'm not chewing! I'm... swallowing.",
+    "radio_noise": false
+  },
+  "m09.radio.searchlight_lost": {
+    "speaker": "searchlight_op",
+    "text": "Lost him! He's in the dark!",
+    "radio_noise": false
+  },
+  "m09.radio.enemy_tracers": {
+    "speaker": "iniy",
+    "text": "Tracers right! They've spotted me!",
+    "radio_noise": false
+  },
+  "m09.radio.depot_hit": {
+    "speaker": "varga",
+    "text": "Depot hit! Tank three is burning!",
+    "radio_noise": true
+  },
+  "m09.radio.pelmen_lost": {
+    "speaker": "pelmen",
+    "text": "Frost, I can't see you! Where are you? Waggle your wings!",
+    "radio_noise": false
+  },
+  "m09.radio.pelmen_lost_2": {
+    "speaker": "iniy",
+    "text": "You think that'll help in the dark?",
+    "radio_noise": false
+  },
+  "m09.radio.pelmen_lost_3": {
+    "speaker": "pelmen",
+    "text": "No. But it'll make me feel better.",
+    "radio_noise": false
+  },
+  "m09.radio.last_enemy": {
+    "speaker": "ded",
+    "text": "Last one's headed for the depot! Stop his drop!",
+    "radio_noise": true
+  },
+  "m09.radio.victory": {
+    "speaker": "ded",
+    "text": "Sky's clear. Depot's only slightly on fire. Home, night owls.",
+    "radio_noise": true
+  },
+  "m09.radio.defeat": {
+    "speaker": "ded",
+    "text": "Depots are burning... Come home.",
+    "radio_noise": true
+  },
+  "m10.brief.01": {
+    "speaker": "ded",
+    "text": "Meet Aunt Hanna and her heavy bomber, the Cow. Our hope for a counterattack. Escort her and photograph enemy flak positions. This isn't a routine raid.",
+    "radio_noise": true
+  },
+  "m10.brief.02": {
+    "speaker": "hanna",
+    "text": "There you are, my sonnies! Skin and bones! Dumpling, you're thin as a twig!",
+    "radio_noise": false
+  },
+  "m10.brief.03": {
+    "speaker": "pelmen",
+    "text": "...No one's ever called me thin. I love you.",
+    "radio_noise": false
+  },
+  "m10.brief.04": {
+    "speaker": "hanna",
+    "text": "Listen, sonnies. The Cow is slow, heavy, and sweet. Hurt her and she bites. Protect her and I'll bake you pies.",
+    "radio_noise": false
+  },
+  "m10.brief.05": {
+    "speaker": "pelmen",
+    "text": "Major, I volunteer for escort duty. For life.",
+    "radio_noise": false
+  },
+  "m10.brief.06": {
+    "speaker": "ded",
+    "text": "Frost, watch how she flies. Next week you might be flying her yourself.",
+    "radio_noise": true
+  },
+  "m10.radio.start": {
+    "speaker": "hanna",
+    "text": "The Cow is airborne! Slow as a snail, heavy as a house, but we're up!",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_1": {
+    "speaker": "myron",
+    "text": "Captain, heading two-four-zero.",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_2": {
+    "speaker": "stas",
+    "text": "Two-four-zero? Two-three-five! Myron's counting on his fingers again!",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_3": {
+    "speaker": "myron",
+    "text": "I count on my fingers because you ate my ruler!",
+    "radio_noise": false
+  },
+  "m10.radio.crew_argue_4": {
+    "speaker": "hanna",
+    "text": "Quiet, both of you! Heading two-three-seven. Nobody gets offended.",
+    "radio_noise": false
+  },
+  "m10.radio.gunner_intro": {
+    "speaker": "tymko",
+    "text": "Captain, it's cold back here. And scary. And dark. And cold again.",
+    "radio_noise": false
+  },
+  "m10.radio.gunner_intro_2": {
+    "speaker": "hanna",
+    "text": "Tymko, sonny, you're a gunner! Gunners don't get scared!",
+    "radio_noise": false
+  },
+  "m10.radio.gunner_intro_3": {
+    "speaker": "tymko",
+    "text": "Maybe gunners don't. But I'm Tymko, and I do.",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_alert": {
+    "speaker": "hanna",
+    "text": "Oh! Company! Sonny, cover our tail!",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol": {
+    "speaker": "iniy",
+    "text": "Two hostiles at eleven o'clock. Engaging.",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_done": {
+    "speaker": "hanna",
+    "text": "Oh, well done, sonny! Cabbage pie for you!",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_done_2": {
+    "speaker": "pelmen",
+    "text": "What about me? I flew alongside you!",
+    "radio_noise": false
+  },
+  "m10.radio.enemy_patrol_done_3": {
+    "speaker": "hanna",
+    "text": "You get two. You're too skinny.",
+    "radio_noise": false
+  },
+  "m10.radio.recon_mark_1": {
+    "speaker": "iniy",
+    "text": "First flak battery marked. Photographing the route.",
+    "radio_noise": false
+  },
+  "m10.radio.recon_mark_2": {
+    "speaker": "hanna",
+    "text": "Good, sonny! Snap away! It's not a wedding shoot!",
+    "radio_noise": false
+  },
+  "m10.radio.bombing_run": {
+    "speaker": "hanna",
+    "text": "Over target! Bombs away! Myron, heading!",
+    "radio_noise": false
+  },
+  "m10.radio.bombing_run_2": {
+    "speaker": "myron",
+    "text": "Two-three-seven! Just as you ordered!",
+    "radio_noise": false
+  },
+  "m10.radio.bombs_away": {
+    "speaker": "hanna",
+    "text": "Oh, what a lovely splash! And what a lovely fire! Home, sonnies!",
+    "radio_noise": false
+  },
+  "m10.radio.victory": {
+    "speaker": "ded",
+    "text": "Perfect sortie. Not a scratch. Like the Cow?",
+    "radio_noise": true
+  },
+  "m10.radio.victory_2": {
+    "speaker": "iniy",
+    "text": "She's... loud. I liked her.",
+    "radio_noise": false
+  },
+  "m10.radio.defeat": {
+    "speaker": "hanna",
+    "text": "The Cow's been hit! Pulling out, sonnies!",
+    "radio_noise": false
+  },
+  "cut.after_m10.01": {
+    "speaker": "varga",
+    "text": "Great sortie! Same route tomorrow, another strike on that factory. Hanna agreed.",
+    "radio_noise": false
+  },
+  "cut.after_m10.02": {
+    "speaker": "hanna",
+    "text": "And Frost flies with me in the Cow. Best learn while it's quiet.",
+    "radio_noise": false
+  },
+  "cut.after_m10.03": {
+    "speaker": "varga",
+    "text": "Good idea. Safer than a fighter.",
+    "radio_noise": false
+  },
+  "radio_korven.after_m10.01": {
+    "speaker": "radio_korven",
+    "text": "Weather report: cloudy over the front, with scattered wreckage. The Ministry of Victories reminds citizens not to confuse our planes with enemy ones, especially when they fall.",
+    "radio_noise": false
+  },
+  "m11.brief.01": {
+    "speaker": "hanna",
+    "text": "Frost rides in the Cow today. Sit, watch, learn. Touch nothing.",
+    "radio_noise": false
+  },
+  "m11.brief.02": {
+    "speaker": "iniy",
+    "text": "Touch nothing.",
+    "radio_noise": false
+  },
+  "m11.brief.03": {
+    "speaker": "hanna",
+    "text": "Especially Myron's sandwich. He'd kill for it.",
+    "radio_noise": false
+  },
+  "m11.brief.04": {
+    "speaker": "varga",
+    "text": "Same route as yesterday. Worse weather, low cloud. But yesterday was quiet, so...",
+    "radio_noise": false
+  },
+  "m11.brief.05": {
+    "speaker": "pelmen",
+    "text": "I'll escort with a guy from Second Squadron. Don't worry, Frost. Your life's in my hands now!",
+    "radio_noise": false
+  },
+  "m11.radio.start": {
+    "speaker": "hanna",
+    "text": "Taking off! Strap in, Frost. The Cow kicks on takeoff.",
+    "radio_noise": false
+  },
+  "m11.radio.clouds": {
+    "speaker": "myron",
+    "text": "Captain, solid cloud. Can't see the ground. Can't find the target.",
+    "radio_noise": false
+  },
+  "m11.radio.clouds_2": {
+    "speaker": "hanna",
+    "text": "Going lower. Under the clouds. Otherwise there's no point.",
+    "radio_noise": false
+  },
+  "m11.radio.clouds_3": {
+    "speaker": "pelmen",
+    "text": "Lower? Everyone will see us down there!",
+    "radio_noise": false
+  },
+  "m11.radio.clouds_4": {
+    "speaker": "hanna",
+    "text": "What can we do, sonny? It's war.",
+    "radio_noise": false
+  },
+  "m11.radio.ambush": {
+    "speaker": "pelmen",
+    "text": "Enemy fighters! Eight! Waiting under the clouds! How did they know?!",
+    "radio_noise": false
+  },
+  "m11.radio.escort_cut": {
+    "speaker": "pelmen",
+    "text": "We're cut off! Hanna, I can't get through! Too many!",
+    "radio_noise": false
+  },
+  "m11.radio.gunner_panic": {
+    "speaker": "tymko",
+    "text": "Our Father in heaven... They're on our tail... Our Father...",
+    "radio_noise": false
+  },
+  "m11.radio.gunner_panic_2": {
+    "speaker": "hanna",
+    "text": "Tymko! Sonny, shoot! Prayers later, shoot now!",
+    "radio_noise": false
+  },
+  "m11.radio.gunner_panic_3": {
+    "speaker": "tymko",
+    "text": "I can't... My hands won't move...",
+    "radio_noise": false
+  },
+  "m11.radio.player_to_gun": {
+    "speaker": "hanna",
+    "text": "Frost! Tail gun! Take over! Move!",
+    "radio_noise": false
+  },
+  "m11.radio.player_to_gun_3": {
+    "speaker": "tymko",
+    "text": "I'm sorry... I'm sorry, I couldn't...",
+    "radio_noise": false
+  },
+  "m11.radio.player_to_gun_4": {
+    "speaker": "iniy",
+    "text": "It's all right, Tymko. Feed me the belt.",
+    "radio_noise": false
+  },
+  "m11.radio.tail_kill_1": {
+    "speaker": "hanna",
+    "text": "Got him! Down he goes! Oh, sonny!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_kill_2": {
+    "speaker": "tymko",
+    "text": "Another one! Coming from below! Below!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_hit": {
+    "speaker": "stas",
+    "text": "Right wing hit! Left engine's still running!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_hit_2": {
+    "speaker": "myron",
+    "text": "My sandwich! They shot my sandwich!",
+    "radio_noise": false
+  },
+  "m11.radio.tail_hit_3": {
+    "speaker": "hanna",
+    "text": "Myron, mourn your sandwich later!",
+    "radio_noise": false
+  },
+  "m11.radio.ammo_low": {
+    "speaker": "tymko",
+    "text": "Last belt! Frost, make every round count!",
+    "radio_noise": false
+  },
+  "m11.radio.timko_helps": {
+    "speaker": "tymko",
+    "text": "I... I can feed the belt. I can do that.",
+    "radio_noise": false
+  },
+  "m11.radio.pelmen_breaks_through": {
+    "speaker": "pelmen",
+    "text": "I'm through! I'm here! Who's picking on my Hanna?!",
+    "radio_noise": false
+  },
+  "m11.radio.pelmen_cover_retreat": {
+    "speaker": "pelmen",
+    "text": "I'm scared, Frost. Really scared. But I'm not leaving the Cow. I'll cover her all the way home.",
+    "radio_noise": false
+  },
+  "m11.radio.enemies_flee": {
+    "speaker": "hanna",
+    "text": "They're running! Oh, they're running, my sonnies!",
+    "radio_noise": false
+  },
+  "m11.radio.limp_home": {
+    "speaker": "stas",
+    "text": "One engine. Fuel leaking. We'll make it. Maybe.",
+    "radio_noise": false
+  },
+  "m11.radio.limp_home_2": {
+    "speaker": "hanna",
+    "text": "We'll make it. The Cow's stubborn. Like me.",
+    "radio_noise": false
+  },
+  "m11.radio.victory": {
+    "speaker": "hanna",
+    "text": "...Everyone alive? Myron? Stas? Tymko? Frost?",
+    "radio_noise": false
+  },
+  "m11.radio.victory_2": {
+    "speaker": "tymko",
+    "text": "Alive... Frost, you saved me. All of us.",
+    "radio_noise": false
+  },
+  "m11.radio.defeat": {
+    "speaker": "hanna",
+    "text": "The Cow's burning... Bail out!",
+    "radio_noise": false
+  },
+  "cut.after_m11.01": {
+    "speaker": "ded",
+    "text": "Frost. What happened?",
+    "radio_noise": true
+  },
+  "cut.after_m11.02": {
+    "speaker": "iniy",
+    "text": "Ambush. Under the clouds. Exactly where we had to descend.",
+    "radio_noise": false
+  },
+  "cut.after_m11.03": {
+    "speaker": "ded",
+    "text": "Under the clouds. Same route as yesterday.",
+    "radio_noise": true
+  },
+  "cut.after_m11.04": {
+    "speaker": "ded",
+    "text": "Who knew the route?",
+    "radio_noise": true
+  },
+  "cut.after_m11.05": {
+    "speaker": "iniy",
+    "text": "Hanna. Myron. Headquarters.",
+    "radio_noise": false
+  },
+  "cut.after_m11.06": {
+    "speaker": "ded",
+    "text": "Headquarters. I'm checking out tomorrow. Can't lie here anymore.",
+    "radio_noise": true
+  },
+  "cut.barn.01": {
+    "speaker": "ded",
+    "text": "Keep your voices down. Bridges. Flak where it shouldn't be. Ambush under the clouds. They know our plans.",
+    "radio_noise": false
+  },
+  "cut.barn.02": {
+    "speaker": "lida",
+    "text": "And the bullet. Tell them about the bullet.",
+    "radio_noise": false
+  },
+  "cut.barn.03": {
+    "speaker": "ded",
+    "text": "...Neither ours nor Korven's. There's a third party in this war. At the bridge, they helped us. Under the clouds, they nearly killed us. They don't want a winner. They want the war to last. And one of us is helping them.",
+    "radio_noise": false
+  },
+  "cut.barn.04": {
+    "speaker": "hanna",
+    "text": "One of us? Gramps, they're our people! I've fed every one of them!",
+    "radio_noise": false
+  },
+  "cut.barn.05": {
+    "speaker": "ded",
+    "text": "That's why we do this carefully. First, a fake target at the public briefing. If the enemy goes there, the leak is in HQ. Three know our routes: Chief of Staff Colonel Rudyi, signalman Oles, and Varga. Then each gets a different fake target. Where the enemy shows up tells us who talked.",
+    "radio_noise": false
+  },
+  "cut.barn.06": {
+    "speaker": "hanna",
+    "text": "Varga? Gramps, he brings me coffee every morning!",
+    "radio_noise": false
+  },
+  "cut.barn.07": {
+    "speaker": "ded",
+    "text": "Me too. That's why everyone gets checked.",
+    "radio_noise": false
+  },
+  "cut.barn.08": {
+    "speaker": "iniy",
+    "text": "And the real target?",
+    "radio_noise": false
+  },
+  "cut.barn.09": {
+    "speaker": "ded",
+    "text": "Only us four will know. The Cow goes where no one expects. Frost, you're flying her. Hanna's still hurt from yesterday.",
+    "radio_noise": false
+  },
+  "cut.barn.10": {
+    "speaker": "hanna",
+    "text": "I can fly! Well... almost. All right, sonny, take her. Be gentle with the Cow. We patched her as best we could.",
+    "radio_noise": false
+  },
+  "cut.barn.11": {
+    "speaker": "lida",
+    "text": "As best I could, you mean. So, perfectly.",
+    "radio_noise": false
+  },
+  "cut.barn.12": {
+    "speaker": "ded",
+    "text": "One more thing. Don't tell Dumpling a word.",
+    "radio_noise": false
+  },
+  "cut.barn.13": {
+    "speaker": "lida",
+    "text": "Why?! He's one of us!",
+    "radio_noise": false
+  },
+  "cut.barn.14": {
+    "speaker": "ded",
+    "text": "He is. But he can't keep quiet. Even while chewing.",
+    "radio_noise": false
+  },
+  "m12.brief.01": {
+    "speaker": "ded",
+    "text": "Tomorrow the Cow strikes the oil depot near Vels. Route follows the river. Details at HQ.",
+    "radio_noise": false
+  },
+  "m12.brief.02": {
+    "speaker": "varga",
+    "text": "Vels? Makes sense. I'll prep reconnaissance.",
+    "radio_noise": false
+  },
+  "m12.brief.03": {
+    "speaker": "ded",
+    "text": "Your real target is the airfield near Krota, twenty kilometres west of Vels. Come in from the mountains, lights out.",
+    "radio_noise": false
+  },
+  "m12.brief.04": {
+    "speaker": "hanna",
+    "text": "Sonny, hit the runway where the planes are parked. Take your time. First pass to range it, second to finish it.",
+    "radio_noise": false
+  },
+  "m12.radio.start": {
+    "speaker": "iniy",
+    "text": "The Cow's airborne. Flying dark.",
+    "radio_noise": false
+  },
+  "m12.radio.start_2": {
+    "speaker": "myron",
+    "text": "First pilot I've flown with who doesn't yell at me. Feels odd.",
+    "radio_noise": false
+  },
+  "m12.radio.start_3": {
+    "speaker": "stas",
+    "text": "He hasn't seen you count yet.",
+    "radio_noise": false
+  },
+  "m12.radio.vels_report": {
+    "speaker": "ded",
+    "text": "Recon reports enemy fighters swarming Vels. Waiting. Someone sent them there right on time.",
+    "radio_noise": true
+  },
+  "m12.radio.vels_report_2": {
+    "speaker": "iniy",
+    "text": "And our target?",
+    "radio_noise": false
+  },
+  "m12.radio.vels_report_3": {
+    "speaker": "ded",
+    "text": "Quiet as a grave. Keep going.",
+    "radio_noise": true
+  },
+  "m12.radio.target_visible": {
+    "speaker": "myron",
+    "text": "Airfield in sight! Lights on, planes lined up! They weren't expecting us!",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_1": {
+    "speaker": "iniy",
+    "text": "First run.",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_1_done": {
+    "speaker": "tymko",
+    "text": "Direct hits! Fire! Oh, that's a lot of fire!",
+    "radio_noise": false
+  },
+  "m12.radio.aa_wakes": {
+    "speaker": "stas",
+    "text": "Flak's waking up! Too late, boys! Too late!",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_2": {
+    "speaker": "iniy",
+    "text": "Second run. Just like Hanna taught me.",
+    "radio_noise": false
+  },
+  "m12.radio.bomb_run_2_done": {
+    "speaker": "myron",
+    "text": "Runway wrecked! Hangars burning! Best thing I've ever seen!",
+    "radio_noise": false
+  },
+  "m12.radio.night_fighters": {
+    "speaker": "tymko",
+    "text": "Two on our tail! I see them!",
+    "radio_noise": false
+  },
+  "m12.radio.night_fighters_2": {
+    "speaker": "iniy",
+    "text": "Tymko, fire!",
+    "radio_noise": false
+  },
+  "m12.radio.night_fighters_3": {
+    "speaker": "tymko",
+    "text": "I'm firing! I'm firing! Not praying, firing!",
+    "radio_noise": false
+  },
+  "m12.radio.timko_kill": {
+    "speaker": "tymko",
+    "text": "Got one! I got one! Aunt Hanna, did you hear?! I got one!",
+    "radio_noise": false
+  },
+  "m12.radio.timko_kill_2": {
+    "speaker": "hanna",
+    "text": "I heard, sonny! Pies for everyone! Double portions!",
+    "radio_noise": true
+  },
+  "m12.radio.victory": {
+    "speaker": "ded",
+    "text": "Krota airfield is gone. They're still waiting for us at Vels.",
+    "radio_noise": true
+  },
+  "m12.radio.victory_2": {
+    "speaker": "ded",
+    "text": "So the leak's in HQ. Someone at that briefing. Now we narrow it down.",
+    "radio_noise": true
+  },
+  "m12.radio.defeat": {
+    "speaker": "iniy",
+    "text": "The Cow's been hit... Breaking off.",
+    "radio_noise": false
+  },
+  "cut.grade_m12.01": {
+    "speaker": "ded",
+    "text": "The Cow. At night. Lights out... Eight out of ten. Hanna says you treated her right. That matters more to her than my score.",
+    "radio_noise": false
+  },
+  "cut.before_m13.01": {
+    "speaker": "ded",
+    "text": "Varga, between us. Tomorrow Frost hits a vital enemy convoy. Road by Wolf Ravine. Top secret.",
+    "radio_noise": false
+  },
+  "cut.before_m13.02": {
+    "speaker": "varga",
+    "text": "What's it carrying?",
+    "radio_noise": false
+  },
+  "cut.before_m13.03": {
+    "speaker": "ded",
+    "text": "Can't say. Very valuable.",
+    "radio_noise": false
+  },
+  "cut.before_m13.04": {
+    "speaker": "varga",
+    "text": "Understood.",
+    "radio_noise": false
+  },
+  "cut.before_m13.05": {
+    "speaker": "varga",
+    "text": "Thank you for trusting me, Major. Not a word from me.",
+    "radio_noise": false
+  },
+  "m13.brief.01": {
+    "speaker": "ded",
+    "text": "Recon spotted a convoy near Wolf Ravine. Observe it from above first. Don't fire until you confirm the target. I'll monitor from base.",
+    "radio_noise": false
+  },
+  "m13.brief.02": {
+    "speaker": "pelmen",
+    "text": "What's it hauling? Shells? Fuel?",
+    "radio_noise": false
+  },
+  "m13.brief.03": {
+    "speaker": "ded",
+    "text": "Food.",
+    "radio_noise": false
+  },
+  "m13.brief.04": {
+    "speaker": "pelmen",
+    "text": "...What kind of food?",
+    "radio_noise": false
+  },
+  "m13.brief.05": {
+    "speaker": "ded",
+    "text": "Frozen dumplings. Twenty trucks.",
+    "radio_noise": false
+  },
+  "m13.brief.06": {
+    "speaker": "pelmen",
+    "text": "No. No, no, no. You can't ask me to do this.",
+    "radio_noise": false
+  },
+  "m13.brief.07": {
+    "speaker": "ded",
+    "text": "I can. No food, no Korven army. And nobody moves without you, so you're escort. Frost drops the bombs.",
+    "radio_noise": false
+  },
+  "m13.brief.08": {
+    "speaker": "pelmen",
+    "text": "This is the worst day of my life.",
+    "radio_noise": false
+  },
+  "m13.radio.start": {
+    "speaker": "pelmen",
+    "text": "Frost... promise me one thing. Aim for the wheels. Not the cargo.",
+    "radio_noise": false
+  },
+  "m13.radio.start_2": {
+    "speaker": "iniy",
+    "text": "Dumpling, we're at war.",
+    "radio_noise": false
+  },
+  "m13.radio.start_3": {
+    "speaker": "pelmen",
+    "text": "I know. That's why I'm only asking for the wheels.",
+    "radio_noise": false
+  },
+  "m13.radio.convoy_visible": {
+    "speaker": "iniy",
+    "text": "Decoy by the ravine spotted. Holding fire until we check the skies.",
+    "radio_noise": false
+  },
+  "m13.radio.decoy_inspected": {
+    "speaker": "pelmen",
+    "text": "Odd. Trucks are parked, no drivers. Doesn't look like a supply run. Stay high.",
+    "radio_noise": false
+  },
+  "m13.radio.ambush": {
+    "speaker": "pelmen",
+    "text": "Fighters! Eight of them! But we saw them first!",
+    "radio_noise": false
+  },
+  "m13.radio.ambush_2": {
+    "speaker": "iniy",
+    "text": "An ambush. Again.",
+    "radio_noise": false
+  },
+  "m13.radio.ambush_3": {
+    "speaker": "ded",
+    "text": "Confirmed. Reserve flight, move in! Frost, keep the escape corridor open.",
+    "radio_noise": true
+  },
+  "m13.radio.reserve_arrives": {
+    "speaker": "reserve_flight",
+    "text": "Reserve's here! Southern exit is clear. You can engage now.",
+    "radio_noise": false
+  },
+  "m13.radio.ambush_cleared": {
+    "speaker": "ded",
+    "text": "Ambush broken. Moving on the real convoy to the north.",
+    "radio_noise": true
+  },
+  "m13.radio.real_convoy_visible": {
+    "speaker": "iniy",
+    "text": "Real convoy spotted. Beginning attack.",
+    "radio_noise": false
+  },
+  "m13.radio.pelmen_angry": {
+    "speaker": "pelmen",
+    "text": "Frost, I've got your back. None of them gets through to our boys.",
+    "radio_noise": false
+  },
+  "m13.radio.pelmen_angry_kill": {
+    "speaker": "pelmen",
+    "text": "Got one! Put me down for eight! Or nine? We'll count later!",
+    "radio_noise": false
+  },
+  "m13.radio.last_truck": {
+    "speaker": "iniy",
+    "text": "Real convoy stopped. One truck left.",
+    "radio_noise": false
+  },
+  "m13.radio.last_truck_2": {
+    "speaker": "pelmen",
+    "text": "Now that's a proper supply convoy. Shame they didn't bring spare tyres.",
+    "radio_noise": false
+  },
+  "m13.radio.victory": {
+    "speaker": "ded",
+    "text": "Convoy destroyed. Dumpling, you're a hero.",
+    "radio_noise": true
+  },
+  "m13.radio.victory_2": {
+    "speaker": "pelmen",
+    "text": "And credit me that fighter too! Sure, he hit the cliff himself, but I scared him!",
+    "radio_noise": false
+  },
+  "m13.radio.defeat": {
+    "speaker": "ded",
+    "text": "Fall back! Too many of them!",
+    "radio_noise": true
+  },
+  "cut.after_m13.01": {
+    "speaker": "pelmen",
+    "text": "Gramps. You knew there'd be fighters waiting?",
+    "radio_noise": false
+  },
+  "cut.after_m13.02": {
+    "speaker": "ded",
+    "text": "I told Colonel Rudyi about a bridge near Krota. Oles got a depot near Vels. Varga got Wolf Ravine. Fighters showed up there. We stayed beyond their range, with a reserve flight ready. I took a risk, but not with your lives without an exit plan.",
+    "radio_noise": false
+  },
+  "cut.after_m13.03": {
+    "speaker": "iniy",
+    "text": "Who was it?",
+    "radio_noise": false
+  },
+  "cut.after_m13.04": {
+    "speaker": "ded",
+    "text": "Varga.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.01": {
+    "speaker": "lida",
+    "text": "“Nothing personal. Just business.”",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.02": {
+    "speaker": "iniy",
+    "text": "He pulled me out of a burning hangar. I thought he was our friend.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.03": {
+    "speaker": "ded",
+    "text": "He really did save our people. Doesn't make the betrayal any smaller.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.04": {
+    "speaker": "lida",
+    "text": "Look. A grey hand.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.05": {
+    "speaker": "ded",
+    "text": "...Now our third party has a name.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.06": {
+    "speaker": "lida",
+    "text": "Wait. I've seen that mark. Tiny, in the corner... On missile crates. Albatross Export.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.07": {
+    "speaker": "iniy",
+    "text": "The missiles Varga delivered to us.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.08": {
+    "speaker": "ded",
+    "text": "And the ones Baron fired at you over the capital.",
+    "radio_noise": false
+  },
+  "cut.cold_coffee.09": {
+    "speaker": "ded",
+    "text": "They sell to both sides. We fight with their missiles. So does Korven.",
+    "radio_noise": false
+  },
+  "radio_korven.end_act3.01": {
+    "speaker": "radio_korven",
+    "text": "Valdmark invents spies to excuse its defeats! Korven has no spies! At least, that's what our spies told us.",
+    "radio_noise": false
+  }
+}
