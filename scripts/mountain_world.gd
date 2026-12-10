@@ -210,8 +210,9 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	# the painted mountains' trial round our airfield (tools/gen_valdmark.py
 	# STYLE_TRIAL, STYLE_R): rock on the steep faces and along the aretes
 	if valdmark:
-		var af := Airfield.home_for(self)
-		tmat.set_shader_parameter("style_trial", Vector4(af.x, af.y, 7000.0, 9500.0))
+		# (in the southern mountains at x 82, y 86 - gen_valdmark.py
+		# STYLE_TRIAL - not round the airfield any more)
+		tmat.set_shader_parameter("style_trial", Vector4(-32000.0 + 82.0 * 640.0, -32000.0 + 86.0 * 640.0, 6000.0, 8000.0))
 	tmat.set_shader_parameter("style_fade", 400.0)
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)

@@ -27,11 +27,21 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-// Broken floes on the open water (zone_04): irregular cells (Voronoi,
-// `cell` metres) with dark channels between them, `dens` of them holding
-// a floe. x: inside a floe (0/1), y: the floe's own tone (0..1).
-vec2 floes(vec2 p, float cell, float dens) {
+// Broken floes on the open water (zone_04): Voronoi cells (`cell`
+// metres), a floe in `dens` of them, rounded (the cell's polygon cut by a
+// circle round its point) with ragged edges (the point warped by a small
+// noise first), `gap` (cell units) of dark water between neighbours.
+// x: inside a floe (0/1), y: the floe's own tone (0..1).
+float vn2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+vec2 floes(vec2 p, float cell, float dens, float gap) {
 	vec2 q = p / cell;
+	q += 0.12 * vec2(vn2(q * 3.1) - 0.5, vn2(q * 3.1 + 7.7) - 0.5) + 0.05 * vec2(vn2(q * 9.0) - 0.5, vn2(q * 9.0 + 3.3) - 0.5);
 	vec2 i = floor(q);
 	vec2 f = fract(q);
 	float d1 = 9.0;
@@ -51,7 +61,8 @@ vec2 floes(vec2 p, float cell, float dens) {
 			}
 		}
 	}
-	float on = step(hash12(id + 5.1), dens) * step(0.07, d2 - d1);
+	float r = 0.42 + 0.2 * hash12(id + 2.3);
+	float on = step(hash12(id + 5.1), dens) * step(gap, d2 - d1) * step(d1, r);
 	return vec2(on, hash12(id + 9.7));
 }
 
@@ -89,6 +100,19 @@ void fragment() {
 		open_w = rw * fm.b * (0.55 + 0.25 * sin(dot(wpos.xz, vec2(0.7, 0.7)) / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
 	}
 	float ice = step(open_w, dc) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth)); // river ice only (shallow bed, not the sea)
+	// (the feature map: how far from the open lead to the solid ice, 0..1,
+	// its edge wandering - no oval)
+	float fl_t = 1.0;
+	if (has_feat) {
+		float ow = open_w * (0.55 + 0.9 * vn2(wpos.xz / 650.0));
+		fl_t = smoothstep(0.1, 2.6, dc / max(ow, 1.0));
+		// more open patches along the whole river (not one oval), and the
+		// solid ice breaking up into packed floes at its edge
+		float pol = smoothstep(0.58, 0.82, vn2(wpos.xz / 760.0 + 11.0)) * step(dc, rw * 1.3);
+		fl_t = min(fl_t, 1.0 - 0.9 * pol);
+		fl_t = min(fl_t, 0.97 + step(0.45, vn2(wpos.xz / 260.0 + 3.0)));
+		ice = step(0.999, fl_t) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth));
+	}
 	ice = max(ice, 1.0 - smoothstep(4.0, 7.0, depth)); // a rim of shore ice
 	float in_river = step(dc, rw * 2.2);
 	// (no square floes on the open water: they read as light squares by
@@ -107,19 +131,27 @@ void fragment() {
 	}
 	// the ice in the palette's tones (flat: the half-lit to lit step), the
 	// texture's detail up and down the ramp
-	// broken floes in the open channel, denser towards the ice edge, the
-	// channels between them dark; once a floe gets under ~2 pixels, the
-	// water's average with them
-	if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0) {
-		float edge_k = clamp(dc / max(open_w, 1.0), 0.0, 1.0);
-		// (zone_04: mostly light floes, the dark water only in narrow
-		// channels between them, a few wider leads in the middle)
-		float dens = 0.72 + 0.26 * edge_k;
-		// (big enough to read from the air: zone_04's floes, 70..120 m)
-		float cell = 70.0 + 50.0 * hash12(floor(wpos.xz / 900.0));
-		vec2 fl = floes(wpos.xz + 60.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0)), cell, dens);
-		float far_f = smoothstep(cell * 0.12, cell * 0.3, px);
-		float on = mix(fl.x, dens * 0.85, far_f);
+	// broken floes (zone_04): from the solid ice at the banks to the open
+	// water, the floes ever smaller and fewer, the dark leads between them
+	// ever wider - not one oval of floes; big and small floes mixed; once
+	// a floe gets under ~2 pixels, the water's average with them
+	if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0 && fl_t < 1.0) {
+		float k = fl_t; // 0 open water .. 1 solid ice
+		float big = vn2(wpos.xz / 900.0);
+		float cb = 95.0 + 60.0 * big;
+		float cs = 28.0 + 12.0 * vn2(wpos.xz / 500.0 + 4.0);
+		vec2 wp = wpos.xz + 60.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0));
+		vec2 fb = floes(wp, cb, mix(0.45, 0.95, k), mix(0.16, 0.03, k));
+		vec2 fs = floes(wp + 37.0, cs, mix(0.5, 0.85, k), mix(0.22, 0.06, k));
+		// (each size faded to its own average once under ~2 pixels: the
+		// big floes still read from high up)
+		float far_b = smoothstep(cb * 0.06, cb * 0.16, px);
+		float far_s = smoothstep(cs * 0.12, cs * 0.3, px);
+		float on_b = mix(fb.x, mix(0.3, 0.8, k), far_b);
+		float on_s = mix(fs.x, mix(0.2, 0.6, k), far_s);
+		float on = max(on_b, on_s * (1.0 - on_b));
+		vec2 fl = on_b > 0.5 ? fb : fs;
+		float far_f = fb.x > 0.5 ? far_b : far_s;
 		ice = max(ice, on);
 		ice_col = mix(ice_col, vec3(0.8 + 0.18 * mix(fl.y, 0.5, far_f)), on);
 	}

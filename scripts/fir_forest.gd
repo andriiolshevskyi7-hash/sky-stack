@@ -15,7 +15,7 @@ extends Node3D
 
 const TILE := 512.0
 const SPACING := 22.0 # metres between tree spots (jittered grid)
-const KEEP := 0.5 # of the spots inside a grove that hold a tree
+const KEEP := 0.36 # of the spots inside a grove that hold a tree (sparser: the snow shows between the firs)
 const NEAR := 6000.0 # (past it a fir is a few pixels: the ground shows the grove texture)
 const TREE_H := 34.0 # height of a fir at scale 1
 const MAX_JOBS := 4

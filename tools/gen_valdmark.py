@@ -874,7 +874,11 @@ def detail_groves(out, rockw, X, Z, n):
     gz, gx = np.gradient(out, DT)
     nyl = 1.0 / np.sqrt(1.0 + gx * gx + gz * gz)
     ny = 0.25 * (nyl + np.roll(nyl, 1, 0) + np.roll(nyl, 1, 1) + np.roll(nyl, (1, 1), (0, 1)))
-    gr = fbm(n, X / 520.0 + 40, Z / 520.0, 3) + 0.25 * fbm(n, X / 140.0, Z / 140.0 + 2, 2)
+    # (the edges warped: glades and woods of a natural, ragged shape, not
+    # round patches)
+    wx_ = X + 260.0 * fbm(n, X / 900.0 + 3, Z / 900.0 - 12, 2)
+    wz_ = Z + 260.0 * fbm(n, X / 900.0 - 21, Z / 900.0 + 6, 2)
+    gr = fbm(n, wx_ / 520.0 + 40, wz_ / 520.0, 3) + 0.25 * fbm(n, wx_ / 140.0, wz_ / 140.0 + 2, 2)
     line = 1.0 - smooth(1500.0, 1750.0, out + 120 * fbm(n, X / 900.0, Z / 900.0, 2))
     # woods by districts (wooded valleys and slopes, open snowfields
     # between them), groves inside a district
@@ -894,7 +898,7 @@ def detail_groves(out, rockw, X, Z, n):
             lim = 1000.0 + 1.0 * np.clip(vl, -150.0, 420.0) + 110.0 * fbm(n, X / 700.0 + 3, Z / 700.0 - 8, 2)
             wood = (1.0 - smooth(lim - 40.0, lim + 40.0, out)) * smooth(0.6, 0.68, ny)
             # (zone_01: open snowy glades between the woods on the floor)
-            wood = wood * smooth(-0.3, -0.15, fbm(n, X / 320.0 - 9, Z / 320.0 + 4, 2))
+            wood = wood * smooth(-0.3, -0.15, fbm(n, wx_ / 320.0 - 9, wz_ / 320.0 + 4, 3))
             tr = tr * (1.0 - sw) + np.maximum(tr, wood) * sw
     rd = _sample_grid(_G["rd"], -TOTAL / 2, CELL, X, Z)
     rw = _sample_grid(_G["rw"], -TOTAL / 2, CELL, X, Z)
@@ -916,8 +920,11 @@ def detail_groves(out, rockw, X, Z, n):
 # raised to its own height, the stamps joined by their maximum into whole
 # ridges and massifs; only a light smoothing and a very weak noise on top,
 # no erosion, no tiers. Our airfield's valley stays as the coarse map has it.
-STYLE_TRIAL = AIRFIELD
-STYLE_R = (7000.0, 9500.0)
+# (the trial moved off the airfield's valley into the southern mountains
+# between it and the eastern ridge, where they stand thickest: the frame
+# mostly the stamps' mountains, not a flat wooded floor)
+STYLE_TRIAL = (82.0, 86.0)
+STYLE_R = (6000.0, 8000.0)
 STAMP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stamps")
 # the trial grid: 22 x 22 km round the airfield at the detail's 7.8 m
 STP_N = 2816
@@ -929,12 +936,12 @@ STP_Z0 = wx(STYLE_TRIAL[1]) - STP_SIZE / 2
 # stand here for the trial only: on the whole map mtn_04 goes under the
 # Citadel and mtn_06 to the Stone Tooth.
 STAMP_SHOW = [
-    (1, 54.5, 79.5, 7.5, 2600.0, 20.0, False),
-    (3, 70.0, 78.5, 7.0, 2450.0, -30.0, False),
-    (2, 53.5, 90.0, 8.0, 2500.0, 10.0, True),
-    (4, 70.5, 89.5, 7.0, 2500.0, 90.0, False),  # its cliff west, to the valley
-    (5, 54.5, 71.5, 7.5, 1900.0, 0.0, False),
-    (6, 62.0, 95.5, 6.0, 2800.0, 0.0, False),
+    (1, 77.5, 82.5, 7.5, 2600.0, 20.0, False),
+    (3, 86.5, 81.5, 7.0, 2450.0, -30.0, False),
+    (2, 78.0, 91.0, 8.0, 2500.0, 10.0, True),
+    (4, 88.0, 90.5, 7.0, 2500.0, 90.0, False),  # its cliff to the west
+    (5, 75.5, 77.0, 7.5, 1900.0, 0.0, False),
+    (6, 82.5, 87.0, 6.0, 2800.0, 0.0, False),
 ]
 
 
@@ -1043,7 +1050,7 @@ def make_stamps(h, m):
             ii = int(np.clip((cx - STP_X0) / DT, 0, STP_N - 1))
             jj = int(np.clip((cz - STP_Z0) / DT, 0, STP_N - 1))
             t = hv[jj, ii]
-            if t < 650.0 or av[jj, ii] < 1500.0 or np.hypot(cx - wx(STYLE_TRIAL[0]), cz - wx(STYLE_TRIAL[1])) > 11500.0:
+            if t < 650.0 or av[jj, ii] < 1500.0 or np.hypot(cx - wx(STYLE_TRIAL[0]), cz - wx(STYLE_TRIAL[1])) > STYLE_R[1] + 2500.0:
                 continue
             if any(np.hypot(cx - wx(p[1]), cz - wx(p[2])) < 2300.0 for p in STAMP_SHOW):
                 continue
@@ -1062,13 +1069,70 @@ def make_stamps(h, m):
     vfl = 150.0 + 260.0 * smooth(0.0, 0.75, _sample_grid(m.avs, -TOTAL / 2, CELL, X, Z))
     vfl = np.minimum(hc, vfl + 6.0)
     out = vfl + (out - vfl) * vk
+    # the rock ribs (PROMPT_MOUNTAIN_STAMPS follow-up: ~10..20 m): fine
+    # ribs and gullies running down the fall line on the steep faces, so
+    # the stone stands in columns with snow in the gullies between them
+    # (mtn_XX_look); the stamps' outlines, peaks and crests are not moved
+    out = out + stamp_ribs(out, X, Z, n)
     # a very weak noise for the finest detail
-    out = out + 6.0 * fbm(n, X / 120.0, Z / 120.0, 2) * smooth(400.0, 900.0, out)
+    out = out + 4.0 * fbm(n, X / 120.0, Z / 120.0, 2) * smooth(400.0, 900.0, out)
     # (its valleys, for the forest's tongues)
     v = out[::8, ::8]
     v = blur(v, 60)
     v = _sample_grid(v, -3.5 * DT, 8 * DT, X - STP_X0, Z - STP_Z0)
     return out, v
+
+
+def stamp_ribs(out, X, Z, n):
+    """Ribs down the fall line (metres to add): a triangle wave across the
+    slope (~25..45 m a rib, sharp crests, rounder gullies) on the fall line
+    of the relief smoothed over ~150 m. Measured across the slope from the
+    corners of ~320 m cells and blended between them (a coordinate from
+    far away would turn the ribs into worms with every small turn of the
+    slope); even in that coordinate, so a slope turning round a crest
+    does not tear it; broken up along the slope; only on the steep faces
+    of the mountains."""
+    q = blur(out[::4, ::4], 40)
+    g = _sample_grid(q, -1.5 * DT, 4 * DT, X - STP_X0, Z - STP_Z0)
+    gz, gx = np.gradient(g, DT)
+    sl = np.hypot(gx, gz)
+    px, pz = -gz / np.maximum(sl, 1e-6), gx / np.maximum(sl, 1e-6)
+    gz2, gx2 = np.gradient(out, DT)
+    sl2 = np.hypot(gx2, gz2)
+    T = 320.0
+    lx = X - STP_X0
+    lz = Z - STP_Z0
+    ix = np.floor(lx / T)
+    iz = np.floor(lz / T)
+    fx = lx / T - ix
+    fz = lz / T - iz
+    sp = 55.0 + 22.0 * fbm(n, X / 450.0 + 61, Z / 450.0 - 3, 2)
+    acc = np.zeros_like(X)
+    wsum = np.zeros_like(X)
+    for ox in (0, 1):
+        for oz in (0, 1):
+            w = (fx if ox else 1.0 - fx) * (fz if oz else 1.0 - fz)
+            w = w ** 3
+            cx = (ix + ox) * T
+            cz = (iz + oz) * T
+            u = np.abs((lx - cx) * px + (lz - cz) * pz)
+            ph = ((ix + ox) * 0.6180339 + (iz + oz) * 0.4142135) % 1.0
+            t = u / sp + ph
+            tri = np.abs(2.0 * (t % 1.0) - 1.0)
+            # (each rib its own: some big columns, some small, a few
+            # missing - not a comb)
+            ri = np.floor(t)
+            hr = (np.sin(ri * 12.9898 + (ix + ox) * 78.233 + (iz + oz) * 37.719) * 43758.5453) % 1.0
+            ra = np.where(hr < 0.15, 0.2, 0.5 + hr)
+            acc += w * ra * (np.power(tri, 1.2 + 1.2 * hr) - 0.4)
+            wsum += w
+    rib = acc / np.maximum(wsum, 1e-9)
+    # (the blend of two waves at a cell's middle flattens them: brought
+    # back up)
+    rib = rib / np.maximum(np.sqrt(wsum / np.maximum((wsum * 0 + 1.0), 1e-9)), 0.35) * 0.6 + rib * 0.4
+    amp = 17.0 * smooth(0.45, 0.85, np.minimum(sl, sl2)) * smooth(700.0, 1100.0, out)
+    amp = amp * (0.3 + 0.7 * smooth(-0.3, 0.15, fbm(n, X / 260.0 + 5, Z / 260.0 - 44, 3)))
+    return amp * np.clip(rib, -0.6, 0.6)
 
 
 def stp_sample(a, X, Z):

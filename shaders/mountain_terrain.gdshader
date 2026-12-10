@@ -280,23 +280,27 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			// (over ~90 m: the stamps' broad ribs, not their faint noise)
 			float ea = max(90.0, pxg * 2.0);
 			float lap = 0.25 * (H(w.xz + vec2(ea, 0.0)) + H(w.xz - vec2(ea, 0.0)) + H(w.xz + vec2(0.0, ea)) + H(w.xz - vec2(0.0, ea))) - H(w.xz);
-			// the stamps' look (mtn_XX_look): the rock in columns down the
-			// fall line with snow streaks between them, thin snow ledges
-			// across the steep faces - a noise stretched down the slope
-			// (across it ~20 m a column), faded once a column is a pixel
+			// the stamps' look (mtn_XX_look): the rock in columns - the
+			// relief's own ribs down the fall line (~40 m apart, see
+			// gen_valdmark.py stamp_ribs) - with snow in the gullies
+			// between them and thin snow shelves on the ribs' ledges; read
+			// over ~16 m, faded to the broad rule once a rib is a pixel
+			float ef = 16.0;
+			float lapf = 0.25 * (H(w.xz + vec2(ef, 0.0)) + H(w.xz - vec2(ef, 0.0)) + H(w.xz + vec2(0.0, ef)) + H(w.xz - vec2(0.0, ef))) - H(w.xz);
+			float fk = 1.0 - smoothstep(5.0, 10.0, pxg);
+			// (a shelf: across the rib, every ~70 m of height, broken)
 			vec2 fall = normalize(nb.xz + vec2(1e-4, 0.0));
-			vec2 acr = vec2(-fall.y, fall.x);
-			float cu = dot(w.xz, acr) / 45.0;
-			float cv = dot(w.xz, fall) / 260.0;
-			float colk = 1.0 - smoothstep(8.0, 16.0, pxg);
-			float coln = (vnoise(vec2(cu, cv)) - 0.5) * 2.0 * colk;
-			// (the ledges broken into short shelves, not ruled lines)
-			float ledge = step(fract(h / 90.0 + 0.6 * vnoise(vec2(cu * 0.4, cv))), 0.08) * step(0.55, vnoise(vec2(cu * 0.7 + 3.0, h / 90.0)))
-				* smoothstep(0.25, 0.4, sy) * (1.0 - smoothstep(0.55, 0.7, sy)) * (1.0 - smoothstep(3.0, 6.0, pxg));
+			float cu = dot(w.xz, vec2(-fall.y, fall.x)) / 45.0;
+			float ledge = step(fract(h / 70.0 + 0.6 * vnoise(vec2(cu * 0.4, h / 300.0))), 0.07) * step(0.5, vnoise(vec2(cu * 0.8 + 3.0, h / 70.0)))
+				* step(-lapf, 0.5) * (1.0 - step(sy, 0.2)) * (1.0 - smoothstep(2.5, 5.0, pxg));
 			// the steeper, the more of it stone: a sheer face is rock but
 			// for its gullies (snow lies in them however steep), a gentle
-			// one snow but for its sharp crests
-			bool trock = -lap + 16.0 * coln > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy)) && h > 700.0 && ledge < 0.5;
+			// one snow but for its sharp crests and ribs
+			// (the gullies' snow broken along the slope: streaks, not
+			// unbroken white lines from the top to the foot)
+			float gbreak = step(0.42, vnoise(vec2(cu * 1.3 + 5.0, h / 140.0)));
+			float conv = -lap + 6.0 * (-lapf - 0.6 + 2.5 * (1.0 - gbreak) * step(0.0, lapf)) * fk;
+			bool trock = conv > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy)) && h > 700.0 && ledge < 0.5;
 			rock_ny = mix(0.5, trock ? 2.0 : -1.0, step(0.5, tw));
 			cl = cl && tw < 0.5;
 		}
@@ -361,6 +365,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// (the trial: the snow in big clean masses - its texture's darker
 	// pixels would turn into a speckle of stone)
 	if (!rock && style_trial.w > 0.0 && distance(w.xz, style_trial.xy) < style_trial.z) ctex = vec3(max(dot(ctex, vec3(0.3, 0.59, 0.11)), 0.8));
+	// (the rock texture's snowy texels only as snow on lit stone close
+	// up: in the shade, or far away, they were a speckle of blue dots)
+	if (rock && (b < 0.5 || pxg > 1.5)) ctex = min(ctex, vec3(0.58));
 	col = paint(ctex, b);
 	// (the concepts: the rock faces turned right at the sun take the warm
 	// accent - peach at dawn and dusk, a warm grey by day)
@@ -378,7 +385,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float far = 1.0 - smoothstep(2.0, 5.0, TREE_PX / max(length(w - cam_pos) * pa, 0.05));
 		vec3 ft = texture(tex_forest_top, w.xz / FOREST_TILE).rgb;
 		float fl = dot(ft, vec3(0.3, 0.59, 0.11));
-		vec3 fc = fl > 0.8 ? tone(P_SNOW, 1.0 + b) : tone(P_FIR, 1.0 + b + clamp((fl - 0.22) * 4.0, -0.7, 0.6));
+		// (the woods thinner than they were: more of the snow between
+		// the firs shows through, far off too)
+		vec3 fc = fl > 0.7 ? tone(P_SNOW, 1.0 + b) : tone(P_FIR, 1.0 + b + clamp((fl - 0.22) * 4.0, -0.7, 0.6));
+		fc = mix(fc, tone(P_SNOW, 1.0 + b), 0.2 * float(fl <= 0.7));
 		col = mix(col, fc, grove * far);
 	}
 	// a darker edge where the ground turns away from the eye (ridge lines
