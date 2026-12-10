@@ -19,6 +19,11 @@ const KEEP := 0.55
 const NEAR := 2000.0
 const DROP := NEAR + 2.0 * TILE
 const TOP_H := 1700.0 # no blocks above (the peaks keep their clean faces)
+# (the stamps' trial: blocks on its steep rocky faces right up the high
+# mountains - they give the stone its broken, chipped look)
+const TRIAL_TOP_H := 3200.0
+const TRIAL_KEEP := 0.75 # (denser there)
+const TRIAL_SCALE := 1.8 # (and bigger: the stamps' faces are huge)
 const SIDES := 6
 const MAX_JOBS := 3
 
@@ -50,6 +55,7 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 	mw.set_detail_params(mat)
 	mat.set_shader_parameter("hmap", mw.height_tex)
 	mat.set_shader_parameter("size", mw.size)
+	mat.set_shader_parameter("style_trial", MountainWorld.STYLE_TRIAL if mw.valdmark else Vector4.ZERO)
 
 
 func _clear() -> void:
@@ -82,26 +88,29 @@ func _make_tile(key: Vector2i) -> void:
 	var g0 := Vector2i(floori(o.x / SPACING), floori(o.y / SPACING))
 	var g1 := Vector2i(floori((o.x + TILE) / SPACING), floori((o.y + TILE) / SPACING))
 	var buf := PackedFloat32Array()
+	var tc := Vector2(MountainWorld.STYLE_TRIAL.x, MountainWorld.STYLE_TRIAL.y)
+	var trial := mw.valdmark
 	var count := 0
 	var ysum := 0.0
 	for gz in range(g0.y, g1.y):
 		for gx in range(g0.x, g1.x):
-			if _h(gx, gz, 13) > KEEP:
-				continue
 			var x := (gx + 0.1 + 0.8 * _h(gx, gz, 11)) * SPACING
 			var z := (gz + 0.1 + 0.8 * _h(gx, gz, 12)) * SPACING
+			var tri := trial and Vector2(x, z).distance_to(tc) < MountainWorld.STYLE_TRIAL.z
+			if _h(gx, gz, 13) > (TRIAL_KEEP if tri else KEEP):
+				continue
 			if not area.has_point(Vector2(x, z)):
 				continue
 			var y := mw.height(x, z)
-			if y > TOP_H - 120.0 * _h(gx, gz, 14):
+			if y > (TRIAL_TOP_H if tri else TOP_H) - 120.0 * _h(gx, gz, 14):
 				continue
 			# only on the steep rock
 			var sx := (mw.height(x + 10.0, z) - mw.height(x - 10.0, z)) / 20.0
 			var sz := (mw.height(x, z + 10.0) - mw.height(x, z - 10.0)) / 20.0
 			var sl := sqrt(sx * sx + sz * sz)
-			if sl < 1.0 or sl > 8.0:
+			if sl < (0.85 if tri else 1.0) or sl > 8.0:
 				continue
-			var w := 14.0 + 24.0 * pow(_h(gx, gz, 15), 1.5)
+			var w := (14.0 + 24.0 * pow(_h(gx, gz, 15), 1.5)) * (TRIAL_SCALE if tri else 1.0)
 			var hgt := w * (0.6 + 0.6 * _h(gx, gz, 16))
 			var yaw := _h(gx, gz, 17) * TAU
 			var tilt_ax := Vector3(cos(yaw * 1.7), 0.0, sin(yaw * 1.7))

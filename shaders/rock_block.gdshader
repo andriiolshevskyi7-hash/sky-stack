@@ -73,6 +73,7 @@ void vertex() {
 // the relief's height (the coarse map and the detail, as the terrain's)
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform float size = 80000.0;
+uniform vec4 style_trial = vec4(0.0);
 
 float HP(vec2 xz) {
 	return textureLod(hmap, xz / size + 0.5, 0.0).r + det_res(xz);
@@ -122,7 +123,10 @@ void fragment() {
 	}
 	float b = steps3(max(dot(n, sd), 0.0) * sh * light_strength());
 	// the palette's tone by the light step (as the ground)
-	col = paint(col, b);
+	// (the stamps' trial: the cliff texture's detail stronger, as on the
+	// ground's stone)
+	float tk = style_trial.w > 0.0 ? 1.0 - smoothstep(style_trial.z, style_trial.w, distance(wpos.xz, style_trial.xy)) : 0.0;
+	col = rock ? paint_k(col, b, 1.0 + 1.3 * tk) : paint(col, b);
 	// the edge turned away from the eye: the palette's contour
 	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, dot(n, vd))));
 	col = day_tint(col);

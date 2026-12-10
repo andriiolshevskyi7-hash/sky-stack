@@ -70,6 +70,14 @@ vec3 paint(vec3 tex, float b) {
 	return tone(P_ROCK, b > 1.5 ? 2.55 + 0.45 * clamp(d + 0.5, 0.0, 1.0) : (b > 0.5 ? 1.7 + 0.3 * d : 0.8 + 0.4 * d));
 }
 
+// the same, the stone's texture detail `kd` times as strong (k 1: paint)
+vec3 paint_k(vec3 tex, float b, float kd) {
+	float tl = dot(tex, vec3(0.3, 0.59, 0.11));
+	if (tl > 0.62) return tone(P_SNOW, 0.85 + b * 0.8 + clamp((tl - 0.95) * 9.0, -0.7, 0.45));
+	float d = clamp((tl - 0.32) * 3.0, -0.8, 0.7);
+	return tone(P_ROCK, b > 1.5 ? 2.55 + 0.45 * kd * clamp(d + 0.5, -0.6, 1.0) : (b > 0.5 ? 1.7 + 0.3 * kd * d : 0.8 + 0.4 * kd * d));
+}
+
 // light in three hard steps: 0 shade, 1 half, 2 lit
 float steps3(float l) {
 	return step(0.16, l) + step(0.5, l);

@@ -1069,70 +1069,13 @@ def make_stamps(h, m):
     vfl = 150.0 + 260.0 * smooth(0.0, 0.75, _sample_grid(m.avs, -TOTAL / 2, CELL, X, Z))
     vfl = np.minimum(hc, vfl + 6.0)
     out = vfl + (out - vfl) * vk
-    # the rock ribs (PROMPT_MOUNTAIN_STAMPS follow-up: ~10..20 m): fine
-    # ribs and gullies running down the fall line on the steep faces, so
-    # the stone stands in columns with snow in the gullies between them
-    # (mtn_XX_look); the stamps' outlines, peaks and crests are not moved
-    out = out + stamp_ribs(out, X, Z, n)
     # a very weak noise for the finest detail
-    out = out + 4.0 * fbm(n, X / 120.0, Z / 120.0, 2) * smooth(400.0, 900.0, out)
+    out = out + 6.0 * fbm(n, X / 120.0, Z / 120.0, 2) * smooth(400.0, 900.0, out)
     # (its valleys, for the forest's tongues)
     v = out[::8, ::8]
     v = blur(v, 60)
     v = _sample_grid(v, -3.5 * DT, 8 * DT, X - STP_X0, Z - STP_Z0)
     return out, v
-
-
-def stamp_ribs(out, X, Z, n):
-    """Ribs down the fall line (metres to add): a triangle wave across the
-    slope (~25..45 m a rib, sharp crests, rounder gullies) on the fall line
-    of the relief smoothed over ~150 m. Measured across the slope from the
-    corners of ~320 m cells and blended between them (a coordinate from
-    far away would turn the ribs into worms with every small turn of the
-    slope); even in that coordinate, so a slope turning round a crest
-    does not tear it; broken up along the slope; only on the steep faces
-    of the mountains."""
-    q = blur(out[::4, ::4], 40)
-    g = _sample_grid(q, -1.5 * DT, 4 * DT, X - STP_X0, Z - STP_Z0)
-    gz, gx = np.gradient(g, DT)
-    sl = np.hypot(gx, gz)
-    px, pz = -gz / np.maximum(sl, 1e-6), gx / np.maximum(sl, 1e-6)
-    gz2, gx2 = np.gradient(out, DT)
-    sl2 = np.hypot(gx2, gz2)
-    T = 320.0
-    lx = X - STP_X0
-    lz = Z - STP_Z0
-    ix = np.floor(lx / T)
-    iz = np.floor(lz / T)
-    fx = lx / T - ix
-    fz = lz / T - iz
-    sp = 55.0 + 22.0 * fbm(n, X / 450.0 + 61, Z / 450.0 - 3, 2)
-    acc = np.zeros_like(X)
-    wsum = np.zeros_like(X)
-    for ox in (0, 1):
-        for oz in (0, 1):
-            w = (fx if ox else 1.0 - fx) * (fz if oz else 1.0 - fz)
-            w = w ** 3
-            cx = (ix + ox) * T
-            cz = (iz + oz) * T
-            u = np.abs((lx - cx) * px + (lz - cz) * pz)
-            ph = ((ix + ox) * 0.6180339 + (iz + oz) * 0.4142135) % 1.0
-            t = u / sp + ph
-            tri = np.abs(2.0 * (t % 1.0) - 1.0)
-            # (each rib its own: some big columns, some small, a few
-            # missing - not a comb)
-            ri = np.floor(t)
-            hr = (np.sin(ri * 12.9898 + (ix + ox) * 78.233 + (iz + oz) * 37.719) * 43758.5453) % 1.0
-            ra = np.where(hr < 0.15, 0.2, 0.5 + hr)
-            acc += w * ra * (np.power(tri, 1.2 + 1.2 * hr) - 0.4)
-            wsum += w
-    rib = acc / np.maximum(wsum, 1e-9)
-    # (the blend of two waves at a cell's middle flattens them: brought
-    # back up)
-    rib = rib / np.maximum(np.sqrt(wsum / np.maximum((wsum * 0 + 1.0), 1e-9)), 0.35) * 0.6 + rib * 0.4
-    amp = 17.0 * smooth(0.45, 0.85, np.minimum(sl, sl2)) * smooth(700.0, 1100.0, out)
-    amp = amp * (0.3 + 0.7 * smooth(-0.3, 0.15, fbm(n, X / 260.0 + 5, Z / 260.0 - 44, 3)))
-    return amp * np.clip(rib, -0.6, 0.6)
 
 
 def stp_sample(a, X, Z):

@@ -280,27 +280,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			// (over ~90 m: the stamps' broad ribs, not their faint noise)
 			float ea = max(90.0, pxg * 2.0);
 			float lap = 0.25 * (H(w.xz + vec2(ea, 0.0)) + H(w.xz - vec2(ea, 0.0)) + H(w.xz + vec2(0.0, ea)) + H(w.xz - vec2(0.0, ea))) - H(w.xz);
-			// the stamps' look (mtn_XX_look): the rock in columns - the
-			// relief's own ribs down the fall line (~40 m apart, see
-			// gen_valdmark.py stamp_ribs) - with snow in the gullies
-			// between them and thin snow shelves on the ribs' ledges; read
-			// over ~16 m, faded to the broad rule once a rib is a pixel
-			float ef = 16.0;
-			float lapf = 0.25 * (H(w.xz + vec2(ef, 0.0)) + H(w.xz - vec2(ef, 0.0)) + H(w.xz + vec2(0.0, ef)) + H(w.xz - vec2(0.0, ef))) - H(w.xz);
-			float fk = 1.0 - smoothstep(5.0, 10.0, pxg);
-			// (a shelf: across the rib, every ~70 m of height, broken)
-			vec2 fall = normalize(nb.xz + vec2(1e-4, 0.0));
-			float cu = dot(w.xz, vec2(-fall.y, fall.x)) / 45.0;
-			float ledge = step(fract(h / 70.0 + 0.6 * vnoise(vec2(cu * 0.4, h / 300.0))), 0.07) * step(0.5, vnoise(vec2(cu * 0.8 + 3.0, h / 70.0)))
-				* step(-lapf, 0.5) * (1.0 - step(sy, 0.2)) * (1.0 - smoothstep(2.5, 5.0, pxg));
-			// the steeper, the more of it stone: a sheer face is rock but
-			// for its gullies (snow lies in them however steep), a gentle
-			// one snow but for its sharp crests and ribs
-			// (the gullies' snow broken along the slope: streaks, not
-			// unbroken white lines from the top to the foot)
-			float gbreak = step(0.42, vnoise(vec2(cu * 1.3 + 5.0, h / 140.0)));
-			float conv = -lap + 6.0 * (-lapf - 0.6 + 2.5 * (1.0 - gbreak) * step(0.0, lapf)) * fk;
-			bool trock = conv > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy)) && h > 700.0 && ledge < 0.5;
+			// the steeper, the more of it stone: a steep face is rock
+			// (the cliff texture its look, the rock blocks its broken
+			// edges) but for its couloirs, a gentle one snow but for its
+			// sharp crests
+			bool trock = -lap > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy)) && h > 700.0;
 			rock_ny = mix(0.5, trock ? 2.0 : -1.0, step(0.5, tw));
 			cl = cl && tw < 0.5;
 		}
@@ -368,7 +352,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// (the rock texture's snowy texels only as snow on lit stone close
 	// up: in the shade, or far away, they were a speckle of blue dots)
 	if (rock && (b < 0.5 || pxg > 1.5)) ctex = min(ctex, vec3(0.58));
-	col = paint(ctex, b);
+	// (the trial: the cliff texture's detail clearly on the stone - its
+	// texels further up and down the palette's ramp)
+	float tk = style_trial.w > 0.0 ? 1.0 - smoothstep(style_trial.z, style_trial.w, distance(w.xz, style_trial.xy)) : 0.0;
+	col = rock ? paint_k(ctex, b, 1.0 + 1.3 * tk) : paint(ctex, b);
 	// (the concepts: the rock faces turned right at the sun take the warm
 	// accent - peach at dawn and dusk, a warm grey by day)
 	if (rock && b > 1.5 && max(dot(nl, sd), 0.0) * sh * lk > 0.9) col = palc(P_ACCENT);
