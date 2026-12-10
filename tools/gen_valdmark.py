@@ -923,7 +923,8 @@ def detail_groves(out, rockw, X, Z, n):
 # stamps joined by their maximum into whole ridges and massifs; only a light
 # smoothing and a very weak noise on top, no erosion, no tiers. Kept as the
 # coarse map has them: our airfield's valley, the Stone Tooth's gorges
-# (mission 14), the pass, the river's gorge through the ridge, the fjord and
+# (mission 14), the pass, Wolf Ravine, the river's gorge through the ridge,
+# the fjord and
 # the Citadel's rock, the flat sites (stamps' walls may stand right over
 # them, their floors stay).
 # the stamps' grid: the detail's own (64 x 64 km at 7.8 m)
@@ -940,7 +941,7 @@ STP_W = 8  # the mountain weight and the valleys at 1/8 of it (62.5 m)
 #     (its rim ~1.4 km east of the Citadel, the rock's top kept flat);
 #   1, 2, 3, 5 where they were tried (the southern mountains, x 82 y 86)
 STAMP_SHOW = [
-    (6, 91.0, 28.6, 6.5, 2750.0, 0.0, False),
+    (6, 91.27, 29.63, 6.5, 3100.0, 0.0, False),  # its summit on the Tooth (91, 29)
     (4, 44.8, 12.0, 7.0, 1900.0, 90.0, False),  # its cliff to the west
     (1, 77.5, 82.5, 7.5, 2600.0, 20.0, False),
     (3, 86.5, 81.5, 7.0, 2450.0, -30.0, False),
@@ -1100,23 +1101,36 @@ def make_stamps(h, m, pre=None):
         # degrees: a sheer wall would stretch the rock texture into streaks)
         inner = np.zeros_like(X)
         allow = np.full_like(X, 1e5)
+        # (the walls' foot wandering, their slope varying: no ruled planes)
+        jit = 160.0 * fbm(n, X / 900.0 + 5, Z / 900.0 - 3, 3)
+        sk = 1.0 + 0.35 * fbm(n, X / 1400.0 - 9, Z / 1400.0 + 2, 2)
         for gd_, gs_ in m.gd:  # the Stone Tooth's gorges (mission 14)
+            # (cut into the stamps from their own floor, as the coarse map
+            # lays it: ~440 m of flat floor, walls at ~58 degrees)
             gd = g(gd_)
-            inner = np.maximum(inner, 1.0 - smooth(150.0, 420.0, gd))
-            allow = np.minimum(allow, 1.6 * np.maximum(gd - 300.0, 0.0))
+            gfl = 200.0 + 300.0 * g(gs_) + 10.0
+            # (sheer past ~900 m: the Tooth's summit beyond the gorges' end
+            # not cut down)
+            # (here the noise only raises the walls: the floor and its
+            # walls' height kept)
+            gj = gd + np.abs(jit) * smooth(240.0, 500.0, gd)
+            o = np.minimum(o, gfl + 1.6 * (1.0 + np.abs(sk - 1.0)) * np.maximum(gj - 220.0, 0.0) + 6.0 * np.maximum(gd - 900.0, 0.0))
         pd = g(m.pd)  # the pass
         inner = np.maximum(inner, 1.0 - smooth(900.0, 2000.0, pd))
-        allow = np.minimum(allow, 0.8 * np.maximum(pd - 1200.0, 0.0))
+        allow = np.minimum(allow, 0.8 * sk * np.maximum(pd + jit - 1200.0, 0.0))
         rd, rw = g(m.rd), g(m.rw)  # the river (and its gorge through the ridge)
         inner = np.maximum(inner, 1.0 - smooth(rw + 150.0, rw + 500.0, rd))
-        allow = np.minimum(allow, 1.2 * np.maximum(rd - rw - 250.0, 0.0))
+        allow = np.minimum(allow, 1.2 * sk * np.maximum(rd + jit - rw - 250.0, 0.0))
         fd = g(m.fd)  # the fjord
         fw = 900.0 - 640.0 * smooth(0.0, 1.0, g(m.fs))
         inner = np.maximum(inner, 1.0 - smooth(fw, fw + 300.0, fd))
-        allow = np.minimum(allow, 1.2 * np.maximum(fd - fw - 150.0, 0.0))
+        allow = np.minimum(allow, 1.2 * sk * np.maximum(fd + jit - fw - 150.0, 0.0))
+        wd = g(m.wd)  # Wolf Ravine (a gully in the foothills, its banks too)
+        inner = np.maximum(inner, 1.0 - smooth(350.0, 600.0, wd))
+        allow = np.minimum(allow, 1.0 * np.maximum(wd - 400.0, 0.0))
         dc = np.hypot(X - wx(CITADEL[0]), Z - wx(CITADEL[1]))  # the Citadel's rock
         inner = np.maximum(inner, 1.0 - smooth(700.0, 1000.0, dc))
-        allow = np.minimum(allow, 1.5 * np.maximum(dc - 800.0, 0.0))
+        allow = np.minimum(allow, 1.5 * sk * np.maximum(dc + 0.5 * jit - 800.0, 0.0))
         o = np.minimum(o, hk + allow)
         o = o + (hk - o) * inner
         # our airfield's valley stays as the coarse map has it
