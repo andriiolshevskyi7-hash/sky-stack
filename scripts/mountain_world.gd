@@ -76,6 +76,7 @@ var trees_img: Image
 var trees_tex: ImageTexture
 var forest: FirForest
 var blocks: RockBlocks
+var rocks: RockField
 ## the mountain trial from the artist's stamps (gen_valdmark.py STYLE_TRIAL,
 ## STYLE_R): centre x, z, full radius, fade-out radius
 const STYLE_TRIAL := Vector4(-32000.0 + 82.0 * 640.0, -32000.0 + 86.0 * 640.0, 6000.0, 8000.0)
@@ -247,6 +248,13 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(blocks)
 	if blocks != null:
 		blocks.setup(self, detail_rect() if valdmark else Rect2())
+	if valdmark and rocks == null:
+		rocks = RockField.new()
+		rocks.name = "RockField"
+		rocks.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(rocks)
+	if rocks != null:
+		rocks.setup(self)
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))

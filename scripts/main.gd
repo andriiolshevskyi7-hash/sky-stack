@@ -720,6 +720,8 @@ func _shot_tick() -> void:
 			print("REVIEW trees=%d tiles=%d in tiles=%d jobs=%d view=%s" % [f.shown(), f.tiles.size(), tn, f._jobs.size(), pv.low])
 		if mountains != null and mountains.blocks != null:
 			print("REVIEW rock blocks=%d shown=%d" % [mountains.blocks.total, mountains.blocks.shown_n])
+		if mountains != null and mountains.rocks != null:
+			print("REVIEW rock kit=%d shown=%d tris=%dk" % [mountains.rocks.total, mountains.rocks.shown_n, mountains.rocks.tris / 1000])
 		get_tree().quit()
 
 
