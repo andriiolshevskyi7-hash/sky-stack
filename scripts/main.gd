@@ -365,6 +365,12 @@ func _parse_args() -> void:
 			_ensure_airfield()
 			if airfield != null:
 				airfield.dark = true
+		elif a == "--bruin":
+			# screenshots: the bridges ruined (missions 5-6)
+			_ensure_airfield()
+			if bridges != null:
+				for i in bridges.sites.size():
+					bridges.set_ruined(i, true)
 		elif a == "--fcstyle":
 			free_cam.style_open = true
 		elif a == "--fcpoints":
@@ -727,6 +733,11 @@ func _shot_tick() -> void:
 			print("REVIEW rock blocks=%d shown=%d" % [mountains.blocks.total, mountains.blocks.shown_n])
 		if airfield != null and airfield.built and airfield.kit_mat != null:
 			print("REVIEW airfield buildings=%d tris lod0/1/2=%dk/%dk/%dk planes=%d lights=%s" % [Airfield.BUILDINGS.size(), airfield.tris[0] / 1000, airfield.tris[1] / 1000, airfield.tris[2] / 1000, airfield.planes.size(), str(airfield.kit_mat.get_shader_parameter("lights"))])
+		if bridges != null and bridges.built:
+			print("REVIEW bridges=%d tris lod0/1/2=%dk/%dk/%dk" % [bridges.sites.size(), bridges.tris[0] / 1000, bridges.tris[1] / 1000, bridges.tris[2] / 1000])
+			for bs: Dictionary in bridges.sites:
+				var bc: Vector2 = bs["center"]
+				print("REVIEW bridge %s at grid %.2f, %.2f water %.0f units %d len %.0f" % [(bs["node"] as Node3D).name, (bc.x + 32000.0) / 640.0, (bc.y + 32000.0) / 640.0, float(bs["span"]), int(bs["units"]), float(bs["len"])])
 		if mountains != null and mountains.rocks != null:
 			print("REVIEW rock kit=%d shown=%d tris=%dk" % [mountains.rocks.total, mountains.rocks.shown_n, mountains.rocks.tris / 1000])
 		get_tree().quit()
@@ -949,6 +960,7 @@ func _leave_free_cam() -> void:
 
 
 var airfield: Airfield
+var bridges: Bridges
 var _title_t := 0.0
 
 
@@ -986,6 +998,17 @@ func _ensure_airfield() -> void:
 		airfield.built = false
 		airfield.build(mountains)
 	airfield.visible = true
+	# the bridges over the Siver and the pontoon (Valdmark only)
+	if bridges == null:
+		bridges = Bridges.new()
+		bridges.name = "Bridges"
+		bridges.process_mode = Node.PROCESS_MODE_ALWAYS
+		world.add_child(bridges)
+	bridges.daynight = daynight
+	if not bridges.built or (bridges.mw != null and bridges.mw.valdmark != mountains.valdmark):
+		bridges.built = false
+		bridges.build(mountains)
+	bridges.visible = true
 
 
 func _open_hangar() -> void:

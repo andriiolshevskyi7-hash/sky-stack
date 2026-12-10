@@ -2,7 +2,8 @@ extends SceneTree
 ## Renders every airfield-kit model (AirfieldKit) from the sheet's three
 ## views (front, side, from above at an angle) to PNGs for the comparison
 ## with airfield_kit_01.png. Needs a window (xvfb):
-## godot --script res://tools/render_airfield.gd -- OUTDIR [lod] [lights]
+## godot --script res://tools/render_airfield.gd -- OUTDIR [lod] [lights] [kinds,csv]
+## (views 0 front, 1 side, 2 from above at an angle, 3 straight down)
 
 var out := "/tmp"
 var lod := 0
@@ -35,8 +36,11 @@ func _init() -> void:
 	mi = MeshInstance3D.new()
 	lit = float(a[2]) if a.size() > 2 else 0.0
 	root.add_child(mi)
+	var only: PackedStringArray = a[3].split(",") if a.size() > 3 else PackedStringArray(AirfieldKit.KINDS)
 	for k: String in AirfieldKit.KINDS:
-		for vi in 3:
+		if not only.has(k):
+			continue
+		for vi in 4:
 			jobs.append([k, vi])
 
 
@@ -62,8 +66,9 @@ func _process(_d: float) -> bool:
 		var s := Vector2(maxf(bb.size.x, bb.size.z), bb.end.y)
 		# (the sheet's views: front, the side, from above at an angle; the
 		# light from the upper left as there)
-		var yaw: float = [0.0, -90.0, -35.0][j[1]]
-		var pitch: float = [-6.0, -6.0, -32.0][j[1]]
+		# (and straight down: the roofs as a plane sees them)
+		var yaw: float = [0.0, -90.0, -35.0, 0.0][j[1]]
+		var pitch: float = [-6.0, -6.0, -32.0, -89.9][j[1]]
 		mi.rotation = Vector3(0.0, deg_to_rad(yaw), 0.0)
 		cam.rotation = Vector3(deg_to_rad(pitch), 0.0, 0.0)
 		var c := Vector3(0.0, s.y * 0.5, 0.0)

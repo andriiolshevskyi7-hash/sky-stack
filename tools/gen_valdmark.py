@@ -346,11 +346,12 @@ class Map:
             w = w + (62.0 + 10 * np.sin(p[0] / 700.0) - w) * gk
             for ice in ICE_FIELDS:
                 w = max(w, 800.0 * (1 - smooth(900, 2200, np.hypot(p[0] - wx(ice[0]), p[1] - wx(ice[1])))))
-            # narrows at the three bridges (about 500 m of bridge) and the
-            # pontoon (about 600 m of pontoons): rocky necks in the wide river
-            for b, bw in [(BRIDGES[0], 250.0), (BRIDGES[1], 250.0), (BRIDGES[2], 250.0), ((58, 49), 300.0)]:
-                w = w - max(w - bw, 0.0) * (1.0 - smooth(350, 1500, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
             w = max(w, 560 + 400 * (1 - smooth(0, 2500, p[0] - wx(29))))  # the mouth widens
+            # narrows at the three bridges (about 500 m of water) and the
+            # pontoon (about 600 m): necks in the wide river (after the
+            # mouth's floor, which held every width at 560 m or more)
+            for b, bw in [(BRIDGES[0], 270.0), (BRIDGES[1], 270.0), (BRIDGES[2], 270.0), ((58, 49), 325.0)]:
+                w = w - max(w - bw, 0.0) * (1.0 - smooth(350, 1500, np.hypot(p[0] - wx(b[0]), p[1] - wx(b[1]))))
             rw.append(w)
         self.rw_v = np.array(rw)
         self.rd, self.rs, self.rw = path_dist(self.X, self.Z, self.river, self.rw_v)
@@ -557,7 +558,9 @@ class Map:
         # sea fog: the north-west bank (x 0..30, y 0..16) and up the fjord
         gx, gy = self.GX[sl], self.GY[sl]
         jag = 1.2 * fbm(n, X / 4000.0 + 9, Z / 4000.0, 2)
-        fog = smooth(31.0, 27.0, gx + jag) * smooth(17.5, 14.0, gy + jag)
+        # (its edges fading over ~5 km of open sea: a short fade drew a dark arc
+        # across the water)
+        fog = smooth(34.0, 25.5, gx + jag) * smooth(21.0, 12.5, gy + jag)
         fog = np.maximum(fog, (1.0 - smooth(500.0, 1500.0, self.fd[sl])) * smooth(1.0, 0.85, self.fs[sl]))
         A = fog * 255
         return np.stack([R, Gc, B, A], -1).round().astype(np.uint8)

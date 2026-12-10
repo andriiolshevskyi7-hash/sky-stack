@@ -105,11 +105,10 @@ vec3 lit(vec3 col, vec3 w) {
 // towards the sun). The world's edge always fades out.
 // `q`: the haze in q hard steps (the pixel-art style: layers of distance,
 // as painted), 0 = smooth (fogged below).
-vec3 fogged_q(vec3 col, vec3 w, float q) {
+vec3 fogged_qd(vec3 col, vec3 w, float q, float d) {
 	if (fog_far <= 0.0) return col;
 	vec3 dv = w - cam_pos;
-	float d = length(dv);
-	vec3 v = dv / max(d, 0.001);
+	vec3 v = normalize(dv + vec3(0.0, 1e-5, 0.0));
 	const float H = 1400.0;
 	float b0 = 2.6 / fog_far * haze_k;
 	float hc = max(cam_pos.y, 0.0);
@@ -135,7 +134,7 @@ vec3 fogged_q(vec3 col, vec3 w, float q) {
 	float zfs = 0.0;
 	if (fog_zone_size > 0.0) {
 		vec2 fz = w.xz / fog_zone_size + 0.5;
-		float fe = 300.0 / fog_zone_size;
+		float fe = 600.0 / fog_zone_size;
 		float zb = 0.25 * (texture(fog_zone_tex, fz + vec2(fe, 0.0)).a + texture(fog_zone_tex, fz - vec2(fe, 0.0)).a
 			+ texture(fog_zone_tex, fz + vec2(0.0, fe)).a + texture(fog_zone_tex, fz - vec2(0.0, fe)).a);
 		zfs = smoothstep(0.05, 0.35, zb);
@@ -163,6 +162,12 @@ vec3 fogged_q(vec3 col, vec3 w, float q) {
 		r = mix(r, fogw, clamp(zk, 0.0, 0.96));
 	}
 	return r;
+}
+// `d` the distance the haze is counted over: the ray's length, or (the flat
+// water) the depth along the view, so its tone steps lie in straight
+// horizontal bands, not in rings round the camera
+vec3 fogged_q(vec3 col, vec3 w, float q) {
+	return fogged_qd(col, w, q, length(w - cam_pos));
 }
 vec3 fogged(vec3 col, vec3 w) {
 	return fogged_q(col, w, 0.0);

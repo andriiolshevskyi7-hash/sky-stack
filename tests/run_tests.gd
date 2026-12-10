@@ -1010,6 +1010,23 @@ func test_free_cam(main: Node) -> void:
 	check(main.state == main.State.FREECAM and fc.active and not main.hud.visible and not main.menu.visible and not main.controls.enabled, "FREE CAMERA: the free camera, no HUD, no flight controls")
 	check(main.world_map.current()["id"] == "valdmark" and main.world_map.half == 32000.0 and main.mountains.valdmark, "FREE CAMERA: the campaign's big map, 64 x 64 km")
 	_check_valdmark(main.mountains)
+	# the bridges (BridgeKit from the sheet): across the water, whole units
+	var br: Bridges = main.bridges
+	var spans_ok := br != null and br.built and br.sites.size() == 4
+	var spans := []
+	if spans_ok:
+		for i in br.sites.size():
+			var s: Dictionary = br.sites[i]
+			spans.append(int(s["span"]))
+			# (the river's necks: ~500 m at the bridges, ~600 m the pontoon)
+			var lim := Vector2(420, 760) if i == 3 else Vector2(350, 650)
+			spans_ok = spans_ok and float(s["span"]) > lim.x and float(s["span"]) < lim.y and float(s["len"]) > float(s["span"])
+	check(spans_ok, "the three bridges and the pontoon cross the river (water %s m), each longer than its water" % [spans])
+	if br != null and br.sites.size() > 1:
+		br.set_ruined(1, true)
+		var swapped := br.is_ruined(1) and not br.is_ruined(0)
+		br.set_ruined(1, false)
+		check(swapped and not br.is_ruined(1), "a bridge swaps to its ruined model and back (missions 5-6)")
 	# the joystick pushed up flies north, level
 	var p0 := fc.pos
 	var sc := fc.stick_center()
