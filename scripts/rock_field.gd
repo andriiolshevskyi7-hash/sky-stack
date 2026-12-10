@@ -1,32 +1,37 @@
 class_name RockField
 extends Node3D
-## The artist's rock kit (RockKit, rock_kit_01.png) stood over the ground
-## of the stamps' mountain trial (MountainWorld.STYLE_TRIAL):
-##   walls and corners - on the steep faces, facing down the slope, their
-##     backs sunk into it, overlapping, turned and scaled, so they build
-##     cliffs without a repeat to be seen (corners on the convex spurs);
-##   teeth - on the crests and peaks;
-##   boulders, slabs and rubble - on the slopes, at the foot of the walls,
-##     on the sea shore and here and there on the flats (near only).
+## The artist's rock kit (RockKit, rock_kit_01.png): its boulders, slabs and
+## rubble over the whole of Valdmark's detail - at the foot of the cliffs,
+## on the sea shore and here and there on the plains; never on the
+## mountains' faces (their stone is the terrain's own: the stamps and
+## tex_cliff), nor on the flat sites for buildings. (The walls, corners and
+## teeth are built too, but not stood anywhere.)
 ## Placed the same way every time (hashes of the ground position), in tiles
 ## worked out on worker threads. Three levels of detail by the tile's
 ## distance: LOD 0 and 1 a MultiMesh a kind, LOD 2 (far) all of a tile's
 ## rocks merged into one mesh (one draw call a tile).
 
 const TILE := 512.0
-const NEAR0 := 350.0
-const NEAR1 := 750.0
-const FAR := 3500.0
+const NEAR0 := 220.0
+const NEAR1 := 550.0
+const FAR := 1500.0
 const DROP := FAR + TILE
 const MAX_JOBS := 3
-## the placement grids (metres between spots, jittered)
-const WALL_STEP := 70.0
-const TOOTH_STEP := 40.0
+## the placement grid (metres between spots, jittered)
 const STONE_STEP := 45.0
+const KINDS: Array[String] = ["boulder", "slab", "debris"]
+## no rocks on these (grid x, y of MAP_SPEC; radius m): the flat sites
+## (gen_valdmark.py FLATS), our airfield, the Citadel, Cold Harbour
+const KEEP_CLEAR := [
+	Vector3(55, 66, 1700), Vector3(52, 36, 1200), Vector3(72, 36, 1350), Vector3(62, 29, 1000),
+	Vector3(86, 76, 1100), Vector3(84, 32, 800), Vector3(62, 84, 1500), Vector3(40, 12, 1100), Vector3(34, 58, 1500),
+]
+## the sea's shore: west of this (grid x 36), the low ground at the water
+const SHORE_X := -32000.0 + 36.0 * 640.0
 
 var mw: MountainWorld
-var centre := Vector2.ZERO
-var radius := 0.0
+var rect := Rect2()
+var clear: Array[Vector3] = []
 var tiles := {} # Vector2i -> {"n": Array[MultiMeshInstance3D] (lod 0, 1 per kind), "far": MeshInstance3D, "y": float, "c": int}
 var _jobs := {}
 var _done := {}
@@ -45,14 +50,17 @@ var _frame := 0
 func setup(p_mw: MountainWorld) -> void:
 	mw = p_mw
 	_clear()
+	rect = Rect2()
 	if not mw.valdmark:
 		return
-	centre = Vector2(MountainWorld.STYLE_TRIAL.x, MountainWorld.STYLE_TRIAL.y)
-	radius = MountainWorld.STYLE_TRIAL.z
+	rect = MountainWorld.detail_rect()
+	clear.clear()
+	for c: Vector3 in KEEP_CLEAR:
+		clear.append(Vector3(-32000.0 + c.x * 640.0, -32000.0 + c.y * 640.0, c.z))
 	var shader := preload("res://shaders/rock_kit.gdshader")
 	var cliff := MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_cliff"])
 	var snow := MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_snow"])
-	for k: String in RockKit.KINDS:
+	for k: String in KINDS:
 		meshes[k] = [RockKit.load_mesh(k, 0), RockKit.load_mesh(k, 1)]
 		var m2 := RockKit.load_mesh(k, 2)
 		var a := m2.surface_get_arrays(0)
@@ -67,7 +75,7 @@ func setup(p_mw: MountainWorld) -> void:
 		mat.set_shader_parameter("hmap", mw.height_tex)
 		mat.set_shader_parameter("size", mw.size)
 		mats[k] = mat
-	far_mat = mats["wall"].duplicate()
+	far_mat = mats["boulder"].duplicate()
 	far_mat.set_shader_parameter("lip_m", 0.6)
 	far_mat.set_shader_parameter("relief_shadow", false)
 
@@ -119,54 +127,21 @@ func _xf(p: Vector3, yaw: float, sc: float) -> Transform3D:
 
 
 func _in(x: float, z: float) -> bool:
-	return Vector2(x, z).distance_to(centre) < radius
+	if not rect.has_point(Vector2(x, z)):
+		return false
+	for c: Vector3 in clear:
+		if Vector2(x, z).distance_to(Vector2(c.x, c.y)) < c.z:
+			return false
+	return true
 
 
 func _make_tile(key: Vector2i) -> void:
 	var o := Vector2(key) * TILE
 	var out := {}
-	for k: String in RockKit.KINDS:
+	for k: String in KINDS:
 		out[k] = []
-	# walls and corners on the steep faces
-	var s := WALL_STEP
-	for gz in range(floori(o.y / s), floori((o.y + TILE) / s)):
-		for gx in range(floori(o.x / s), floori((o.x + TILE) / s)):
-			if _h(gx, gz, 1) > 0.78:
-				continue
-			var x := (gx + 0.1 + 0.8 * _h(gx, gz, 2)) * s
-			var z := (gz + 0.1 + 0.8 * _h(gx, gz, 3)) * s
-			if not _in(x, z):
-				continue
-			var gr: Array = _ground(x, z)
-			var g: Vector2 = gr[1]
-			var sl := g.length()
-			if sl < 1.15 or gr[0] < 650.0:
-				continue
-			var fall := -g / sl
-			var kind := "corner" if gr[2] < -7.0 and _h(gx, gz, 4) < 0.6 else "wall"
-			# (the steeper the face, the bigger: the wall must stand out of it)
-			var sc := lerpf(0.6, 1.1, _h(gx, gz, 5)) * clampf(0.7 + 0.35 * sl, 1.0, 1.8)
-			var yaw := atan2(fall.x, fall.y) + (_h(gx, gz, 6) - 0.5) * 0.8
-			var front := Vector2(x, z) + fall * 14.0 * sc
-			var y := mw.height(front.x, front.y) - 4.0 * sc
-			out[kind].append(_xf(Vector3(x, y, z), yaw, sc))
-	# teeth on the crests and peaks
-	s = TOOTH_STEP
-	for gz in range(floori(o.y / s), floori((o.y + TILE) / s)):
-		for gx in range(floori(o.x / s), floori((o.x + TILE) / s)):
-			if _h(gx, gz, 11) > 0.55:
-				continue
-			var x := (gx + 0.1 + 0.8 * _h(gx, gz, 12)) * s
-			var z := (gz + 0.1 + 0.8 * _h(gx, gz, 13)) * s
-			if not _in(x, z):
-				continue
-			var gr: Array = _ground(x, z)
-			if gr[2] > -9.0 or gr[0] < 1200.0:
-				continue
-			var sc := lerpf(0.7, 1.5, _h(gx, gz, 14))
-			out["tooth"].append(_xf(Vector3(x, gr[0] - 3.0 * sc, z), _h(gx, gz, 15) * TAU, sc))
+	var s := STONE_STEP
 	# boulders, slabs and rubble
-	s = STONE_STEP
 	for gz in range(floori(o.y / s), floori((o.y + TILE) / s)):
 		for gx in range(floori(o.x / s), floori((o.x + TILE) / s)):
 			var x := (gx + 0.1 + 0.8 * _h(gx, gz, 22)) * s
@@ -177,19 +152,19 @@ func _make_tile(key: Vector2i) -> void:
 			var hh: float = gr[0]
 			var g: Vector2 = gr[1]
 			var sl := g.length()
-			if hh < 0.5 or sl > 1.0:
+			if hh < MountainWorld.WATER_Y + 0.5 or sl > 0.75:
 				continue
 			var keep := 0.0
-			if hh < 12.0:
+			if hh < MountainWorld.WATER_Y + 14.0 and x < SHORE_X:
 				keep = 0.35 # the sea shore
-			elif sl < 0.12:
-				keep = 0.04 # the flats
-			elif sl > 0.25:
-				keep = 0.16
-				# (at the foot of a wall: more of them)
-				var up := Vector2(x, z) + g / maxf(sl, 1e-4) * 45.0
-				var gu: Array = _ground(up.x, up.y)
-				if (gu[1] as Vector2).length() > 0.95:
+			elif sl < 0.12 and hh < 700.0:
+				keep = 0.04 # the plains
+			elif sl > 0.15:
+				# at the foot of a cliff only (the face itself bare of them):
+				# the ground 40..90 m up the slope sheer
+				var up := Vector2(x, z) + g / maxf(sl, 1e-4) * 40.0
+				var up2 := Vector2(x, z) + g / maxf(sl, 1e-4) * 90.0
+				if maxf((_ground(up.x, up.y)[1] as Vector2).length(), (_ground(up2.x, up2.y)[1] as Vector2).length()) > 1.1:
 					keep = 0.5
 			if _h(gx, gz, 21) > keep:
 				continue
@@ -204,8 +179,7 @@ func _make_tile(key: Vector2i) -> void:
 	var fuv := PackedVector2Array()
 	var count := 0
 	var ysum := 0.0
-	for k: String in ["wall", "corner", "tooth"]:
-		# (the small rocks not far off: under a pixel or two there)
+	for k: String in KINDS:
 		var vv: PackedVector3Array = far_v[k]
 		var uu: PackedVector2Array = far_uv[k]
 		for xf: Transform3D in out[k]:
@@ -226,7 +200,7 @@ func _tile_nodes(r: Array) -> Dictionary:
 	var out: Dictionary = r[0]
 	var n: Array[Node] = []
 	var c := 0
-	for k: String in RockKit.KINDS:
+	for k: String in KINDS:
 		var xs: Array = out[k]
 		if xs.is_empty():
 			continue
@@ -268,7 +242,7 @@ func _tile_nodes(r: Array) -> Dictionary:
 
 
 func _process(_delta: float) -> void:
-	if radius <= 0.0 or not is_visible_in_tree():
+	if rect.size.x <= 0.0 or not is_visible_in_tree():
 		shown_n = 0
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -323,11 +297,10 @@ func _process(_delta: float) -> void:
 			var key := Vector2i(kx, kz)
 			if tiles.has(key) or _jobs.has(key):
 				continue
-			var rect := Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)
-			var q := Vector2(clampf(centre.x, rect.position.x, rect.end.x), clampf(centre.y, rect.position.y, rect.end.y))
-			if q.distance_to(centre) > radius:
+			var tr := Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)
+			if not tr.intersects(rect):
 				continue
-			var d := RockBlocks._dist(rect, cp, minf(cp.y, 2500.0))
+			var d := RockBlocks._dist(tr, cp, minf(cp.y, 2500.0))
 			if d < reach:
 				best.append([d, key])
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

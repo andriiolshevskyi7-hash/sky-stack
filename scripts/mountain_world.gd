@@ -45,7 +45,6 @@ const TEXTURES := {
 	"tex_snow": "res://assets/terrain/tex/tex_snow.png",
 	"tex_snow_rocks": "res://assets/terrain/tex/tex_snow_rocks.png",
 	"tex_cliff": "res://assets/terrain/tex/tex_cliff.png",
-	"tex_cliff_wall": "res://assets/terrain/tex/tex_cliff_wall.png",
 	"tex_slope": "res://assets/terrain/tex/tex_slope.png",
 	"tex_forest_top": "res://assets/terrain/tex/tex_forest_top.png",
 }
@@ -78,9 +77,9 @@ var trees_tex: ImageTexture
 var forest: FirForest
 var blocks: RockBlocks
 var rocks: RockField
-## the mountain trial from the artist's stamps (gen_valdmark.py STYLE_TRIAL,
-## STYLE_R): centre x, z, full radius, fade-out radius
-const STYLE_TRIAL := Vector4(-32000.0 + 82.0 * 640.0, -32000.0 + 86.0 * 640.0, 6000.0, 8000.0)
+## the mountains from the artist's stamps (gen_valdmark.py make_stamps), all
+## over Valdmark: their look in the terrain shader from height x to y (m)
+const STYLE_H := Vector2(520.0, 760.0)
 ## The detail (see VALDMARK_DETAIL): residual and groves, row-major, and
 ## their textures; the coarse map with mipmaps (the valley haze).
 var det := PackedByteArray()
@@ -212,12 +211,9 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("grove_tex", groves_tex if valdmark else null)
 	# the style: everywhere on the map
 	tmat.set_shader_parameter("style_rect", Vector4(-1e6, -1e6, 1e6, 1e6))
-	# the painted mountains' trial round our airfield (tools/gen_valdmark.py
-	# STYLE_TRIAL, STYLE_R): rock on the steep faces and along the aretes
-	if valdmark:
-		# (in the southern mountains at x 82, y 86 - gen_valdmark.py
-		# STYLE_TRIAL - not round the airfield any more)
-		tmat.set_shader_parameter("style_trial", STYLE_TRIAL)
+	# the stamps' mountains (all of Valdmark's): rock on the steep faces and
+	# along the aretes, big masses of snow between
+	tmat.set_shader_parameter("style_h", STYLE_H if valdmark else Vector2.ZERO)
 	tmat.set_shader_parameter("style_fade", 400.0)
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)
@@ -242,15 +238,15 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(forest)
 	if forest != null:
 		forest.setup(self, detail_rect() if valdmark else Rect2())
-	if valdmark and blocks == null:
-		blocks = RockBlocks.new()
-		blocks.name = "RockBlocks"
-		blocks.process_mode = Node.PROCESS_MODE_ALWAYS
-		add_child(blocks)
-	if blocks != null:
-		blocks.setup(self, detail_rect() if valdmark else Rect2())
-	# (the rock kit, RockField, is not stood on the mountains: the trial's
-	# steep faces take tex_cliff_wall instead)
+	# the rock kit's boulders and rubble at the cliffs' feet, on the sea shore
+	# and the plains (RockField; the old box blocks, RockBlocks, no more)
+	if valdmark and rocks == null:
+		rocks = RockField.new()
+		rocks.name = "RockField"
+		rocks.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(rocks)
+	if rocks != null:
+		rocks.setup(self)
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))

@@ -92,9 +92,6 @@ func _make_tile(key: Vector2i) -> void:
 			var z := (gz + 0.1 + 0.8 * _h(gx, gz, 12)) * SPACING
 			if not area.has_point(Vector2(x, z)):
 				continue
-			# (the stamps' trial: the artist's rock kit there instead - RockField)
-			if mw.valdmark and Vector2(x, z).distance_to(Vector2(MountainWorld.STYLE_TRIAL.x, MountainWorld.STYLE_TRIAL.y)) < MountainWorld.STYLE_TRIAL.z:
-				continue
 			var y := mw.height(x, z)
 			if y > TOP_H - 120.0 * _h(gx, gz, 14):
 				continue

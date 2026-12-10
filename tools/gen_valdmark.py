@@ -839,7 +839,9 @@ def _detail_job(cij):
     pm, pw = _G["patch"], _G["patch_w"]
     px0 = PATCH_C_W[0] - PATCH_SIZE / 2
     pz0 = PATCH_C_W[1] - PATCH_SIZE / 2
-    if xs[-1] > px0 and xs[0] < px0 + PATCH_SIZE and zs[-1] > pz0 and zs[0] < pz0 + PATCH_SIZE:
+    # (not under the stamps' mountains: the Stone Tooth is mtn_06 now, its
+    # gorges the coarse map's, cut into it)
+    if "sty_s" not in _G and xs[-1] > px0 and xs[0] < px0 + PATCH_SIZE and zs[-1] > pz0 and zs[0] < pz0 + PATCH_SIZE:
         u = (X - px0) / PATCH_SIZE * PATCH_N - 0.5
         v = (Z - pz0) / PATCH_SIZE * PATCH_N - 0.5
         inside = (u > 0) & (v > 0) & (u < PATCH_N - 1) & (v < PATCH_N - 1)
@@ -894,7 +896,7 @@ def detail_groves(out, rockw, X, Z, n):
     if "sty_s" in _G:
         sw = style_w(X, Z, n)
         if sw.max() > 0.0:
-            vl = stp_sample(_G["stp_v"], X, Z) - out
+            vl = stp_sample_c(_G["stp_v"], X, Z) - out
             lim = 1000.0 + 1.0 * np.clip(vl, -150.0, 420.0) + 110.0 * fbm(n, X / 700.0 + 3, Z / 700.0 - 8, 2)
             wood = (1.0 - smooth(lim - 40.0, lim + 40.0, out)) * smooth(0.6, 0.68, ny)
             # (zone_01: open snowy glades between the woods on the floor)
@@ -915,34 +917,38 @@ def detail_groves(out, rockw, X, Z, n):
 
 # PROMPT_MOUNTAIN_STAMPS: the mountains built from the artist's stamps
 # (tools/stamps/mtn_01..06.png: 16-bit heightmaps, 1024 x 1024, white the
-# summit, black 0 at the edges), on trial round our airfield only until
-# approved. Each stamp is laid turned, scaled (3..8 km across), mirrored and
-# raised to its own height, the stamps joined by their maximum into whole
-# ridges and massifs; only a light smoothing and a very weak noise on top,
-# no erosion, no tiers. Our airfield's valley stays as the coarse map has it.
-# (the trial moved off the airfield's valley into the southern mountains
-# between it and the eastern ridge, where they stand thickest: the frame
-# mostly the stamps' mountains, not a flat wooded floor)
-STYLE_TRIAL = (82.0, 86.0)
-STYLE_R = (6000.0, 8000.0)
+# summit, black 0 at the edges), over all of Valdmark's mountain zones (the
+# south range, the eastern ridge, Korven's north range). Each stamp is laid
+# turned, scaled (5..8 km across), mirrored and raised to its own height, the
+# stamps joined by their maximum into whole ridges and massifs; only a light
+# smoothing and a very weak noise on top, no erosion, no tiers. Kept as the
+# coarse map has them: our airfield's valley, the Stone Tooth's gorges
+# (mission 14), the pass, the river's gorge through the ridge, the fjord and
+# the Citadel's rock, the flat sites (stamps' walls may stand right over
+# them, their floors stay).
+# the stamps' grid: the detail's own (64 x 64 km at 7.8 m)
 STAMP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stamps")
-# the trial grid: 22 x 22 km round the airfield at the detail's 7.8 m
-STP_N = 2816
-STP_SIZE = STP_N * DT
-STP_X0 = wx(STYLE_TRIAL[0]) - STP_SIZE / 2
-STP_Z0 = wx(STYLE_TRIAL[1]) - STP_SIZE / 2
-# one of each stamp where it can be seen and shot (grid x, y; across km;
-# peak m; turn deg; mirrored), then fillers between them. mtn_04 and mtn_06
-# stand here for the trial only: on the whole map mtn_04 goes under the
-# Citadel and mtn_06 to the Stone Tooth.
+STP_N = 8192
+STP_SIZE = 64000.0
+STP_X0 = -STP_SIZE / 2
+STP_Z0 = -STP_SIZE / 2
+STP_W = 8  # the mountain weight and the valleys at 1/8 of it (62.5 m)
+# the stamps that stand in one place each (grid x, y; across km; peak m;
+# turn deg; mirrored), then fillers over the mountain zones:
+#   mtn_06 - the Stone Tooth, its gorges cut into it;
+#   mtn_04 - right behind the Citadel's rock, its wall west to the fjord
+#     (its rim ~1.4 km east of the Citadel, the rock's top kept flat);
+#   1, 2, 3, 5 where they were tried (the southern mountains, x 82 y 86)
 STAMP_SHOW = [
+    (6, 91.0, 28.6, 6.5, 2750.0, 0.0, False),
+    (4, 44.8, 12.0, 7.0, 1900.0, 90.0, False),  # its cliff to the west
     (1, 77.5, 82.5, 7.5, 2600.0, 20.0, False),
     (3, 86.5, 81.5, 7.0, 2450.0, -30.0, False),
     (2, 78.0, 91.0, 8.0, 2500.0, 10.0, True),
-    (4, 88.0, 90.5, 7.0, 2500.0, 90.0, False),  # its cliff to the west
     (5, 75.5, 77.0, 7.5, 1900.0, 0.0, False),
-    (6, 82.5, 87.0, 6.0, 2800.0, 0.0, False),
 ]
+# the mountain zones: by the coarse map's broad height (m), none .. whole
+MTN_H = (450.0, 800.0)
 
 
 def blur(a, passes):
@@ -1025,67 +1031,122 @@ def _stamp_add(S, a, cx, cz, size, peak, turn, mirror, n, warp):
     S[j0:j1, i0:i1] = np.maximum(S[j0:j1, i0:i1], np.where(ok, val * peak, 0.0))
 
 
-def make_stamps(h, m):
-    """The trial's relief on its own grid: the floor plus the stamps."""
+def make_stamps(h, m, pre=None):
+    """The stamps' relief over the detail's grid (float32), with the kept
+    places cut back to the coarse map (before its erosion, `pre`, if given:
+    no erosion's fringe along the gorges' walls); the mountain weight and the valleys'
+    level at 1/STP_W of it."""
     print("gen: stamps")
     n = Perlin(SEED + 11)
     st = load_stamps()
-    xs = STP_X0 + (np.arange(STP_N) + 0.5) * DT
-    X, Z = np.meshgrid(xs, STP_Z0 + (np.arange(STP_N) + 0.5) * DT)
-    hc = sample_bilinear(h, X, Z)
-    hv = _sample_grid(blur(h[::4, ::4], 20), -TOTAL / 2 - 1.5 * CELL, 4 * CELL, X, Z)
-    S = np.zeros_like(X)
+    hvg = blur(h[::4, ::4], 20)
+
+    def hv_at(X, Z):
+        return _sample_grid(hvg, -TOTAL / 2 - 1.5 * CELL, 4 * CELL, X, Z)
+
+    S = np.zeros((STP_N, STP_N), np.float32)
+    uniq = [p for p in STAMP_SHOW if p[0] in (4, 6)]
     for (i, gx_, gy_, km, pk, turn, mir) in STAMP_SHOW:
         _stamp_add(S, st[i], wx(gx_), wx(gy_), km * 1000.0, pk, turn, mir, n, 0.012 if i != 4 else 0.02)
-    # fillers: a jittered lattice ~2.6 km apart, so the stamps overlap into
+    # fillers: a jittered lattice ~3.4 km apart, so the stamps overlap into
     # ranges; the big stamps deep in the mountains, the foothills (mtn_05)
     # where they thin out towards the plain; lower than the shown ones
     rng = np.random.default_rng(SEED + 3)
-    av = _sample_grid(m.av, -TOTAL / 2, CELL, X, Z)
     step = 3400.0
+    k = 0
     for gz in np.arange(STP_Z0 + 600.0, STP_Z0 + STP_SIZE, step):
         for gx in np.arange(STP_X0 + 600.0, STP_X0 + STP_SIZE, step):
             cx = gx + rng.uniform(-0.4, 0.4) * step
             cz = gz + rng.uniform(-0.4, 0.4) * step
-            ii = int(np.clip((cx - STP_X0) / DT, 0, STP_N - 1))
-            jj = int(np.clip((cz - STP_Z0) / DT, 0, STP_N - 1))
-            t = hv[jj, ii]
-            if t < 650.0 or av[jj, ii] < 1500.0 or np.hypot(cx - wx(STYLE_TRIAL[0]), cz - wx(STYLE_TRIAL[1])) > STYLE_R[1] + 2500.0:
-                continue
-            if any(np.hypot(cx - wx(p[1]), cz - wx(p[2])) < 2300.0 for p in STAMP_SHOW):
-                continue
-            kind = int(rng.choice([1, 2, 3])) if t > 1250.0 else int(rng.choice([5, 5, 3]))
+            kind = int(rng.choice([1, 2, 3]))
+            k5 = int(rng.choice([5, 5, 3]))
             km = rng.uniform(5.5, 8.0)
-            pk = np.clip(t * rng.uniform(1.05, 1.35), 1100.0, 2350.0)
+            u = rng.uniform(1.05, 1.35)
+            turn = rng.uniform(0, 360)
+            mir = bool(rng.random() < 0.5)
+            t = float(hv_at(np.array([cx]), np.array([cz]))[0])
+            av = float(_sample_grid(m.av, -TOTAL / 2, CELL, np.array([cx]), np.array([cz]))[0])
+            if t < 650.0 or av < 1500.0:
+                continue
+            if any(np.hypot(cx - wx(p[1]), cz - wx(p[2])) < (3600.0 if p in uniq else 2300.0) for p in STAMP_SHOW):
+                continue
+            if t <= 1250.0:
+                kind = k5
+            pk = np.clip(t * u, 1100.0, 2350.0)
             if kind == 5:
                 pk = pk * 1.4  # its own top is 64% of the others'
-            _stamp_add(S, st[kind], cx, cz, km * 1000.0, pk, rng.uniform(0, 360), bool(rng.random() < 0.5), n, 0.015)
-    # the floor the stamps stand on: the coarse valleys' level, low
-    floor = np.clip(150.0 + 0.3 * hv, 150.0, 600.0)
-    out = np.maximum(floor + S, floor + 0.0)
-    # our airfield's valley stays as the coarse map has it
-    vw = 520.0 + 220.0 * fbm(m.n, X / 3000.0 + 7, Z / 3000.0, 2)
-    vk = smooth(vw, vw + 1500.0, av)
-    vfl = 150.0 + 260.0 * smooth(0.0, 0.75, _sample_grid(m.avs, -TOTAL / 2, CELL, X, Z))
-    vfl = np.minimum(hc, vfl + 6.0)
-    out = vfl + (out - vfl) * vk
-    # a very weak noise for the finest detail
-    out = out + 6.0 * fbm(n, X / 120.0, Z / 120.0, 2) * smooth(400.0, 900.0, out)
+            _stamp_add(S, st[kind], cx, cz, km * 1000.0, pk, turn, mir, n, 0.015)
+            k += 1
+    print("gen: stamps, %d fillers" % k)
+    out = np.zeros((STP_N, STP_N), np.float32)
+    mw = np.zeros((STP_N // STP_W, STP_N // STP_W), np.float32)
+    R = 512
+    for r0 in range(0, STP_N, R):
+        xs = STP_X0 + (np.arange(STP_N) + 0.5) * DT
+        X, Z = np.meshgrid(xs, STP_Z0 + (np.arange(r0, r0 + R) + 0.5) * DT)
+        hc = sample_bilinear(h, X, Z)
+        hk = sample_bilinear(pre, X, Z) if pre is not None else hc
+        hv = hv_at(X, Z)
+        # the floor the stamps stand on: the coarse valleys' level, low
+        floor = np.clip(150.0 + 0.3 * hv, 150.0, 600.0)
+        o = floor + S[r0:r0 + R].astype(np.float64)
+        # a very weak noise for the finest detail
+        o = o + 6.0 * fbm(n, X / 120.0, Z / 120.0, 2) * smooth(400.0, 900.0, o)
+
+        def g(a):
+            return _sample_grid(a, -TOTAL / 2, CELL, X, Z)
+        # the kept places: (inner) the coarse map's own floor, (ramp) the
+        # stamps' walls let up beside it, steep but not sheer (~50..60
+        # degrees: a sheer wall would stretch the rock texture into streaks)
+        inner = np.zeros_like(X)
+        allow = np.full_like(X, 1e5)
+        for gd_, gs_ in m.gd:  # the Stone Tooth's gorges (mission 14)
+            gd = g(gd_)
+            inner = np.maximum(inner, 1.0 - smooth(150.0, 420.0, gd))
+            allow = np.minimum(allow, 1.6 * np.maximum(gd - 300.0, 0.0))
+        pd = g(m.pd)  # the pass
+        inner = np.maximum(inner, 1.0 - smooth(900.0, 2000.0, pd))
+        allow = np.minimum(allow, 0.8 * np.maximum(pd - 1200.0, 0.0))
+        rd, rw = g(m.rd), g(m.rw)  # the river (and its gorge through the ridge)
+        inner = np.maximum(inner, 1.0 - smooth(rw + 150.0, rw + 500.0, rd))
+        allow = np.minimum(allow, 1.2 * np.maximum(rd - rw - 250.0, 0.0))
+        fd = g(m.fd)  # the fjord
+        fw = 900.0 - 640.0 * smooth(0.0, 1.0, g(m.fs))
+        inner = np.maximum(inner, 1.0 - smooth(fw, fw + 300.0, fd))
+        allow = np.minimum(allow, 1.2 * np.maximum(fd - fw - 150.0, 0.0))
+        dc = np.hypot(X - wx(CITADEL[0]), Z - wx(CITADEL[1]))  # the Citadel's rock
+        inner = np.maximum(inner, 1.0 - smooth(700.0, 1000.0, dc))
+        allow = np.minimum(allow, 1.5 * np.maximum(dc - 800.0, 0.0))
+        o = np.minimum(o, hk + allow)
+        o = o + (hk - o) * inner
+        # our airfield's valley stays as the coarse map has it
+        av = g(m.av)
+        vw = 520.0 + 220.0 * fbm(m.n, X / 3000.0 + 7, Z / 3000.0, 2)
+        vk = smooth(vw, vw + 1500.0, av)
+        vfl = 150.0 + 260.0 * smooth(0.0, 0.75, g(m.avs))
+        vfl = np.minimum(hc, vfl + 6.0)
+        o = vfl + (o - vfl) * vk
+        out[r0:r0 + R] = o
+        w = smooth(MTN_H[0], MTN_H[1], hv)
+        mw[r0 // STP_W:(r0 + R) // STP_W] = w[STP_W // 2::STP_W, STP_W // 2::STP_W]
+    del S
     # (its valleys, for the forest's tongues)
-    v = out[::8, ::8]
-    v = blur(v, 60)
-    v = _sample_grid(v, -3.5 * DT, 8 * DT, X - STP_X0, Z - STP_Z0)
-    return out, v
+    v = blur(out[STP_W // 2::STP_W, STP_W // 2::STP_W].astype(np.float64), 60).astype(np.float32)
+    return out, v, mw
 
 
 def stp_sample(a, X, Z):
     return _sample_grid(a, 0.0, DT, X - STP_X0, Z - STP_Z0)
 
 
+def stp_sample_c(a, X, Z):
+    """A 1/STP_W grid of the stamps' (texel 0 centre at STP_X0 + its half)."""
+    return _sample_grid(a, 0.0, DT * STP_W, X - STP_X0, Z - STP_Z0)
+
+
 def style_w(X, Z, n):
-    """The painted mountains' trial weight (1 inside, 0 outside)."""
-    ds = np.hypot(X - wx(STYLE_TRIAL[0]), Z - wx(STYLE_TRIAL[1])) + 600.0 * fbm(n, X / 2000.0 + 3, Z / 2000.0 - 1, 2)
-    return 1.0 - smooth(STYLE_R[0], STYLE_R[1], ds)
+    """The stamps' mountains' weight (1 in the mountain zones, 0 out)."""
+    return stp_sample_c(_G["stp_w"], X, Z)
 
 
 def make_detail(h, m, out_dir, pre=None):
@@ -1096,8 +1157,8 @@ def make_detail(h, m, out_dir, pre=None):
     pm, pw = make_patch(h)
     _G.update(h=h, patch=pm, patch_w=pw, rd=m.rd, rw=m.rw, pd=m.pd)
     # the style trial's relief: the artist's stamps (PROMPT_MOUNTAIN_STAMPS)
-    stp, stp_v = make_stamps(h, m)
-    _G.update(sty_s=True, stp=stp, stp_v=stp_v)
+    stp, stp_v, stp_w = make_stamps(h, m, pre)
+    _G.update(sty_s=True, stp=stp, stp_v=stp_v, stp_w=stp_w)
     nc = DN // DCH
     det = np.zeros((DN, DN), np.float32)
     gro = np.zeros((DN, DN), np.uint8)
