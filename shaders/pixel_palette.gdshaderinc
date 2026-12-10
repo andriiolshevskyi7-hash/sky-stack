@@ -78,6 +78,19 @@ vec3 paint_k(vec3 tex, float b, float kd) {
 	return tone(P_ROCK, b > 1.5 ? 2.55 + 0.45 * kd * clamp(d + 0.5, -0.6, 1.0) : (b > 0.5 ? 1.7 + 0.3 * kd * d : 0.8 + 0.4 * kd * d));
 }
 
+// the artist's cliff wall (tex_cliff_wall): its snow shelves as snow, the
+// stone over ~2.5 tones of the palette's ramp round the light step, so the
+// columns keep their lit edge and dark side (not pressed into one tone)
+vec3 paint_wall(vec3 tex, float b) {
+	float tl = dot(tex, vec3(0.3, 0.59, 0.11));
+	if (tl > 0.74) return tone(P_SNOW, 0.85 + b * 0.8);
+	// (the artist's own colours, darker by the light step, a third of the
+	// palette's tone for the time of day)
+	vec3 c = tex * (b > 1.5 ? 1.08 : (b > 0.5 ? 0.9 : 0.72));
+	float base = b > 1.5 ? 2.15 : (b > 0.5 ? 1.45 : 0.8);
+	return mix(c, tone(P_ROCK, base + clamp((tl - 0.47) * 6.0, -1.2, 1.0)), 0.35);
+}
+
 // light in three hard steps: 0 shade, 1 half, 2 lit
 float steps3(float l) {
 	return step(0.16, l) + step(0.5, l);

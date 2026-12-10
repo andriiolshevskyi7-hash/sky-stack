@@ -50,6 +50,10 @@ uniform sampler2D grove_tex : filter_linear, repeat_disable;
 uniform sampler2D tex_snow : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_snow_rocks : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_cliff : filter_nearest_mipmap, repeat_enable;
+// the artist's cliff wall (tex_cliff_wall: columns, dark gaps, snow shelves
+// with their fringe; 256 px a tile) on the trial's steep faces
+uniform sampler2D tex_cliff_wall : filter_nearest_mipmap, repeat_enable;
+const float WALL_TILE = 90.0; // metres a tile along the slope
 uniform sampler2D tex_slope : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_forest_top : filter_nearest_mipmap, repeat_enable;
 
@@ -255,6 +259,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	float hi = smoothstep(1500.0, 1800.0, h);
 	vec3 col = c_snow;
 	bool rock = false;
+	bool wall = false;
 	float dist = length(w - cam_pos);
 	if (ny < 0.85 + jit || isnear) {
 		// where the snow lies: by a smooth normal (not the facets: their
@@ -284,13 +289,48 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			// (the cliff texture its look, the rock blocks its broken
 			// edges) but for its couloirs, a gentle one snow but for its
 			// sharp crests
-			bool trock = -lap > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy)) && h > 700.0;
+			// (tex_cliff_wall: every face from ~44 degrees is stone - the
+			// wall texture holds its own snow shelves - and the sharp
+			// crests a little gentler)
+			bool trock = (sy < 0.72 || -lap > mix(12.0, 4.0, smoothstep(0.88, 0.72, sy))) && h > 700.0;
 			rock_ny = mix(0.5, trock ? 2.0 : -1.0, step(0.5, tw));
 			cl = cl && tw < 0.5;
 		}
 		if (sy < rock_ny + jit && !cl) {
 			col = c_cliff;
 			rock = true;
+			if (tw >= 0.5) {
+				// the wall texture: its upright along the fall line (the
+				// columns down the slope, the shelves across it), on the
+				// face's plane - the facing in eight steps, the slope in
+				// four (stretch under ~8%) - a tile ~90 m along the slope;
+				// each face (facing, slope and a ragged ~600 m patch) its
+				// own random offset, so the shelves do not run in rows
+				float ew = max(40.0, pxg * 2.0);
+				vec3 nw = normalize(vec3(H(w.xz - vec2(ew, 0.0)) - H(w.xz + vec2(ew, 0.0)), 2.0 * ew, H(w.xz - vec2(0.0, ew)) - H(w.xz + vec2(0.0, ew))));
+				vec2 fw = normalize(nw.xz + 1e-4);
+				float fi = round(atan(fw.y, fw.x) / (PI * 0.25));
+				vec2 fdw = vec2(cos(fi * PI * 0.25), sin(fi * PI * 0.25));
+				float si = clamp(floor((length(nw.xz) - 0.62) / 0.1), 0.0, 3.0);
+				float sq = 0.67 + 0.1 * si;
+				vec2 pw = w.xz + 160.0 * vec2(vnoise(w.xz / 420.0) - 0.5, vnoise(w.xz / 420.0 + 7.3) - 0.5);
+				vec2 cell = floor(pw / 600.0);
+				float hid = fi * 7.0 + si * 13.0 + cell.x * 3.1 + cell.y * 5.7;
+				vec2 off = vec2(fract(sin(hid * 12.9898) * 43758.55), fract(sin(hid * 78.233) * 43758.55));
+				vec2 uvw = vec2(dot(w.xz, vec2(-fdw.y, fdw.x)), -w.y / sq) / WALL_TILE + off;
+				// (and every column of tiles down the face shifted up or
+				// down at random and some mirrored: the seams between them
+				// run down the gaps between the stone columns, the shelves
+				// staggered - no grid of shelves; the mip level from the
+				// unbroken coordinate, no lines at the seams)
+				vec2 dx = dFdx(uvw);
+				vec2 dy = dFdy(uvw);
+				float iu = floor(uvw.x);
+				float rh = fract(sin(iu * 91.7 + hid * 3.3) * 43758.55);
+				vec2 uvt = vec2(rh > 0.5 ? uvw.x : iu + 1.0 - fract(uvw.x), uvw.y + fract(rh * 17.0));
+				col = textureGrad(tex_cliff_wall, uvt, dx, dy).rgb;
+				wall = true;
+			}
 			// the snow cap's lip: right under a snowy top's edge it hangs
 			// 1..3 texture pixels down the face, ragged
 			if (wfar < 0.5) {
@@ -311,7 +351,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			// snow (it would run down the wall as a white stripe)
 			col = c_cliff;
 			rock = true;
-		} else if (sy < 0.6 + jit && !cl) {
+		} else if (sy < (tw >= 0.5 ? 0.84 : 0.6) + jit && !cl) {
 			col = coul < 0.45 && wfar > 0.5 ? c_slope : c_rocks;
 		}
 	}
@@ -351,14 +391,14 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	if (!rock && style_trial.w > 0.0 && distance(w.xz, style_trial.xy) < style_trial.z) ctex = vec3(max(dot(ctex, vec3(0.3, 0.59, 0.11)), 0.8));
 	// (the rock texture's snowy texels only as snow on lit stone close
 	// up: in the shade, or far away, they were a speckle of blue dots)
-	if (rock && (b < 0.5 || pxg > 1.5)) ctex = min(ctex, vec3(0.58));
+	if (rock && !wall && (b < 0.5 || pxg > 1.5)) ctex = min(ctex, vec3(0.58));
 	// (the trial: the cliff texture's detail clearly on the stone - its
 	// texels further up and down the palette's ramp)
 	float tk = style_trial.w > 0.0 ? 1.0 - smoothstep(style_trial.z, style_trial.w, distance(w.xz, style_trial.xy)) : 0.0;
-	col = rock ? paint_k(ctex, b, 1.0 + 1.3 * tk) : paint(ctex, b);
+	col = wall ? paint_wall(ctex, b) : (rock ? paint_k(ctex, b, 1.0 + 1.3 * tk) : paint(ctex, b));
 	// (the concepts: the rock faces turned right at the sun take the warm
 	// accent - peach at dawn and dusk, a warm grey by day)
-	if (rock && b > 1.5 && max(dot(nl, sd), 0.0) * sh * lk > 0.9) col = palc(P_ACCENT);
+	if (rock && !wall && b > 1.5 && max(dot(nl, sd), 0.0) * sh * lk > 0.9) col = palc(P_ACCENT);
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)

@@ -45,6 +45,7 @@ const TEXTURES := {
 	"tex_snow": "res://assets/terrain/tex/tex_snow.png",
 	"tex_snow_rocks": "res://assets/terrain/tex/tex_snow_rocks.png",
 	"tex_cliff": "res://assets/terrain/tex/tex_cliff.png",
+	"tex_cliff_wall": "res://assets/terrain/tex/tex_cliff_wall.png",
 	"tex_slope": "res://assets/terrain/tex/tex_slope.png",
 	"tex_forest_top": "res://assets/terrain/tex/tex_forest_top.png",
 }
@@ -248,13 +249,8 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(blocks)
 	if blocks != null:
 		blocks.setup(self, detail_rect() if valdmark else Rect2())
-	if valdmark and rocks == null:
-		rocks = RockField.new()
-		rocks.name = "RockField"
-		rocks.process_mode = Node.PROCESS_MODE_ALWAYS
-		add_child(rocks)
-	if rocks != null:
-		rocks.setup(self)
+	# (the rock kit, RockField, is not stood on the mountains: the trial's
+	# steep faces take tex_cliff_wall instead)
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
