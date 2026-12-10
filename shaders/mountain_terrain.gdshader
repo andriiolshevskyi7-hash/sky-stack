@@ -233,7 +233,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	c_rocks = mix(vec3(dot(c_rocks, vec3(0.3, 0.5, 0.2))), c_rocks, 0.7);
 	// near (a block a few pixels big): the faceted normal of the broken
 	// rock, each block's face its own
-	bool isnear = inp && pxg < tx * 0.6 && det_w(w.xz) > 0.999;
+	// (not on Valdmark's stamps' mountains: the grid's own triangles, each
+	// lit in its step, were a scale-like pattern on the steep faces)
+	bool isnear = inp && pxg < tx * 0.6 && det_w(w.xz) > 0.999 && style_h.y <= 0.0;
 	vec3 nf = isnear ? facet_n(w.xz) : n0;
 	// the rock texture denser close up (1.25 m a texel), projected on the
 	// face's own upright plane: its facing in eight fixed steps (stretch
@@ -275,7 +277,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float tw = style_k(h);
 		// (the trial: the snow's edge on the broad face, clean - rock in
 		// whole bands, not a speckle)
-		float sy = mix(mix(n0.y, nby, wfar) + lump * (1.0 - 0.6 * wfar), nby, tw);
+		// (Valdmark: below the stamps' look too, by the broad normal - over
+		// a texel the steep lower cliffs broke into angular shards, a
+		// fine triangular "scale")
+		float sy0 = style_h.y > 0.0 ? nby + lump * 0.5 : mix(n0.y, nby, wfar) + lump * (1.0 - 0.6 * wfar);
+		float sy = mix(sy0, nby, tw);
 		bool cl = coul > mix(0.74, 0.66, hi) + jit * 2.0;
 		float rock_ny = 0.5;
 		if (tw > 0.0) {
@@ -289,9 +295,13 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			// (the cliff texture its look, the rock blocks its broken
 			// edges) but for its couloirs, a gentle one snow but for its
 			// sharp crests
-			bool trock = -lap > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy)) && h > 700.0;
-			rock_ny = mix(0.5, trock ? 2.0 : -1.0, step(0.5, tw));
-			cl = cl && tw < 0.5;
+			// (no height floor here, and the switch from the plain rule
+			// wandering by a noise, not along a contour: a fixed height
+			// was a white band - straight "paths" along the gorges' walls)
+			bool trock = -lap > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy));
+			float tsw = step(0.5, tw + (vnoise(w.xz / 160.0 + 31.0) - 0.5) * 0.9);
+			rock_ny = mix(0.5, trock ? 2.0 : -1.0, tsw);
+			cl = cl && tsw < 0.5;
 		}
 		if (sy < rock_ny + jit && !cl) {
 			col = c_cliff;
@@ -342,7 +352,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		t *= 1.22;
 	}
 	float lk = light_strength();
-	vec3 nl = rock ? nf : normalize(mix(isnear ? nf : n0, nb, 0.5));
+	// (Valdmark's stone lit by the broader normal too: over a single
+	// texel the bilinear height's steps cut steep faces into fine
+	// triangular "scales" under the stepped light)
+	vec3 nl = rock ? (style_h.y > 0.0 ? normalize(mix(nf, nb, 0.65)) : nf) : normalize(mix(isnear ? nf : n0, nb, 0.5));
 	float b = steps3(max(dot(nl, sd), 0.0) * sh * lk);
 	// (the rock's lit, warm tone only on the faces turned right at the
 	// light and the crests; the rest of the stone the cold half tone)

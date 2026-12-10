@@ -131,13 +131,22 @@ vec3 fogged_q(vec3 col, vec3 w, float q) {
 	if (q > 0.0) a = floor(a * q + 0.5) / q;
 	vec3 r = mix(col, fc, a);
 	if (fog_zone_size > 0.0) {
-		// a thick low bank: whatever lies in it (or is seen from inside it)
-		// sinks into grey-white within a few hundred metres
-		float zf = texture(fog_zone_tex, w.xz / fog_zone_size + 0.5).a * (1.0 - smoothstep(250.0, 950.0, w.y));
-		float zc = texture(fog_zone_tex, cam_pos.xz / fog_zone_size + 0.5).a * (1.0 - smoothstep(250.0, 950.0, cam_pos.y));
-		float zk = max(zf, zc) * (1.0 - exp(-d / 650.0));
+		// a low bank lying on the water: dense at the sea's surface, thinning
+		// out over its first ~100 m (density falls by e every 45 m), the
+		// fog's depth integrated along the ray - what stands above it (the
+		// Citadel's rock, the cliffs, the mountains) clear, seen over it;
+		// from inside it everything near sinks into grey-white
+		float zf = texture(fog_zone_tex, w.xz / fog_zone_size + 0.5).a;
+		float zc = texture(fog_zone_tex, cam_pos.xz / fog_zone_size + 0.5).a;
+		const float FH = 45.0;
+		const float FY = 60.0; // the water's level
+		float e0 = exp(-max(cam_pos.y - FY, 0.0) / FH);
+		float e1 = exp(-max(w.y - FY, 0.0) / FH);
+		float fdh = w.y - cam_pos.y;
+		float fod = abs(fdh) < 1.0 ? e0 * d : FH * d / abs(fdh) * abs(e0 - e1);
+		float zk = max(zf, 0.6 * zc) * (1.0 - exp(-fod / 220.0));
 		vec3 fogw = mix(fog_color, vec3(0.78, 0.8, 0.84) * (0.25 + 0.75 * (1.0 - night)), 0.55);
-		r = mix(r, fogw, clamp(zk, 0.0, 0.98));
+		r = mix(r, fogw, clamp(zk, 0.0, 0.96));
 	}
 	return r;
 }

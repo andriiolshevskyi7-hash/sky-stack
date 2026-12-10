@@ -233,27 +233,41 @@ AIR_VALLEY = [(60.5, 68.5), (61.8, 73), (63.4, 77), (62.2, 81), (62, 84), (62.8,
 AIRFIELD = (62, 84)
 
 
+# the airfield's site (scripts/airfield.gd SITE: the artist's plan,
+# docs/concepts/airfield/airfield_plan.png, at real scale): its centre on the
+# grid; local x east, z south (m). The runway east-west, 1100 m, at z 67..151;
+# the hangars, the HQ and the rest north of it, revetments south; a track
+# round it all (x -620..620, z -262..262).
+AIR_SITE = (62.2, 84.0)
+AIR_HALF = (640.0, 280.0)
+
+
 def airfield_clear(n, X, Z):
-    """Our airfield's clearing, 1 inside (no firs): not an oval but cut to
-    what stands there - the runway (east-west, 760 m, as Airfield finds it
-    on the flat floor), the apron and the hangars south of it, a track
-    to the hut - with ragged edges and a few copses left standing."""
-    dx = X - wx(AIRFIELD[0])
-    dz = Z - wx(AIRFIELD[1])
-    wob = 70.0 * fbm(n, X / 260.0 + 13, Z / 260.0 - 4, 2) + 25.0 * fbm(n, X / 70.0, Z / 70.0 + 9, 2)
+    """Our airfield's clearing, 1 inside (no firs): the site inside its
+    track, with ragged edges; outside it the forest as the plan has it."""
+    dx = X - wx(AIR_SITE[0])
+    dz = Z - wx(AIR_SITE[1])
+    wob = 40.0 * fbm(n, X / 260.0 + 13, Z / 260.0 - 4, 2) + 18.0 * fbm(n, X / 70.0, Z / 70.0 + 9, 2)
 
     def rect(cx, cz, hx, hz):
         return np.maximum(np.abs(dx - cx) - hx, np.abs(dz - cz) - hz)
     d = np.minimum.reduce([
-        rect(0.0, 0.0, 500.0, 110.0),      # the runway and its margins
-        rect(-40.0, 140.0, 260.0, 110.0),  # the apron and the hangars
-        rect(150.0, 200.0, 70.0, 90.0),    # the hut and the fuel drums
-        rect(-520.0, 60.0, 180.0, 60.0),   # an approach cut at the west end
+        rect(0.0, 0.0, AIR_HALF[0] - 10.0, AIR_HALF[1] - 10.0),
+        rect(-800.0, 109.0, 200.0, 70.0),  # the approaches past both runway ends
+        rect(800.0, 109.0, 200.0, 70.0),
     ])
-    k = 1.0 - smooth(-10.0, 30.0, d + wob)
-    copse = smooth(0.62, 0.72, 0.5 + 0.5 * fbm(n, X / 160.0 - 21, Z / 160.0 + 6, 2))
-    copse = copse * smooth(30.0, 90.0, rect(0.0, 0.0, 380.0, 40.0)) * smooth(30.0, 90.0, rect(-40.0, 140.0, 220.0, 80.0))
-    return k * (1.0 - copse)
+    return 1.0 - smooth(-10.0, 25.0, d + wob)
+
+
+def airfield_flat(n, X, Z):
+    """How flat the airfield keeps the ground (1 on the site, 0 beyond its
+    margin)."""
+    dx = np.abs(X - wx(AIR_SITE[0]))
+    dz = np.abs(Z - wx(AIR_SITE[1]))
+    d = np.maximum(dx - AIR_HALF[0] - 60.0, dz - AIR_HALF[1] - 40.0)
+    return 1.0 - smooth(0.0, 220.0, d + 30.0 * fbm(n, X / 400.0 - 3, Z / 400.0 + 1, 2))
+
+
 # open sea points that must stay well offshore
 SEA_POINTS = [(8, 28), (14, 60), (24, 53)]
 
@@ -831,10 +845,9 @@ def _detail_job(cij):
         if sw.max() > 0.0:
             hs = stp_sample(_G["stp"], X, Z)
             macro = macro + (hs - macro) * sw
-            # the broken-rock blocks only on a few front crags low down
-            # (zone_01, zone_07), not over the whole mountain
-            crag = smooth(0.25, 0.4, fbm(n, X / 1400.0 - 41, Z / 1400.0 + 7, 2)) * (1.0 - smooth(1100.0, 1400.0, macro))
-            keep = 1.0 - sw * (1.0 - crag)
+            # (no broken-rock blocks on the stamps' mountains: their facets
+            # were a triangle scale on the steep faces)
+            keep = 1.0 - sw
     # the trial area's own relief, blended in over its last 800 m
     pm, pw = _G["patch"], _G["patch_w"]
     px0 = PATCH_C_W[0] - PATCH_SIZE / 2
@@ -863,6 +876,10 @@ def _detail_job(cij):
     out = np.where(hc < WATER_Y + 3.0, np.minimum(out, hc), out)
     for (c, r, fh) in FLATS:
         out = out + (hc - out) * flat_k(n, X, Z, c, r)
+    # our airfield: its site level (the valley floor at its centre)
+    af = airfield_flat(n, X, Z)
+    if af.max() > 0.0:
+        out = out + (_G["air_y"] - out) * af
     tr = detail_groves(out, rockw, X, Z, n)
     s = slice(DPAD, DPAD + DCH)
     return ci, cj, out[s, s].astype(np.float32), tr[s, s]
@@ -1032,6 +1049,18 @@ def _stamp_add(S, a, cx, cz, size, peak, turn, mirror, n, warp):
     S[j0:j1, i0:i1] = np.maximum(S[j0:j1, i0:i1], np.where(ok, val * peak, 0.0))
 
 
+def softplus(x, k):
+    """max(x, 0) with its kink rounded over ~k."""
+    return k * np.logaddexp(0.0, x / k)
+
+
+def smin(a, b, k):
+    """min(a, b) with the crease rounded over ~k (no straight snow line
+    where a cut meets a stamp's face)."""
+    hh = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+    return b + (a - b) * hh - k * hh * (1.0 - hh)
+
+
 def make_stamps(h, m, pre=None):
     """The stamps' relief over the detail's grid (float32), with the kept
     places cut back to the coarse map (before its erosion, `pre`, if given:
@@ -1113,25 +1142,27 @@ def make_stamps(h, m, pre=None):
             # not cut down)
             # (here the noise only raises the walls: the floor and its
             # walls' height kept)
-            gj = gd + np.abs(jit) * smooth(240.0, 500.0, gd)
-            o = np.minimum(o, gfl + 1.6 * (1.0 + np.abs(sk - 1.0)) * np.maximum(gj - 220.0, 0.0) + 6.0 * np.maximum(gd - 900.0, 0.0))
+            # (soft |x|: a plain abs creased the walls along the noise's zero
+            # lines - straight light "paths" on the gorges' slopes)
+            gj = gd + (np.sqrt(jit * jit + 60.0 ** 2) - 60.0) * smooth(240.0, 500.0, gd)
+            o = smin(o, gfl + 1.6 * (0.94 + np.sqrt((sk - 1.0) ** 2 + 0.06 ** 2)) * softplus(gj - 220.0, 40.0) + 6.0 * softplus(gd - 900.0, 160.0), 90.0)
         pd = g(m.pd)  # the pass
         inner = np.maximum(inner, 1.0 - smooth(900.0, 2000.0, pd))
-        allow = np.minimum(allow, 0.8 * sk * np.maximum(pd + jit - 1200.0, 0.0))
+        allow = np.minimum(allow, 0.8 * sk * softplus(pd + jit - 1200.0, 60.0))
         rd, rw = g(m.rd), g(m.rw)  # the river (and its gorge through the ridge)
         inner = np.maximum(inner, 1.0 - smooth(rw + 150.0, rw + 500.0, rd))
-        allow = np.minimum(allow, 1.2 * sk * np.maximum(rd + jit - rw - 250.0, 0.0))
+        allow = np.minimum(allow, 1.2 * sk * softplus(rd + jit - rw - 250.0, 60.0))
         fd = g(m.fd)  # the fjord
         fw = 900.0 - 640.0 * smooth(0.0, 1.0, g(m.fs))
         inner = np.maximum(inner, 1.0 - smooth(fw, fw + 300.0, fd))
-        allow = np.minimum(allow, 1.2 * sk * np.maximum(fd + jit - fw - 150.0, 0.0))
+        allow = np.minimum(allow, 1.2 * sk * softplus(fd + jit - fw - 150.0, 60.0))
         wd = g(m.wd)  # Wolf Ravine (a gully in the foothills, its banks too)
         inner = np.maximum(inner, 1.0 - smooth(350.0, 600.0, wd))
-        allow = np.minimum(allow, 1.0 * np.maximum(wd - 400.0, 0.0))
+        allow = np.minimum(allow, 1.0 * softplus(wd - 400.0, 60.0))
         dc = np.hypot(X - wx(CITADEL[0]), Z - wx(CITADEL[1]))  # the Citadel's rock
         inner = np.maximum(inner, 1.0 - smooth(700.0, 1000.0, dc))
-        allow = np.minimum(allow, 1.5 * sk * np.maximum(dc + 0.5 * jit - 800.0, 0.0))
-        o = np.minimum(o, hk + allow)
+        allow = np.minimum(allow, 1.5 * sk * softplus(dc + 0.5 * jit - 800.0, 60.0))
+        o = smin(o, hk + allow, 90.0)
         o = o + (hk - o) * inner
         # our airfield's valley stays as the coarse map has it
         av = g(m.av)
@@ -1172,6 +1203,7 @@ def make_detail(h, m, out_dir, pre=None):
     _G.update(h=h, patch=pm, patch_w=pw, rd=m.rd, rw=m.rw, pd=m.pd)
     # the style trial's relief: the artist's stamps (PROMPT_MOUNTAIN_STAMPS)
     stp, stp_v, stp_w = make_stamps(h, m, pre)
+    _G["air_y"] = float(sample_bilinear(h, np.array([wx(AIR_SITE[0])]), np.array([wx(AIR_SITE[1])]))[0])
     _G.update(sty_s=True, stp=stp, stp_v=stp_v, stp_w=stp_w)
     nc = DN // DCH
     det = np.zeros((DN, DN), np.float32)

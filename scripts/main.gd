@@ -360,6 +360,11 @@ func _parse_args() -> void:
 			if mountains != null and mountains.clouds != null:
 				mountains.clouds.visible = false
 			pv.set_outline(0.0)
+		elif a == "--afdark":
+			# screenshots: our airfield blacked out (mission 12's enemy field)
+			_ensure_airfield()
+			if airfield != null:
+				airfield.dark = true
 		elif a == "--fcstyle":
 			free_cam.style_open = true
 		elif a == "--fcpoints":
@@ -720,6 +725,8 @@ func _shot_tick() -> void:
 			print("REVIEW trees=%d tiles=%d in tiles=%d jobs=%d view=%s" % [f.shown(), f.tiles.size(), tn, f._jobs.size(), pv.low])
 		if mountains != null and mountains.blocks != null:
 			print("REVIEW rock blocks=%d shown=%d" % [mountains.blocks.total, mountains.blocks.shown_n])
+		if airfield != null and airfield.built and airfield.kit_mat != null:
+			print("REVIEW airfield buildings=%d tris lod0/1/2=%dk/%dk/%dk planes=%d lights=%s" % [Airfield.BUILDINGS.size(), airfield.tris[0] / 1000, airfield.tris[1] / 1000, airfield.tris[2] / 1000, airfield.planes.size(), str(airfield.kit_mat.get_shader_parameter("lights"))])
 		if mountains != null and mountains.rocks != null:
 			print("REVIEW rock kit=%d shown=%d tris=%dk" % [mountains.rocks.total, mountains.rocks.shown_n, mountains.rocks.tris / 1000])
 		get_tree().quit()
@@ -931,6 +938,7 @@ func start_free_cam() -> void:
 	apply_settings("")
 	free_cam.open(cam.global_position, 0.0, -0.32)
 	free_cam.teleport(Vector2(62, 84))
+	_ensure_airfield()
 
 
 func _leave_free_cam() -> void:
@@ -949,12 +957,7 @@ var _title_t := 0.0
 func _title_scene(delta: float) -> void:
 	if mountains == null or not mountains.visible:
 		return
-	if airfield == null:
-		airfield = Airfield.new()
-		airfield.name = "Airfield"
-		world.add_child(airfield)
-	if not airfield.built:
-		airfield.build(mountains)
+	_ensure_airfield()
 	_title_t += delta
 	var plane_at: Vector3 = airfield.parked_at()
 	jet.visible = false
@@ -966,6 +969,23 @@ func _title_scene(delta: float) -> void:
 	var look := plane_at + Vector3(0, 6.0, 0) + (eye - plane_at).cross(Vector3.UP).normalized() * 24.0
 	cam.override = null
 	cam.snap_to(Transform3D(Basis.IDENTITY, eye).looking_at(look, Vector3.UP), 46.0)
+
+
+## Our airfield, built once the map is up (the menu, the free camera, free
+## flight over Valdmark).
+func _ensure_airfield() -> void:
+	if mountains == null:
+		return
+	if airfield == null:
+		airfield = Airfield.new()
+		airfield.name = "Airfield"
+		airfield.process_mode = Node.PROCESS_MODE_ALWAYS
+		world.add_child(airfield)
+	airfield.daynight = daynight
+	if not airfield.built or (airfield.mw != null and airfield.mw.valdmark != mountains.valdmark):
+		airfield.built = false
+		airfield.build(mountains)
+	airfield.visible = true
 
 
 func _open_hangar() -> void:
@@ -1667,6 +1687,7 @@ func start_free_flight() -> void:
 	fleet.spawn_point = match_rules.spawn_point
 	# (over our airfield's valley, MAP_SPEC point 1, heading up it to the
 	# north, 700 m above the ground)
+	_ensure_airfield()
 	var home := Airfield.home_for(mountains)
 	var sp := Vector3(home.x, mountains.height(home.x, home.y) + 700.0, home.y)
 	_spawn_player(sp, sp + Vector3(0, 0, -1000))
