@@ -128,7 +128,19 @@ vec3 fogged_q(vec3 col, vec3 w, float q) {
 	float sunw = pow(max(dot(vf, sf), 0.0), 6.0) * (1.0 - clamp(-v.y * 2.0, 0.0, 1.0));
 	fc = mix(fc, fog_sun, sunw * 0.8);
 	a = clamp(a, 0.0, 0.97);
+	float a_s = a;
 	if (q > 0.0) a = floor(a * q + 0.5) / q;
+	// (under the fjord's fog the haze unstepped: its steps were rings on
+	// the flat water)
+	float zfs = 0.0;
+	if (fog_zone_size > 0.0) {
+		vec2 fz = w.xz / fog_zone_size + 0.5;
+		float fe = 300.0 / fog_zone_size;
+		float zb = 0.25 * (texture(fog_zone_tex, fz + vec2(fe, 0.0)).a + texture(fog_zone_tex, fz - vec2(fe, 0.0)).a
+			+ texture(fog_zone_tex, fz + vec2(0.0, fe)).a + texture(fog_zone_tex, fz - vec2(0.0, fe)).a);
+		zfs = smoothstep(0.05, 0.35, zb);
+		a = mix(a, a_s, zfs);
+	}
 	vec3 r = mix(col, fc, a);
 	if (fog_zone_size > 0.0) {
 		// a low bank lying on the water: dense at the sea's surface, thinning
@@ -136,7 +148,9 @@ vec3 fogged_q(vec3 col, vec3 w, float q) {
 		// fog's depth integrated along the ray - what stands above it (the
 		// Citadel's rock, the cliffs, the mountains) clear, seen over it;
 		// from inside it everything near sinks into grey-white
-		float zf = texture(fog_zone_tex, w.xz / fog_zone_size + 0.5).a;
+		// (the zone's texture blurred and eased: its texels' bilinear
+		// steps drew square rings on the water)
+		float zf = smoothstep(0.1, 0.6, mix(texture(fog_zone_tex, w.xz / fog_zone_size + 0.5).a, zfs, 0.5));
 		float zc = texture(fog_zone_tex, cam_pos.xz / fog_zone_size + 0.5).a;
 		const float FH = 45.0;
 		const float FY = 60.0; // the water's level

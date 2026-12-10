@@ -158,5 +158,15 @@ void fragment() {
 	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
 	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));
 	c = mix(c, lit_ice, ice);
-	ALBEDO = fogged(c, wpos);
+	c = fogged(c, wpos);
+	// ripple strokes on the open water: short dashes in the world, each a
+	// tone up or down - the screen's tone steps (post `tone_levels`) drew
+	// the haze's smooth gradient across the flat fjord as rings; the dashes
+	// break those lines up (cells at least ~2 pixels, a power of two)
+	float lv = exp2(ceil(log2(max(px * 2.5, 3.0))));
+	vec2 cs = vec2(lv * 7.0, lv);
+	float row = floor(wpos.z / cs.y);
+	vec2 ci = vec2(floor(wpos.x / cs.x + hash12(vec2(row, lv))), row);
+	c += (hash12(ci + lv * 0.37) - 0.5) * 0.032 * (1.0 - ice);
+	ALBEDO = c;
 }

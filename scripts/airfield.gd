@@ -43,17 +43,22 @@ const RW_Z := Vector2(67.0, 151.0)
 ## south, the runway's side)
 const BUILDINGS := [
 	["hangar_l", Vector2(-243, -101), 0.0], ["hangar_l", Vector2(-147, -101), 0.0],
-	["hq", Vector2(0, -64), 0.0],
+	["hq", Vector2(0, -100), 0.0],
 	["barracks", Vector2(121, -101), 0.0], ["barracks", Vector2(172, -101), 0.0],
 	["hangar_s", Vector2(259, -120), 0.0], ["hangar_s", Vector2(99, -14), 0.0],
 	["garage", Vector2(126, -182), 0.0], ["garage", Vector2(340, -120), 0.0],
 	["tanks", Vector2(-372, -8), PI * 0.5],
-	["revet", Vector2(24, -2), 0.0], ["revet", Vector2(117, 198), PI], ["revet", Vector2(255, 198), PI],
+	["revet", Vector2(30, 8), 0.0], ["revet", Vector2(117, 198), PI], ["revet", Vector2(255, 198), PI],
 	["aa", Vector2(396, -206), 0.0], ["aa", Vector2(-327, 204), PI],
 	["mast", Vector2(-163, -216), 0.0], ["sock", Vector2(-84, -214), 0.0],
+	# crates and drums by the walls (the plan's piles)
+	["stack", Vector2(-302, -52), 0.2], ["stack", Vector2(-90, -48), -0.3], ["stack", Vector2(-72, -40), 0.1],
+	["stack", Vector2(72, -46), 2.9], ["stack", Vector2(146, -54), 0.0], ["stack", Vector2(62, 22), 1.4],
+	["stack", Vector2(166, -146), 0.4], ["stack", Vector2(386, -88), -0.6], ["stack", Vector2(-422, -62), 1.0],
+	["stack", Vector2(-140, -222), 0.5],
 ]
 ## the fighters (centre, yaw: 0 nose north) and the trucks (centre, yaw)
-const PLANES := [[Vector2(-232, 4), 0.0, "7"], [Vector2(-152, 4), 0.0, "12"], [Vector2(24, 0), 0.0, "3"],
+const PLANES := [[Vector2(-232, 4), 0.0, "7"], [Vector2(-152, 4), 0.0, "12"], [Vector2(30, 10), 0.0, "3"],
 	[Vector2(117, 200), 0.0, "21"], [Vector2(255, 200), 0.0, "5"]]
 const TRUCKS := [[Vector2(-76, -16), PI * 0.5], [Vector2(-357, 58), 0.0], [Vector2(-324, 58), 0.0],
 	[Vector2(232, -24), PI * 0.5], [Vector2(325, -84), PI], [Vector2(357, -84), PI]]
@@ -67,6 +72,8 @@ const G_H := 640
 var dark := false
 var daynight: DayNight
 var kit_mat: ShaderMaterial
+## every kind's (the lights set on all)
+var kit_mats: Array[ShaderMaterial] = []
 var tris := [0, 0, 0]
 var planes: Array[VoxelModel] = []
 
@@ -304,8 +311,11 @@ func _w(l: Vector2) -> Vector3:
 func _build_valdmark() -> void:
 	center = _w(Vector2(0, (RW_Z.x + RW_Z.y) * 0.5))
 	dir = Vector3.RIGHT
-	kit_mat = ShaderMaterial.new()
-	kit_mat.shader = preload("res://shaders/airfield_kit.gdshader")
+	var kit_shader: Shader = preload("res://shaders/airfield_kit.gdshader")
+	kit_mat = AirfieldKit.material("mast", kit_shader)
+	kit_mats.clear()
+	for k: String in AirfieldKit.KINDS:
+		kit_mats.append(AirfieldKit.material(k, kit_shader))
 	tris = [0, 0, 0]
 	for b: Array in BUILDINGS:
 		var kind: String = b[0]
@@ -314,7 +324,7 @@ func _build_valdmark() -> void:
 			var m := AirfieldKit.mesh(kind, l)
 			var mi := MeshInstance3D.new()
 			mi.mesh = m
-			mi.material_override = kit_mat
+			mi.material_override = AirfieldKit.material(kind, kit_shader)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.position = at
 			mi.rotation.y = float(b[2])
@@ -330,30 +340,20 @@ func _build_valdmark() -> void:
 
 
 func _trucks() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/voxel_unit.gdshader")
-	for t in 2:
-		var pv := PackedVector3Array()
-		for i in 16:
-			var col: Color = GroundForces.PAL[t][mini(i, GroundForces.PAL[t].size() - 1)]
-			pv.append(Vector3(col.r, col.g, col.b))
-		mat.set_shader_parameter("pal" if t == 0 else "pal2", pv)
+	# our olive truck from the vehicles sheet (AirfieldKit "truck")
+	var sh: Shader = preload("res://shaders/airfield_kit.gdshader")
 	for tr: Array in TRUCKS:
 		var at := _w(tr[0])
-		for lo in [false, true]:
-			var ms := VoxelUnit.meshes("truck", lo)
-			for p in VoxelUnit.PARTS:
-				if ms[p] == null:
-					continue
-				var mi := MeshInstance3D.new()
-				mi.mesh = ms[p]
-				mi.material_override = mat
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.position = at
-				mi.basis = Basis(Vector3.UP, float(tr[1])).scaled(Vector3.ONE * VoxelUnit.SCALE)
-				mi.visibility_range_begin = 300.0 if lo else 0.0
-				mi.visibility_range_end = 2500.0 if lo else 300.0
-				add_child(mi)
+		for l in 3:
+			var mi := MeshInstance3D.new()
+			mi.mesh = AirfieldKit.mesh("truck", l)
+			mi.material_override = AirfieldKit.material("truck", sh)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = at
+			mi.rotation.y = float(tr[1])
+			mi.visibility_range_begin = 0.0 if l == 0 else float(LOD_END[l - 1])
+			mi.visibility_range_end = float(LOD_END[l]) * (0.5 if l == 2 else 1.0)
+			add_child(mi)
 
 
 func _process(_delta: float) -> void:
@@ -369,7 +369,8 @@ func _process(_delta: float) -> void:
 		var e := daynight.sun_elevation()
 		if daynight.night > 0.3 or (e < 0.2 and daynight.t > 0.5):
 			on = 1.0
-	kit_mat.set_shader_parameter("lights", on)
+	for km in kit_mats:
+		km.set_shader_parameter("lights", on)
 
 
 # ----------------------------------------------------------------- ground

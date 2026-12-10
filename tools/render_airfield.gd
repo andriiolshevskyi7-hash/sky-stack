@@ -10,6 +10,7 @@ var mi: MeshInstance3D
 var cam: Camera3D
 var jobs := []
 var frame := 0
+var lit := 0.0
 
 
 func _init() -> void:
@@ -32,10 +33,7 @@ func _init() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	root.add_child(cam)
 	mi = MeshInstance3D.new()
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/airfield_kit.gdshader")
-	mat.set_shader_parameter("lights", float(a[2]) if a.size() > 2 else 0.0)
-	mi.material_override = mat
+	lit = float(a[2]) if a.size() > 2 else 0.0
 	root.add_child(mi)
 	for k: String in AirfieldKit.KINDS:
 		for vi in 3:
@@ -57,15 +55,18 @@ func _process(_d: float) -> bool:
 	if frame == 0:
 		var k: String = j[0]
 		mi.mesh = AirfieldKit.mesh(k, lod)
-		var s3: Vector3 = AirfieldKit.SIZE[k]
-		var s := Vector2(maxf(s3.x, s3.z), s3.y)
+		var mat := AirfieldKit.material(k, load("res://shaders/airfield_kit.gdshader"))
+		mat.set_shader_parameter("lights", lit)
+		mi.material_override = mat
+		var bb: AABB = mi.mesh.get_aabb()
+		var s := Vector2(maxf(bb.size.x, bb.size.z), bb.end.y)
 		# (the sheet's views: front, the side, from above at an angle; the
 		# light from the upper left as there)
 		var yaw: float = [0.0, -90.0, -35.0][j[1]]
 		var pitch: float = [-6.0, -6.0, -32.0][j[1]]
 		mi.rotation = Vector3(0.0, deg_to_rad(yaw), 0.0)
 		cam.rotation = Vector3(deg_to_rad(pitch), 0.0, 0.0)
-		var c := Vector3(0.0, s.y * 0.45, 0.0)
+		var c := Vector3(0.0, s.y * 0.5, 0.0)
 		cam.position = c + cam.global_transform.basis.z * 500.0
 		cam.size = maxf(s.x * 1.25, s.y * 1.6)
 		var sd := Vector3(-0.65, 0.55, 0.5).normalized()

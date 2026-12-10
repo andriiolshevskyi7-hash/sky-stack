@@ -23,13 +23,41 @@ extends RefCounted
 ## lights the faces flat from the screen-space derivatives. COLOR.a holds the
 ## material (see airfield_kit.gdshader), UV a coordinate for its pattern.
 
-const KINDS := ["hangar_l", "hangar_s", "barracks", "hq", "garage", "tanks", "revet", "aa", "mast", "sock"]
+const KINDS := ["hangar_l", "hangar_s", "barracks", "hq", "garage", "tanks", "revet", "aa", "mast", "sock", "truck", "stack"]
 ## footprint (x, z) and height of each kind
+## (the proportions the sheet's: height and depth follow its front and
+## side views at the width the plan gives)
 const SIZE := {
-	"hangar_l": Vector3(96, 52, 128), "hangar_s": Vector3(60, 32, 78), "barracks": Vector3(40, 21, 84),
-	"hq": Vector3(150, 46, 96), "garage": Vector3(66, 15, 44), "tanks": Vector3(84, 26, 64),
-	"revet": Vector3(76, 7, 76), "aa": Vector3(40, 9, 40), "mast": Vector3(30, 46, 30), "sock": Vector3(10, 13, 10),
+	"hangar_l": Vector3(96, 51.9, 112), "hangar_s": Vector3(60, 41.3, 74), "barracks": Vector3(40, 33, 78.8),
+	"hq": Vector3(124, 20.1, 116.5), "garage": Vector3(66, 23.5, 68.7), "tanks": Vector3(84, 32.4, 70),
+	"revet": Vector3(76, 13, 76), "aa": Vector3(40, 8, 40), "mast": Vector3(30, 46, 30), "sock": Vector3(10, 13, 10),
+	# our truck (vehicles_kit_01: Valdmark's, olive), at our units' scale
+	"truck": Vector3(12.7, 15.0, 28.6),
+	"stack": Vector3(14, 6, 12),
 }
+## The sheet's drawings on the walls (tools/airfield_tex.py cuts them to
+## assets/airfield/<kind>_f.png, _s.png): for the front and the side view,
+## the body's span across the crop in pixels [left, right] (the model's
+## -x..+x for the front, +z..-z for the side) and the ground's row; the
+## scale is the model's width (depth) over that span. "roof": the front
+## view's rows the flat roof shows in, seen from above [at the front edge,
+## at the back], laid over the roof's depth; "barrel": the arch sheds,
+## their curved shell all in the side view.
+const TEX := {
+	"hangar_l": {"f": [17, 315, 161], "s": [8, 306, 138], "barrel": true},
+	"hangar_s": {"f": [17, 200, 126], "s": [13, 207, 108], "barrel": true},
+	"barracks": {"f": [26, 170, 119], "s": [11, 276, 111], "barrel": true},
+	"hq": {"f": [4, 312, 200], "s": [15, 264, 193], "roof_tile": true},
+	"garage": {"f": [26, 256, 126], "s": [20, 245, 117], "roof_tile": true},
+	"tanks": {"f": [3, 296, 138], "s": [2, 235, 133], "roof": [25, 10]},
+	"revet": {"bag": Vector2(8.1, 4.4)},
+	"aa": {"bag": Vector2(6.6, 4.0)},
+	# side view: [left (the bumper), right, ground row]; top view: [left
+	# (the bumper), right, the middle row]
+	"truck": {"vehicle": true, "s": [5, 442, 232], "t": [8, 420, 102]},
+}
+## the plan's roof snow: its texels' size (the plan's scale)
+const ROOF_PX := 0.6
 ## the materials (COLOR.a)
 const PLAIN := 1.0
 const RIB := 0.9 # corrugated metal: ribs across UV.x every 2.6
@@ -40,6 +68,7 @@ const RED := 0.4 # the mast's warning lights
 const PLANK := 0.3 # boards / roller slats: lines across UV.x every 1.6
 const FENCE := 0.2 # chain-link: only its wires drawn
 const BAG := 0.1 # sandbags: seams by UV, snow on top
+const CRATE := 0.7 # crates: planks, never the sheet's drawing
 ## the colours (the sheet's)
 const METAL := Color(0.56, 0.54, 0.74)
 const WALL := Color(0.6, 0.59, 0.68)
@@ -55,6 +84,7 @@ const LIT := Color(0.98, 0.76, 0.38)
 const STEEL := Color(0.5, 0.5, 0.58)
 
 static var _cache := {}
+static var _mats := {}
 
 var v := PackedVector3Array()
 var c := PackedColorArray()
@@ -70,6 +100,60 @@ static func mesh(kind: String, p_lod: int) -> ArrayMesh:
 		k.call("_" + kind)
 		_cache[key] = k.commit()
 	return _cache[key]
+
+
+## The kind's material: the sheet's drawings projected on its faces
+## (TEX), or none (the plain colours); `shader` the kit's.
+static func material(kind: String, shader: Shader) -> ShaderMaterial:
+	if _mats.has(kind):
+		return _mats[kind]
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	if TEX.has(kind) and TEX[kind].has("bag"):
+		var bs: Vector2 = TEX[kind]["bag"]
+		m.set_shader_parameter("mode", 3)
+		m.set_shader_parameter("tex_f", load("res://assets/airfield/bag.png"))
+		m.set_shader_parameter("f_map", Vector4(0, 0, bs.x, bs.y))
+	elif TEX.has(kind) and TEX[kind].has("vehicle"):
+		var t: Dictionary = TEX[kind]
+		var sz: Vector3 = SIZE[kind]
+		var ts: Texture2D = load("res://assets/airfield/%s_s.png" % kind)
+		var tt: Texture2D = load("res://assets/airfield/%s_t.png" % kind)
+		var sd: Array = t["s"]
+		var tp: Array = t["t"]
+		var ss := sz.z / float(sd[1] - sd[0])
+		var st := sz.z / float(tp[1] - tp[0])
+		m.set_shader_parameter("mode", 4)
+		m.set_shader_parameter("tex_s", ts)
+		m.set_shader_parameter("tex_f", tt)
+		m.set_shader_parameter("s_map", Vector4(sz.z * 0.5 + sd[0] * ss, sd[2] * ss, ts.get_width() * ss, ts.get_height() * ss))
+		# the top view: its left edge (z), its top row's x, its width, height
+		m.set_shader_parameter("f_map", Vector4(sz.z * 0.5 + tp[0] * st, -tp[2] * st, tt.get_width() * st, tt.get_height() * st))
+	elif TEX.has(kind):
+		var t: Dictionary = TEX[kind]
+		var sz: Vector3 = SIZE[kind]
+		var tf: Texture2D = load("res://assets/airfield/%s_f.png" % kind)
+		var ts: Texture2D = load("res://assets/airfield/%s_s.png" % kind)
+		var f: Array = t["f"]
+		var sd: Array = t["s"]
+		var sf := sz.x / float(f[1] - f[0])
+		var ss := sz.z / float(sd[1] - sd[0])
+		m.set_shader_parameter("tex_f", tf)
+		m.set_shader_parameter("tex_s", ts)
+		# the image's left edge, its top (model units), its width, height
+		m.set_shader_parameter("f_map", Vector4(-sz.x * 0.5 - f[0] * sf, f[2] * sf, tf.get_width() * sf, tf.get_height() * sf))
+		m.set_shader_parameter("s_map", Vector4(sz.z * 0.5 + sd[0] * ss, sd[2] * ss, ts.get_width() * ss, ts.get_height() * ss))
+		m.set_shader_parameter("mode", 2 if t.get("barrel", false) else 1)
+		m.set_shader_parameter("s_clip", Vector2((sd[0] + 9.0) / ts.get_width(), (sd[1] - 9.0) / ts.get_width()))
+		if t.has("roof_tile"):
+			var rt: Texture2D = load("res://assets/airfield/roof.png")
+			m.set_shader_parameter("tex_r", rt)
+			m.set_shader_parameter("r_tile", Vector2(rt.get_width(), rt.get_height()) * ROOF_PX)
+		if t.has("roof"):
+			var r: Array = t["roof"]
+			m.set_shader_parameter("roof", Vector4(sz.z * 0.5, -sz.z * 0.5, float(r[0]) / tf.get_height(), float(r[1]) / tf.get_height()))
+	_mats[kind] = m
+	return m
 
 
 func commit() -> ArrayMesh:
@@ -173,9 +257,9 @@ func crates(at: Vector3, n: int, yaw := 0.0) -> void:
 	for i in n:
 		var s := 1.6 + 0.5 * float(i % 2)
 		var p := at + b * Vector3(float(i % 2) * 3.4 - 1.7, 0, float(i / 2) * 3.4)
-		box(p, Vector3(s, s, s), WOOD, PLANK, yaw + 0.1 * i, WOOD.lightened(0.1), PLANK)
+		box(p, Vector3(s, s, s), WOOD, CRATE, yaw + 0.1 * i, WOOD.lightened(0.1), CRATE)
 		if i == 0:
-			box(p + Vector3(0, s * 2.0, 0), Vector3(s * 0.8, s * 0.8, s * 0.8), WOOD.darkened(0.08), PLANK, yaw + 0.3)
+			box(p + Vector3(0, s * 2.0, 0), Vector3(s * 0.8, s * 0.8, s * 0.8), WOOD.darkened(0.08), CRATE, yaw + 0.3)
 
 
 # ------------------------------------------------------------ arch sheds
@@ -183,7 +267,7 @@ func crates(at: Vector3, n: int, yaw := 0.0) -> void:
 ## An arched shed (hangars, the barracks): the arch (a half ellipse) on a
 ## low wall, W across, H high, D deep, centred on the origin, its front
 ## (+z) the door's.
-func _arch(W: float, H: float, D: float, wall: float, door_w: float, door_h: float, small_door: bool) -> void:
+func _arch(W: float, H: float, D: float, wall: float, small_door: bool) -> void:
 	var n: int = [16, 8, 4][lod]
 	var prof: Array[Vector2] = [Vector2(W * 0.5, 0.0)]
 	for i in n + 1:
@@ -192,136 +276,86 @@ func _arch(W: float, H: float, D: float, wall: float, door_w: float, door_h: flo
 	prof.append(Vector2(-W * 0.5, 0.0))
 	var zf := D * 0.5
 	var zb := -D * 0.5
-	# the shell: the low walls plain, the arch corrugated (ribs down the
-	# curve, so lines across the length: UV.x the depth)
+	# the shell and the ends: the sheet's side and front views painted on
+	# them (the doors, the louvre, the lamps, the windows, the vents)
 	for i in prof.size() - 1:
 		var a: Vector2 = prof[i]
 		var b: Vector2 = prof[i + 1]
 		quad(Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(b.x, b.y, zb), Vector3(a.x, a.y, zb), METAL, RIB,
 			Vector2(zf, a.y), Vector2(zf, b.y), Vector2(zb, b.y), Vector2(zb, a.y))
-	# the ends: boards (upright: UV.x across), a fan from the floor's middle
 	for z: float in [zf, zb]:
 		for i in range(1, prof.size() - 2):
 			var a: Vector2 = prof[i]
 			var b: Vector2 = prof[i + 1]
-			tri(Vector3(0, 0, z), Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), DOOR.lightened(0.08), PLANK, Vector2(0, 0), Vector2(a.x, a.y), Vector2(b.x, b.y))
-		tri(Vector3(0, 0, z), Vector3(W * 0.5, 0, z), Vector3(W * 0.5, wall, z), DOOR.lightened(0.08), PLANK, Vector2(0, 0), Vector2(W * 0.5, 0), Vector2(W * 0.5, wall))
-		tri(Vector3(0, 0, z), Vector3(-W * 0.5, wall, z), Vector3(-W * 0.5, 0, z), DOOR.lightened(0.08), PLANK, Vector2(0, 0), Vector2(-W * 0.5, wall), Vector2(-W * 0.5, 0))
-	# the door: two leaves of boards in a dark frame, the seam between
-	panel(Vector3(0, door_h * 0.5, zf), door_w * 0.5 + 0.8, door_h * 0.5 + 0.8, DARK, PLAIN, 0.0, 0.08)
-	panel(Vector3(0, door_h * 0.5, zf), door_w * 0.5, door_h * 0.5, DOOR, PLANK, 0.0, 0.16)
-	if not small_door:
-		panel(Vector3(0, door_h * 0.5, zf), 0.35, door_h * 0.5, DARK, PLAIN, 0.0, 0.22)
-	if small_door:
-		box(Vector3(0, 0, zf + 1.2), Vector3(door_w * 0.6, 0.35, 1.2), WALL)
-	# the louvre over the door
-	var vy := wall + (H - wall) * 0.82
-	panel(Vector3(0, vy, zf), W * 0.04 + 0.6, H * 0.05, DARK, PLANK, 0.0, 0.14)
-	if lod == 2:
-		return
-	# the lamps either side of the door
-	for sx: float in [-1.0, 1.0]:
-		var lp := Vector3(sx * (door_w * 0.5 + 2.2), door_h * 0.82, zf)
-		box(lp + Vector3(0, -0.6, 0.3), Vector3(0.6, 0.6, 0.3), DARK)
-		panel(lp, 0.55, 0.55, LIT, LAMP, 0.0, 0.62)
-	# windows down both sides, on the low wall
-	var nw := maxi(int(D / 15.0), 3)
-	for sx: float in [-1.0, 1.0]:
-		for i in nw:
-			var z := lerpf(zb + D / nw * 0.5, zf - D / nw * 0.5, float(i) / maxf(nw - 1, 1))
-			panel(Vector3(sx * W * 0.5, wall * 0.55, z), 1.5, minf(wall * 0.28, 1.4), LIT, GLASS, sx * PI * 0.5, 0.12)
-	# skylights along the ridge (the big ones)
-	if W > 70.0:
-		for i in 3:
-			var z := lerpf(zb + D * 0.2, zf - D * 0.2, float(i) / 2.0)
-			box(Vector3(0, H - 0.3, z), Vector3(2.2, 0.7, 3.2), DARK, PLAIN, 0.0, DARK, PLAIN)
+			tri(Vector3(0, 0, z), Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), DOOR.lightened(0.08), PLANK)
+		tri(Vector3(0, 0, z), Vector3(W * 0.5, 0, z), Vector3(W * 0.5, wall, z), DOOR.lightened(0.08), PLANK)
+		tri(Vector3(0, 0, z), Vector3(-W * 0.5, wall, z), Vector3(-W * 0.5, 0, z), DOOR.lightened(0.08), PLANK)
+	if small_door and lod < 2:
+		box(Vector3(0, 0, zf + 1.2), Vector3(W * 0.1, 0.35, 1.2), WALL)
 	crates(Vector3(-W * 0.5 - 2.5, 0, zf - 3.0), 3)
 	crates(Vector3(W * 0.5 + 2.5, 0, zf - 3.0), 2)
 
 
 func _hangar_l() -> void:
 	var s: Vector3 = SIZE["hangar_l"]
-	_arch(s.x, s.y, s.z, s.y * 0.24, s.x * 0.64, s.y * 0.6, false)
+	_arch(s.x, s.y, s.z, s.y * 0.3, false)
 
 
 func _hangar_s() -> void:
 	var s: Vector3 = SIZE["hangar_s"]
-	_arch(s.x, s.y, s.z, s.y * 0.24, s.x * 0.64, s.y * 0.6, false)
+	_arch(s.x, s.y, s.z, s.y * 0.34, false)
 
 
 func _barracks() -> void:
 	var s: Vector3 = SIZE["barracks"]
-	_arch(s.x, s.y, s.z, s.y * 0.3, 4.0, 6.5, true)
+	_arch(s.x, s.y, s.z, s.y * 0.34, true)
 
 
 # --------------------------------------------------------------------- HQ
 
 func _hq() -> void:
-	# the front block (one storey), the rear block, the tower between
-	var wing_h := 11.0
-	box(Vector3(0, 0, 18), Vector3(70, wing_h * 0.5, 14), WALL, PLAIN, 0.0, WALL, ROOF)
-	box(Vector3(-12, 0, -18), Vector3(50, wing_h * 0.5 + 1.5, 24), WALL.darkened(0.04), PLAIN, 0.0, WALL, ROOF)
-	# parapets
-	if lod < 2:
-		box(Vector3(0, wing_h, 31.5), Vector3(70, 0.6, 0.5), WALL.darkened(0.08))
-		box(Vector3(0, wing_h, 4.5), Vector3(70, 0.6, 0.5), WALL.darkened(0.08))
-	# the tower: two storeys more, the glazed cab, its roof, the railing
-	var tz := 12.0
-	box(Vector3(0, 0, tz), Vector3(11, 15, 11), WALL.lightened(0.03), PLAIN, 0.0, WALL, ROOF)
-	box(Vector3(0, 30, tz), Vector3(12.5, 0.6, 12.5), WALL.darkened(0.1), PLAIN, 0.0, WALL, ROOF)
-	box(Vector3(0, 31.2, tz), Vector3(10.5, 3.2, 10.5), DARK, PLAIN, 0.0, WALL, ROOF)
-	for k in 4:
-		var yaw := PI * 0.5 * k
-		var b := Basis(Vector3.UP, yaw)
-		panel(Vector3(0, 34.4, tz) + b * Vector3(0, 0, 10.5), 9.5, 2.6, LIT, GLASS, yaw, 0.1)
-	box(Vector3(0, 37.6, tz), Vector3(12, 0.7, 12), WALL.darkened(0.06), PLAIN, 0.0, WHITE, ROOF)
-	# the front door with its step and lamps, under the tower
-	panel(Vector3(0, 3.0, 32), 2.4, 3.0, DOOR, PLANK, 0.0, 0.1)
-	box(Vector3(0, 0, 33.5), Vector3(5, 0.4, 1.5), WALL.darkened(0.06))
-	# windows in rows
-	for sx: float in [-1.0, 1.0]:
-		for i in 6:
-			var x := sx * (16.0 + i * 8.6)
-			panel(Vector3(x, 6.0, 32), 2.2, 1.7, LIT, GLASS, 0.0, 0.1)
-	for i in 2:
-		panel(Vector3(0, 12.0 + i * 8.0, tz + 11), 2.0, 1.8, LIT, GLASS, 0.0, 0.1)
+	# (measured on the sheet's front and side views: the front's pixel
+	# 0.4026, the side's 0.468 world units; the front faces +z)
+	var hw := 62.0
+	var eave: float = SIZE["hq"].y
+	var zf: float = SIZE["hq"].z * 0.5
+	# the long one-storey block, its flat roof a hair over the walls
+	box(Vector3.ZERO, Vector3(hw, eave * 0.5, zf), WALL, PLAIN, 0.0, WALL, ROOF)
+	# the porch under the tower, its steps
+	box(Vector3(0, 0, zf + 2.5), Vector3(14.5, 11.25, 2.5), WALL)
+	box(Vector3(0, 0, zf + 6.0), Vector3(9.0, 1.0, 1.2), WALL.darkened(0.06))
+	# the tower: its shaft, the balcony slab, the glazed cab, the cab's roof
+	var tz := 20.9
+	box(Vector3(0, 0, tz), Vector3(13.7, 18.1, 15.4), WALL.lightened(0.03), PLAIN, 0.0, WALL, ROOF)
+	box(Vector3(0, 36.2, tz), Vector3(15.3, 2.05, 19.0), WALL.darkened(0.06), PLAIN, 0.0, WALL, ROOF)
+	box(Vector3(0, 40.3, tz), Vector3(14.0, 4.85, 14.0), DARK, PLAIN, 0.0, WALL, ROOF)
+	box(Vector3(0, 50.0, tz), Vector3(15.3, 2.0, 16.5), WALL.darkened(0.04), PLAIN, 0.0, WHITE, ROOF)
+	# the vents on the roof
+	for p: Vector3 in [Vector3(-43, eave, -18.5), Vector3(41.5, eave, -45.5)]:
+		box(p, Vector3(4.5, 6.5, 5.0), WALL.darkened(0.06), PLAIN, 0.0, WALL, ROOF)
 	if lod == 2:
 		return
-	for i in 7:
-		panel(Vector3(-56.0 + i * 13.0, 7.0, -42), 2.0, 1.6, LIT, GLASS, PI, 0.1)
-	for sx: float in [-1.0, 1.0]:
-		var lp := Vector3(sx * 4.2, 5.6, 32)
-		panel(lp, 0.5, 0.5, LIT, LAMP, 0.0, 0.3)
-	# the cab's railing, the aerials, the flag
+	# the cab's railing, the aerials with their red lights
 	if lod == 0:
+		var r := 15.0
 		for k in 4:
 			var b := Basis(Vector3.UP, PI * 0.5 * k)
-			var a := Vector3(0, 38.3, tz) + b * Vector3(-11.6, 0, 11.6)
-			var e := Vector3(0, 38.3, tz) + b * Vector3(11.6, 0, 11.6)
-			beam(a + Vector3(0, 1.6, 0), e + Vector3(0, 1.6, 0), 0.15, STEEL)
-			for i in 6:
-				var p := a.lerp(e, float(i) / 5.0)
-				beam(p, p + Vector3(0, 1.6, 0), 0.15, STEEL)
-		for p: Vector3 in [Vector3(-8, 38.3, tz - 8), Vector3(8, 38.3, tz - 8), Vector3(8, 38.3, tz + 8)]:
-			beam(p, p + Vector3(0, 6, 0), 0.12, STEEL)
-			panel(p + Vector3(0, 6.3, 0), 0.4, 0.4, REDC, RED, 0.0, 0.0)
-		# boxes on the roofs (vents)
-		for p: Vector3 in [Vector3(-48, wing_h, 22), Vector3(46, wing_h, 14), Vector3(-30, wing_h + 3, -26), Vector3(20, wing_h + 3, -30)]:
-			box(p, Vector3(3, 1.6, 2.6), WALL.darkened(0.1), PLAIN, 0.0, WALL, ROOF)
-		crates(Vector3(-74, 0, 26), 3)
-		crates(Vector3(74, 0, 8), 2)
-	var fp := Vector3(-9, 38.3, tz + 9)
-	beam(fp, fp + Vector3(0, 13, 0), 0.18, STEEL)
-	# the flag: blue, a white fir on it (both sides)
-	var f0 := fp + Vector3(0.2, 12.6, 0)
+			var a := Vector3(0, 54.0, tz) + b * Vector3(-r, 0, r)
+			var e := Vector3(0, 54.0, tz) + b * Vector3(r, 0, r)
+			beam(a + Vector3(0, 3.0, 0), e + Vector3(0, 3.0, 0), 0.2, STEEL)
+			for i in 5:
+				var p := a.lerp(e, float(i) / 4.0)
+				beam(p, p + Vector3(0, 3.0, 0), 0.2, STEEL)
+		crates(Vector3(-hw - 3.0, 0, zf - 6.0), 3)
+	for p: Vector3 in [Vector3(-11.7, 54, tz), Vector3(-2.0, 54, tz), Vector3(9.3, 54, tz)]:
+		beam(p, p + Vector3(0, 8.0, 0), 0.3, STEEL)
+		panel(p + Vector3(0, 8.4, 0), 0.6, 0.6, REDC, RED, 0.0, 0.0)
+	# the flagpole and the flag (the sheet's own flag painted on it)
+	var fp := Vector3(0.8, 54.0, tz)
+	beam(fp, Vector3(0.8, 79.7, tz), 0.4, STEEL)
 	for side: float in [-1.0, 1.0]:
-		var o := Vector3(0, 0, 0.05 * side)
-		quad(f0 + o, f0 + Vector3(8, 0, 0) + o, f0 + Vector3(8, -5, 0) + o, f0 + Vector3(0, -5, 0) + o, FLAG, PLAIN)
-		var o2 := Vector3(0, 0, 0.12 * side)
-		var fc := f0 + Vector3(4.0, -0.9, 0) + o2
-		for t in 3:
-			var y := -0.9 * t
-			tri(fc + Vector3(0, y, 0), fc + Vector3(1.0 + 0.4 * t, y - 1.4, 0), fc + Vector3(-1.0 - 0.4 * t, y - 1.4, 0), WHITE, PLAIN)
+		var o := Vector3(0, 0, 0.06 * side)
+		quad(Vector3(2.0, 78.5, tz) + o, Vector3(23.0, 78.5, tz) + o, Vector3(23.0, 65.6, tz) + o, Vector3(2.0, 65.6, tz) + o, FLAG, PLAIN)
 
 
 # ----------------------------------------------------------------- garage
@@ -331,79 +365,55 @@ func _garage() -> void:
 	var hx := s.x * 0.5
 	var hz := s.z * 0.5
 	box(Vector3.ZERO, Vector3(hx, s.y * 0.5, hz), WALL, PLAIN, 0.0, WALL, ROOF)
-	box(Vector3(0, s.y, 0), Vector3(hx + 1.0, 0.5, hz + 1.0), WALL.darkened(0.08), PLAIN, 0.0, WHITE, ROOF)
-	for sx: float in [-1.0, 1.0]:
-		var dc := Vector3(sx * hx * 0.48, 5.2, hz)
-		panel(dc, hx * 0.36 + 0.6, 5.8, DARK.darkened(0.2), PLAIN, 0.0, 0.06)
-		panel(dc, hx * 0.36, 5.2, DARK.lightened(0.06), PLANK, 0.0, 0.12)
-		panel(dc + Vector3(0, 1.6, 0), hx * 0.3, 0.7, LIT, GLASS, 0.0, 0.2)
-		if lod < 2:
-			panel(Vector3(sx * (hx - 1.6), 9.6, hz), 0.5, 0.5, LIT, LAMP, 0.0, 0.3)
-	if lod < 2:
-		for i in 3:
-			panel(Vector3(-hx * 0.5 + i * hx * 0.5, 6.5, -hz), 1.6, 1.4, LIT, GLASS, PI, 0.1)
-		# (the sheet's side view: three small windows along the wall)
-		for sx: float in [-1.0, 1.0]:
-			for i in 3:
-				panel(Vector3(sx * hx, 6.5, -hz * 0.5 + i * hz * 0.5), 1.6, 1.4, LIT, GLASS, sx * PI * 0.5, 0.1)
-		cyl(Vector3(-hx * 0.55, s.y + 1.0, -hz * 0.3), 1.0, 5.0, 6 if lod == 0 else 4, STEEL.darkened(0.2))
-		crates(Vector3(-hx - 2.6, 0, hz - 3.0), 2)
-		crates(Vector3(hx + 2.6, 0, hz - 3.0), 2)
+	# the roof slab, overhanging
+	box(Vector3(0, s.y, 0), Vector3(hx + 1.7, 0.9, hz + 1.7), WALL.darkened(0.08), PLAIN, 0.0, WHITE, ROOF)
+	# the chimney
+	cyl(Vector3(-16.6, s.y + 1.8, -hz * 0.4), 1.6, 10.0, [8, 6, 4][lod], STEEL.darkened(0.2))
+	crates(Vector3(-hx - 2.6, 0, hz - 3.0), 2)
+	crates(Vector3(hx + 2.6, 0, hz - 3.0), 2)
 
 
 # ------------------------------------------------------------------ tanks
 
 func _tanks() -> void:
-	var seg: int = [16, 10, 6][lod]
-	for p: Vector3 in [Vector3(-17, 0, 2), Vector3(17, 0, -4)]:
-		cyl(p, 14.0, 21.0, seg, METAL.lightened(0.04), RIB, METAL, ROOF, 3.0)
+	var seg: int = [20, 12, 6][lod]
+	for p: Vector3 in [Vector3(-17.4, 0, 6), Vector3(18.2, 0, -6)]:
+		cyl(p, 16.0, 29.5, seg, METAL.lightened(0.04), RIB, METAL, ROOF, 3.0)
 	if lod == 2:
 		return
 	# the pipes: along the ground between them and out to the front
-	beam(Vector3(-17, 4.0, 16.5), Vector3(17, 4.0, 16.5), 0.9, STEEL)
-	beam(Vector3(-4, 4.0, 2), Vector3(4, 4.0, -4), 0.9, STEEL)
-	beam(Vector3(-17, 4.0, 15.8), Vector3(-17, 4.0, 16.5), 0.9, STEEL)
-	beam(Vector3(17, 4.0, 10), Vector3(17, 4.0, 16.5), 0.9, STEEL)
-	beam(Vector3(0, 0, 16.5), Vector3(0, 4.0, 16.5), 0.9, STEEL)
-	beam(Vector3(-17, 21.0, 2), Vector3(-17, 25.0, 2), 0.6, STEEL)
+	beam(Vector3(-17, 4.0, 23.5), Vector3(18, 4.0, 23.5), 1.1, STEEL)
+	beam(Vector3(-4, 14.0, 4), Vector3(4, 14.0, -4), 1.1, STEEL)
+	beam(Vector3(-17.4, 4.0, 22.0), Vector3(-17.4, 4.0, 23.5), 1.1, STEEL)
+	beam(Vector3(18.2, 4.0, 10), Vector3(18.2, 4.0, 23.5), 1.1, STEEL)
+	beam(Vector3(0, 0, 23.5), Vector3(0, 18.0, 23.5), 1.1, STEEL)
 	# the fence: posts, a top rail, the chain-link between
-	var hx := 41.0
-	var hz := 31.0
+	var hx := 42.0
+	var hz := 35.0
+	var fh := 12.0
 	var corners := [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]
 	for i in 4:
 		var a: Vector3 = corners[i]
 		var b: Vector3 = corners[(i + 1) % 4]
-		var gate := i == 2
-		var n := int(a.distance_to(b) / 8.0)
+		var n := int(a.distance_to(b) / 10.0)
 		for k in n + 1:
 			var p := a.lerp(b, float(k) / n)
-			beam(p, p + Vector3(0, 5.0, 0), 0.25, STEEL)
+			beam(p, p + Vector3(0, fh + 1.0, 0), 0.5, STEEL)
 		var ln := a.distance_to(b)
-		if gate:
-			# (the gate in the front: a gap in its middle)
-			var m := a.lerp(b, 0.5)
-			var dirv := (b - a).normalized()
-			for seg2: Array in [[a, m + dirv * 5.0], [m - dirv * 5.0, b]]:
-				var s0: Vector3 = seg2[0]
-				var s1: Vector3 = seg2[1]
-				quad(s0, s1, s1 + Vector3(0, 5, 0), s0 + Vector3(0, 5, 0), STEEL, FENCE, Vector2(0, 0), Vector2(s0.distance_to(s1), 0), Vector2(s0.distance_to(s1), 5), Vector2(0, 5))
-		else:
-			quad(a, b, b + Vector3(0, 5, 0), a + Vector3(0, 5, 0), STEEL, FENCE, Vector2(0, 0), Vector2(ln, 0), Vector2(ln, 5), Vector2(0, 5))
+		quad(a, b, b + Vector3(0, fh, 0), a + Vector3(0, fh, 0), STEEL, FENCE, Vector2(0, 0), Vector2(ln, 0), Vector2(ln, fh), Vector2(0, fh))
 		if lod == 0:
-			beam(a + Vector3(0, 5, 0), b + Vector3(0, 5, 0), 0.15, STEEL)
-	# a box of valves by the gate, crates
-	box(Vector3(-30, 0, 22), Vector3(2.4, 2.4, 1.6), DOOR, PLAIN)
-	crates(Vector3(33, 0, 20), 2)
+			beam(a + Vector3(0, fh, 0), b + Vector3(0, fh, 0), 0.3, STEEL)
+	box(Vector3(-33, 0, 30), Vector3(3.0, 3.0, 2.0), WOOD, CRATE)
+	crates(Vector3(33, 0, 28), 2)
 
 
 # --------------------------------------------------------------- sandbags
 
 ## A ring of sandbags round the origin from angle a0 to a1 (radians, 0 =
 ## +x, the opening between): `rows` courses, each bag ~5 long.
-func _bags(r: float, a0: float, a1: float, rows: int, thick: float) -> void:
-	var bl := 7.0 if lod < 2 else 14.0
+func _bags(r: float, a0: float, a1: float, rows: int, thick: float, bh := 1.7, blen := 7.0) -> void:
+	var bl := blen if lod < 2 else blen * 2.0
 	var n := maxi(int(r * (a1 - a0) / bl), 2)
-	var bh := 1.7
 	for row in rows:
 		var off := 0.5 * float(row % 2)
 		var rr := r - row * 0.35
@@ -438,22 +448,65 @@ func _bag(p: Vector3, half_len: float, h: float, half_th: float, ang: float) -> 
 
 func _revet() -> void:
 	# a horseshoe open to +z: ~250 degrees of bags round a fighter's place
-	_bags(33.0, PI * 0.5 + 0.95, PI * 2.5 - 0.95, 4 if lod < 2 else 3, 9.0)
+	_bags(33.0, PI * 0.5 + 0.95, PI * 2.5 - 0.95, 3, 9.0, 4.4, 8.5)
 
 
 func _aa() -> void:
-	_bags(15.0, PI * 0.5 + 0.35, PI * 2.5 - 0.35, 3, 6.0)
-	# the gun: a pedestal, the mount, two barrels raised
-	cyl(Vector3.ZERO, 2.6, 1.6, int([10, 8, 5][lod]), DARK)
-	box(Vector3(0, 1.6, 0), Vector3(2.4, 1.4, 2.0), GUN, PLAIN, 0.4, GUN.lightened(0.05))
+	_bags(15.0, PI * 0.5 + 0.35, PI * 2.5 - 0.35, 2, 6.0, 4.0, 7.0)
+	# the gun (the sheet's: as tall again as the bags): a pedestal, the
+	# mount, two barrels raised
+	cyl(Vector3.ZERO, 3.6, 2.4, int([10, 8, 5][lod]), DARK)
+	box(Vector3(0, 2.4, 0), Vector3(3.8, 2.4, 3.2), GUN, PLAIN, 0.4, GUN.lightened(0.05))
 	if lod < 2:
-		box(Vector3(0, 1.6, 0), Vector3(3.2, 0.3, 3.2), GUN.darkened(0.1), PLAIN, 0.4)
-	var b := Basis(Vector3.UP, 0.4) * Basis(Vector3.RIGHT, deg_to_rad(52.0))
-	for sx: float in [-0.9, 0.9]:
-		var a := Vector3(0, 3.4, 0) + Basis(Vector3.UP, 0.4) * Vector3(sx, 0, 0)
-		beam(a, a + b * Vector3(0, 0, -8.5), 0.32, GUN.darkened(0.25))
+		box(Vector3(0, 2.4, 0), Vector3(5.0, 0.45, 5.0), GUN.darkened(0.1), PLAIN, 0.4)
+	var b := Basis(Vector3.UP, 0.4) * Basis(Vector3.RIGHT, deg_to_rad(58.0))
+	for sx: float in [-1.4, 1.4]:
+		var a := Vector3(0, 6.0, 0) + Basis(Vector3.UP, 0.4) * Vector3(sx, 0, 0)
+		beam(a, a + b * Vector3(0, 0, -15.0), 0.5, GUN.darkened(0.25))
 	if lod == 0:
 		crates(Vector3(-6, 0, -9), 2, 0.4)
+
+
+# ------------------------------------------------------------------ truck
+
+## Our truck: its parts' boxes where the sheet's side and top views draw
+## them (front +z; the side view's pixel 0.0654, ground row 232).
+func _truck() -> void:
+	var olive := Color(0.42, 0.43, 0.27)
+	var canvas := Color(0.72, 0.64, 0.5)
+	var k := 0.0654
+	var zf: float = SIZE["truck"].z * 0.5
+	var pz := func(px: float) -> float: return zf - (px - 5.0) * k
+	var py := func(row: float) -> float: return (232.0 - row) * k
+	var part := func(x0: float, x1: float, r0: float, r1: float, hw: float, col: Color) -> void:
+		var za: float = pz.call(x0)
+		var zb: float = pz.call(x1)
+		var y0: float = py.call(r1)
+		var y1: float = py.call(r0)
+		box(Vector3(0, y0, (za + zb) * 0.5), Vector3(hw, (y1 - y0) * 0.5, (za - zb) * 0.5), col)
+	part.call(15.0, 440.0, 160.0, 195.0, 4.0, olive.darkened(0.3))
+	part.call(15.0, 130.0, 85.0, 180.0, 4.8, olive)
+	part.call(120.0, 215.0, 35.0, 185.0, 4.2, olive)
+	part.call(215.0, 440.0, 3.0, 160.0, 6.3, canvas)
+	# the wheels (drawn on the side view): front and rear pairs
+	for wx: float in [77.0, 345.0]:
+		for sx: float in [-1.0, 1.0]:
+			var r := 37.0 * k
+			box(Vector3(sx * 5.2, 0, pz.call(wx)), Vector3(1.2, r, r), DARK)
+
+
+## Crates and fuel drums by a wall (the plan's piles by the buildings).
+func _stack() -> void:
+	var lod_was := lod
+	lod = 0
+	crates(Vector3(-3.5, 0, -2.0), 4)
+	lod = lod_was
+	if lod == 2:
+		box(Vector3(-2, 0, 0), Vector3(5, 2.2, 4), WOOD, CRATE)
+		return
+	var drum := Color(0.32, 0.36, 0.26)
+	for p: Vector3 in [Vector3(3.5, 0, -2.5), Vector3(6.2, 0, -1.0), Vector3(4.2, 0, 0.6), Vector3(7.0, 0, 2.2)]:
+		cyl(p, 1.25, 3.4, 8 if lod == 0 else 5, drum, PLAIN, drum.lightened(0.1), ROOF)
 
 
 # --------------------------------------------------------------- the mast
@@ -485,8 +538,8 @@ func _mast() -> void:
 			beam(b0, a1, 0.18, DARK)
 			beam(a0, b0, 0.18, DARK)
 	# the red lights: one on top, one under it
-	for y: float in [hgt + 1.3, hgt - 4.0]:
-		var rr := 1.2 if y > hgt else 0.9
+	for y: float in [hgt + 3.6, hgt - 0.2]:
+		var rr := 1.9 if y > hgt else 1.5
 		box(Vector3(0, y - rr, 0), Vector3(rr, rr, rr), REDC, RED, 0.785)
 	beam(Vector3(0, hgt, 0), Vector3(0, hgt + 1.0, 0), 0.3, DARK)
 	crates(Vector3(-9, 0.8, 7), 3)

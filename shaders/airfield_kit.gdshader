@@ -5,6 +5,13 @@
 // windows and lamps dark by day, warm at dusk and night (`lights`), the
 // mast's lights red. COLOR.a the material (AirfieldKit.PLAIN .. BAG), UV
 // its pattern's coordinate.
+// The buildings drawn on the sheet carry its drawings (AirfieldKit.TEX,
+// AirfieldKit.material): the front view projected on the faces turned
+// to the front and back, the side view on those turned to the sides (an
+// arch shed's whole curved shell), the front view's roof rows laid over a
+// flat roof; nearest, the sheet's pixels. The drawing's alpha: 1 itself,
+// 0.5 a lit window or lamp (dark by day, as drawn at dusk and night), 0
+// not drawn there (the plain colours instead).
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 
@@ -13,11 +20,86 @@ render_mode unshaded, cull_disabled;
 
 // 0 dark windows .. 1 lit (Airfield: dusk and night, off for a blackout)
 uniform float lights = 0.0;
+uniform sampler2D tex_f : source_color, filter_nearest_mipmap, repeat_disable;
+uniform sampler2D tex_s : source_color, filter_nearest_mipmap, repeat_disable;
+// the drawings' left edge, top (model units), width, height; the side's
+// left edge on +z
+uniform vec4 f_map = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec4 s_map = vec4(0.0, 0.0, 1.0, 1.0);
+// an arch shed's side view: the span its shell is drawn whole over
+uniform vec2 s_clip = vec2(0.0, 1.0);
+// 0 no drawings, 1 a block, 2 an arch shed
+uniform int mode = 0;
+// a flat roof: its front and back z, the front view's rows (0..1) there
+uniform vec4 roof = vec4(0.0);
+// or the plan's snow on a roof, tiled (mirrored) at this size
+uniform sampler2D tex_r : source_color, filter_nearest_mipmap, repeat_enable;
+uniform vec2 r_tile = vec2(0.0);
 
 varying vec3 wpos;
+varying vec3 lp;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	lp = VERTEX;
+}
+
+// the sheet's drawing on this face, or alpha 0
+vec4 drawing(vec3 an, float m, vec2 buv) {
+	if (mode == 3) {
+		// sandbags: one bag of the sheet's on each bag's faces (UV.x along
+		// it, UV.y up; f_map.zw the bag's length and height)
+		if (m > 0.15 || an.y > 0.75) return vec4(0.0);
+		return texture(tex_f, vec2(fract(buv.x / f_map.z + 0.5), clamp(1.0 - buv.y / f_map.w, 0.0, 1.0)));
+	}
+	if (mode == 4) {
+		// a vehicle: the side view on its sides, the top view from above
+		// (f_map: the top view's), its front and back plain
+		vec2 q;
+		if (an.y > 0.6) {
+			q = vec2((f_map.x - lp.z) / f_map.z, (lp.x - f_map.y) / f_map.w);
+			if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec4(0.0);
+			return texture(tex_f, q);
+		}
+		if (an.x < an.z) return vec4(0.0);
+		q = vec2((s_map.x - lp.z) / s_map.z, (s_map.y - lp.y) / s_map.w);
+		if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return vec4(0.0);
+		return texture(tex_s, q);
+	}
+	if (mode == 0 || (m > 0.15 && m < 0.25) || (m > 0.35 && m < 0.45) || (m > 0.65 && m < 0.75)) return vec4(0.0);
+	vec2 uv;
+	bool front;
+	if (an.y > 0.75 && mode == 1) {
+		if (r_tile.x > 0.0) {
+			vec2 q = lp.xz / r_tile;
+			return texture(tex_r, abs(fract(q * 0.5) * 2.0 - 1.0));
+		}
+		if (roof.x == roof.y) return vec4(0.0);
+		uv = vec2((lp.x - f_map.x) / f_map.z, mix(roof.z, roof.w, clamp((roof.x - lp.z) / (roof.x - roof.y), 0.0, 1.0)));
+		return texture(tex_f, uv);
+	}
+	front = mode == 2 ? an.z > 0.7 : an.z >= an.x;
+	vec4 t;
+	if (front) {
+		uv = vec2(((lp.z >= 0.0 ? lp.x : -lp.x) - f_map.x) / f_map.z, (f_map.y - lp.y) / f_map.w);
+		t = texture(tex_f, uv);
+	} else {
+		uv = vec2((s_map.x - (lp.x >= 0.0 ? lp.z : -lp.z)) / s_map.z, (s_map.y - lp.y) / s_map.w);
+		// (an arch's crown: not the drawing's dark outline over its top)
+		// (nor its rounded ends' transparent corners)
+		if (mode == 2) {
+			uv.y = max(uv.y, 3.0 / float(textureSize(tex_s, 0).y));
+			uv.x = clamp(uv.x, s_clip.x, s_clip.y);
+		} else if (uv.x > s_clip.y || uv.x < s_clip.x) {
+			// (a porch or step past the wall: the wall's corner reflected,
+			// not a blank face)
+			uv.x = uv.x > s_clip.y ? max(2.0 * s_clip.y - uv.x, s_clip.x) : min(2.0 * s_clip.x - uv.x, s_clip.y);
+			uv.y = clamp(uv.y, 0.0, 1.0);
+		}
+		t = texture(tex_s, uv);
+	}
+	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+	return t;
 }
 
 float h21(vec2 p) {
@@ -41,13 +123,13 @@ void fragment() {
 	if (m > 0.85 && m < 0.95) {
 		// corrugation: a dark rib every 2.6
 		if (fract(uv.x / 2.6) < 0.2) base *= 0.82;
-	} else if (m > 0.25 && m < 0.35) {
+	} else if ((m > 0.25 && m < 0.35) || (m > 0.65 && m < 0.75)) {
 		if (fract(uv.x / 1.6) < 0.16) base *= 0.78;
 	} else if (m > 0.15 && m < 0.25) {
 		// chain-link: two sets of wires
-		float a = fract((uv.x + uv.y) / 1.1);
-		float b2 = fract((uv.x - uv.y) / 1.1);
-		if (min(a, b2) > 0.14 && uv.y > 0.3 && uv.y < 4.7) discard;
+		float a = fract((uv.x + uv.y) / 1.8);
+		float b2 = fract((uv.x - uv.y) / 1.8);
+		if (min(a, b2) > 0.12 && uv.y > 0.3 && uv.y < 11.6) discard;
 		base *= 0.7;
 	} else if (m < 0.15) {
 		// sandbags: a darker seam along the bottom and the ends
@@ -76,6 +158,20 @@ void fragment() {
 		col = mix(vec3(0.3, 0.3, 0.38) * st, palc(P_LAMP) * 1.25, lights);
 	} else if (m > 0.35 && m < 0.45) {
 		col = mix(base * st, vec3(1.0, 0.25, 0.18), max(lights, night));
+	}
+	// the sheet's drawing over it all, lit as the face
+	vec3 ln = cross(dFdx(lp), dFdy(lp));
+	vec4 dr = drawing(abs(normalize(ln)), m, UV);
+	if (dr.a > 0.25) {
+		float k = b > 1.5 ? 1.0 : (b > 0.5 ? 0.9 : 0.74);
+		vec3 tc = dr.rgb * k * (b > 1.5 ? light_tint() : (b > 0.5 ? vec3(1.0) : vec3(0.9, 0.94, 1.08))) * st;
+		if (dr.a < 0.75) {
+			// a window or a lamp: dark glass by day (the drawing's frame
+			// lines kept), lit as drawn at dusk and night
+			vec3 dark = (dr.rgb * 0.22 + vec3(0.07, 0.08, 0.13)) * st;
+			tc = mix(dark, dr.rgb * 1.08, lights);
+		}
+		col = tc;
 	}
 	ALBEDO = fogged(col, wpos);
 }

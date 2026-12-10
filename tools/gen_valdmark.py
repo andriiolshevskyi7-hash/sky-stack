@@ -259,6 +259,36 @@ def airfield_clear(n, X, Z):
     return 1.0 - smooth(-10.0, 25.0, d + wob)
 
 
+# fir clumps inside the airfield's track (the plan's: behind the buildings,
+# by the far revetments), local (x, z, radius) from the site's centre
+AIR_CLUMPS = [(-260.0, -245.0, 30.0), (40.0, -235.0, 30.0), (250.0, -240.0, 30.0),
+              (-470.0, 225.0, 35.0), (0.0, 235.0, 30.0), (430.0, 230.0, 35.0)]
+
+
+def airfield_woods(n, X, Z):
+    """The plan's woods close round the airfield (1 forest): a belt from
+    just outside the clearing out to ~380 m, broken by a few glades, and
+    the clumps inside the track; 0 elsewhere."""
+    dx = X - wx(AIR_SITE[0])
+    dz = Z - wx(AIR_SITE[1])
+    wob = 40.0 * fbm(n, X / 260.0 + 13, Z / 260.0 - 4, 2) + 18.0 * fbm(n, X / 70.0, Z / 70.0 + 9, 2)
+
+    def rect(cx, cz, hx, hz):
+        return np.maximum(np.abs(dx - cx) - hx, np.abs(dz - cz) - hz)
+    d = np.minimum.reduce([
+        rect(0.0, 0.0, AIR_HALF[0] - 10.0, AIR_HALF[1] - 10.0),
+        rect(-800.0, 109.0, 200.0, 70.0),
+        rect(800.0, 109.0, 200.0, 70.0),
+    ]) + wob
+    glade = smooth(-0.25, -0.1, fbm(n, X / 180.0 + 61, Z / 180.0 - 17, 2))
+    belt = smooth(25.0, 45.0, d) * (1.0 - smooth(300.0, 420.0, d + 60.0 * fbm(n, X / 500.0, Z / 500.0 + 5, 2))) * glade
+    cl = np.zeros_like(X)
+    for (cx, cz, r) in AIR_CLUMPS:
+        dd = np.hypot(dx - cx, dz - cz) + 10.0 * fbm(n, X / 30.0 + cx, Z / 30.0 + cz, 2)
+        cl = np.maximum(cl, 1.0 - smooth(r - 8.0, r + 4.0, dd))
+    return np.maximum(belt, cl)
+
+
 def airfield_flat(n, X, Z):
     """How flat the airfield keeps the ground (1 on the site, 0 beyond its
     margin)."""
@@ -563,6 +593,7 @@ class Map:
         # our airfield: a clearing for the runway and the buildings, the
         # woods close round it (zone_01)
         d *= 1.0 - airfield_clear(n, X, Z)
+        d = np.maximum(d, 0.85 * airfield_woods(n, X, Z) * line)
         return np.clip(d * 255.0, 0, 255).round().astype(np.uint8)
 
 
@@ -927,6 +958,8 @@ def detail_groves(out, rockw, X, Z, n):
     for (c, r, fh) in FLATS:
         tr = tr * (1.0 - flat_k(n, X, Z, c, r, 0.5, 0.75))
     tr = tr * (1.0 - airfield_clear(n, X, Z))
+    # (the plan: the forest right up to the airfield's track)
+    tr = np.maximum(tr, airfield_woods(n, X, Z) * line * smooth(0.6, 0.7, ny))
     for p in (HARBOUR, CITADEL):
         tr = tr * smooth(900.0, 1300.0, np.hypot(X - wx(p[0]), Z - wx(p[1])))
     return (tr >= 0.5).astype(np.uint8) * 255
