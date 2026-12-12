@@ -1249,54 +1249,77 @@ def style_w(X, Z, n):
     return stp_sample_c(_G["stp_w"], X, Z)
 
 
-def carve_columns(hq, res):
-    """Add jointed faces to the shared collision/render detail, in metres.
-
-    The drawn cross-section alternates narrow clefts, broad pillars and
-    chipped shoulders. Project along the wall, blending the two directions
-    at corners. Keep the 31 m base map and distant silhouettes unchanged.
+def north_landmarks(height, detail, groves):
+    """Replace only the fjord head and the pass. Local x east, z south.
+    Rebuild the 31 m surface and 7.8 m residual together, including a
+    feathered border. Elsewhere the original stamp heights are untouched.
     """
-    profile = [0, .35, .43, .38, -.8, -.3, .25, .48, .44, .08, -.12,
-               .24, .26, -.95, -.45, .16, .37, .32, .36, .31, -.62,
-               .05, .18, -.35, .38, .48, .46, .22, -.8, -.4, .18, .16]
-
-    def ribs(u):
-        return np.interp(u % len(profile), np.arange(len(profile) + 1), profile + [profile[0]])
-
-    gz, gx = np.gradient(hq, CELL)
-    for r in range(0, DN, 256):
-        z = _detail_axes(r, 256)
-        if np.max(np.abs(z)) < 15000:
-            continue
-        X, Z = np.meshgrid(_detail_axes(0, DN), z)
-        dx = sample_bilinear(gx, X, Z)
-        dz = sample_bilinear(gz, X, Z)
-        slope = np.hypot(dx, dz)
-        i = (slope > 0.82) & (np.abs(Z) > 15000)
-        x, z = X[i], Z[i]
-        block = res[r:r + 256]
-        raw = block[i].astype(float)
-        h = sample_bilinear(hq, x, z) + raw - 128
-        # Avoid the coastal plain, summits and the outer detail seam.
-        w = smooth(.82, 1.48, slope[i]) * smooth(560, 850, h) * (1 - smooth(2300, 2850, h))
-        w *= smooth(15000, 18500, np.abs(z)) * smooth(250, 1400, DSIZE / 2 - np.maximum(abs(x), abs(z)))
-        # Respect the flat sites even on the steep side of a runway.
-        for center, radius, _ in FLATS + [(AIRFIELD, 1500, None), (CITADEL, 610, None)]:
-            if abs(wx(center[1]) - Z[0, 0]) < radius + 300 + 256 * DT:
-                distance = np.hypot(x - wx(center[0]), z - wx(center[1]))
-                w *= smooth(radius, radius + 300, distance)
-        # Slow changes in inclination and spacing break up repeated joints.
-        a = ribs(x / 14 + 1.4 * np.sin(x / 145 + z / 250) + h / 420)
-        b = ribs(z / 13 + 1.7 * np.sin(z / 170 - x / 310) - h / 520)
-        mix = smooth(.25, .75, (dx[i] / slope[i]) ** 2)
-        rib = a + (b - a) * mix
-        # Inclined beds: compress part of each face into a snow shelf
-        # and steepen the riser below it. Bounded by the R8 detail range.
-        bed = (h + 54 * np.sin(x / 171 + z / 317) + 31 * np.cos(z / 129 - x / 253) + 27 * rib) % 178
-        shelf = np.interp(bed, [0, 48, 96, 142, 178], [0, 18, -18, -6, 0])
-        shelf *= .68 + .32 * np.sin(x / 93 - z / 145)
-        delta = w * (rib * np.minimum(34, 17 * slope[i]) + shelf)
-        block[i] = np.clip(raw + np.rint(delta), 1, 255)
+    # The western inlet opens to the sea. Extend its existing water
+    # surface past the headland without changing the open-water floor.
+    for site, half in ((CITADEL, 576), (PASS_PT, 416)):
+        ix, iz = (round(wx(c) / CELL) * 4 + DN // 2 for c in site)
+        rows, cols = slice(iz-half, iz+half), slice(ix-half, ix+half)
+        X, Z = np.meshgrid(_detail_axes(cols.start, half*2), _detail_axes(rows.start, half*2))
+        x, z = X - wx(site[0]), Z - wx(site[1])
+        edge = np.maximum(abs(x), abs(z))
+        weight = 1 - smooth(half * DT * .68, half * DT - 110, edge)
+        old = sample_bilinear(height, X, Z) + detail[rows, cols] - 128
+        # A drawn asymmetric rock profile, used only along exposed cuts.
+        u = z + 18*np.sin(z/79) + 8*np.sin(x/90)
+        ribs = np.interp(u % 217, [0, 17, 26, 34, 63, 76, 91, 106, 113, 141, 156, 169, 196, 217],
+                         [0, 6, -12, 4, 8, -8, 2, 4, -10, 7, 5, -12, 3, 0])
+        if site == CITADEL:
+            # West sea cliff, quay, runway bench, upper keep and headland.
+            coast = x + 478 - .16*z + 42*np.sin(z/194) + 18*np.sin(z/57) + ribs
+            terrain = 28 + 172*smooth(0, 62, coast) + 220*smooth(101, 172, coast)
+            upper = -z - 318 + .15*x + 21*np.sin(x/76)
+            terrain += 168*smooth(0, 64, upper + 8*np.sin(x/7))*smooth(130, 212, coast)
+            east = x - 254 + 38*np.sin(z/110) + ribs
+            terrain += 205*smooth(0, 77, east) + 176*smooth(195, 278, east)
+            terrain += 105*smooth(340, 800, east) + 115*smooth(340, 890, upper)*smooth(40, 260, coast)
+            # The far side of the fjord recedes in successive headlands.
+            weight *= 1-smooth(810, 1520, x)
+            weight *= 1-smooth(1050, 1720, abs(z)) * smooth(-960, -290, x)
+            # Round off the southern point and keep the runway clear.
+            terrain -= 213*smooth(460, 555, z)*smooth(175, 270, coast)*(1-smooth(145, 300, x))
+            terrain = np.where(coast < 0, np.minimum(28, old), terrain)
+            terrain += smooth(460, 690, terrain) * (15*np.sin(x/52) + 9*np.sin(z/45))
+            trees = ((east > 180) | ((z > 514) & (x > -170))) & (z > -280) & (coast > 180)
+        else:
+            # The viaduct follows the same centreline as road() in north_landmarks.gd.
+            road = 295*np.sin(z/244) + 80*np.sin(z/490)
+            deck = 872 - .102*z
+            axis = 113*np.sin(z/510) - 48*np.sin(z/188) + 32*np.sin(z/104)
+            d = abs(x - axis) + 22*np.sin(z/84) + ribs
+            bench = d + 45*np.sin(x/150 + z/170) + 56*np.sin(z/314)
+            terrain = deck - 242 + 28*np.sin(x/172 + z/245)
+            terrain += 157*smooth(125, 210, d) + 70*smooth(224, 283, d)
+            # Ledges at the outer bends support the carriageway.
+            terrain = np.minimum(terrain, deck - 8)
+            # Seat both ends of the road in the pass.
+            terrain += (deck-1-terrain)*smooth(1560,1910,abs(z))* (1-smooth(42,160,abs(x-road)))
+            terrain += 162*smooth(430, 495, bench) + 139*smooth(732, 812, d)
+            terrain += 148*smooth(1080, 1230, bench) + 150*np.sin(z/370+x/511)*smooth(800, 1400, d)
+            terrain += (18*np.sin(z/56)+16*np.cos(x/53))*smooth(448, 600, d)
+            terrain += (41*np.sin(z/191+x/350)+32*np.sin(z/92))*smooth(475, 685, d)
+            terrain += 310*smooth(1370, 2200, -z)*smooth(340, 1240, d)
+            # Keep even the outer edge clear of the abutments.
+            terrain = np.minimum(terrain, deck - 1 + np.maximum(abs(x-road)-47, 0)*2.5)
+            trees = (abs(x-road) > 68) & (d < 1460) & ((d > 205) | (d < 105))
+            weight *= 1 - smooth(1530, 2160, abs(x))
+        h = old + (terrain-old)*weight
+        off = (HN - DN//4)//2
+        a, b = off + rows.start//4, off + cols.start//4
+        m = half//2
+        coarse = height[a:a+m, b:b+m]
+        active = weight.reshape(m,4,m,4).max(axis=(1,3)) > 0
+        coarse[active] = h.reshape(m,4,m,4).mean(axis=(1,3))[active]
+        residual = h - sample_bilinear(height, X, Z)
+        detail[rows, cols] = np.where(weight > 0, np.clip(np.rint(residual)+128, 1, 255), detail[rows, cols])
+        dz, dx = np.gradient(h, DT)
+        forest = trees & (np.hypot(dx,dz) < .67) & (np.sin(x/84)+np.sin(z/63)+np.cos((z+x)/37) > -.9)
+        patch = groves[rows.start//2:rows.stop//2, cols.start//2:cols.stop//2]
+        patch[:] = np.where(weight[::2,::2] > .55, forest[::2,::2]*255, patch)
 
 
 def make_detail(h, m, out_dir, pre=None):
@@ -1337,11 +1360,11 @@ def make_detail(h, m, out_dir, pre=None):
         clipped += int(np.sum(np.abs(d) > 127.0))
         res[r0:r0 + 512] = np.clip(np.round(d), -127, 127).astype(np.int16) + 128
     print("gen: residual clipped on %.3f%% of texels" % (100.0 * clipped / DN / DN))
-    carve_columns(hq, res)
-    res.tofile(os.path.join(out_dir, "detail.u8"))
     # groves at half the resolution (15.6 m): a cell holds firs if any of
     # its four does
     g2 = gro.reshape(DN // 2, 2, DN // 2, 2).max(axis=(1, 3))
+    north_landmarks(h2, res, g2)
+    res.tofile(os.path.join(out_dir, "detail.u8"))
     g2.tofile(os.path.join(out_dir, "groves.u8"))
     return h2.astype(np.float32)
 

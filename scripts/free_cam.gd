@@ -109,7 +109,7 @@ func basis() -> Basis:
 	return Basis.from_euler(Vector3(pitch, yaw, 0.0))
 
 
-## Put the camera in front of a grid point, looking at it from the south.
+## Frame the two northern landmarks from their approaches. Other points face north.
 func teleport(g: Vector2) -> void:
 	var w := MapGrid.to_world(g, half())
 	var mw: MountainWorld = game.mountains
@@ -118,7 +118,20 @@ func teleport(g: Vector2) -> void:
 	pos.y = maxf(pos.y, (mw.height(pos.x, pos.z) if mw != null else 0.0) + 150.0)
 	yaw = 0.0
 	pitch = -atan2(pos.y - gy, 2200.0)
+	if mw != null and mw.valdmark:
+		if g == Vector2(40, 12):
+			_frame_site(Vector2(40.37, 13.43), 300.0, 32.0, -8.0)
+		elif g == Vector2(62, 21):
+			_frame_site(Vector2(62.05, 22.94), 390.0, 2.0, -11.0)
 	points_open = false
+
+
+func _frame_site(at: Vector2, height: float, heading: float, tilt: float) -> void:
+	var w := MapGrid.to_world(at, half())
+	pos = Vector3(w.x, 0, w.y)
+	pos.y = ground_y() + height
+	yaw = deg_to_rad(heading)
+	pitch = deg_to_rad(tilt)
 
 
 # ------------------------------------------------------------------ step

@@ -151,7 +151,10 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 	if (e > 0.03) {
 		vec2 uv = d.xz / (e + 0.06) * 0.36 + cloud_offset / 9000.0;
 		float cover = mix(0.6, 0.38, overcast);
-		float n = fbm2(uv);
+		// Smaller broken edges and a soft violet underside on the banks.
+		uv += 0.13 * vec2(n2(uv*5.0), n2(uv*5.0 + 8.3));
+		float fringe = n2(uv * 31.0) - 0.5;
+		float n = fbm2(uv) + 0.09 * fringe;
 		// (thinned towards the zenith: the masses stand along the horizon)
 		float thin = smoothstep(0.3, 0.75, e) * (1.0 - overcast * 0.7);
 		if (n > cover + thin * 0.25) {
@@ -163,11 +166,17 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 			else if (base > 0.02) t = 0;
 			// (the far masses a tone darker into the horizon's: no smear)
 			if (e < 0.09 && t == 2) t = 1;
-			c = palc(24 + t);
+			float depth = smoothstep(0.0, 0.17, n - cover);
+			c = mix(c, palc(24 + t), 0.58 + depth * 0.39);
+			c = mix(c, palc(24), 0.21 * depth);
 		}
 	}
-	// the sun: a pale disc, no glare
+	// Low light catches the broken banks above the western horizon.
+	float sunset = (1.0 - smoothstep(0.06, 0.33, sd.y)) * sun_amount * (1.0 - overcast);
+	c = mix(c, vec3(1.0, 0.52, 0.34), 0.32 * sunset * pow(toward, 7.0) * (1.0 - smoothstep(0.05, 0.37, e)));
+	// the sun: a pale disc
 	float sdot = dot(d, sd);
+	c = mix(c, palc(27), 0.36 * smoothstep(0.955, 1.0, sdot) * (1.0 - overcast));
 	c = mix(c, palc(27), step(0.99955, sdot) * sun_amount * (1.0 - overcast));
 	if (e < 0.0) c = mix(palc(22), hz, smoothstep(-0.012, 0.0, e));
 	return c;

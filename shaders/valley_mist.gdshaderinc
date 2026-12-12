@@ -58,5 +58,10 @@ vec3 mist(vec3 col, vec3 w) {
 	float layer = 0.42 * smoothstep(1200.0, 9500.0, d);
 	float pool = 0.28 * m * smoothstep(650.0, 3000.0, d);
 	float veil = m * 0.22 + alpine * (layer + pool) * clamp(haze_k * 1.8, 0.0, 1.0);
+	// A deeper cool bank behind the headland, fading out over open sea.
+	float inlet = 1.0 - smoothstep(1500.0, 4800.0, length(cam_pos.xz - vec2(-6400.0,-24320.0)));
+	float offshore = smoothstep(500.0, 2600.0, -w.x - 6400.0);
+	float bank = inlet * offshore * smoothstep(1500.0, 5800.0, d);
+	veil = mix(veil, 0.83, bank);
 	return mix(col, mc, veil * valley_mist);
 }

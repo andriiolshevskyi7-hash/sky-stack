@@ -1055,6 +1055,10 @@ func test_free_cam(main: Node) -> void:
 	await _frames(2)
 	var gg := fc.grid()
 	check(absf(gg.x - 55.0) < 0.1 and gg.y > 66.0 and fc.pos.y > fc.ground_y() + 100.0 and fc.pitch < 0.0, "POINTS: teleport in front of the capital, looking at it (%.1f, %.1f)" % [gg.x, gg.y])
+	fc.teleport(Vector2(40, 12))
+	check(absf(fc.pos.y - fc.ground_y() - 300.0) < 0.1 and fc.yaw > 0.0, "POINTS: coastal approach to the Citadel")
+	fc.teleport(Vector2(62, 21))
+	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
 	# time of day
 	var t0: float = main.daynight.t
 	fc._button("time")
@@ -1125,16 +1129,28 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	var valdmark: float = H.call(47, 89)
 	check(korven > 2700.0 and korven - H.call(66, 14) > 1600.0, "Korven summit rises above the northern approach (%.0f m)" % korven)
 	check(valdmark > 2500.0 and valdmark - H.call(47, 83) > 1400.0, "Valdmark summit rises above the southern foothills (%.0f m)" % valdmark)
-	# The close-up cliff relief must survive the detail bake on both ranges.
-	for site in [Vector2(42, 12), Vector2(72, 86)]:
-		var center: Vector2 = W.call(site.x, site.y)
-		var relief := 0.0
-		for i in range(-7, 7):
-			for j in range(-7, 7):
-				var point := center + Vector2(i, j) * MountainWorld.DETAIL_T * 4.0
-				relief += absf(mw.detail_res(point.x, point.y))
-		relief /= 196.0
-		check(relief > 4.0 and relief < 18.0, "cliff detail at %s averages %.1f m" % [site, relief])
+	# The high massifs must retain their smooth stamp profile. The carved
+	# joints are confined to the two cliff sites below.
+	var relief := 0.0
+	var center: Vector2 = W.call(72, 86)
+	for i in range(-7, 7):
+		for j in range(-7, 7):
+			var point := center + Vector2(i, j) * MountainWorld.DETAIL_T * 4.0
+			relief += absf(mw.detail_res(point.x, point.y))
+	check(relief / 196.0 < 3.0, "upper Valdmark retains the original stamp relief")
+	var keep: Vector2 = W.call(40, 12)
+	check(mw.is_water(keep.x-520, keep.y) and mw.height(keep.x-420, keep.y) > 160.0 and mw.height(keep.x-250, keep.y) > 400.0, "the fjord rises in two cliff steps to the runway")
+	var pass_at: Vector2 = W.call(62, 21)
+	var clear_deck := true
+	var deep_spans := 0
+	for z in range(-1920, 1921, 12):
+		var deck := preload("res://scripts/north_landmarks.gd").road(z)
+		var gap := deck.y - mw.height(pass_at.x + deck.x, pass_at.y + deck.z)
+		clear_deck = clear_deck and gap > -0.5
+		if gap > 150.0:
+			deep_spans += 1
+	check(clear_deck and deep_spans > 50, "the winding viaduct clears the pass and crosses the ravine")
+	check(mw.landmarks != null and mw.landmarks.visible and mw.landmarks.convoy.instance_count == 18, "the pass and the Citadel are present on Valdmark")
 	# flat sites stage 2 builds on
 	var flat := true
 	for p in [[62, 84], [55, 66], [52, 36], [72, 36], [86, 76]]:

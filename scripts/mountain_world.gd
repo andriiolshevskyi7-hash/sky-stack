@@ -77,6 +77,7 @@ var trees_tex: ImageTexture
 var forest: FirForest
 var blocks: RockBlocks
 var rocks: RockField
+var landmarks: Node3D
 ## the mountains from the artist's stamps (gen_valdmark.py make_stamps), all
 ## over Valdmark: their look in the terrain shader from height x to y (m)
 const STYLE_H := Vector2(520.0, 760.0)
@@ -247,6 +248,11 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(rocks)
 	if rocks != null:
 		rocks.setup(self)
+	if valdmark and landmarks == null:
+		landmarks = preload("res://scripts/north_landmarks.gd").new()
+		add_child(landmarks)
+	if landmarks != null:
+		landmarks.visible = valdmark
 	set_fog_zone()
 	_build_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))

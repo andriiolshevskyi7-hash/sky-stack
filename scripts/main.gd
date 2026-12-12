@@ -303,19 +303,24 @@ func _ready() -> void:
 	_parse_args()
 
 
-## Debug (screenshots): an enemy fighter `dist` metres in front of the free
-## camera, side on, banked a little, its propeller turning.
-func _fc_plane_at(dist: float) -> void:
-	var k := VoxelPlane.kind_for_team(1)
+## Screenshots: a broadside flyby or a rear view for judging landscape scale.
+func _fc_plane_at(dist: float, chase := false) -> void:
+	var team := 0 if chase else 1
+	var k := VoxelPlane.kind_for_team(team)
 	while not VoxelPlane.prepare(k):
 		await get_tree().process_frame
-	var m := VoxelModel.new().setup(1, k)
+	var m := VoxelModel.new().setup(team, k)
 	world.add_child(m)
 	m.process_mode = Node.PROCESS_MODE_ALWAYS
 	var fwd := -free_cam.basis().z
 	m.global_position = free_cam.pos + fwd * dist
 	var dir := Vector3(fwd.z, 0.0, -fwd.x).normalized() # across the view
 	var b := Basis.looking_at(dir, Vector3.UP).rotated(dir, 0.35)
+	if chase:
+		# Optional scale reference in free-camera stills. Use the actual
+		# player model, aligned with the view rather than broadside.
+		m.global_position -= free_cam.basis().y * dist * 0.255
+		b = free_cam.basis().rotated(fwd, -0.07)
 	m.animate(b, 0.0)
 
 
@@ -334,7 +339,10 @@ func _parse_args() -> void:
 			start_free_cam()
 			if a.length() > 10:
 				var fv := a.substr(10).split(",")
-				free_cam.teleport(Vector2(float(fv[0]), float(fv[1])))
+				var grid := Vector2(float(fv[0]), float(fv[1]))
+				free_cam.teleport(grid)
+				if fv.size() == 2 and grid in [Vector2(40, 12), Vector2(62, 21)]:
+					continue
 				# (the camera stands on the point itself, not south of it)
 				var wp := MapGrid.to_world(Vector2(float(fv[0]), float(fv[1])), free_cam.half())
 				free_cam.pos.x = wp.x
@@ -349,6 +357,8 @@ func _parse_args() -> void:
 			pixel_h_override = int(a.substr(7))
 			if state == State.FREECAM:
 				set_world_style(world_map.current())
+		elif a == "--fcchase" and state == State.FREECAM and _shot_path != "":
+			_fc_plane_at.call_deferred(74.0, true)
 		elif a.begins_with("--fcplane="):
 			# screenshots: an enemy fighter this far in front of the free
 			# camera, flying across the view (--fcplane=metres)
