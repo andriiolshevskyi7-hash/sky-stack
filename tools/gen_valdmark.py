@@ -1249,6 +1249,56 @@ def style_w(X, Z, n):
     return stp_sample_c(_G["stp_w"], X, Z)
 
 
+def carve_columns(hq, res):
+    """Add jointed faces to the shared collision/render detail, in metres.
+
+    The drawn cross-section alternates narrow clefts, broad pillars and
+    chipped shoulders. Project along the wall, blending the two directions
+    at corners. Keep the 31 m base map and distant silhouettes unchanged.
+    """
+    profile = [0, .35, .43, .38, -.8, -.3, .25, .48, .44, .08, -.12,
+               .24, .26, -.95, -.45, .16, .37, .32, .36, .31, -.62,
+               .05, .18, -.35, .38, .48, .46, .22, -.8, -.4, .18, .16]
+
+    def ribs(u):
+        return np.interp(u % len(profile), np.arange(len(profile) + 1), profile + [profile[0]])
+
+    gz, gx = np.gradient(hq, CELL)
+    for r in range(0, DN, 256):
+        z = _detail_axes(r, 256)
+        if np.max(np.abs(z)) < 15000:
+            continue
+        X, Z = np.meshgrid(_detail_axes(0, DN), z)
+        dx = sample_bilinear(gx, X, Z)
+        dz = sample_bilinear(gz, X, Z)
+        slope = np.hypot(dx, dz)
+        i = (slope > 0.82) & (np.abs(Z) > 15000)
+        x, z = X[i], Z[i]
+        block = res[r:r + 256]
+        raw = block[i].astype(float)
+        h = sample_bilinear(hq, x, z) + raw - 128
+        # Avoid the coastal plain, summits and the outer detail seam.
+        w = smooth(.82, 1.48, slope[i]) * smooth(560, 850, h) * (1 - smooth(2300, 2850, h))
+        w *= smooth(15000, 18500, np.abs(z)) * smooth(250, 1400, DSIZE / 2 - np.maximum(abs(x), abs(z)))
+        # Respect the flat sites even on the steep side of a runway.
+        for center, radius, _ in FLATS + [(AIRFIELD, 1500, None), (CITADEL, 610, None)]:
+            if abs(wx(center[1]) - Z[0, 0]) < radius + 300 + 256 * DT:
+                distance = np.hypot(x - wx(center[0]), z - wx(center[1]))
+                w *= smooth(radius, radius + 300, distance)
+        # Slow changes in inclination and spacing break up repeated joints.
+        a = ribs(x / 14 + 1.4 * np.sin(x / 145 + z / 250) + h / 420)
+        b = ribs(z / 13 + 1.7 * np.sin(z / 170 - x / 310) - h / 520)
+        mix = smooth(.25, .75, (dx[i] / slope[i]) ** 2)
+        rib = a + (b - a) * mix
+        # Inclined beds: compress part of each face into a snow shelf
+        # and steepen the riser below it. Bounded by the R8 detail range.
+        bed = (h + 54 * np.sin(x / 171 + z / 317) + 31 * np.cos(z / 129 - x / 253) + 27 * rib) % 178
+        shelf = np.interp(bed, [0, 48, 96, 142, 178], [0, 18, -18, -6, 0])
+        shelf *= .68 + .32 * np.sin(x / 93 - z / 145)
+        delta = w * (rib * np.minimum(34, 17 * slope[i]) + shelf)
+        block[i] = np.clip(raw + np.rint(delta), 1, 255)
+
+
 def make_detail(h, m, out_dir, pre=None):
     """The detail map; returns the coarse map with the battle area replaced
     by the detail's means, writes detail.u8 (residual) and groves.u8."""
@@ -1287,6 +1337,7 @@ def make_detail(h, m, out_dir, pre=None):
         clipped += int(np.sum(np.abs(d) > 127.0))
         res[r0:r0 + 512] = np.clip(np.round(d), -127, 127).astype(np.int16) + 128
     print("gen: residual clipped on %.3f%% of texels" % (100.0 * clipped / DN / DN))
+    carve_columns(hq, res)
     res.tofile(os.path.join(out_dir, "detail.u8"))
     # groves at half the resolution (15.6 m): a cell holds firs if any of
     # its four does

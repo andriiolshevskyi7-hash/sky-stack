@@ -248,6 +248,16 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// Derivatives across projection seams otherwise erase entire strips.
 	float alpine = smoothstep(12800.0, 18000.0, abs(w.z)) * style_k(h);
 	vec2 wall_uv = tw / mix(vec2(1.0), vec2(2.4, 3.2), alpine);
+	// Warp the painted frost lines across adjacent pillars. A single
+	// repeated snowy patch otherwise forms a grid on the fjord wall.
+	float sheer = alpine * (1.0 - smoothstep(0.13, 0.54, nb.y));
+	float bedding = 0.0;
+	if (sheer > 0.0) {
+		bedding = 0.21 * sin(wall_uv.x * 4.7 + wall_uv.y * 0.82)
+			+ 0.38 * sin(wall_uv.x * 1.8 - wall_uv.y * 1.3);
+		wall_uv.y += sheer * bedding;
+		wall_uv.x += sheer * (0.17 * sin(wall_uv.y * 1.5) + 0.09 * sin(wall_uv.y * 3.3));
+	}
 	float wall_lod = max(0.0, log2(px / (1.25 + 1.75 * alpine)));
 	vec3 c_cliff = textureLod(tex_cliff, wall_uv, wall_lod).rgb;
 	// (snow on a steep face: on the face's plane too, not smeared from
@@ -288,6 +298,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// fine triangular "scale")
 		float sy0 = style_h.y > 0.0 ? nby + lump * 0.5 : mix(n0.y, nby, wfar) + lump * (1.0 - 0.6 * wfar);
 		float sy = mix(sy0, nby, tw);
+		// On the carved faces the local normal resolves narrow snow shelves.
+		float joint = alpine * (1.0 - smoothstep(0.58, 0.81, nby)) * det_w(w.xz);
+		sy = mix(sy, nb.y, joint);
 		bool cl = coul > mix(0.74, 0.66, hi) + jit * 2.0;
 		float rock_ny = 0.5;
 		if (tw > 0.0) {
@@ -302,6 +315,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			float steep = 1.0 - smoothstep(0.42, 0.89, sy);
 			float cap = smoothstep(1550.0, 2450.0, h) * smoothstep(0.38, 0.78, sy);
 			bool trock = relief < mix(-10.0, 8.0, steep) - 15.0 * cap;
+			if (joint > 0.5 && nb.y > 0.82) trock = false;
+			// A sheer wall cannot retain a vertical ribbon of snow.
+			if (alpine > 0.5 && nb.y < 0.46) trock = true;
 			float tsw = step(0.5, tw + (vnoise(w.xz / 160.0 + 31.0) - 0.5) * 0.9);
 			rock_ny = mix(0.5, trock ? 2.0 : -1.0, tsw);
 			cl = cl && tsw < 0.5;
@@ -388,8 +404,35 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	if (rock && alpine > 0.0 && px < 10.0) {
 		float ink = dot(c_cliff, vec3(0.3, 0.59, 0.11));
 		float facet = floor(clamp((ink - 0.12) * 6.0, 0.0, 3.0));
-		vec3 stone = tone(P_ROCK, 0.16 + 0.53 * b + 0.57 * facet);
-		if (ink > 0.61) stone = tone(P_SNOW, 0.8 + 0.8 * b);
+		// Shade the sides of each rib relative to the broad wall. The
+		// cool recesses remain legible even when the sun is behind it.
+		float side = dot(n0 - nb, normalize(sd + vec3(0.01)));
+		float cut = clamp(floor(0.5 + side * 4.0), -1.0, 1.0);
+		float face = 0.14 + 0.47 * b + 0.46 * facet + 0.52 * cut;
+		// Near-vertical cuts at the Citadel have little horizontal
+		// area for the height grid. Carry the joints up the wall in
+		// world space with a recessed seam and two lit planes.
+		if (sheer > 0.0) {
+			vec2 axis = abs(nb.x) > abs(nb.z) ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
+			float u = dot(w.xz, axis) + 0.065 * h;
+			float band = u / 31.0 + 0.53 * sin(u / 51.0) + 0.13 * sin(h / 77.0 + u / 90.0);
+			float side_u = fract(band + 0.07 * (ink - 0.3));
+			float plane = side_u < 0.13 ? -0.95 : (side_u < 0.48 ? 0.48 : -0.16);
+			face += sheer * plane;
+		}
+		vec3 stone = tone(P_ROCK, face);
+		// Broken snow ledges cap clusters of columns, leaving clean
+		// dark expanses between them on the steepest cuts.
+		float frost = ink - 0.075 * sheer;
+		float ledge = fract(h / 301.0 + bedding * 0.46 + 0.12 * ink);
+		float shelf = 0.0;
+		if (sheer > 0.5) {
+			float shelf_width = sin(wall_uv.x * 8.0 + wall_uv.y * 4.5)
+				+ 0.7 * sin(wall_uv.x * 13.0 - wall_uv.y * 5.2);
+			shelf = 0.105 * max(shelf_width, 0.0);
+		}
+		if (frost > 0.61 || (ledge < shelf && ink > 0.26))
+			stone = tone(P_SNOW, 0.8 + 0.8 * b);
 		col = mix(col, stone, alpine * 0.88 * (1.0 - smoothstep(3.0, 10.0, px)));
 	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of

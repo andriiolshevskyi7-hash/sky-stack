@@ -1125,6 +1125,16 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	var valdmark: float = H.call(47, 89)
 	check(korven > 2700.0 and korven - H.call(66, 14) > 1600.0, "Korven summit rises above the northern approach (%.0f m)" % korven)
 	check(valdmark > 2500.0 and valdmark - H.call(47, 83) > 1400.0, "Valdmark summit rises above the southern foothills (%.0f m)" % valdmark)
+	# The close-up cliff relief must survive the detail bake on both ranges.
+	for site in [Vector2(42, 12), Vector2(72, 86)]:
+		var center: Vector2 = W.call(site.x, site.y)
+		var relief := 0.0
+		for i in range(-7, 7):
+			for j in range(-7, 7):
+				var point := center + Vector2(i, j) * MountainWorld.DETAIL_T * 4.0
+				relief += absf(mw.detail_res(point.x, point.y))
+		relief /= 196.0
+		check(relief > 4.0 and relief < 18.0, "cliff detail at %s averages %.1f m" % [site, relief])
 	# flat sites stage 2 builds on
 	var flat := true
 	for p in [[62, 84], [55, 66], [52, 36], [72, 36], [86, 76]]:
