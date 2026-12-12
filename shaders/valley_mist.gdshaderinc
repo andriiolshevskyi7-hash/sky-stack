@@ -43,7 +43,7 @@ float det_res(vec2 xz) {
 }
 
 vec3 mist(vec3 col, vec3 w) {
-	if (valley_mist <= 0.0) return col;
+	if (valley_mist <= 0.0 || fog_far <= 0.0) return col;
 	// (the mean over ~2 km: over ~1 km the gorge walls rose through its
 	// bilinear steps and the haze stood on them in pale columns)
 	float havg = textureLod(hmean, w.xz / hmean_size + 0.5, 6.0).r;
@@ -52,6 +52,11 @@ vec3 mist(vec3 col, vec3 w) {
 	m *= 0.3 + 0.7 * smoothstep(400.0, 6000.0, d);
 	vec3 mc = mix(mix(fog_low, fog_color, 0.6), vec3(0.86, 0.87, 0.95) * mix(vec3(1.0), ambient, 0.7), 0.5);
 	mc = mix(mc, mc * vec3(0.55, 0.6, 0.95), night);
-	// (a light haze only, not a band of fog: PROMPT_MOUNTAIN_STAMPS fix 1)
-	return mix(col, mc, m * 0.22 * valley_mist);
+	// Separate receding ridges and pool mist in the sheltered valleys.
+	// Keep the sea, central plain and foreground clear of this extra veil.
+	float alpine = smoothstep(12800.0, 18000.0, abs(w.z)) * smoothstep(280.0, 760.0, havg);
+	float layer = 0.42 * smoothstep(1200.0, 9500.0, d);
+	float pool = 0.28 * m * smoothstep(650.0, 3000.0, d);
+	float veil = m * 0.22 + alpine * (layer + pool) * clamp(haze_k * 1.8, 0.0, 1.0);
+	return mix(col, mc, veil * valley_mist);
 }

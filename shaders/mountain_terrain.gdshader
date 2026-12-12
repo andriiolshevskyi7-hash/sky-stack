@@ -244,7 +244,12 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	float fa = round(atan(fh.y, fh.x) / (PI * 0.25)) * (PI * 0.25);
 	vec2 fd = vec2(cos(fa), sin(fa));
 	vec2 tw = vec2(dot(w.xz, vec2(-fd.y, fd.x)), -w.y) / CLIFF_TILE;
-	vec3 c_cliff = texture(tex_cliff, tw).rgb;
+	// Project the painted pillars in larger groups on mountain faces.
+	// Derivatives across projection seams otherwise erase entire strips.
+	float alpine = smoothstep(12800.0, 18000.0, abs(w.z)) * style_k(h);
+	vec2 wall_uv = tw / mix(vec2(1.0), vec2(2.4, 3.2), alpine);
+	float wall_lod = max(0.0, log2(px / (1.25 + 1.75 * alpine)));
+	vec3 c_cliff = textureLod(tex_cliff, wall_uv, wall_lod).rgb;
 	// (snow on a steep face: on the face's plane too, not smeared from
 	// above)
 	if ((isnear ? nf.y : n0.y) < 0.75) {
@@ -379,6 +384,14 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// (the concepts: the rock faces turned right at the sun take the warm
 	// accent - peach at dawn and dusk, a warm grey by day)
 	if (rock && b > 1.5 && sun_face > 0.9 + 0.07 * tk) col = mix(col, palc(P_ACCENT), 1.0 - 0.65 * tk);
+	// Read the hand-painted cliff texels as fissures, facets and snow shelves.
+	if (rock && alpine > 0.0 && px < 10.0) {
+		float ink = dot(c_cliff, vec3(0.3, 0.59, 0.11));
+		float facet = floor(clamp((ink - 0.12) * 6.0, 0.0, 3.0));
+		vec3 stone = tone(P_ROCK, 0.16 + 0.53 * b + 0.57 * facet);
+		if (ink > 0.61) stone = tone(P_SNOW, 0.8 + 0.8 * b);
+		col = mix(col, stone, alpine * 0.88 * (1.0 - smoothstep(3.0, 10.0, px)));
+	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
@@ -396,7 +409,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// the firs shows through, far off too)
 		vec3 fc = fl > 0.7 ? tone(P_SNOW, 1.0 + b) : tone(P_FIR, 1.0 + b + clamp((fl - 0.22) * 4.0, -0.7, 0.6));
 		fc = mix(fc, tone(P_SNOW, 1.0 + b), 0.2 * float(fl <= 0.7));
-		col = mix(col, fc, grove * far);
+		// Dark understory unifies individual crowns into wooded slopes.
+		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
+		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
 	// a darker edge where the ground turns away from the eye (ridge lines
 	// against what lies behind them): the palette's contour

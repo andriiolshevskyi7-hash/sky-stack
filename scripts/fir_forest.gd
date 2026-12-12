@@ -15,7 +15,8 @@ extends Node3D
 
 const TILE := 512.0
 const SPACING := 22.0 # metres between tree spots (jittered grid)
-const KEEP := 0.36 # of the spots inside a grove that hold a tree (sparser: the snow shows between the firs)
+const KEEP := 0.36
+const MOUNTAIN_KEEP := 0.58 # denser stands inside the existing mountain groves
 const NEAR := 6000.0 # (past it a fir is a few pixels: the ground shows the grove texture)
 const TREE_H := 34.0 # height of a fir at scale 1
 const MAX_JOBS := 4
@@ -29,6 +30,7 @@ var _jobs := {} # Vector2i -> task id
 var _done := {} # Vector2i -> [buffer, count, mean y] (filled by the workers)
 var _mutex := Mutex.new()
 var fir_mesh: ArrayMesh
+var fir_distant: ArrayMesh
 var fir_far: ArrayMesh # (fewer tiers and teeth, beyond FAR_LOD)
 var fir_mat: ShaderMaterial
 ## Firs drawn this frame (debug readout).
@@ -46,6 +48,7 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 	if fir_mesh == null:
 		fir_mesh = make_fir_mesh(6, 5)
 		fir_far = make_fir_mesh(3, 3)
+		fir_distant = make_fir_mesh(2, 2)
 		fir_mat = ShaderMaterial.new()
 		fir_mat.shader = preload("res://shaders/fir.gdshader")
 		fir_mat.set_shader_parameter("tex_needles", MountainWorld.pixel_texture("res://assets/terrain/tex/tex_fir_needles.png"))
@@ -97,7 +100,9 @@ func _make_tile(key: Vector2i) -> void:
 			var z := (gz + 0.15 + 0.7 * _h(gx, gz, 2)) * SPACING
 			if not area.has_point(Vector2(x, z)):
 				continue
-			if density(x, z) < 0.5 or _h(gx, gz, 3) > KEEP:
+			# Fade into the original spacing before the central valley.
+			var alpine := smoothstep(12800.0, 18000.0, absf(z))
+			if _h(gx, gz, 3) > lerpf(KEEP, MOUNTAIN_KEEP, alpine) or density(x, z) < 0.5:
 				continue
 			var y := mw.height(x, z)
 			# not on steep ground
@@ -105,7 +110,7 @@ func _make_tile(key: Vector2i) -> void:
 			var sz := mw.height(x, z + 8.0) - mw.height(x, z - 8.0)
 			if sx * sx + sz * sz > 16.0 * 16.0 * 0.85:
 				continue
-			var s := 0.85 + 0.3 * _h(gx, gz, 4)
+			var s := 1.0 + (0.3 + 0.32 * alpine) * (_h(gx, gz, 4) - 0.5)
 			var a := _h(gx, gz, 5) * TAU
 			var b := Basis(Vector3.UP, a).scaled(Vector3.ONE * s)
 			buf.append_array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y - 1.0, b.x.z, b.y.z, b.z.z, z,
@@ -165,7 +170,11 @@ func _process(_delta: float) -> void:
 			if tiles.has(key):
 				var t: Dictionary = tiles[key]
 				t["mi"].visible = d < NEAR
-				var want := fir_mesh if d < FAR_LOD else fir_far
+				var alpine := smoothstep(12800.0, 18000.0, absf(rect.get_center().y))
+				var lod_dist := FAR_LOD - 230.0 * alpine
+				var want := fir_mesh if d < lod_dist else fir_far
+				if d > lerpf(NEAR, 1950.0, alpine):
+					want = fir_distant
 				if t["mi"].multimesh.mesh != want:
 					t["mi"].multimesh.mesh = want
 				if d < NEAR:
@@ -219,13 +228,18 @@ func shown() -> int:
 static func make_fir_mesh(tiers := 6, points := 5) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rim0 := 0.12
-	var step := (0.86 - rim0) / float(tiers - 1)
+	# At long range use two overlapping four-sided crowns. The lower
+	# crown reaches the ground and replaces the separate trunk.
+	var distant := tiers == 2
+	var rim0 := 0.0 if distant else 0.12
+	var step := ((0.48 if distant else 0.86) - rim0) / float(tiers - 1)
 	for i in tiers:
 		var f := float(i) / float(tiers - 1)
-		var r := lerpf(0.36, 0.085, f) * TREE_H
+		var r := lerpf(0.36, 0.22 if distant else 0.085, f) * TREE_H
 		var y0 := (rim0 + step * i) * TREE_H
 		var tip_y := minf(y0 + (0.27 + 0.06 * f) * TREE_H, TREE_H) if i < tiers - 1 else TREE_H
+		if distant and i == 0:
+			tip_y = TREE_H * 0.8
 		var tip := Vector3(0.0, tip_y, 0.0)
 		var rot := float(i) * 0.63
 		var n := points * 2
@@ -233,7 +247,7 @@ static func make_fir_mesh(tiers := 6, points := 5) -> ArrayMesh:
 			var pts := []
 			for jj: int in [j, j + 1]:
 				var a := rot + TAU * float(jj) / n
-				var outer := jj % 2 == 0
+				var outer := distant or jj % 2 == 0
 				var rr := r if outer else r * 0.68
 				var yy := y0 - (0.035 * TREE_H if outer else 0.0)
 				pts.append([Vector3(cos(a) * rr, yy, sin(a) * rr), float(jj) / n])
@@ -241,6 +255,8 @@ static func make_fir_mesh(tiers := 6, points := 5) -> ArrayMesh:
 				st.set_color(Color(0.0, v[2], 0.0))
 				st.set_uv(Vector2(v[1] * 2.0, 0.18 * i + v[2] * 0.45))
 				st.add_vertex(v[0])
+	if distant:
+		return st.commit()
 	# the trunk: two crossed planes, short, under the lowest tier
 	var tw := 0.03 * TREE_H
 	var th := (rim0 + 0.04) * TREE_H

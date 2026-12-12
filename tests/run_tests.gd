@@ -1083,6 +1083,8 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	for r in mw.rings:
 		tris += (r.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
 	check(tris < 200000, "the rings: %d triangles, 7 levels down to the 7.8 m detail (the old map's single plane had 524 288)" % tris)
+	var fir := mw.forest.fir_distant
+	check(fir.surface_get_array_len(0) == 24 and fir.get_aabb().size.y >= FirForest.TREE_H, "distant firs keep their full silhouette in eight triangles")
 	# the sea (x 0..30) and the sea missions' points
 	var sea := true
 	for p in [[8, 28], [14, 60], [24, 53], [10, 5], [20, 90]]:
