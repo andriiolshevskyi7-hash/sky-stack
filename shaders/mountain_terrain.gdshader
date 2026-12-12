@@ -262,6 +262,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	float hi = smoothstep(1500.0, 1800.0, h);
 	vec3 col = c_snow;
 	bool rock = false;
+	float hollow = 0.0;
 	float dist = length(w - cam_pos);
 	if (ny < 0.85 + jit || isnear) {
 		// where the snow lies: by a smooth normal (not the facets: their
@@ -285,20 +286,17 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		bool cl = coul > mix(0.74, 0.66, hi) + jit * 2.0;
 		float rock_ny = 0.5;
 		if (tw > 0.0) {
-			// (the trial: rock on the steep faces and along the ribs and
-			// crests - the ground falling away on both sides over ~60 m -
-			// snow in the couloirs between them; ~35% of a slope)
-			// (over ~90 m: the stamps' broad ribs, not their faint noise)
+			// Measure relief in metres per 90 m, even when the distant
+			// LOD needs a wider stencil. Positive in a snow chute.
 			float ea = max(90.0, pxg * 2.0);
 			float lap = 0.25 * (H(w.xz + vec2(ea, 0.0)) + H(w.xz - vec2(ea, 0.0)) + H(w.xz + vec2(0.0, ea)) + H(w.xz - vec2(0.0, ea))) - H(w.xz);
-			// the steeper, the more of it stone: a steep face is rock
-			// (the cliff texture its look, the rock blocks its broken
-			// edges) but for its couloirs, a gentle one snow but for its
-			// sharp crests
-			// (no height floor here, and the switch from the plain rule
-			// wandering by a noise, not along a contour: a fixed height
-			// was a white band - straight "paths" along the gorges' walls)
-			bool trock = -lap > mix(12.0, -6.0, smoothstep(0.88, 0.45, sy));
+			float relief = lap * (90.0 / ea);
+			hollow = tw * smoothstep(3.0, 22.0, relief);
+			// Expose buttresses on the lower slopes. At altitude let
+			// snow bridge the ribs, except on near-vertical faces.
+			float steep = 1.0 - smoothstep(0.42, 0.89, sy);
+			float cap = smoothstep(1550.0, 2450.0, h) * smoothstep(0.38, 0.78, sy);
+			bool trock = relief < mix(-10.0, 8.0, steep) - 15.0 * cap;
 			float tsw = step(0.5, tw + (vnoise(w.xz / 160.0 + 31.0) - 0.5) * 0.9);
 			rock_ny = mix(0.5, trock ? 2.0 : -1.0, tsw);
 			cl = cl && tsw < 0.5;
@@ -356,10 +354,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// texel the bilinear height's steps cut steep faces into fine
 	// triangular "scales" under the stepped light)
 	vec3 nl = rock ? (style_h.y > 0.0 ? normalize(mix(nf, nb, 0.65)) : nf) : normalize(mix(isnear ? nf : n0, nb, 0.5));
-	float b = steps3(max(dot(nl, sd), 0.0) * sh * lk);
+	float sun_face = max(dot(nl, sd), 0.0) * sh * lk;
+	float b = steps3(sun_face);
 	// (the rock's lit, warm tone only on the faces turned right at the
 	// light and the crests; the rest of the stone the cold half tone)
-	if (rock && b > 1.5 && max(dot(nl, sd), 0.0) * sh * lk < 0.7) b = 1.0;
+	if (rock && b > 1.5 && sun_face < 0.7 + 0.16 * style_k(h)) b = 1.0;
 	// the palette's tone by the light step (the concepts: no sun colour,
 	// no sky colour), the texture only picking snow or stone and a little
 	// of its detail
@@ -370,13 +369,16 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// (the rock texture's snowy texels only as snow on lit stone close
 	// up: in the shade, or far away, they were a speckle of blue dots)
 	if (rock && (b < 0.5 || pxg > 1.5)) ctex = min(ctex, vec3(0.58));
-	// (the trial: the cliff texture's detail clearly on the stone - its
-	// texels further up and down the palette's ramp)
+	// Keep the warm end of the ramp for sunlit rock. In shade, shift
+	// the texture towards the cool slate tones and simplify it at range.
 	float tk = style_k(h);
-	col = rock ? paint_k(ctex, b, 1.0 + 1.3 * tk) : paint(ctex, b);
+	float detail_k = 1.0 - smoothstep(2.0, 9.0, pxg);
+	if (rock && b < 1.5) ctex *= 1.0 - 0.38 * tk;
+	// Snow in recessed chutes drops by up to one light step.
+	col = rock ? paint_k(ctex, b, 1.0 + 1.3 * tk * detail_k) : paint(ctex, max(0.0, b - hollow));
 	// (the concepts: the rock faces turned right at the sun take the warm
 	// accent - peach at dawn and dusk, a warm grey by day)
-	if (rock && b > 1.5 && max(dot(nl, sd), 0.0) * sh * lk > 0.9) col = palc(P_ACCENT);
+	if (rock && b > 1.5 && sun_face > 0.9 + 0.07 * tk) col = mix(col, palc(P_ACCENT), 1.0 - 0.65 * tk);
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)

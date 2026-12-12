@@ -1117,6 +1117,12 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	var south: float = (H.call(50, 90) + H.call(75, 92) + H.call(40, 85)) / 3.0
 	var north: float = (H.call(50, 8) + H.call(75, 10) + H.call(85, 5)) / 3.0
 	check(south > 700.0 and north > 700.0, "Valdmark's mountains in the south (%.0f m), Korven's in the north (%.0f m)" % [south, north])
+	# A high average alone also passes for a featureless plateau. Check
+	# the two landmark summits against their approaches from the valley.
+	var korven: float = H.call(66, 8)
+	var valdmark: float = H.call(47, 89)
+	check(korven > 2700.0 and korven - H.call(66, 14) > 1600.0, "Korven summit rises above the northern approach (%.0f m)" % korven)
+	check(valdmark > 2500.0 and valdmark - H.call(47, 83) > 1400.0, "Valdmark summit rises above the southern foothills (%.0f m)" % valdmark)
 	# flat sites stage 2 builds on
 	var flat := true
 	for p in [[62, 84], [55, 66], [52, 36], [72, 36], [86, 76]]:

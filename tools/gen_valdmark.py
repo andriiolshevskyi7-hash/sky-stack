@@ -994,6 +994,25 @@ STP_W = 8  # the mountain weight and the valleys at 1/8 of it (62.5 m)
 #     (its rim ~1.4 km east of the Citadel, the rock's top kept flat);
 #   1, 2, 3, 5 where they were tried (the southern mountains, x 82 y 86)
 STAMP_SHOW = [
+    # Korven: a high spine sweeping north-east, then a lower spur
+    # across the saddle. Leave the southern apron to the fir groves.
+    (3, 54, 11, 8.5, 2100, 15, False),
+    (2, 60, 9, 9.5, 2350, -25, False),
+    (1, 66, 8, 9, 2950, 12, True),
+    (2, 72, 7, 9, 2240, 35, True),
+    (3, 81, 10, 8, 2400, -18, True),
+    (1, 86, 7, 7, 2650, 42, False),
+    (5, 68, 15, 8, 1550, 20, True),
+    (5, 78, 16, 7, 1380, -35, False),
+    # Valdmark: two arms framing the approach to the airfield.
+    (5, 46, 80, 7, 1450, 12, False),
+    (3, 42, 85, 8, 2040, 30, True),
+    (1, 47, 89, 9, 2780, -10, False),
+    (2, 53, 92, 9, 2280, 24, True),
+    (3, 59, 94, 8, 1870, 55, False),
+    (2, 70, 91, 9, 2170, -12, False),
+    (1, 73, 87, 7, 2380, 45, True),
+    (3, 83, 88, 8, 1950, -20, False),
     (6, 91.27, 29.63, 6.5, 3100.0, 0.0, False),  # its summit on the Tooth (91, 29)
     (4, 44.8, 12.0, 7.0, 1900.0, 90.0, False),  # its cliff to the west
     (1, 77.5, 82.5, 7.5, 2600.0, 20.0, False),
