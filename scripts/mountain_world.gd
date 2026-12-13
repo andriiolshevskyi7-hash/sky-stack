@@ -81,6 +81,8 @@ var landmarks: Node3D
 const Rail := preload("res://scripts/village_rail.gd")
 const Harbour := preload("res://scripts/cold_harbour.gd")
 var harbour: Node3D
+const Capital := preload("res://scripts/valdmark_capital.gd")
+var capital: Capital
 ## the mountains from the artist's stamps (gen_valdmark.py make_stamps), all
 ## over Valdmark: their look in the terrain shader from height x to y (m)
 const STYLE_H := Vector2(520.0, 760.0)
@@ -255,6 +257,12 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(rocks)
 	if rocks != null:
 		rocks.setup(self)
+	if valdmark and capital == null:
+		capital = Capital.new()
+		capital.name = "ValdmarkCapital"
+		add_child(capital)
+	if capital != null:
+		capital.visible = valdmark
 	if valdmark and harbour == null:
 		harbour = Harbour.new()
 		harbour.name = "ColdHarbour"

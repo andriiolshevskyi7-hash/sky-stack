@@ -1088,6 +1088,11 @@ func test_free_cam(main: Node) -> void:
 	await _frames(2)
 	var gg := fc.grid()
 	check(absf(gg.x - 55.0) < 0.1 and gg.y > 66.0 and fc.pos.y > fc.ground_y() + 100.0 and fc.pitch < 0.0, "POINTS: teleport in front of the capital, looking at it (%.1f, %.1f)" % [gg.x, gg.y])
+	var city: MountainWorld.Capital = main.mountains.capital
+	check(city.is_visible_in_tree() and Vector2(city.position.x,city.position.z) == MapGrid.to_world(pts[1]["grid"],fc.half()), "capital is at the mapped city centre")
+	check(city.houses >= 120 and city.chimneys.size() == 4, "capital has residential blocks and four mill stacks")
+	check(city.triangles < 55000 and city.get_child_count() == 4, "capital uses four batches (%d static triangles)" % city.triangles)
+	check(main.mountains.forest.density(city.position.x,city.position.z) == 0.0, "forest streaming keeps the square clear")
 	fc.teleport(Vector2(34, 58))
 	var port_world: MountainWorld = main.mountains
 	check(port_world.harbour != null and port_world.harbour.is_visible_in_tree() and port_world.harbour.get_child_count() >= 10, "Cold Harbour loads its quay, ships and warehouses")
