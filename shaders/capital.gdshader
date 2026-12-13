@@ -25,6 +25,14 @@ void fragment() {
 	} else if (abs(m-0.84)<0.012) {
 		c = mix(vec3(0.43,0.46,0.58),vec3(0.72,0.76,0.87),smoothstep(0.44,1.0,UV.x));
 		c -= 0.11*(1.0-smoothstep(0.07,0.17,abs(UV.x-0.31)));
+	} else if (abs(m-0.91)<0.012) {
+		// Broken vertical seams and snow caught on shallow ledges.
+		float face = abs(n.x)>abs(n.z) ? pos.z : pos.x;
+		vec2 cell = floor(vec2(face+0.24*pos.y,pos.y)/vec2(4.0,6.0));
+		float grain = hash12(cell);
+		float seam = hash12(vec2(cell.x,floor(cell.y/4.0)));
+		c = mix(vec3(0.18,0.20,0.32),vec3(0.43,0.47,0.62),0.36*light+0.42*seam+0.22*grain);
+		if (grain+0.32*n.y>1.01) c = vec3(0.59,0.65,0.82);
 	} else if (abs(m-0.94)<0.012) {
 		float face = abs(n.x)>abs(n.z) ? pos.z : pos.x;
 		float row = floor(pos.y/5.0);

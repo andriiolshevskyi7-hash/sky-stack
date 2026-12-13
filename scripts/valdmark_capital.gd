@@ -42,6 +42,7 @@ func _ready() -> void:
 		_block(Vector3(0,1+j*3.13,493-j*4),Vector3(31,1.65,2.1),STONE)
 	_suburbs()
 	_outer_ward()
+	_infill()
 	_waterfront()
 	_groves()
 	_mills()
@@ -229,18 +230,55 @@ func _town() -> void:
 # The lower ward follows a rocky spur. Keep the two road approaches clear.
 const LIFT := 46.0
 const MASONRY := 0.94
+const CLIFF := 0.91
 const STREAM := 0.88
 const COPPER := Color("385269")
 
-func _ramparts() -> void:
-	var rim := PackedVector2Array([Vector2(-485,-375),Vector2(-507,-96),
+const RIM := [Vector2(-485,-375),Vector2(-507,-96),
 		Vector2(-502,188),Vector2(-484,344),Vector2(-402,390),Vector2(-263,413),
 		Vector2(-135,393),Vector2(-37,402),Vector2(37,402),Vector2(159,381),
 		Vector2(270,402),Vector2(401,382),Vector2(483,352),Vector2(510,264),
 		Vector2(498,90),Vector2(518,-170),Vector2(478,-358),Vector2(311,-380),
-		Vector2(101,-358),Vector2(-198,-389)])
+		Vector2(101,-358),Vector2(-198,-389)]
+
+
+# Join successive cross sections so the snow shelves wrap around corners.
+# Work in pre-lift coordinates and leave the stair opening clear.
+func _bluff(rim: PackedVector2Array) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 426
+	var last: Array[Vector3] = []
+	for k in rim.size()-1:
+		var a := rim[(8+k)%rim.size()]
+		var b := rim[(9+k)%rim.size()]
+		var steps := ceili(a.distance_to(b)/21.0)
+		for j in steps+1:
+			if j == 0 and k > 0:
+				continue
+			var p := a.lerp(b,float(j)/steps)
+			var outward := p.normalized()
+			var reach := random.randf_range(31,56)
+			# Narrow shelf between the north wall and the mill road.
+			if p.y < -340 and p.x > 230:
+				reach = 25.0
+			var lip := p + outward*random.randf_range(8,19)
+			var foot := p + outward*reach
+			var y := 2+sin(k*2.7+j*0.43)*9+random.randf_range(-6,6)
+			var row: Array[Vector3] = [
+				Vector3(p.x,y+3,p.y),
+				Vector3(lip.x,y,lip.y),
+				Vector3(foot.x,-LIFT+random.randf_range(4,16),foot.y),
+				_ground(foot+outward*12)-Vector3.UP*(LIFT+9)]
+			if not last.is_empty():
+				mass.quad(last[0],last[1],row[1],row[0],SNOW,mass.ROOF)
+				mass.quad(last[1],last[2],row[2],row[1],STONE,CLIFF)
+				mass.quad(last[2],last[3],row[3],row[2],SNOW,mass.ROOF)
+			last = row
+
+
+func _ramparts() -> void:
+	var rim := PackedVector2Array(RIM)
+	_bluff(rim)
 	for i in rim.size():
 		var a := Vector3(rim[i-1].x,30,rim[i-1].y)
 		var b := Vector3(rim[i].x,30,rim[i].y)
@@ -257,8 +295,6 @@ func _ramparts() -> void:
 			var p := a.lerp(b,float(j)/count)
 			mass.box(p+down,Vector3(5,22+LIFT/2,6),STONE,MASONRY)
 			_block(p+up*2,Vector3(5,2,6),STONE)
-			var toe := p + p.normalized()*7 + down
-			mass.cyl(toe,random.randf_range(14,26),random.randf_range(21,51),6,DARK,MASONRY,SNOW,mass.ROOF,5)
 		if i in [3,5,9,12,15]:
 			mass.cyl(b+down,17,60+LIFT,8,STONE,MASONRY,SNOW,mass.ROOF)
 			mass.cyl(b+Vector3.UP*18,19,3,8,DARK,mass.PLAIN,SNOW,mass.ROOF)
@@ -323,6 +359,33 @@ func _outer_ward() -> void:
 			_house(p,10,19,2+j%2,PLASTER[j%5])
 
 
+# Fill gaps beside existing streets with narrow cottages in small groups.
+func _infill() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 871
+	var added := 0
+	for attempt in 1300:
+		var path := streets[random.randi_range(0,streets.size()-1)]
+		var i := random.randi_range(1,path.size()-1)
+		var along := path[i-1].direction_to(path[i])
+		var centre := path[i].lerp(path[i-1],random.randf())
+		var side := 1 if random.randf()<0.5 else -1
+		centre += along.orthogonal()*side*random.randf_range(45,133)
+		for j in 3:
+			var p := centre+along*(j*53)+along.orthogonal()*random.randf_range(-9,9)
+			var w := random.randf_range(12,18)
+			var d := random.randf_range(11,16)
+			var r := Vector2(w+2,d+3).length()
+			if not _fits(p,r):
+				continue
+			lots.append(Vector3(p.x,r,p.y))
+			var yaw := -along.angle()+random.randf_range(-0.25,0.25)
+			_house(_ground(p)-Vector3.UP*5,w,d,random.randi_range(1,2),PLASTER[random.randi_range(0,4)],yaw)
+			added += 1
+			if added == 62:
+				return
+
+
 func _ground(p: Vector2) -> Vector3:
 	var h: float = get_parent().height(position.x+p.x,position.z+p.y)
 	return Vector3(p.x,h-position.y+0.85,p.y)
@@ -366,8 +429,8 @@ func _suburbs() -> void:
 		Vector2(-623,-210),Vector2(-537,-564),Vector2(-230,-688),Vector2(180,-590),
 		Vector2(294,-443),Vector2(403,-429),Vector2(557,-422),Vector2(610,-324),Vector2(686,32),Vector2(579,381),
 		Vector2(404,571),Vector2(198,527)],true)
-	_street([Vector2(-955,660),Vector2(-625,490),Vector2(-359,454),Vector2(-85,535),Vector2(0,564),Vector2(315,767),Vector2(807,664)],false)
-	_street([Vector2(-916,-395),Vector2(-623,-210),Vector2(-535,95),Vector2(-625,490)],false)
+	_street([Vector2(-955,660),Vector2(-625,490),Vector2(-359,498),Vector2(-85,535),Vector2(0,564),Vector2(315,767),Vector2(807,664)],false)
+	_street([Vector2(-916,-395),Vector2(-623,-210),Vector2(-597,95),Vector2(-625,490)],false)
 	_street([Vector2(0,489),Vector2(0,564),Vector2(-105,794),Vector2(-180,945)],false)
 	_street([Vector2(579,381),Vector2(820,229),Vector2(772,-177),Vector2(620,-455)],false)
 	_street([Vector2(-537,-564),Vector2(-200,-472),Vector2(180,-590),Vector2(332,-609)],false)
@@ -400,7 +463,7 @@ func _suburbs() -> void:
 func _fits(p: Vector2, r: float) -> bool:
 	if absf(p.x)>948 or p.y>885 or p.y < -1180:
 		return false
-	if Rect2(-500,-402,1000,812).grow(r).has_point(p) or Rect2(330,-815,545,360).grow(r).has_point(p):
+	if Rect2(-576,-459,1164,942).grow(r).has_point(p) or Rect2(330,-815,545,360).grow(r).has_point(p):
 		return false
 	if Rect2(-35,390,70,100).grow(r).has_point(p):
 		return false
