@@ -42,8 +42,15 @@ func build(p_mw: MountainWorld) -> void:
 	if not mw.valdmark:
 		built = true
 		return
+	var roads := PackedVector4Array()
 	for s: Dictionary in SITES:
-		sites.append(_build_site(s))
+		var site := _build_site(s)
+		sites.append(site)
+		if s["type"] != "pont":
+			var c: Vector2 = site["center"]
+			var d: Vector2 = site["dir"]
+			roads.append(Vector4(c.x, c.y, d.x, d.y))
+	mw.tmat.set_shader_parameter("siver_roads", roads)
 	built = true
 
 
@@ -63,7 +70,7 @@ func is_ruined(i: int) -> bool:
 func deck_point(i: int) -> Vector3:
 	var s: Dictionary = sites[i]
 	var c: Vector2 = s["center"]
-	return Vector3(c.x, MountainWorld.WATER_Y + BridgeKit.deck_y(String(SITES[i]["type"])), c.y)
+	return Vector3(c.x, float(s["deck"]), c.y)
 
 
 # ---------------------------------------------------------------- the site
@@ -73,7 +80,7 @@ func deck_point(i: int) -> Vector3:
 ## there].
 func _crossing(grid: Vector2) -> Array:
 	var p := Vector2(-32000.0 + grid.x * 640.0, -32000.0 + grid.y * 640.0)
-	var wy := MountainWorld.WATER_Y
+	var wy := mw.water_level(p.x)
 	var c0 := p
 	var best := INF
 	for ix in range(-22, 23):
@@ -110,7 +117,7 @@ func _crossing(grid: Vector2) -> Array:
 
 func _to_bank(c: Vector2, u: Vector2) -> float:
 	var r := 0.0
-	while r < 2500.0 and mw.height_raw(c.x + u.x * r, c.y + u.y * r) < MountainWorld.WATER_Y + 1.0:
+	while r < 2500.0 and mw.height_raw(c.x + u.x * r, c.y + u.y * r) < mw.water_level(c.x) + 1.0:
 		r += 8.0
 	return r
 
@@ -121,12 +128,17 @@ func _build_site(s: Dictionary) -> Dictionary:
 	var c: Vector2 = cr[0]
 	var d: Vector2 = cr[1]
 	var span: float = cr[2]
-	var n := BridgeKit.units_for(type, span + 16.0)
-	var length := BridgeKit.length(type, n)
+	var wide := 1.0 if type == "pont" else 1.55
+	var deck := BridgeKit.deck_y(type) if type == "pont" else 35.0
+	var n := BridgeKit.units_for(type, (span + 16.0) / wide)
+	# Extend the abutments to the crest instead of filling the slope.
+	if type != "pont":
+		wide = maxf(wide, (span + 100.0) / BridgeKit.length(type, n))
+	var length := BridgeKit.length(type, n) * wide
 	var node := Node3D.new()
 	node.name = String(s["name"]).capitalize() + "Bridge"
 	var xa := Vector3(d.x, 0.0, d.y)
-	node.transform = Transform3D(Basis(xa, Vector3.UP, xa.cross(Vector3.UP)), Vector3(c.x, MountainWorld.WATER_Y, c.y))
+	node.transform = Transform3D(Basis(xa, Vector3.UP, xa.cross(Vector3.UP)), Vector3(c.x, mw.water_level(c.x), c.y))
 	add_child(node)
 	var mat := BridgeKit.material(type)
 	var whole := Node3D.new()
@@ -146,6 +158,7 @@ func _build_site(s: Dictionary) -> Dictionary:
 		for k in 2:
 			var m := BridgeKit.mesh(type, n, -1 if k == 0 else ri, l)
 			var mi := MeshInstance3D.new()
+			mi.scale = Vector3(wide, deck / BridgeKit.deck_y(type), wide)
 			mi.mesh = m
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -156,21 +169,21 @@ func _build_site(s: Dictionary) -> Dictionary:
 				tris[l] += m.surface_get_array_len(0) / 3
 	# the approaches: embankments, a barrier and a booth at each end, the
 	# AA on the south one
-	var ends := _approaches(node, type, length)
+	var ends := _approaches(node, type, length, deck, wide)
 	for e in 2:
-		_props(node, type, ends[e], e == 1)
+		_props(node, type, ends[e], e == 1, wide)
 	return {"node": node, "whole": whole, "ruined": ruined, "center": c, "dir": d, "span": span,
-		"units": n, "len": length}
+		"deck": node.position.y + deck, "units": n, "len": length}
 
 
 ## The embankments from the bridge's ends down to the ground: one mesh
 ## (bridge-local); returns where each ends (local x, -x end first).
-func _approaches(node: Node3D, type: String, length: float) -> Array:
+func _approaches(node: Node3D, type: String, length: float, yr: float, wide: float) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var yr := BridgeKit.deck_y(type)
-	var hw := BridgeKit.width(type) * 0.5 - 0.4
+	var hw := BridgeKit.width(type) * wide * 0.5 - 0.4
 	var ends := []
+	var made_ramp := false
 	for sgn: float in [-1.0, 1.0]:
 		var x := sgn * length * 0.5
 		var prev := []
@@ -189,8 +202,11 @@ func _approaches(node: Node3D, type: String, length: float) -> Array:
 		# (the last bit down to the ground)
 		var lx2 := x + sgn * s
 		if prev.size() > 0:
+			made_ramp = true
 			_ramp_seg(st, prev, [lx2, _ground(node, lx2, 0.0) + 0.1, _ground(node, lx2, 0.0)], hw)
 		ends.append(lx2)
+	if not made_ramp:
+		return ends
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = BridgeKit.material(type)
@@ -203,7 +219,7 @@ func _approaches(node: Node3D, type: String, length: float) -> Array:
 ## The ground's height (bridge-local y) at local (x, z).
 func _ground(node: Node3D, x: float, z: float) -> float:
 	var w := node.transform * Vector3(x, 0.0, z)
-	return mw.height(w.x, w.z) - MountainWorld.WATER_Y
+	return mw.height(w.x, w.z) - node.position.y
 
 
 ## One stretch of embankment between two cross-sections [x, top, ground].
@@ -230,9 +246,9 @@ func _q(st: SurfaceTool, p: Array, col: Color, uv: Array = []) -> void:
 
 ## A barrier across the road and the guard booth beside it at the end
 ## `x` (local); on the south end also two AA positions.
-func _props(node: Node3D, type: String, x: float, south: bool) -> void:
+func _props(node: Node3D, type: String, x: float, south: bool, wide: float) -> void:
 	var sgn := signf(x)
-	var w := BridgeKit.width(type)
+	var w := BridgeKit.width(type) * wide
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# the barrier: the sheet's drawing, its arm across the road

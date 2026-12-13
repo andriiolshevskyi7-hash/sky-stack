@@ -9,7 +9,6 @@ render_mode unshaded;
 
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform float size = 36000.0;
-uniform float water_y = 60.0;
 // The Valdmark map's feature map: r = distance to the river's centre / 10 m,
 // g = its half width / 4 m, b = open water (0 = frozen solid)
 uniform bool has_feat = false;
@@ -78,7 +77,7 @@ void fragment() {
 	vec3 rr = reflect(-vv, wn);
 	rr.y = abs(rr.y) + 0.004;
 	vec3 c = mix(body, mix(sky_refl(rr), palc(P_WATER + 2), 0.3), F * 0.8);
-	float depth = water_y - texture(hmap, wpos.xz / size + 0.5).r;
+	float depth = wpos.y - texture(hmap, wpos.xz / size + 0.5).r;
 	// open sea (deep water): steel blue-grey, a little lighter than the
 	// river, with slow swell bands; the river stays dark
 	float sea = smoothstep(60.0, 160.0, depth);
@@ -104,7 +103,7 @@ void fragment() {
 	// its edge wandering - no oval)
 	float fl_t = 1.0;
 	if (has_feat) {
-		float ow = open_w * (0.55 + 0.9 * vn2(wpos.xz / 650.0));
+		float ow = max(open_w, rw * 0.32) * (0.55 + 0.9 * vn2(wpos.xz / 650.0));
 		fl_t = smoothstep(0.1, 2.6, dc / max(ow, 1.0));
 		// more open patches along the whole river (not one oval), and the
 		// solid ice breaking up into packed floes at its edge
@@ -137,15 +136,16 @@ void fragment() {
 	// a floe gets under ~2 pixels, the water's average with them
 	if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0 && fl_t < 1.0) {
 		float k = fl_t; // 0 open water .. 1 solid ice
-		float big = vn2(wpos.xz / 900.0);
-		float cb = 95.0 + 60.0 * big;
-		float cs = 28.0 + 12.0 * vn2(wpos.xz / 500.0 + 4.0);
-		vec2 wp = wpos.xz + 60.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0));
-		vec2 fb = floes(wp, cb, mix(0.45, 0.95, k), mix(0.16, 0.03, k));
+		// Fixed world-space cells keep floes compact far from the origin.
+		float cb = 78.0;
+		float cs = 26.0;
+		vec2 wp = wpos.xz + 23.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0));
+		wp += 3.0 * (vn2(floor(wpos.xz / 2.0) / 5.0) - 0.5);
+		vec2 fb = floes(wp, cb, mix(0.59, 0.98, k), mix(0.11, 0.02, k));
 		vec2 fs = floes(wp + 37.0, cs, mix(0.5, 0.85, k), mix(0.22, 0.06, k));
 		// (each size faded to its own average once under ~2 pixels: the
 		// big floes still read from high up)
-		float far_b = smoothstep(cb * 0.06, cb * 0.16, px);
+		float far_b = smoothstep(cb * 0.12, cb * 0.38, px);
 		float far_s = smoothstep(cs * 0.12, cs * 0.3, px);
 		float on_b = mix(fb.x, mix(0.3, 0.8, k), far_b);
 		float on_s = mix(fs.x, mix(0.2, 0.6, k), far_s);
@@ -157,6 +157,16 @@ void fragment() {
 	}
 	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
 	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));
+	if (has_feat) {
+		// Broken bands of reflected sunset, with a bright lip on the ice.
+		float low = smoothstep(0.0, 0.055, sun_dir.y) * (1.0 - smoothstep(0.15, 0.38, sun_dir.y));
+		float glint = dot(normalize(dv.xz), normalize(sun_dir.xz));
+		float trail = smoothstep(0.945, 1.0, glint + 0.019 * (hash12(floor(wpos.xz / vec2(3.0, 12.0))) - 0.5));
+		c = mix(c, vec3(1.0, 0.72, 0.54), low * trail * 0.92 * (1.0 - overcast));
+		lit_ice *= 0.79 + 0.24 * texture(tex_ice, wpos.xz / ICE_TILE).r;
+		lit_ice = mix(lit_ice, vec3(1.0, 0.77, 0.68), 0.42 * low * trail * (1.0 - overcast));
+		lit_ice += vec3(0.15, 0.14, 0.15) * min(1.0, fwidth(ice));
+	}
 	c = mix(c, lit_ice, ice);
 	// the haze by the depth along the view (its steps in straight bands
 	// across the water, as a painted sea: the screen's tone steps, post

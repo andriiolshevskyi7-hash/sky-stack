@@ -1018,6 +1018,20 @@ func test_free_cam(main: Node) -> void:
 		for i in br.sites.size():
 			var s: Dictionary = br.sites[i]
 			spans.append(int(s["span"]))
+			var deck := br.deck_point(i)
+			var surface := br.mw.height(deck.x, deck.z)
+			var base: Node3D = s["node"]
+			check(is_equal_approx(surface, base.position.y) and br.mw.is_water(deck.x, deck.z),
+				"bridge %d stands at the rendered water level" % i)
+			if i < 3:
+				check(surface < MountainWorld.WATER_Y and deck.y < 75.0,
+					"fixed bridge %d crosses a lowered river at floodplain height" % i)
+				for side in [-1, 1]:
+					var end := base.transform * Vector3(side * float(s["len"]) * 0.5, 0, 0)
+					var bank := br.mw.height(end.x, end.z)
+					check(absf(deck.y - bank) < 6.0, "bridge %d meets bank %d within six metres (%.1f)" % [i, side, bank])
+			else:
+				check(is_equal_approx(surface, MountainWorld.WATER_Y), "pontoon retains its original waterline")
 			# (the river's necks: ~500 m at the bridges, ~600 m the pontoon)
 			var lim := Vector2(420, 760) if i == 3 else Vector2(350, 650)
 			spans_ok = spans_ok and float(s["span"]) > lim.x and float(s["span"]) < lim.y and float(s["len"]) > float(s["span"])

@@ -140,11 +140,14 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		size = VALDMARK_SIZE
 		hn = VALDMARK_HN
 		var img: Image = load(VALDMARK_HEIGHT)
-		ht = ImageTexture.create_from_image(img)
-		height_tex = ht
 		var cpu := img.duplicate() as Image
 		cpu.convert(Image.FORMAT_RF)
 		hmap = cpu.get_data().to_float32_array()
+		_carve_siver()
+		img = Image.create_from_data(hn, hn, false, Image.FORMAT_RF, hmap.to_byte_array())
+		img.convert(Image.FORMAT_RH)
+		ht = ImageTexture.create_from_image(img)
+		height_tex = ht
 		feat_tex = ImageTexture.create_from_image(load(VALDMARK_FEAT))
 		trees_img = load(VALDMARK_TREES)
 		trees_tex = ImageTexture.create_from_image(trees_img)
@@ -189,9 +192,6 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(terrain)
 		water = MeshInstance3D.new()
 		water.name = "River"
-		var wm := PlaneMesh.new()
-		wm.size = Vector2(SIZE, SIZE)
-		water.mesh = wm
 		water.position.y = WATER_Y
 		var wmat := ShaderMaterial.new()
 		wmat.shader = preload("res://shaders/mountain_water.gdshader")
@@ -219,14 +219,13 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)
 	wm.set_shader_parameter("size", size)
-	wm.set_shader_parameter("water_y", WATER_Y)
 	wm.set_shader_parameter("has_feat", valdmark)
 	wm.set_shader_parameter("feat", feat_tex)
 	if valdmark:
 		wm.set_shader_parameter("tex_ice", pixel_texture("res://assets/terrain/tex/tex_ice.png"))
 		# MAP_SPEC 14, 15 (tools/gen_valdmark.py ICE_FIELDS), grid cells of 640 m
 		wm.set_shader_parameter("ice_fields", Vector4(-32000.0 + 72.0 * 640.0, -32000.0 + 51.5 * 640.0, -32000.0 + 43.0 * 640.0, -32000.0 + 49.5 * 640.0))
-	(water.mesh as PlaneMesh).size = Vector2(size, size)
+	water.mesh = _water_mesh()
 	terrain.visible = not valdmark
 	if valdmark and rings.is_empty():
 		_build_rings()
@@ -496,6 +495,50 @@ func grove(x: float, z: float) -> float:
 	return lerpf(lerpf(groves[i], groves[i + 1], fx), lerpf(groves[i + GROVES_N], groves[i + GROVES_N + 1], fx), fy) / 255.0
 
 
+const SIVER_CROSSINGS := [0.0, 9600.0, 19200.0]
+
+
+func water_level(x: float) -> float:
+	if not valdmark:
+		return WATER_Y
+	# Lower the Siver at the three fixed crossings. Keep the pontoon,
+	# landing fields and estuary at their authored elevations.
+	var drop := 0.0
+	for center: float in SIVER_CROSSINGS:
+		var dx := absf(x - center)
+		if dx < 3350.0:
+			drop = 24.0 * (1.0 - smoothstep(900.0, 3350.0, dx))
+			break
+	return WATER_Y - drop
+
+
+func _carve_siver() -> void:
+	var step := size / hn
+	for col in hn:
+		var x := (col + 0.5) * step - size * 0.5
+		var drop := WATER_Y - water_level(x)
+		if drop == 0.0:
+			continue
+		for row in range(hn / 2 - 180, hn / 2 + 180):
+			var i := row * hn + col
+			# Keep the submerged profile and cut a narrow face below the snow.
+			hmap[i] -= drop * (1.0 - smoothstep(WATER_Y, WATER_Y + 6.0, hmap[i]))
+
+
+func _water_mesh() -> ArrayMesh:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(size, size)
+	plane.subdivide_width = 799 if valdmark else 0
+	var arrays := plane.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in points.size():
+		points[i].y = water_level(points[i].x) - WATER_Y
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 ## Ground height under a world point (bilinear, like the GPU).
 func height(x: float, z: float) -> float:
 	if hmap.is_empty():
@@ -510,12 +553,12 @@ func height(x: float, z: float) -> float:
 	var b := hmap[y0 * hn + x0 + 1]
 	var c := hmap[(y0 + 1) * hn + x0]
 	var d := hmap[(y0 + 1) * hn + x0 + 1]
-	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy) + detail_res(x, z), WATER_Y)
+	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy) + detail_res(x, z), water_level(x))
 
 
 ## Is this point open water (sea or river)?
 func is_water(x: float, z: float) -> bool:
-	return height_raw(x, z) < WATER_Y
+	return height_raw(x, z) < water_level(x)
 
 
 ## Height without the water clamp (the sea floor under the sea).

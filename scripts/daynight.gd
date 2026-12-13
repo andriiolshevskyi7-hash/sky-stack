@@ -111,7 +111,11 @@ var amb_color := Color.WHITE
 
 ## World direction towards the sun.
 func sun_dir() -> Vector3:
-	return Vector3(-0.55, maxf(sun_elevation(), -0.25) * 0.95 + 0.01, -0.8).normalized()
+	var direction := Vector3(-0.55, maxf(sun_elevation(), -0.25) * 0.95 + 0.01, -0.8)
+	# The evening sun sets downstream along the Siver.
+	if pixel_sky:
+		direction = direction.rotated(Vector3.UP, smoothstep(0.52, 0.72, fposmod(t, 1.0)) * 1.17)
+	return direction.normalized()
 
 
 ## The pixel sky's grading (sky.gdshader, pixel_style): no glare, calmer

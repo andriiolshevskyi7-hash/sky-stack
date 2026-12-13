@@ -13,6 +13,7 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 
+uniform vec4 siver_roads[3]; // crossing centre and road direction
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
 uniform float size = 24000.0;
@@ -260,6 +261,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// A broad, oblique rock grain on peaks rather than upright joints.
 	if (cliff_zone < 0.01) wall_uv = rot2(wall_uv, 0.67);
 	float sheer = cliff_zone * (1.0 - smoothstep(0.24, 0.65, nb.y));
+	float bank = (1.0 - smoothstep(72.0, 77.0, h)) * (1.0 - smoothstep(3000.0, 4200.0, abs(w.z))) * step(-3350.0, w.x);
+	sheer = max(sheer, bank * (1.0 - smoothstep(0.82, 0.985, nb.y)));
 	float bedding = 0.0;
 	if (sheer > 0.0) {
 		bedding = 0.21 * sin(wall_uv.x * 4.7 + wall_uv.y * 0.82)
@@ -464,6 +467,19 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
+	}
+	// Wheel ruts in packed snow. Use the actual crossing axes.
+	if (bank > 0.0 && h > 67.0 && px < 12.0) {
+		for (int i = 0; i < 3; i++) {
+			vec4 road = siver_roads[i];
+			vec2 delta = w.xz - road.xy;
+			float along = abs(dot(delta, road.zw));
+			float lateral = abs(dot(delta, vec2(road.w, -road.z)));
+			float fade = smoothstep(235.0, 275.0, along) * (1.0 - smoothstep(620.0, 940.0, along));
+			float rut = 1.0 - smoothstep(1.0, max(2.0, px), abs(lateral - 6.0));
+			float track = 1.0 - smoothstep(14.0, 18.0, lateral);
+			col *= 1.0 - fade * (track * 0.18 + rut * 0.27);
+		}
 	}
 	// a darker edge where the ground turns away from the eye (ridge lines
 	// against what lies behind them): the palette's contour

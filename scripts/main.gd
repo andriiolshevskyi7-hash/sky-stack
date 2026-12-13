@@ -357,6 +357,8 @@ func _parse_args() -> void:
 			pixel_h_override = int(a.substr(7))
 			if state == State.FREECAM:
 				set_world_style(world_map.current())
+		elif a.begins_with("--fcchase=") and state == State.FREECAM and _shot_path != "":
+			_fc_plane_at.call_deferred(clampf(float(a.substr(10)), 35.0, 300.0), true)
 		elif a == "--fcchase" and state == State.FREECAM and _shot_path != "":
 			_fc_plane_at.call_deferred(74.0, true)
 		elif a.begins_with("--fcplane="):
