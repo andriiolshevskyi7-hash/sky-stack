@@ -48,6 +48,13 @@ preset* stores the numbers and copies them as `flight_tuning.cfg` text to the
 clipboard; *Apply for the whole game* keeps them (user://flight_tuning.cfg,
 read over the shipped file at every start); leaving without it restores them.
 
+**Summer Harbour study** (debug builds). Hold the title and select
+*Summer Harbour* to fly over the port, or run `godot --path . -- --free=harbour`.
+For a still view, use Free Camera → Points → Cold Harbour in daylight.
+The painted sky, summer colours and higher resolution fade or switch back
+to the winter settings as you leave the bay. Night and overcast keep the
+winter look. The higher resolution respects the graphics quality cap.
+
 ## Download & install the APK (from GitHub Actions)
 
 Every push to any branch builds a debug APK.

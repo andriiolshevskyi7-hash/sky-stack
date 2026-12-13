@@ -205,6 +205,22 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 
 // screenshots: the sky (and what lies on it) in pure magenta, a mask for
 // the palette check (--skymask)
+global uniform float harbour_summer;
+uniform sampler2D summer_sky : filter_linear, repeat_disable;
+
+// Overlap the two edges of the panorama to avoid a mirrored cloud seam.
+vec3 coastal_sky(vec3 d) {
+	float angle = atan(d.x, -d.z + 0.00001);
+	float u = 0.9 * fract(0.64 - angle * 1.5 / PI);
+	float v = clamp(1.0 - d.y * 1.9, 0.0, 1.0);
+	vec3 sky_color = texture(summer_sky, vec2(u, v)).rgb;
+	if (u < 0.1) {
+		vec3 edge = texture(summer_sky, vec2(u + 0.9, v)).rgb;
+		sky_color = mix(edge, sky_color, smoothstep(0.0, 0.1, u));
+	}
+	return mix(sky_color, vec3(0.025,0.27,0.72), 1.0 - smoothstep(0.0,0.13,v));
+}
+
 uniform bool mask_sky = false;
 
 void sky() {
@@ -227,6 +243,7 @@ void sky() {
 			float m = dot(d, normalize(moon_dir));
 			if (m > 0.9988) c = mix(c, vec3(0.9, 0.92, 1.0), dark);
 		}
+		if (harbour_summer > 0.0) c = mix(c, coastal_sky(d), harbour_summer);
 		COLOR = mask_sky ? vec3(1.0, 0.0, 1.0) : c;
 	} else {
 	vec3 sun_i = vec3(1.0) * sun_amount;

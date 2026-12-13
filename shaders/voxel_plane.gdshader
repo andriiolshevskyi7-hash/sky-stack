@@ -9,6 +9,7 @@ render_mode unshaded, cull_back;
 #include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform vec3 pal[16];
+uniform bool valdmark_paint = false;
 uniform float flash = 0.0;
 // readability (config/flight_tuning.cfg [plane_look]): sky fill, sun, rim
 global uniform float plane_ambient;
@@ -35,6 +36,10 @@ void vertex() {
 void fragment() {
 	int m = int(mat_id + 0.5);
 	vec3 alb = pal[m] * COLOR.rgb;
+	if (valdmark_paint && harbour_summer > 0.0 && (m == 0 || m == 1 || m == 15)) {
+		vec3 paint = m == 0 ? vec3(0.44,0.48,0.18) : vec3(0.88,0.76,0.46);
+		alb = mix(alb, paint * COLOR.rgb, harbour_summer);
+	}
 	float ao = COLOR.a;
 	vec3 n = normalize(mix(normalize(wn), fnrm, 0.1));
 	vec3 v = normalize(cam_pos - wpos);

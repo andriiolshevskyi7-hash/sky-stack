@@ -159,6 +159,8 @@ void fragment() {
 	// Broken ice at the edges of the liman. Leave the berths clear.
 	vec2 port = wpos.xz - vec2(-10240.0, 5120.0);
 	float bay = has_feat ? 1.0 - smoothstep(860.0, 1680.0, length(port)) : 0.0;
+	float hull_shadow = 0.0;
+	float reef_foam = 0.0;
 	float frost = 0.0;
 	if (bay > 0.0) {
 		// Broken contact shadows and foam around the two stationary hulls.
@@ -186,6 +188,8 @@ void fragment() {
 		float wash = 1.0 - smoothstep(0.0, 9.0, abs(reef - 63.0 - 8.0 * chop));
 		c += vec3(0.5, 0.57, 0.68) * wash * step(0.43, chop) * (1.0 - night);
 		float shadow = 1.0 - smoothstep(0.0, 21.0, nearest + chop * 6.0);
+		hull_shadow = shadow;
+		reef_foam = wash * step(0.43, chop);
 		c *= 1.0 - 0.52 * shadow;
 		c += vec3(0.47, 0.56, 0.68) * step(0.54, chop) * (1.0 - smoothstep(0.8, 4.8, abs(nearest))) * (1.0 - night);
 	}
@@ -226,6 +230,20 @@ void fragment() {
 		c = mix(c, channel, bay * (1.0-night) * (0.4 + overcast * 0.24));
 	}
 	c = mix(c, lit_ice, ice);
+	if (harbour_summer > 0.0) {
+		float shoal = 1.0 - smoothstep(1.0, 32.0, depth);
+		shoal *= 0.28 + 0.72 * vn2(port / 120.0);
+		float surf = vn2(port / vec2(12.0, 3.2) + TIME*vec2(0.13,0.25));
+		vec3 blue = mix(vec3(0.015,0.47,0.68), vec3(0.02,0.35,0.71), smoothstep(200.0,1550.0,dd));
+		vec3 sea_col = mix(blue, vec3(0.04,0.87,0.71), shoal);
+		sea_col += (floor(surf * 5.0) - 2.0) * vec3(0.01,0.028,0.032);
+		float foam = 1.0 - smoothstep(0.5, 2.5, depth - 3.0*surf);
+		sea_col = mix(sea_col, vec3(0.85,1.0,0.97), foam);
+		sea_col *= 1.0 - 0.55 * hull_shadow;
+		sea_col += vec3(0.56,0.68,0.69) * reef_foam;
+		c = mix(c, sea_col, harbour_summer);
+		ice *= 1.0 - harbour_summer;
+	}
 	// the haze by the depth along the view (its steps in straight bands
 	// across the water, as a painted sea: the screen's tone steps, post
 	// `tone_levels`, drew the ray-length haze as rings round the camera),
@@ -247,9 +265,10 @@ void fragment() {
 		wind.y += 4.5 * vn2(bands / vec2(24.0, 13.0));
 		float ripple = vn2(wind / vec2(5.2, 1.55));
 		float fleck = vn2(wind / vec2(1.7, 0.76) + 12.0);
-		float crest = step(0.71, ripple * 0.72 + fleck * 0.28);
+		float crest = step(0.71 + harbour_summer * 0.095, ripple * 0.72 + fleck * 0.28);
 		float soft = (floor(5.0 * ripple) - 2.0) * 0.016;
 		c += bay * (1.0 - ice) * (soft + crest * (0.103 + step(0.78, fleck)*0.12)) * vec3(0.76, 0.93, 1.0);
+		c += harbour_summer * crest * vec3(0.95,0.84,0.58) * smoothstep(0.63,0.92,fleck);
 		float dusk = max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y));
 		// Glints stretch along the sightline to the beacon and quay lamps.
 		vec2 ray = normalize(dv.xz + vec2(0.001));

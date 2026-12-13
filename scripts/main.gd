@@ -398,7 +398,7 @@ func _parse_args() -> void:
 			free_cam.ui_hidden = true
 		elif a.begins_with("--free"):
 			# screenshots: free flight (--free=panel: with the Physics panel open)
-			start_free_flight()
+			start_free_flight(a == "--free=harbour")
 			if a == "--free=panel":
 				physics_ui.press("open")
 		elif a == "--botprobe":
@@ -541,6 +541,31 @@ var pixel_h_override := 0
 var pixel_art := false
 
 
+# Daylight study around Cold Harbour. Fade back to the campaign palette
+# before the next landmark. Keep the quality cap and explicit PIX overrides.
+var _harbour_hd := false
+var _harbour_weight := -1.0
+
+func _update_harbour_style() -> void:
+	var weight := 0.0
+	if pixel_art and mountains != null and mountains.valdmark:
+		var offset := cam.global_position - MountainWorld.Harbour.ORIGIN
+		weight = 1.0 - smoothstep(2200.0, 4200.0, Vector2(offset.x, offset.z).length())
+		weight *= smoothstep(0.10, 0.36, daynight.sun_elevation()) * (1.0 - daynight.overcast)
+	if weight != _harbour_weight:
+		_harbour_weight = weight
+		RenderingServer.global_shader_parameter_set("harbour_summer", weight)
+		if weight > 0.0 and sky_mat.get_shader_parameter("summer_sky") == null:
+			sky_mat.set_shader_parameter("summer_sky", load("res://assets/style/harbour_sky.png"))
+	# Hysteresis prevents viewport reallocations near the boundary.
+	var hd := weight > (0.25 if _harbour_hd else 0.55) and pixel_h_override <= 0
+	if hd != _harbour_hd:
+		_harbour_hd = hd
+		var def: Dictionary = world_map.current()
+		var height := pixel_h_override if pixel_h_override > 0 else int(def.get("pixel_h", 0))
+		pv.set_style(720 if hd else height, 2 if hd else int(def.get("msaa", 4)))
+
+
 ## The concept style's trims (PROMPT_ART_DIRECTION 5.4: the free camera's
 ## sliders, kept in the settings as "art"): brightness, saturation,
 ## contrast, warmth, the contour's strength, the concepts' grading.
@@ -601,6 +626,7 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
+	_harbour_hd = false
 	pv.set_style(int(def.get("pixel_h", 0)) if pixel_h_override <= 0 or not mt else pixel_h_override, int(def.get("msaa", 4)))
 	# colour steps of the post pass: few on the painted mountain maps, many
 	# (fine steps, no rings across the sky) on the pixel-art Valdmark
@@ -839,6 +865,7 @@ func _process(delta: float) -> void:
 	clouds.opacity = lerpf(clouds.opacity, 1.0, 1.0 - exp(-delta * 3.0))
 	clouds.mat.set_shader_parameter("near_fade", 260.0)
 	fx.clear_columns_far(cam.focus, 900.0)
+	_update_harbour_style()
 	daynight.focus = gf
 	daynight.cam_alt = cam.global_position.y
 	RenderingServer.global_shader_parameter_set("px_angle", 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / float(maxi(pv.low.y, 1)))
@@ -941,6 +968,7 @@ func _open_dev_menu() -> void:
 	Sfx.play("ui")
 	menu.open("DEV_TITLE", "", [
 		["DEV_FREECAM", start_free_cam],
+		["DEV_HARBOUR", start_free_flight.bind(true)],
 		["BACK", _to_title],
 	])
 
@@ -1683,7 +1711,7 @@ func _on_jet_died() -> void:
 ## mountains, no mission, no enemies (target bots on request), the
 ## «ФІЗИКА» panel and the live data box. Changes made there last until
 ## the flight ends, unless «Застосувати для всієї гри».
-func start_free_flight() -> void:
+func start_free_flight(harbour := false) -> void:
 	menu.close()
 	campaign_ui.close()
 	campaign.stop()
@@ -1725,7 +1753,13 @@ func start_free_flight() -> void:
 	_ensure_airfield()
 	var home := Airfield.home_for(mountains)
 	var sp := Vector3(home.x, mountains.height(home.x, home.y) + 700.0, home.y)
-	_spawn_player(sp, sp + Vector3(0, 0, -1000))
+	var heading := Vector3.FORWARD
+	if harbour:
+		daynight.t = 0.4
+		sp = MountainWorld.Harbour.ORIGIN + Vector3(-51, 0, 474)
+		sp.y = mountains.height(sp.x, sp.z) + 145.0
+		heading = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(-31.0))
+	_spawn_player(sp, sp + heading * 1000.0)
 	state = State.PLAY
 	controls.reset()
 	controls.enabled = true

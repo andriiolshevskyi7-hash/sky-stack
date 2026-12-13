@@ -122,7 +122,7 @@ func teleport(g: Vector2) -> void:
 		if g == Vector2(55, 66):
 			_frame_site(Vector2(55.92, 67.63), 407.0, 27.0, -15.0)
 		elif g == Vector2(34, 58):
-			_frame_site(Vector2(33.92, 58.74), 175.0, -31.0, -14.0)
+			_frame_site(Vector2(33.92, 58.74), 126.0, -31.0, -6.0)
 		elif g == Vector2(40, 12):
 			_frame_site(Vector2(40.37, 13.43), 300.0, 32.0, -8.0)
 		elif g == Vector2(62, 21):

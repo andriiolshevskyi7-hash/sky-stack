@@ -174,7 +174,7 @@ void fragment() {
 	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, st_sat);
 	c = (c - 0.45) * (1.0 + st_contrast) + 0.45;
 	c += vec3(0.06, 0.01, -0.06) * st_warm;
-	if (tone_levels > 0.5) {
+	if (tone_levels > 0.5 && harbour_summer < 0.5) {
 		float tl = dot(c, vec3(0.299, 0.587, 0.114));
 		c = mix(vec3(tl), c, tone_sat);
 		c = clamp(c, 0.0, 1.0);

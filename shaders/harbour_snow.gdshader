@@ -13,7 +13,7 @@ void vertex() {
 	size *= smoothstep(0.0, 4.0, p.y - MODEL_MATRIX[3].y);
 	size *= 1.0 - smoothstep(520.0, 780.0, distance(p, MODEL_MATRIX[3].xyz));
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], vec4(p, 1.0));
-	VERTEX.xy *= vec2(size, size * 1.5);
+	VERTEX.xy *= vec2(size, size * 1.5) * (1.0 - harbour_summer);
 }
 
 void fragment() {

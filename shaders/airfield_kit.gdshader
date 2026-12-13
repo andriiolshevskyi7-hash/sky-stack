@@ -260,5 +260,23 @@ void fragment() {
 		col = vec3(0.52,0.56,0.69) * (0.82 + grit * 0.24 - track * 0.29 + bank * 0.52);
 		col *= 1.0 - 0.76 * night;
 	}
+	if (port_lights && harbour_summer > 0.0) {
+		vec3 paint = base * vec3(1.32,1.19,1.02);
+		if (n.y > 0.45 && wpos.y > 84.0 && m < 0.95) paint = vec3(0.91,0.27,0.13);
+		if (m > 0.45 && m < 0.65) paint = vec3(0.10,0.42,0.61);
+		if (abs(m-0.84) < 0.008) paint = vec3(0.62,0.55,0.43);
+		// Timber pier decks, limestone quays, and the beacon's red cap.
+		if (n.y > 0.8 && wpos.y < 77.0 && abs(m-0.8) < 0.01)
+			paint = wpos.x < -9795.0 ? vec3(0.69,0.46,0.29) : vec3(0.72,0.67,0.57);
+		float beacon_dist = distance(wpos.xz, vec2(-10116.0,4695.0));
+		if (beacon_dist < 85.0 && wpos.y < 81.0 && n.y > 0.4)
+			paint = mix(vec3(0.73,0.64,0.50),vec3(0.34,0.57,0.16),step(0.56,vn(wpos.xz/7.0)));
+		if (beacon_dist < 16.0) {
+			if (wpos.y >= 130.0 || (wpos.y > 101.0 && wpos.y < 109.0)) paint = vec3(0.98,0.14,0.065);
+		}
+		if (m < 0.075 && dr.a > 0.75) paint *= dr.rgb;
+		vec3 cel = paint * mix(vec3(0.46,0.63,0.80),vec3(1.1,1.06,0.95),b*0.5);
+		col = mix(col, cel, harbour_summer * 0.86);
+	}
 	ALBEDO = fogged(col, wpos);
 }

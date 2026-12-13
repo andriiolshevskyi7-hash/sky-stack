@@ -474,6 +474,18 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		if (value > 0.62 || cap > 0.55) slate = tone(P_SNOW, 0.8 + b * 0.65);
 		col = mix(col, slate, river_face * (1.0 - smoothstep(2.0, 6.0, pxg)));
 	}
+	// Broad cel-lit meadows and sandstone shelves below the snow line.
+	float summer = harbour_summer * (1.0 - smoothstep(680.0, 1150.0, h));
+	if (summer > 0.0) {
+		float field = vnoise(w.xz / 157.0) + 0.34 * vnoise(w.xz / 34.0);
+		vec3 grass = ramp(b, vec3(0.065,0.32,0.36), vec3(0.20,0.52,0.25), vec3(0.47,0.76,0.20), vec3(1.0));
+		grass += vec3(0.10,0.07,-0.025) * (step(0.52,field) + step(0.85,field) - 1.0);
+		vec3 stone = ramp(b, vec3(0.21,0.32,0.46), vec3(0.47,0.54,0.57), vec3(0.90,0.80,0.62), vec3(1.0));
+		float ledge = rock ? 1.0 : 1.0 - smoothstep(0.66,0.8,nb.y + 0.13*(field-0.65));
+		vec3 ground = mix(grass, stone * (0.8 + 0.37 * c_cliff.g), ledge);
+		ground = mix(vec3(0.94,0.83,0.59), ground, smoothstep(61.0,70.0,h));
+		col = mix(col, ground, summer);
+	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
@@ -494,6 +506,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		fc = mix(fc, tone(P_SNOW, 1.0 + b), 0.2 * float(fl <= 0.7));
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
+		fc = mix(fc, vec3(0.05,0.39,0.25) * (0.55 + fl + 0.21*b), summer);
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
 	// Wheel ruts in packed snow. Use the actual crossing axes.
