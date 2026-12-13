@@ -20,6 +20,7 @@ render_mode unshaded, cull_disabled;
 
 // 0 dark windows .. 1 lit (Airfield: dusk and night, off for a blackout)
 uniform float lights = 0.0;
+uniform bool port_lights = false;
 uniform sampler2D tex_f : source_color, filter_nearest_mipmap, repeat_disable;
 uniform sampler2D tex_s : source_color, filter_nearest_mipmap, repeat_disable;
 // the drawings' left edge, top (model units), width, height; the side's
@@ -135,6 +136,7 @@ float vn(vec2 p) {
 }
 
 void fragment() {
+	float illumination = port_lights ? max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y)) : lights;
 	vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
 	if (dot(n, cam_pos - wpos) < 0.0) n = -n;
 	float m = COLOR.a;
@@ -181,11 +183,11 @@ void fragment() {
 	// windows and lamps
 	if (m > 0.55 && m < 0.65) {
 		vec3 dark = vec3(0.2, 0.22, 0.32) * st * (b > 0.5 ? 1.15 : 0.9);
-		col = mix(dark, palc(P_LAMP) * 1.05, lights);
+		col = mix(dark, palc(P_LAMP) * 1.05, illumination);
 	} else if (m > 0.45 && m < 0.55) {
-		col = mix(vec3(0.3, 0.3, 0.38) * st, palc(P_LAMP) * 1.25, lights);
+		col = mix(vec3(0.3, 0.3, 0.38) * st, palc(P_LAMP) * 1.25, illumination);
 	} else if (m > 0.35 && m < 0.45) {
-		col = mix(base * st, vec3(1.0, 0.25, 0.18), max(lights, night));
+		col = mix(base * st, vec3(1.0, 0.25, 0.18), max(illumination, night));
 	}
 	// the sheet's drawing over it all, lit as the face
 	vec3 ln = cross(dFdx(lp), dFdy(lp));
@@ -201,9 +203,21 @@ void fragment() {
 			// a window or a lamp: dark glass by day (the drawing's frame
 			// lines kept), lit as drawn at dusk and night
 			vec3 dark = (dr.rgb * 0.22 + vec3(0.07, 0.08, 0.13)) * st;
-			tc = mix(dark, dr.rgb * 1.08, lights);
+			tc = mix(dark, dr.rgb * 1.08, illumination);
 		}
 		col = tc;
+	}
+	// Salt-stained steel and timber. Keep the hand-painted kit art intact.
+	if (port_lights && m > 0.95 && dr.a < 0.25 && !snowed) {
+		float face = abs(n.x) > abs(n.z) ? wpos.z : wpos.x;
+		vec2 cell = floor(vec2(face, wpos.y) * 1.6);
+		float wear = h21(vec2(floor(cell.x * 0.42), floor(cell.y / 17.0)));
+		float fleck = h21(cell);
+		float plate = step(0.94, fract((cell.x + 7.0 * floor(cell.y / 9.0)) / 22.0));
+		float seam = step(0.89, fract(cell.y / 9.0));
+		col *= 0.95 + 0.12 * fleck - 0.19 * plate - 0.15 * seam;
+		col = mix(col, vec3(0.24, 0.25, 0.34) * st, 0.23 + 0.19 * wear);
+		col *= 0.62 + 0.38 * smoothstep(59.0, 68.0, wpos.y + wear * 2.0);
 	}
 	ALBEDO = fogged(col, wpos);
 }

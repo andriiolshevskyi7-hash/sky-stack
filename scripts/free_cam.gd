@@ -109,7 +109,7 @@ func basis() -> Basis:
 	return Basis.from_euler(Vector3(pitch, yaw, 0.0))
 
 
-## Frame the two northern landmarks from their approaches. Other points face north.
+## Frame the harbour and the northern landmarks from their approaches. Other points face north.
 func teleport(g: Vector2) -> void:
 	var w := MapGrid.to_world(g, half())
 	var mw: MountainWorld = game.mountains
@@ -119,7 +119,9 @@ func teleport(g: Vector2) -> void:
 	yaw = 0.0
 	pitch = -atan2(pos.y - gy, 2200.0)
 	if mw != null and mw.valdmark:
-		if g == Vector2(40, 12):
+		if g == Vector2(34, 58):
+			_frame_site(Vector2(33.92, 58.74), 175.0, -31.0, -14.0)
+		elif g == Vector2(40, 12):
 			_frame_site(Vector2(40.37, 13.43), 300.0, 32.0, -8.0)
 		elif g == Vector2(62, 21):
 			_frame_site(Vector2(62.05, 22.94), 390.0, 2.0, -11.0)

@@ -75,6 +75,12 @@ func _exit_tree() -> void:
 ## Grove 0..1 at a world point (bilinear); a tree stands where it is over
 ## 0.5.
 func density(x: float, z: float) -> float:
+	var port := Vector2(x + 10240.0, z - 5120.0)
+	if port.x > 850.0 and port.x < 2600.0 and absf(port.y + 880.0) < 1500.0:
+		if port.x < 1140.0 and port.y > -1300.0 and port.y < -540.0:
+			return 0.0
+		if port.x > 920.0 and sin(x*0.017) + cos(z*0.013) > -0.5:
+			return 0.85
 	return mw.grove(x, z)
 
 

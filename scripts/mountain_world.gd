@@ -78,6 +78,8 @@ var forest: FirForest
 var blocks: RockBlocks
 var rocks: RockField
 var landmarks: Node3D
+const Harbour := preload("res://scripts/cold_harbour.gd")
+var harbour: Node3D
 ## the mountains from the artist's stamps (gen_valdmark.py make_stamps), all
 ## over Valdmark: their look in the terrain shader from height x to y (m)
 const STYLE_H := Vector2(520.0, 760.0)
@@ -249,6 +251,12 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(rocks)
 	if rocks != null:
 		rocks.setup(self)
+	if valdmark and harbour == null:
+		harbour = Harbour.new()
+		harbour.name = "ColdHarbour"
+		add_child(harbour)
+	if harbour != null:
+		harbour.visible = valdmark
 	if valdmark and landmarks == null:
 		landmarks = preload("res://scripts/north_landmarks.gd").new()
 		add_child(landmarks)
@@ -599,6 +607,8 @@ func _water_mesh() -> ArrayMesh:
 func height(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
+	if valdmark and x < -9300.0 and x > -10120.0 and Harbour.on_deck(x, z):
+		return WATER_Y + Harbour.DECK
 	var u := (x / size + 0.5) * hn - 0.5
 	var v := (z / size + 0.5) * hn - 0.5
 	var x0 := clampi(int(floor(u)), 0, hn - 2)
@@ -621,6 +631,8 @@ func is_water(x: float, z: float) -> bool:
 func height_raw(x: float, z: float) -> float:
 	if hmap.is_empty():
 		return 0.0
+	if valdmark and x < -9300.0 and x > -10120.0 and Harbour.on_deck(x, z):
+		return WATER_Y + Harbour.DECK
 	var u := clampi(int((x / size + 0.5) * hn), 0, hn - 1)
 	var v := clampi(int((z / size + 0.5) * hn), 0, hn - 1)
 	return hmap[v * hn + u] + detail_res(x, z)

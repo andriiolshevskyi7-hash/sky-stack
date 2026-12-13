@@ -155,6 +155,15 @@ void fragment() {
 		ice = max(ice, on);
 		ice_col = mix(ice_col, vec3(0.8 + 0.18 * mix(fl.y, 0.5, far_f)), on);
 	}
+	// Broken ice at the edges of the liman. Leave the berths clear.
+	vec2 port = wpos.xz - vec2(-10240.0, 5120.0);
+	float bay = has_feat ? 1.0 - smoothstep(770.0, 1150.0, length(port)) : 0.0;
+	if (bay > 0.0) {
+		float margin = max(smoothstep(195.0, 441.0, port.y), 1.0 - smoothstep(-234.0, -70.0, port.x));
+		vec2 pack = floes(port, 47.0, margin * 0.96, 0.09);
+		ice = max(ice, pack.x * bay * smoothstep(0.18, 0.65, margin) * (1.0 - smoothstep(7.0, 23.0, px)));
+		c = mix(c, vec3(0.13, 0.19, 0.31), 0.46 * bay * (1.0 - night));
+	}
 	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
 	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));
 	if (has_feat) {
@@ -181,5 +190,20 @@ void fragment() {
 	float row = floor(sp.y / cs.y);
 	vec2 ci = vec2(floor(sp.x / cs.x + hash12(vec2(row, lv))), row);
 	c += step(0.86, hash12(ci + lv * 0.37)) * 0.022 * (1.0 - ice);
+	if (bay > 0.0) {
+		float ripple = hash12(floor(port / vec2(4.0, 1.25)));
+		float dusk = max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y));
+		// Glints stretch along the sightline to the beacon and quay lamps.
+		vec2 ray = normalize(dv.xz + vec2(0.001));
+		float shine = 0.0;
+		for (int i = 0; i < 5; i++) {
+			vec2 lamp = i == 0 ? vec2(124.0, -425.0) : vec2(450.0, -403.0 + 180.0 * float(i-1));
+			vec2 delta = lamp - port;
+			float along = dot(delta, ray);
+			float cross_ray = abs(dot(delta, vec2(ray.y, -ray.x)));
+			shine += step(0.0, along) * (1.0 - smoothstep(0.0, 14.0, cross_ray)) * (1.0 - smoothstep(0.0, i == 0 ? 360.0 : 155.0, along));
+		}
+		c += bay * (1.0 - ice) * (vec3(0.064, 0.085, 0.115) * step(0.93, ripple) + vec3(1.0, 0.73, 0.42) * shine * dusk * step(0.52, ripple) * 0.68);
+	}
 	ALBEDO = c;
 }
