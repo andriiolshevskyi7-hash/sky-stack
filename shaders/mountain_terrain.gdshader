@@ -109,14 +109,6 @@ float cover(float d, float px) {
 	return clamp(d / px + 0.5, 0.0, 1.0);
 }
 
-// smooth value noise 0..1
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 // Streaks running straight down a slope: value noise in (across the face,
 // height), narrow across and long down. A face looking along x spans z and
 // one looking along z spans x; both are blended by the face's direction, so
@@ -512,7 +504,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
 		if (season > 0.0) {
 			float gold = smoothstep(0.02, 1.02, larch(w.xz));
-			fc = mix(fc, autumn_wood(gold, b) * (0.72 + fl), season);
+			fc = mix(fc, autumn_wood(gold, b) * (0.60 + fl), season);
 			shade = mix(shade, 0.60, season);
 		}
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
