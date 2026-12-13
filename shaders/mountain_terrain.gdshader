@@ -64,6 +64,7 @@ uniform sampler2D tex_forest_top : filter_nearest_mipmap, repeat_enable;
 
 // a fir's crown across (FirForest: TREE_H 34 m, the lowest tier 0.33 of it
 // in radius)
+uniform float tree_range = 6000.0;
 const float TREE_PX = 22.0;
 
 varying vec3 wpos;
@@ -371,27 +372,33 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// light: the sun (or the moon) in three hard steps, shadows marched
 	// over the heights (hard edged)
 	vec3 sd = light_dir();
+	// (Valdmark's stone lit by the broader normal too: over a single
+	// texel the bilinear height's steps cut steep faces into fine
+	// triangular "scales" under the stepped light)
+	vec3 nl = rock ? (style_h.y > 0.0 ? normalize(mix(nf, nb, 0.65)) : nf) : normalize(mix(isnear ? nf : n0, nb, 0.5));
+	float facing = max(dot(nl, sd), 0.0);
 	float sh = 1.0;
 	// (start a little off the surface along its broad normal: on a sheer
 	// wall the ray would otherwise start inside the rock next to it on one
 	// pixel and outside on the next - a speckle of shade)
 	vec3 p = vec3(w.x, max(w.y, H(w.xz)), w.z) + nb * (6.0 + 14.0 * (1.0 - nb.y)) + vec3(0.0, 2.0, 0.0);
 	float t = 15.0;
+	// Back-facing slopes cannot receive direct light. On lower presets
+	// keep the same ray length with fewer height samples.
+	int samples = gfx_quality < 0.5 ? 14 : (gfx_quality < 1.5 ? 21 : 28);
+	float stride = samples == 14 ? 1.51 : (samples == 21 ? 1.31 : 1.22);
 	for (int i = 0; i < 28; i++) {
+		if (facing <= 0.0 || i >= samples) break;
 		vec3 q = p + sd * t;
 		if (q.y > top_h) break;
 		if (q.y < H(q.xz)) {
 			sh = 0.0;
 			break;
 		}
-		t *= 1.22;
+		t *= stride;
 	}
 	float lk = light_strength();
-	// (Valdmark's stone lit by the broader normal too: over a single
-	// texel the bilinear height's steps cut steep faces into fine
-	// triangular "scales" under the stepped light)
-	vec3 nl = rock ? (style_h.y > 0.0 ? normalize(mix(nf, nb, 0.65)) : nf) : normalize(mix(isnear ? nf : n0, nb, 0.5));
-	float sun_face = max(dot(nl, sd), 0.0) * sh * lk;
+	float sun_face = facing * sh * lk;
 	float b = steps3(sun_face);
 	// (the rock's lit, warm tone only on the faces turned right at the
 	// light and the crests; the rest of the stone the cold half tone)
@@ -478,6 +485,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// not the ground's footprint, which grows on a slope seen edge-on)
 		float pa = length(fwidth(normalize(w - cam_pos)));
 		float far = 1.0 - smoothstep(2.0, 5.0, TREE_PX / max(length(w - cam_pos) * pa, 0.05));
+		if (tree_range < 6000.0) far = max(far, smoothstep(tree_range - 1050.0, tree_range, length(w - cam_pos)));
 		vec3 ft = texture(tex_forest_top, w.xz / FOREST_TILE).rgb;
 		float fl = dot(ft, vec3(0.3, 0.59, 0.11));
 		// (the woods thinner than they were: more of the snow between

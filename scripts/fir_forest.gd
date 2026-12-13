@@ -21,7 +21,7 @@ const NEAR := 6000.0 # (past it a fir is a few pixels: the ground shows the grov
 const TREE_H := 34.0 # height of a fir at scale 1
 const MAX_JOBS := 4
 const FAR_LOD := 1100.0 # metres: past it a tile's firs take the cheap mesh
-const DROP := NEAR + 3.0 * TILE
+const RANGES := [3800.0, 4900.0, NEAR] # also passed to the terrain for its grove blend
 
 var mw: MountainWorld
 var area := Rect2()
@@ -37,9 +37,11 @@ var fir_mat: ShaderMaterial
 ## Firs drawn this frame (debug readout).
 var shown_n := 0
 var _frame := 0
+var _last_radius := 0.0
 
 
 func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
+	_last_radius = 0.0
 	mw = p_mw
 	_clear()
 	area = p_area
@@ -64,7 +66,8 @@ func _clear() -> void:
 	_jobs.clear()
 	_done.clear()
 	for k in tiles:
-		tiles[k]["mi"].queue_free()
+		if tiles[k]["mi"] != null:
+			tiles[k]["mi"].queue_free()
 	tiles.clear()
 
 
@@ -166,17 +169,27 @@ func _process(_delta: float) -> void:
 	_frame += 1
 	if _frame % 4 != 0 and ready.is_empty():
 		return
+	var quality := clampi(int(Save.settings.get("quality", 2)), 0, 2)
+	var radius: float = RANGES[quality]
+	if radius != _last_radius:
+		mw.tmat.set_shader_parameter("tree_range", radius)
+		_last_radius = radius
 	var drop := []
 	for key: Vector2i in tiles:
 		var rr := Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)
-		if _dist(rr, cp, tiles[key]["y"]) > DROP:
+		var distance := _dist(rr, cp, tiles[key]["y"])
+		# A retained tile can fall outside the scan after a quality change.
+		if distance >= radius and tiles[key]["mi"] != null:
+			tiles[key]["mi"].visible = false
+		if distance > radius + 3.0 * TILE:
 			drop.append(key)
 	for key: Vector2i in drop:
-		tiles[key]["mi"].queue_free()
+		if tiles[key]["mi"] != null:
+			tiles[key]["mi"].queue_free()
 		tiles.erase(key)
 	shown_n = 0
-	# tiles to work out: the nearest missing ones within NEAR
-	var reach := NEAR + TILE
+	# tiles to work out: the nearest missing ones within reach
+	var reach := radius + TILE
 	var k0 := Vector2i(floor((cp.x - reach) / TILE), floor((cp.z - reach) / TILE))
 	var k1 := Vector2i(floor((cp.x + reach) / TILE), floor((cp.z + reach) / TILE))
 	var best := []
@@ -186,24 +199,42 @@ func _process(_delta: float) -> void:
 			var rect := Rect2(Vector2(key) * TILE, Vector2.ONE * TILE)
 			if not rect.intersects(area):
 				continue
-			var d := _dist(rect, cp, tiles[key]["y"] if tiles.has(key) else mw.height(rect.get_center().x, rect.get_center().y))
 			if tiles.has(key):
 				var t: Dictionary = tiles[key]
-				t["mi"].visible = d < NEAR
+				if t["mi"] == null:
+					continue
+				var d := _dist(rect, cp, t["y"])
+				t["mi"].visible = d < radius
+				if d >= radius:
+					continue
 				var alpine := smoothstep(12800.0, 18000.0, absf(rect.get_center().y))
-				var lod_dist := FAR_LOD - 230.0 * alpine
+				var lod_dist := (FAR_LOD - 230.0 * alpine) * (0.65 + 0.175 * quality)
 				var want := fir_mesh if d < lod_dist else fir_far
 				if d < 550.0 and rect.intersects(Rect2(-10240, 5400, 640, 510)):
 					want = coastal_fir
-				if d > lerpf(NEAR, 1950.0, alpine):
+				if d > lerpf(radius, 1950.0, alpine) * (0.6 + 0.2 * quality):
 					want = fir_distant
 				if t["mi"].multimesh.mesh != want:
 					t["mi"].multimesh.mesh = want
-				if d < NEAR:
-					shown_n += int(t["n"])
-			elif not _jobs.has(key) and d < reach:
-				best.append([d, key])
-	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+				shown_n += int(t["n"])
+			elif not _jobs.has(key) and _jobs.size() < MAX_JOBS:
+				# Reject corners and tiles outside the nearest job slots
+				# before doing the bilinear terrain height lookup.
+				var flat := _dist(rect, cp, cp.y)
+				var slots := MAX_JOBS - _jobs.size()
+				if flat >= reach or (best.size() == slots and flat >= best[-1][0]):
+					continue
+				var centre := rect.get_center()
+				var d := _dist(rect, cp, mw.height(centre.x, centre.y))
+				if d >= reach:
+					continue
+				var index := best.size()
+				while index > 0 and best[index-1][0] > d:
+					index -= 1
+				if index < slots:
+					best.insert(index, [d, key])
+					if best.size() > slots:
+						best.pop_back()
 	for e: Array in best:
 		if _jobs.size() >= MAX_JOBS:
 			break
@@ -218,13 +249,15 @@ static func _dist(rect: Rect2, cp: Vector3, y: float) -> float:
 
 
 func _tile_nodes(buf: PackedFloat32Array, count: int, y: float) -> Dictionary:
+	# Cache the negative result without allocating a render node or GPU resource.
+	if count == 0:
+		return {"mi": null, "n": 0, "y": y}
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = fir_far
 	mm.instance_count = count
-	if count > 0:
-		mm.buffer = buf
+	mm.buffer = buf
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = fir_mat
