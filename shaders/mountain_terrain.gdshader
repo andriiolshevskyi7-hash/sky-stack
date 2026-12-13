@@ -262,7 +262,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	if (cliff_zone < 0.01) wall_uv = rot2(wall_uv, 0.67);
 	float sheer = cliff_zone * (1.0 - smoothstep(0.24, 0.65, nb.y));
 	float bank = (1.0 - smoothstep(72.0, 77.0, h)) * (1.0 - smoothstep(3000.0, 4200.0, abs(w.z))) * step(-3350.0, w.x);
-	sheer = max(sheer, bank * (1.0 - smoothstep(0.82, 0.985, nb.y)));
+	float river_face = bank * (1.0 - smoothstep(0.79, 0.94, nb.y));
+	sheer = max(sheer, river_face);
 	float bedding = 0.0;
 	if (sheer > 0.0) {
 		bedding = 0.21 * sin(wall_uv.x * 4.7 + wall_uv.y * 0.82)
@@ -446,6 +447,22 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		if (frost > 0.61 || (ledge < shelf && ink > 0.26))
 			stone = tone(P_SNOW, 0.8 + 0.8 * b);
 		col = mix(col, stone, max(alpine, sheer) * 0.88 * (1.0 - smoothstep(3.0, 10.0, px)));
+	}
+	// The Siver runs east-west. Project upright stone along the river
+	// instead of switching axes on each small facet of a buttress.
+	if (river_face > 0.0 && pxg < 6.0) {
+		float u = w.x + 0.24 * w.z + 0.19 * h;
+		float grain = vnoise(floor(vec2(u, h) * 1.5) / vec2(7.0, 13.0));
+		vec2 uv = vec2(u + 2.8 * grain, -h + 3.0 * sin(u / 16.0)) / vec2(92.0, 81.0);
+		vec3 texel = textureLod(tex_cliff, uv, max(0.0, log2(pxg * 1.45))).rgb;
+		float value = dot(texel, vec3(0.3, 0.55, 0.15));
+		float rib = fract(u / 13.0 + 0.21 * grain + 0.24 * sin(u / 29.0));
+		float facet = rib < 0.12 ? -0.75 : (rib < 0.43 ? 0.58 : -0.1);
+		vec3 slate = tone(P_ROCK, floor((value * 4.0 + facet + b * 0.35) * 2.0) * 0.5);
+		slate = mix(slate, texel, 0.46);
+		float cap = smoothstep(0.75, 0.96, n0.y) + (grain - 0.5) * 0.42;
+		if (value > 0.62 || cap > 0.55) slate = tone(P_SNOW, 0.8 + b * 0.65);
+		col = mix(col, slate, river_face * (1.0 - smoothstep(2.0, 6.0, pxg)));
 	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove

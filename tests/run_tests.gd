@@ -983,6 +983,19 @@ func _tap_at(p: Vector2, index: int = 0) -> void:
 ## The developer free camera (stage 0.5 of the map work): the hidden menu
 ## (hold the title), flying through the ground, the MAP_SPEC grid readout,
 ## teleports to the key points, time of day, back to the main menu.
+# Measure the horizontal run of the middle 24 m of the bank profile.
+func _bank_run(world: MountainWorld, x: float, z: float, side: int) -> float:
+	var level := world.water_level(x)
+	var start := -1
+	for d in range(-800, 1200, 4):
+		var rise := world.height(x, z + d * side) - level
+		if rise < 4.0:
+			start = d
+		elif rise >= 28.0 and start >= 0:
+			return float(d - start)
+	return 0.0
+
+
 func test_free_cam(main: Node) -> void:
 	print("[free cam]")
 	var g := Vector2(37.5, 81.25)
@@ -1027,6 +1040,12 @@ func test_free_cam(main: Node) -> void:
 				check(surface < MountainWorld.WATER_Y and deck.y < 75.0,
 					"fixed bridge %d crosses a lowered river at floodplain height" % i)
 				for side in [-1, 1]:
+					var run := _bank_run(br.mw, deck.x, deck.z, side)
+					var gentle := 0.0
+					for offset in range(400, 961, 80):
+						gentle = maxf(gentle, _bank_run(br.mw, deck.x + offset, deck.z, side))
+					check(run > 0.0 and run < 45.0 and gentle > 55.0,
+						"bridge %d bank %d has a cliff and a gentle reach (%.0f / %.0f m)" % [i, side, run, gentle])
 					var end := base.transform * Vector3(side * float(s["len"]) * 0.5, 0, 0)
 					var bank := br.mw.height(end.x, end.z)
 					check(absf(deck.y - bank) < 6.0, "bridge %d meets bank %d within six metres (%.1f)" % [i, side, bank])

@@ -157,7 +157,9 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		hmean_tex = ImageTexture.create_from_image(mimg)
 		var dimg: Image = load(VALDMARK_DETAIL)
 		det = dimg.get_data()
-		det_tex = ImageTexture.create_from_image(dimg)
+		_shape_siver_banks()
+		det_tex = ImageTexture.create_from_image(Image.create_from_data(
+			DETAIL_N, DETAIL_N, false, dimg.get_format(), det))
 		var gimg: Image = load(VALDMARK_GROVES)
 		groves = gimg.get_data()
 		groves_tex = ImageTexture.create_from_image(gimg)
@@ -523,6 +525,60 @@ func _carve_siver() -> void:
 			var i := row * hn + col
 			# Keep the submerged profile and cut a narrow face below the snow.
 			hmap[i] -= drop * (1.0 - smoothstep(WATER_Y, WATER_Y + 6.0, hmap[i]))
+
+
+# Follow the wet interval in each column, including the bends between
+# crossings. Write the same 7.8 m relief for terrain, trees and collisions.
+func _shape_siver_banks() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 713
+	noise.frequency = 0.008
+	var origins := [640.0, 1280.0, 0.0]
+	for k in SIVER_CROSSINGS.size():
+		var cx: float = SIVER_CROSSINGS[k]
+		var mid := roundi((cx + DETAIL_SIZE * 0.5) / DETAIL_T)
+		for col in range(mid - 200, mid + 200):
+			var x := (col + 0.5) * DETAIL_T - DETAIL_SIZE * 0.5
+			var dx := x - cx
+			var level := water_level(x)
+			var wet := false
+			for j in range(-12, 13):
+				var z := float(origins[k]) + j * 125.0
+				var y := height(x, z)
+				if j > -12 and wet != (y <= level):
+					var side := 1.0 if wet else -1.0
+					var edge := z if not wet else z - 125.0
+					# Bisect from the last wet sample to the dry one.
+					var interval := 125.0
+					for n in 6:
+						interval *= 0.5
+						if height(x, edge + side * interval) <= level:
+							edge += side * interval
+					_siver_profile(col, x, edge, side, dx, level, noise)
+				wet = y <= level
+
+
+func _siver_profile(col: int, x: float, edge: float, side: float, dx: float,
+		level: float, noise: FastNoiseLite) -> void:
+	var reach := absf(dx)
+	var weight := 1.0 - smoothstep(980.0, 1500.0, reach)
+	var rough := noise.get_noise_2d(x, edge)
+	var spur := noise.get_noise_2d(x * 3.8, edge * 0.5)
+	var cliff := maxf(1.0 - smoothstep(175.0, 345.0, reach),
+		smoothstep(-0.15, 0.32, rough + 0.18 * spur))
+	var start := roundi((edge + DETAIL_SIZE * 0.5) / DETAIL_T - 0.5)
+	for j in range(1, 25):
+		var row := start + j * int(side)
+		var z := (row + 0.5) * DETAIL_T - DETAIL_SIZE * 0.5
+		var d := (z - edge) * side
+		var old := height(x, z)
+		var influence := weight * (1.0 - smoothstep(112.0, 182.0, d))
+		var ramp := smoothstep(-8.0, 144.0 + rough * 40.0, d)
+		var wall := smoothstep(5.0 + spur * 7.0, 31.0 + spur * 13.0, d)
+		var crest := 71.0 + cliff * (5.0 * rough + 6.0 * spur) * smoothstep(40.0, 145.0, reach)
+		var target := lerpf(level, crest, lerpf(ramp, wall, cliff))
+		var i := row * DETAIL_N + col
+		det[i] = clampi(det[i] + roundi((target - old) * influence), 0, 255)
 
 
 func _water_mesh() -> ArrayMesh:
