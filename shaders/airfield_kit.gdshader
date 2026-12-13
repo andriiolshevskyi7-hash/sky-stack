@@ -222,5 +222,13 @@ void fragment() {
 		col = mix(col, vec3(0.24, 0.25, 0.34) * st, 0.23 + 0.19 * wear);
 		col *= 0.62 + 0.38 * smoothstep(59.0, 68.0, wpos.y + wear * 2.0);
 	}
+	if (port_lights && wpos.y < 78.0 && n.y > 0.7) {
+		vec2 quay = wpos.xz - vec2(-10240.0, 5120.0);
+		float lamp_z = min(abs(quay.y + 360.0), min(abs(quay.y + 30.0), abs(quay.y - 172.0)));
+		float pool = 1.0 - smoothstep(4.0, 41.0, length(vec2(quay.x - 513.0, lamp_z)));
+		float row = abs(mod(quay.y + 493.0, 60.0) - 30.0);
+		pool += 0.55 * (1.0 - smoothstep(0.0, 20.0, length(vec2(quay.x - 450.0, row))));
+		col += illumination * pool * vec3(0.39, 0.25, 0.1);
+	}
 	ALBEDO = fogged(col, wpos);
 }

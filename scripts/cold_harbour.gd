@@ -8,6 +8,9 @@ const SNOW := Color(0.86, 0.88, 0.98)
 const BRICK := Color(0.52, 0.36, 0.32)
 const GOLD := Color(1, 0.79, 0.42)
 const DECK := 16.0
+# Local x, z, scale and heading, also used to locate the water reflections.
+const BERTHS := [Vector4(397,54,1.16,0), Vector4(-108,-695,1.27,1.1)]
+
 var k := AirfieldKit.new()
 var materials := {}
 var route := Curve3D.new()
@@ -38,8 +41,8 @@ func _ready() -> void:
 		_crane(Vector3(471, DECK, z))
 	_industry()
 	_village()
-	_ship(Vector3(400, 0, 29), 1.0, 0.0)
-	_ship(Vector3(-167, 0, -692), 1.16, 1.1)
+	for berth: Vector4 in BERTHS:
+		_ship(Vector3(berth.x,0,berth.y), berth.z, berth.w)
 	_yard()
 	_traffic()
 	_harbour_air()
@@ -175,58 +178,93 @@ func _industry() -> void:
 		for i in range(-5,6):
 			for y in [25,43]:
 				k.box(Vector3(x-43,y,-246+i*20),Vector3(0.6,4,4),GOLD,k.GLASS if i%3 else k.PLAIN)
-		for i in range(-3,4):
-			k.box(Vector3(x+i*12,32,-125),Vector3(3,5,1),GOLD,k.GLASS)
 		k.cyl(Vector3(x,60,-257),11,98,10,BRICK)
 		for y in [83,110,144,155]:
 			k.cyl(Vector3(x,y,-257),12,2,10,IRON)
 		k.cyl(Vector3(x,158,-257),8,0.5,10,IRON)
+	# Service gallery, bays and recessed windows on the waterfront mill.
+	for x in [721,825]:
+		for y in [24,42]:
+			for j in range(-3,4):
+				k.box(Vector3(x+10*j,y,-125),Vector3(2.6,3.5,0.6),GOLD,k.GLASS if (x+j+y)%4 else k.PLAIN)
+		for j in range(-4,5):
+			k.box(Vector3(x+10*j,16,-124),Vector3(0.8,22,1),IRON)
+		for y in [37,58]:
+			k.box(Vector3(x,y,-124),Vector3(43,0.7,2),IRON)
+		for y in range(68,151,7):
+			k.beam(Vector3(x-2,y,-246),Vector3(x+2,y,-246),0.42,IRON)
+		for side in [-1,1]:
+			k.cyl(Vector3(x+side*2,60,-246),0.45,95,5,IRON)
 	for z in [-90,39,170]:
 		k.beam(Vector3(697,16,z), Vector3(697,46,z), 2, IRON)
 	k.beam(Vector3(697,46,-141),Vector3(697,46,233),2.6,IRON)
 
 func _ship(p: Vector3, scale_factor: float, yaw: float) -> void:
 	var hull := AirfieldKit.new()
-	var prev := 0.0
-	for j in range(-10,11):
-		var width := minf(18, (11-abs(j))*4.0)
-		if j > -10:
-			var z := float(j*10)
-			for s in [-1,1]:
-				var a := Vector3(prev*s,17,z-10)
-				var b := Vector3(width*s,17,z)
-				hull.quad(a,b,Vector3(width*s*0.8,-4,z),Vector3(prev*s*0.8,-4,z-10),STONE,k.PLAIN)
-				hull.quad(a,b,Vector3(0,17,z),Vector3(0,17,z-10),IRON,k.ROOF)
-				if width == 18:
-					hull.box(Vector3(width*s,11,z-4),Vector3(0.6,1,1),IRON)
-		prev = width
-	for s in [-1,1]:
-		hull.beam(Vector3(18*s,17,-60),Vector3(18*s,17,60),0.7,IRON)
-		hull.beam(Vector3(16*s,3,-60),Vector3(16*s,3,60),1.3,BRICK)
-		for j in range(-58,59,12):
-			hull.box(Vector3(s*17.9,14,j), Vector3(0.6,1.8,1.25), IRON)
-		for j in range(-60,61,10):
-			hull.cyl(Vector3(18*s,17,j),0.45,3,4,IRON)
-		hull.beam(Vector3(18*s,20,-60),Vector3(18*s,20,60),0.4,IRON)
-		hull.box(Vector3(0,0,100*s),Vector3(4,8.5,1),STONE)
-		hull.cyl(Vector3(0,17,60*s),0.95,42,6,IRON)
-		hull.beam(Vector3(0,59,60*s),Vector3(0,18,98*s),0.38,IRON)
-		hull.box(Vector3(0,17,55*s),Vector3(12,2,14),BRICK)
+	# Asymmetric waterlines: a full stern, fine bow and raised forecastle.
+	var sections := [
+		Vector3(6,19,-102), Vector3(14,18,-92), Vector3(18,17,-68),
+		Vector3(18,17,50), Vector3(15,18,74), Vector3(9,21,91), Vector3(0,23,108)]
+	for side in [-1,1]:
+		for i in range(1,sections.size()):
+			var a: Vector3 = sections[i-1]
+			var b: Vector3 = sections[i]
+			a.x *= side
+			b.x *= side
+			var aw := Vector3(a.x*0.88, 3, a.z*0.97)
+			var bw := Vector3(b.x*0.88, 3, b.z*0.97)
+			hull.quad(a,b,bw,aw,Color(0.35,0.39,0.49),k.PLAIN)
+			hull.quad(aw,bw,bw-Vector3.UP*7,aw-Vector3.UP*7,BRICK,k.PLAIN)
+			hull.quad(a,b,Vector3(0,b.y,b.z),Vector3(0,a.y,a.z),IRON,k.ROOF)
+			hull.beam(a,b,0.84,IRON)
+			hull.beam(a+Vector3.UP*3,b+Vector3.UP*3,0.38,STONE)
+			var count := ceili(a.distance_to(b)/9.0)
+			for j in count:
+				var post := a.lerp(b,float(j)/count)
+				hull.cyl(post,0.42,3,4,IRON)
+		for j in range(-65,51,9):
+			hull.box(Vector3(side*17.65,13,j),Vector3(0.42,0.84,0.94),IRON)
+		for z in [-62,56]:
+			hull.cyl(Vector3(0,17,z),1,45,7,IRON)
+			hull.beam(Vector3(0,62,z),Vector3(side*13,18,z*1.35),0.38,IRON)
+			hull.beam(Vector3(0,27,z),Vector3(side*12,43,z*0.56),0.8,STONE)
+			hull.beam(Vector3(0,60,z),Vector3(side*12,43,z*0.56),0.32,IRON)
+		# Two lifeboats on davits.
+		var boat := Vector3(side*14,28,5)
+		hull.box(boat, Vector3(2.4,1.7,7),BRICK,k.PLAIN,0,SNOW)
+		for z in [-5,5]:
+			hull.beam(boat+Vector3(-side*4,-9,z),boat+Vector3(0,5,z),0.5,IRON)
+	hull.quad(Vector3(-6,19,-102),Vector3(6,19,-102),Vector3(5.28,3,-98.94),Vector3(-5.28,3,-98.94),STONE,k.PLAIN)
+	hull.box(Vector3(0,-4,-98.94),Vector3(5.28,3.5,0.2),BRICK)
+	for z in [-76,38,72]:
+		hull.box(Vector3(0,17,z),Vector3(10,1.7,10),BRICK,k.PLAIN,0,STONE)
+		for t in [-8,0,8]:
+			hull.box(Vector3(0,20.4,z+t),Vector3(10,0.4,0.6),IRON)
+	# Stepped accommodation, projecting bridge wings and wheelhouse glazing.
 	for i in 3:
-		hull.box(Vector3(0,17+i*7,-19),Vector3(14-i,3.5,17-i),STONE,k.PLAIN,0,SNOW)
-		for j in range(-3,4):
-			hull.box(Vector3(-14+i,20+i*7,-19+j*4),Vector3(0.6,1,1),GOLD,k.GLASS)
-	for i in range(-2,3):
-		hull.box(Vector3(i*4,34,-3), Vector3(1.2,1.2,0.6),GOLD,k.GLASS)
-	for i in [-1,1]:
-		hull.beam(Vector3(0,67,-19),Vector3(i*13,18,41),0.38,IRON)
-		hull.cyl(Vector3(i*12,38,-24),0.6,6,5,IRON)
-		hull.box(Vector3(i*12,44,-24),Vector3(1,1,1),GOLD,k.LAMP)
-	hull.cyl(Vector3(0,17,15),6,29,8,BRICK)
-	hull.cyl(Vector3(0,46,15),6,5,8,IRON)
-	hull.cyl(Vector3(0,38,-19),1,31,5,IRON)
-	hull.beam(Vector3(-10,57,-19),Vector3(10,57,-19),0.8,IRON)
+		var y := 17+i*7
+		var width := 14-i*2
+		var centre := -20+i*3
+		var depth := 19-i*4
+		hull.box(Vector3(0,y,centre),Vector3(width,3.5,depth),STONE)
+		hull.box(Vector3(0,y+6.6,centre),Vector3(width+1.6,0.5,depth+1),IRON,k.PLAIN,0,SNOW)
+		for side in [-1,1]:
+			for j in range(-depth+3,depth,5):
+				hull.box(Vector3(side*width,y+3,centre+j),Vector3(0.45,1.1,1.2),GOLD,k.GLASS if (j+i)%3 else k.PLAIN)
+			for j in range(-width+2,width,4):
+				hull.box(Vector3(j,y+3,centre+side*depth),Vector3(1.25,1.2,0.5),GOLD,k.GLASS if i==2 else k.PLAIN)
+	hull.cyl(Vector3(0,17,14),5.5,27,10,IRON)
+	hull.cyl(Vector3(0,38,14),5.7,4,10,BRICK)
+	hull.cyl(Vector3(0,44,14),6,1,10,IRON)
+	hull.cyl(Vector3(0,38,-19),1,33,5,IRON)
+	for y in [49,59,68]:
+		var radius := (78.0-float(y))*0.38
+		hull.beam(Vector3(-radius,y,-19),Vector3(radius,y,-19),0.72,IRON)
+	hull.beam(Vector3(0,62,-62),Vector3(0,71,-19),0.34,IRON)
+	hull.beam(Vector3(0,71,-19),Vector3(0,62,56),0.34,IRON)
+	hull.cyl(Vector3(0,71,-19),1.1,1.6,6,GOLD,k.LAMP)
 	_add_mesh(hull.commit(), "harbour", p, yaw, 5400, scale_factor)
+
 
 func _yard() -> void:
 	for z in [-388, -219, -158, -49, 16, 98, 156, 268]:
@@ -261,6 +299,9 @@ func _harbour_air() -> void:
 	for z in range(-463,340,60):
 		positions.append(Vector3(448,36,z))
 		data.append(Color(23,0,0))
+	for z in [-360,-30,172]:
+		positions.append(Vector3(529,68,z))
+		data.append(Color(52,0,2))
 	for x in [721,825]:
 		for i in 16:
 			positions.append(Vector3(x,154,-257))
@@ -349,9 +390,9 @@ func _move_boats() -> void:
 # Snowbound houses along the upper road, set into the hillside.
 func _village() -> void:
 	var world := get_parent() as MountainWorld
-	for i in 18:
-		var x := 941.0 + 80.0 * (i % 3) + sin(i*4.0)*17.0
-		var z := -1220.0 + 113.0 * (i / 3) + 22.0*(i % 3)
+	for i in 24:
+		var x := 812.0 + 88.0 * (i % 4) + sin(i*4.0)*13.0
+		var z := -1220.0 + 113.0 * (i / 4) + 22.0*(i % 4)
 		var y := world.height(position.x+x, position.z+z) - position.y
 		var p := Vector3(x,y,z)
 		_slab(p-Vector3.UP*18, Vector3(23,20,28), BRICK if i%3 else STONE)
@@ -364,7 +405,12 @@ func _village() -> void:
 			for j in [-1,0,1]:
 				k.box(p+Vector3(23*side,10,j*15),Vector3(1,3,3),GOLD,k.GLASS)
 		k.box(p+Vector3(12,26,6),Vector3(3,7,3),IRON)
-		if i == 7:
+		for j in [-1,1]:
+			k.box(p+Vector3(j*11,10,28),Vector3(3,3,0.5),GOLD,k.GLASS)
+		k.box(p+Vector3(0,0,28),Vector3(3.5,6,0.7),IRON,k.PLANK)
+		k.beam(p+Vector3(-26,21,31),p+Vector3(0,35,31),1,IRON)
+		k.beam(p+Vector3(26,21,31),p+Vector3(0,35,31),1,IRON)
+		if i == 12:
 			_slab(p+Vector3(0,0,37),Vector3(12,33,12),BRICK)
 			k.cyl(p+Vector3(0,66,37),18,2,4,IRON,k.PLAIN,IRON,k.PLAIN,46)
 			k.box(p+Vector3(-12,46,37),Vector3(1,6,3),GOLD,k.GLASS)

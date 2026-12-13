@@ -1099,6 +1099,14 @@ func test_free_cam(main: Node) -> void:
 	fc.teleport(Vector2(62, 21))
 	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
 	var harbour: MountainWorld.Harbour = port_world.harbour
+	var occupied := false
+	for berth: Vector4 in harbour.BERTHS:
+		var pose := Transform3D(Basis(Vector3.UP, berth.w), harbour.position + Vector3(berth.x, 0, berth.y))
+		for z in [-100, -60, 0, 60, 108]:
+			for side in [-16, 16]:
+				var hull_point := pose * (Vector3(side, 0, z) * berth.z)
+				occupied = occupied or not port_world.is_water(hull_point.x, hull_point.z)
+	check(not occupied, "both freighters have water under the bow, beam and stern")
 	var route_clear := true
 	for sample in 128:
 		var pose := harbour.route.sample_baked_with_rotation(harbour.route.get_baked_length() * sample / 128.0)
@@ -1106,6 +1114,10 @@ func test_free_cam(main: Node) -> void:
 			for side in [-11,11]:
 				var corner := harbour.position + pose * Vector3(side,0,bow)
 				route_clear = route_clear and port_world.is_water(corner.x, corner.z)
+				for berth: Vector4 in harbour.BERTHS:
+					var offset := corner - harbour.position - Vector3(berth.x, 0, berth.y)
+					var local := offset.rotated(Vector3.UP, -berth.w) / berth.z
+					route_clear = route_clear and (absf(local.x) > 18 or absf(local.z) > 108)
 	check(route_clear, "Cold Harbour barge hulls stay in open water around the full loop")
 	check(port_world.height(-10000, 5580) > 90.0, "Cold Harbour foreground headland rises above the ice")
 	check(port_world.height(-9250, 4200) > 130.0, "Cold Harbour village stands above the docks")

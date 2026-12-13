@@ -12,6 +12,7 @@ uniform float size = 36000.0;
 // The Valdmark map's feature map: r = distance to the river's centre / 10 m,
 // g = its half width / 4 m, b = open water (0 = frozen solid)
 uniform bool has_feat = false;
+uniform vec4 berths[2];
 uniform sampler2D feat : filter_linear, repeat_disable;
 // The Valdmark river's ice: the user's pixel-art texture (1.5 m a texel),
 // and the two landing fields (MAP_SPEC 14, 15: xz, xz), where it lies solid,
@@ -159,13 +160,29 @@ void fragment() {
 	vec2 port = wpos.xz - vec2(-10240.0, 5120.0);
 	float bay = has_feat ? 1.0 - smoothstep(770.0, 1150.0, length(port)) : 0.0;
 	if (bay > 0.0) {
+		// Broken contact shadows and foam around the two stationary hulls.
+		float nearest = 1e4;
+		for (int i = 0; i < 2; i++) {
+			vec4 berth = berths[i];
+			vec2 local = (port - berth.xy) / berth.z;
+			vec2 axis = vec2(sin(berth.w), cos(berth.w));
+			float z = dot(local, axis);
+			float x = abs(dot(local, vec2(axis.y, -axis.x)));
+			float width = 16.0 - max(0.0, -z - 66.0) * 0.29 - max(0.0, z - 58.0) * 0.34;
+			nearest = min(nearest, max(x - width, abs(z) - 100.0));
+		}
 		float margin = max(smoothstep(195.0, 441.0, port.y), 1.0 - smoothstep(-234.0, -70.0, port.x));
+		margin *= smoothstep(8.0, 54.0, nearest);
 		vec2 broken = port + vec2(3.0, 4.0) * vn2(floor(port) / 8.0);
 		vec2 pack = floes(broken, 42.0, margin * 0.96, 0.09);
 		float chips = floes(broken + 7.0, 13.0, margin * 0.56, 0.15).x;
 		pack.x = max(pack.x, chips * (1.0 - smoothstep(2.0, 6.0, px)));
 		ice = max(ice, pack.x * bay * smoothstep(0.18, 0.65, margin) * (1.0 - smoothstep(7.0, 23.0, px)));
-		c = mix(c, vec3(0.13, 0.19, 0.31), 0.46 * bay * (1.0 - night));
+		c = mix(c, vec3(0.16, 0.22, 0.34), 0.54 * bay * (1.0 - night));
+		float chop = hash12(floor(port / vec2(2.4, 1.0)) + floor(TIME * 2.0) * 0.01);
+		float shadow = 1.0 - smoothstep(0.0, 21.0, nearest + chop * 6.0);
+		c *= 1.0 - 0.52 * shadow;
+		c += vec3(0.47, 0.56, 0.68) * step(0.54, chop) * (1.0 - smoothstep(0.8, 4.8, abs(nearest))) * (1.0 - night);
 	}
 	float il = dot(ice_col, vec3(0.3, 0.59, 0.11));
 	vec3 lit_ice = tone(P_ICE, 2.2 + clamp((il - 0.62) * 5.0, -1.2, 0.8));
@@ -194,7 +211,8 @@ void fragment() {
 	vec2 ci = vec2(floor(sp.x / cs.x + hash12(vec2(row, lv))), row);
 	c += step(0.86, hash12(ci + lv * 0.37)) * 0.022 * (1.0 - ice);
 	if (bay > 0.0) {
-		float ripple = hash12(floor(port / vec2(5.5, 1.1)));
+		vec2 bands = vec2(dot(port, vec2(0.86, 0.51)), dot(port, vec2(-0.51, 0.86)));
+		float ripple = hash12(floor(bands / vec2(6.5, 1.2)));
 		float dusk = max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y));
 		// Glints stretch along the sightline to the beacon and quay lamps.
 		vec2 ray = normalize(dv.xz + vec2(0.001));
@@ -204,7 +222,7 @@ void fragment() {
 			vec2 delta = lamp - port;
 			float along = dot(delta, ray);
 			float cross_ray = abs(dot(delta, vec2(ray.y, -ray.x)));
-			shine += step(0.0, along) * (1.0 - smoothstep(0.0, 14.0, cross_ray)) * (1.0 - smoothstep(0.0, i == 0 ? 360.0 : 155.0, along));
+			shine += step(0.0, along) * (1.0 - smoothstep(0.0, 20.0, cross_ray)) * (1.0 - smoothstep(0.0, i == 0 ? 420.0 : 215.0, along));
 		}
 		c += bay * (1.0 - ice) * (vec3(0.092, 0.108, 0.154) * step(0.90, ripple) + vec3(1.0, 0.73, 0.42) * shine * dusk * step(0.52, ripple) * 0.68);
 	}

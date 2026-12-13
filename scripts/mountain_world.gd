@@ -225,6 +225,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	wm.set_shader_parameter("hmap", ht)
 	wm.set_shader_parameter("size", size)
 	wm.set_shader_parameter("has_feat", valdmark)
+	wm.set_shader_parameter("berths", PackedVector4Array(Harbour.BERTHS))
 	wm.set_shader_parameter("feat", feat_tex)
 	if valdmark:
 		wm.set_shader_parameter("tex_ice", pixel_texture("res://assets/terrain/tex/tex_ice.png"))
@@ -543,7 +544,7 @@ func _shape_harbour() -> void:
 				var cape := smoothstep(0.0, 35.0, lip) * smoothstep(38.0, 111.0, x + 36.0 * grain)
 				var shelf := 115.0 + grain * 19.0 + jag * 9.0
 				hmap[i] = lerpf(hmap[i], maxf(hmap[i], shelf), cape * (1.0 - smoothstep(537.0, 640.0, x)) * (1.0 - smoothstep(589.0, 790.0, z)))
-			if z > -450.0 or x < 320.0:
+			if z > 810.0 or x < 320.0:
 				continue
 			var rim := smoothstep(520.0, 698.0, x + 75.0 * grain + jag * 28.0)
 			var bench := 165.0 + 14.0 * grain + 5.0 * jag
@@ -552,7 +553,10 @@ func _shape_harbour() -> void:
 			var peak := spine * (438.0 + 248.0 * grain + 82.0 * jag) * smoothstep(775.0, 2080.0, x)
 			var spur := absf(z + 1470.0 + 270.0 * sin(x / 321.0) + 188.0 * grain)
 			peak += maxf(0.0, 1.0 - spur / 940.0) * (373.0 + 145.0 * grain) * smoothstep(1390.0, 2550.0, x)
-			var blend := rim * smoothstep(500.0, 665.0, -z) * (1.0 - smoothstep(3210.0, 4120.0, x)) * (1.0 - smoothstep(3450.0, 4330.0, -z))
+			# A second, offset shoulder above the industrial end of the bay.
+			var shoulder := absf(z + 312.0 + 265.0 * grain + sin(x / 190.0) * 124.0)
+			peak += maxf(0.0, 1.0 - shoulder / 1420.0) * (435.0 + 185.0 * grain) * smoothstep(1250.0, 2650.0, x)
+			var blend := rim * maxf(smoothstep(500.0, 665.0, -z), smoothstep(1020.0, 1650.0, x) * (1.0 - smoothstep(150.0, 785.0, z))) * (1.0 - smoothstep(3210.0, 4120.0, x)) * (1.0 - smoothstep(3450.0, 4330.0, -z))
 			hmap[i] = lerpf(hmap[i], maxf(hmap[i], bench + peak), blend)
 
 
