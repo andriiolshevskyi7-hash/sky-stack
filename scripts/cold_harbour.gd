@@ -25,6 +25,7 @@ var shuttles: Array[MeshInstance3D] = []
 var street_distance := 0.0
 var chimneys: Array[Vector3] = []
 var travelled := 0.0
+var water_mist: MultiMeshInstance3D
 var flock: MultiMeshInstance3D
 var snowfall: MultiMeshInstance3D
 var wake_elapsed := 0.0
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_yard()
 	_traffic()
 	_harbour_air()
+	_cascades()
 	_winter_air()
 	_add_mesh(k.commit(), "harbour", Vector3.ZERO, 0, 5400)
 	add_child(railway)
@@ -186,6 +188,85 @@ func _granite(base: Vector3, radius: float, height: float, rng: RandomNumberGene
 		var lip := a.lerp(bottom[i-1],dip)
 		k.quad(bottom[i-1],bottom[i],b,lip,stone,GRANITE)
 		k.tri(a,b,lip,SNOW,k.ROOF)
+
+
+# Local x, elevation, sideways bend and half width. The upper stream
+# emerges below the village and spills over two shelves into the liman.
+const CASCADE := [
+	Vector4(733,109,0,3), Vector4(708,108,5,8), Vector4(679,107,-3,10),
+	Vector4(653,106,-7,14), Vector4(625,105,0,15), Vector4(613,101,2,16),
+	Vector4(601,85,4,15), Vector4(588,48,5,19), Vector4(576,46,6,22),
+	Vector4(566,42,7,17), Vector4(554,22,10,19), Vector4(546,2,12,24),
+	Vector4(528,1.1,14,32), Vector4(503,0.7,19,21), Vector4(483,-1,22,3)]
+const STREAMS := [Vector2(-1270,1.0), Vector2(-1440,0.57)]
+
+
+func _cascades() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 781
+	var water := ImmediateMesh.new()
+	water.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var puffs: Array[Color] = []
+	var origins: Array[Vector3] = []
+	for stream: Vector2 in STREAMS:
+		var distance := 0.0
+		var previous := Vector3.ZERO
+		var width := 0.0
+		for i in CASCADE.size():
+			var knot: Vector4 = CASCADE[i]
+			var p := Vector3(knot.x,knot.y,stream.x+knot.z)
+			var radius := knot.w * stream.y
+			if i > 0:
+				var length := previous.distance_to(p)
+				var drop := clampf((previous.y-p.y)/length,0,1)
+				var foam := 1.0 if i in [8,12] else 0.0
+				# A recessed rock bed follows the same profile as the sheet.
+				if i <= 11:
+					var inset := Vector3(3,-1.5,0)
+					for side in [-1,1]:
+						var a: Vector3 = previous + inset + Vector3.BACK*width*side
+						var b: Vector3 = p + inset + Vector3.BACK*radius*side
+						k.quad(a,b,Vector3(b.x,-5,b.z),Vector3(a.x,-5,a.z),STONE,GRANITE)
+					k.quad(previous+inset-Vector3.BACK*width,previous+inset+Vector3.BACK*width,
+						p+inset+Vector3.BACK*radius,p+inset-Vector3.BACK*radius,STONE,GRANITE)
+				for corner in [0,1,2,2,1,3]:
+					var u := float(corner%2)
+					var next: bool = corner >= 2
+					var cross_section := radius if next else width
+					var outflow := clampf((float(i if next else i-1)-11.0)/2.0,0,1)
+					water.surface_set_color(Color(drop,foam,outflow))
+					water.surface_set_uv(Vector2(u,distance+length if next else distance))
+					water.surface_add_vertex((p if next else previous)+Vector3.BACK*(2*u-1)*cross_section)
+				distance += length
+			if i in [7,11]:
+				for j in 12:
+					origins.append(p + Vector3(-4,3,rng.randf_range(-radius,radius)))
+					puffs.append(Color(j/12.0,43.0*stream.y,0))
+			previous = p
+			width = radius
+		# Granite under the stream bed and flanking, irregular snow caps.
+		for i in range(1,11):
+			var q: Vector4 = CASCADE[i]
+			var r := q.w * stream.y
+			for side in [-1,1]:
+				var foot := Vector3(q.x,-7,stream.x+q.z+side*(r+15))
+				_granite(foot, rng.randf_range(11,18), q.y+rng.randf_range(9,18),rng)
+		for j in 55:
+			var x := rng.randf_range(506,640)
+			var z := stream.x + (1 if j%2 else -1)*rng.randf_range(39,81)
+			var h := smoothstep(515,650,x)*rng.randf_range(80,129)
+			_granite(Vector3(x,-8,z),rng.randf_range(7,22),h+13,rng)
+	water.surface_end()
+	var sheet := _add_mesh(water,"harbour",Vector3.ZERO,0,4200)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/coastal_stream.gdshader")
+	sheet.material_override = mat
+	var spray := _ambient_batch(QuadMesh.new(),preload("res://shaders/coastal_spray.gdshader"),
+		puffs,AABB(Vector3(455,-30,-1500),Vector3(200,150,320)))
+	for i in origins.size():
+		spray.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,origins[i]))
+	spray.visibility_range_end = 2100
+	water_mist = spray
 
 
 func _lighthouse() -> void:
@@ -485,6 +566,7 @@ func _process(delta: float) -> void:
 
 func _set_ambient_quality(quality: int) -> void:
 	ambient_quality = quality
+	water_mist.visible = quality > 0
 	flock.visible = quality > 0
 	snowfall.visible = quality > 0
 	snowfall.multimesh.visible_instance_count = 768 if quality >= 2 else 256

@@ -81,6 +81,8 @@ func density(x: float, z: float) -> float:
 	if port.x > 69.0 and port.x < 560.0 and port.y > 364.0 and port.y < 720.0:
 		return 1.0 if mw.height(x,z) > 94.0 else 0.0
 	if port.x > 510.0 and port.x < 3080.0 and absf(port.y + 1220.0) < 1840.0:
+		if port.x < 745.0 and (absf(port.y+1270.0) < 38.0 or absf(port.y+1440.0) < 32.0):
+			return 0.0
 		if absf(port.x-1300.0) < 42.0 and absf(port.y+1160.0) < 520.0:
 			return 0.0
 		if absf(port.x-950.0) < 225.0 and absf(port.y+1110.0) < 445.0:

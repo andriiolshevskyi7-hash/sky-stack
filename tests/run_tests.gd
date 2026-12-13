@@ -1116,12 +1116,25 @@ func test_free_cam(main: Node) -> void:
 	harbour.street_distance += 8.0
 	harbour._move_shuttles()
 	check(harbour.shuttles[0].position.distance_to(bus_start) > 7.8, "bus moves along the village street")
+	for stream: Vector2 in harbour.STREAMS:
+		var downstream := true
+		var last_height := INF
+		for knot: Vector4 in harbour.CASCADE:
+			var x := harbour.position.x + knot.x
+			var z := harbour.position.z + stream.x + knot.z
+			downstream = downstream and knot.y < last_height and port_world.height_raw(x,z) < harbour.position.y + knot.y
+			last_height = knot.y
+		check(downstream, "water flows downhill above the cliff at %d" % stream.x)
+		var mouth: Vector4 = harbour.CASCADE.back()
+		check(mouth.y < 0 and port_world.is_water(harbour.position.x+mouth.x,harbour.position.z+stream.x+mouth.z), "cascade enters the liman")
 	var original_quality := harbour.ambient_quality
 	harbour._set_ambient_quality(0)
+	check(not harbour.water_mist.visible, "low quality omits cascade spray")
 	check(not harbour.flock.visible and not harbour.snowfall.visible, "low quality skips harbour birds and snow")
 	harbour._set_ambient_quality(1)
 	check(harbour.flock.visible and harbour.snowfall.visible and harbour.snowfall.multimesh.visible_instance_count == 256, "medium quality limits harbour snowfall")
 	harbour._set_ambient_quality(2)
+	check(harbour.water_mist.visible and harbour.water_mist.multimesh.instance_count == 48, "spray at four cascade impacts")
 	check(harbour.snowfall.multimesh.visible_instance_count == 768 and harbour.flock.multimesh.instance_count == 12, "high quality enables full harbour batches")
 	harbour._set_ambient_quality(original_quality)
 	var occupied := false
