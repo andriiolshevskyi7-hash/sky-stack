@@ -158,7 +158,8 @@ void fragment() {
 	}
 	// Broken ice at the edges of the liman. Leave the berths clear.
 	vec2 port = wpos.xz - vec2(-10240.0, 5120.0);
-	float bay = has_feat ? 1.0 - smoothstep(770.0, 1150.0, length(port)) : 0.0;
+	float bay = has_feat ? 1.0 - smoothstep(860.0, 1680.0, length(port)) : 0.0;
+	float frost = 0.0;
 	if (bay > 0.0) {
 		// Broken contact shadows and foam around the two stationary hulls.
 		float nearest = 1e4;
@@ -171,13 +172,14 @@ void fragment() {
 			float width = 16.0 - max(0.0, -z - 66.0) * 0.29 - max(0.0, z - 58.0) * 0.34;
 			nearest = min(nearest, max(x - width, abs(z) - 100.0));
 		}
-		float margin = max(smoothstep(195.0, 441.0, port.y), 1.0 - smoothstep(-234.0, -70.0, port.x));
+		float margin = max(smoothstep(205.0, 446.0, port.y), 1.0 - smoothstep(-282.0, -105.0, port.x));
 		margin *= smoothstep(8.0, 54.0, nearest);
 		vec2 broken = port + vec2(3.0, 4.0) * vn2(floor(port) / 8.0);
 		vec2 pack = floes(broken, 42.0, margin * 0.96, 0.09);
 		float chips = floes(broken + 7.0, 13.0, margin * 0.56, 0.15).x;
 		pack.x = max(pack.x, chips * (1.0 - smoothstep(2.0, 6.0, px)));
-		ice = max(ice, pack.x * bay * smoothstep(0.18, 0.65, margin) * (1.0 - smoothstep(7.0, 23.0, px)));
+		frost = pack.x * bay * smoothstep(0.13, 0.56, margin) * (1.0 - smoothstep(7.0, 23.0, px));
+		ice = max(ice, frost);
 		c = mix(c, vec3(0.16, 0.22, 0.34), 0.54 * bay * (1.0 - night));
 		float chop = vn2(port / vec2(2.4, 1.0) + vec2(TIME * 0.45, 0.0));
 		float reef = length(port - vec2(124.0, -425.0));
@@ -198,6 +200,18 @@ void fragment() {
 		lit_ice *= 0.79 + 0.24 * texture(tex_ice, wpos.xz / ICE_TILE).r;
 		lit_ice = mix(lit_ice, vec3(1.0, 0.77, 0.68), 0.42 * low * trail * (1.0 - overcast));
 		lit_ice += vec3(0.15, 0.14, 0.15) * min(1.0, fwidth(ice));
+	}
+	if (bay > 0.0) {
+		// Blue-grey undersides, lavender top planes and white chipped lips.
+		float fissure = texture(tex_ice, port / 97.0).r;
+		float chip = vn2(floor(port * 1.6) / 5.0);
+		float value = floor(5.0 * clamp((fissure - 0.5) * 1.25 + chip * 0.53, 0.0, 1.0)) / 5.0;
+		vec3 sheet = mix(vec3(0.48,0.54,0.76),vec3(0.86,0.88,1.0),value);
+		sheet += vec3(0.16,0.15,0.12) * min(1.0, fwidth(frost));
+		lit_ice = mix(lit_ice, sheet, bay * (1.0 - night) * 0.86);
+		float haze_band = smoothstep(380.0, 1510.0, dd);
+		vec3 channel = mix(vec3(0.16,0.226,0.35), vec3(0.34,0.41,0.61),haze_band);
+		c = mix(c, channel, bay * (1.0-night) * (0.4 + overcast * 0.24));
 	}
 	c = mix(c, lit_ice, ice);
 	// the haze by the depth along the view (its steps in straight bands
@@ -221,9 +235,9 @@ void fragment() {
 		wind.y += 4.5 * vn2(bands / vec2(24.0, 13.0));
 		float ripple = vn2(wind / vec2(5.2, 1.55));
 		float fleck = vn2(wind / vec2(1.7, 0.76) + 12.0);
-		float crest = step(0.73, ripple * 0.72 + fleck * 0.28);
+		float crest = step(0.71, ripple * 0.72 + fleck * 0.28);
 		float soft = (floor(5.0 * ripple) - 2.0) * 0.016;
-		c += bay * (1.0 - ice) * (soft + crest * 0.095) * vec3(0.76, 0.93, 1.0);
+		c += bay * (1.0 - ice) * (soft + crest * (0.103 + step(0.78, fleck)*0.12)) * vec3(0.76, 0.93, 1.0);
 		float dusk = max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y));
 		// Glints stretch along the sightline to the beacon and quay lamps.
 		vec2 ray = normalize(dv.xz + vec2(0.001));

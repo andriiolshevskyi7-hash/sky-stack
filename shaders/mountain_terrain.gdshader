@@ -505,6 +505,18 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// against what lies behind them): the palette's contour
 	vec3 vd = normalize(cam_pos - w);
 	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, dot(n0, vd))));
+	float coast_mix = 1.0 - smoothstep(2200.0, 4400.0, length(harbour));
+	if (coast_mix > 0.0) {
+		// The dark rock outcrops and lavender snowfields use discrete
+		// tones so the crest remains legible from across the liman.
+		float rock_value = dot(c_rocks,vec3(0.3,0.58,0.12));
+		float frost = floor(clamp(0.38 + 0.46 * n0.y + 0.36 * (rock_value - 0.7) + 0.11*b,0.0,1.0)*5.0)/5.0;
+		vec3 powder = mix(vec3(0.29,0.37,0.58),vec3(0.77,0.81,1.0),frost);
+		float outcrop = smoothstep(0.23,0.62,1.0-nb.y + 0.25*(0.6-rock_value));
+		vec3 ridge = mix(powder,vec3(0.17,0.21,0.35) + 0.33 * col,outcrop);
+		if (rock) ridge = col * vec3(0.76,0.82,1.02);
+		col = mix(col,ridge,coast_mix * (1.0-night) * (0.28 + 0.32*overcast));
+	}
 	col = day_tint(col);
 	col = mist(col, w);
 	return fogged_q(col, w, FOG_STEPS);

@@ -68,6 +68,9 @@ void fragment() {
 		if (lpos.y > 34.0 * (0.8 + 0.06 * rnd.x) && under < 0.5 && length(cam_pos - wpos) < 450.0) col = tone(P_SNOW, 1.4 + b);
 		col = mix(col, tone(P_FIR, 0.0), under * 0.6);
 	}
+	float bay = 1.0 - smoothstep(2050.0, 3650.0, distance(wpos.xz, vec2(-10240.0,5120.0)));
+	float snow = smoothstep(0.37,0.54,col.g);
+	col *= mix(vec3(1.0), mix(vec3(0.63,0.68,0.76),vec3(0.75,0.79,0.92),snow), bay*(1.0-night));
 	col = day_tint(col);
 	col = mist(col, wpos);
 	ALBEDO = fogged_q(col, wpos, FOG_STEPS);

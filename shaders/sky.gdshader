@@ -171,6 +171,20 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 			c = mix(c, palc(24), 0.21 * depth);
 		}
 	}
+	// Cold Harbour's rolling cloud fronts. Quantize the density, retaining
+	// the broken silver lining and the darker underside of each bank.
+	float coastal = 1.0 - smoothstep(1450.0, 4100.0, distance(POSITION.xz, vec2(-10240.0, 5120.0)));
+	if (coastal > 0.0 && e > 0.0 && overcast > 0.0) {
+		vec2 uv = vec2(d.x - d.z * 0.42, e * 2.9) * 3.2 + cloud_offset / 6500.0;
+		uv.y += 0.25 * n2(uv * 2.3) - 0.18 * uv.x;
+		float grain = n2(uv * 37.0) - 0.5;
+		float billow = fbm2(uv) + 0.12 * (n2(uv * 15.0) - 0.5) + 0.075 * grain;
+		float light = fbm2(uv + vec2(0.055, 0.13)) - billow;
+		float step_lit = floor(clamp(0.45 + 1.8 * (0.5 - billow) + light * 0.84, 0.0, 1.0) * 7.0) / 7.0;
+		vec3 cloud = mix(vec3(0.22,0.27,0.43), vec3(0.72,0.76,0.92), step_lit);
+		cloud = mix(vec3(0.57,0.63,0.81), cloud, smoothstep(0.0,0.16,e));
+		c = mix(c, cloud, 0.86 * coastal * overcast * (1.0 - night));
+	}
 	// Low light catches the broken banks above the western horizon.
 	float sunset = (1.0 - smoothstep(0.06, 0.33, sd.y)) * sun_amount * (1.0 - overcast);
 	c = mix(c, vec3(1.0, 0.52, 0.34), 0.32 * sunset * pow(toward, 7.0) * (1.0 - smoothstep(0.05, 0.37, e)));

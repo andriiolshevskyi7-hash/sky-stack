@@ -238,5 +238,19 @@ void fragment() {
 		col = mix(base * 0.63, rock, 0.72) * st * (0.78 + 0.19 * b);
 		col *= 0.7 + 0.3 * smoothstep(60.0, 65.0, wpos.y);
 	}
+	// Preserve the painted pixel art, separating shadowed masonry from
+	// the cool highlights on pitched roofs and the warm lantern glass.
+	if (port_lights && night < 1.0) {
+		float lightness = dot(col,vec3(0.3,0.58,0.12));
+		float lit = float((m > 0.45 && m < 0.65) || (dr.a > 0.25 && dr.a < 0.75)) * illumination;
+		float roofs = smoothstep(0.38,0.84,n.y) * smoothstep(0.36,0.66,lightness);
+		vec3 slate = mix(col, vec3(lightness) * vec3(0.91,0.94,1.17), 0.51);
+		slate = max(vec3(0.065,0.078,0.13), slate * 1.05 - vec3(0.092,0.082,0.075));
+		float mottling = floor(4.0 * vn(floor(wpos.xz) / 6.0)) / 4.0;
+		vec3 snow = mix(vec3(0.49,0.55,0.77),vec3(0.88,0.89,0.99),clamp(lightness + mottling*0.42 - 0.2,0.0,1.0));
+		vec3 cold = mix(slate, snow, roofs);
+		cold = mix(cold, mix(col, vec3(1.0,0.85,0.59),0.46),lit);
+		col = mix(col, cold, (0.56 + 0.44 * overcast) * (1.0-night));
+	}
 	ALBEDO = fogged(col, wpos);
 }
