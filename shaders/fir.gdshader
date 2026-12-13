@@ -67,12 +67,13 @@ void fragment() {
 		// off the caps would speckle the dark forest white)
 		if (lpos.y > 34.0 * (0.8 + 0.06 * rnd.x) && under < 0.5 && length(cam_pos - wpos) < 450.0) col = tone(P_SNOW, 1.4 + b);
 		vec3 needles = ramp(b, vec3(0.03,0.18,0.22),vec3(0.04,0.36,0.26),vec3(0.26,0.61,0.16),vec3(1.0));
-		col = mix(col, needles * (0.75 + nl + rnd.y * 0.23), harbour_summer * (1.0 - smoothstep(680.0,1150.0,wpos.y)));
+		col = mix(col, needles * (0.75 + nl + rnd.y * 0.23), max(harbour_summer, alpine_light) * (1.0 - smoothstep(880.0,1390.0,wpos.y)));
 		col = mix(col, tone(P_FIR, 0.0), under * 0.6);
 	}
 	float bay = 1.0 - smoothstep(2050.0, 3650.0, distance(wpos.xz, vec2(-10240.0,5120.0)));
 	float snow = smoothstep(0.37,0.54,col.g);
 	col *= mix(vec3(1.0), mix(vec3(0.63,0.68,0.76),vec3(0.75,0.79,0.92),snow), bay*(1.0-night));
+	col = mix(col, col * vec3(0.76,0.75,0.84) + vec3(0.02,0.05,0.08), alpine_light);
 	col = day_tint(col);
 	col = mist(col, wpos);
 	ALBEDO = fogged_q(col, wpos, FOG_STEPS);

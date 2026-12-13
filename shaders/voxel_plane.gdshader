@@ -40,6 +40,10 @@ void fragment() {
 		vec3 paint = m == 0 ? vec3(0.44,0.48,0.18) : vec3(0.88,0.76,0.46);
 		alb = mix(alb, paint * COLOR.rgb, harbour_summer);
 	}
+	if (valdmark_paint && alpine_light > 0.0 && (m == 0 || m == 1 || m == 15 || m == 7)) {
+		vec3 enamel = m == 0 || m == 7 ? vec3(0.83,0.15,0.08) : vec3(0.95,0.92,0.81);
+		alb = mix(alb,enamel*COLOR.rgb,alpine_light);
+	}
 	float ao = COLOR.a;
 	vec3 n = normalize(mix(normalize(wn), fnrm, 0.1));
 	vec3 v = normalize(cam_pos - wpos);

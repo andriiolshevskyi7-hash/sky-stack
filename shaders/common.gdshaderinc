@@ -3,6 +3,7 @@
 
 global uniform float night;
 global uniform float harbour_summer;
+global uniform float alpine_light;
 global uniform float gfx_quality;   // 0 low, 1 medium, 2 high
 global uniform vec3 ambient;
 global uniform vec2 sun_shift;      // horizontal shadow offset per unit of height
@@ -128,6 +129,7 @@ vec3 fogged_qd(vec3 col, vec3 w, float q, float d) {
 	float sunw = pow(max(dot(vf, sf), 0.0), 6.0) * (1.0 - clamp(-v.y * 2.0, 0.0, 1.0));
 	fc = mix(fc, fog_sun, sunw * 0.8);
 	fc = mix(fc, vec3(0.44,0.83,0.99), harbour_summer);
+	fc = mix(fc, vec3(0.52,0.77,0.82), alpine_light);
 	a = clamp(a, 0.0, 0.97);
 	float a_s = a;
 	if (q > 0.0) a = floor(a * q + 0.5) / q;

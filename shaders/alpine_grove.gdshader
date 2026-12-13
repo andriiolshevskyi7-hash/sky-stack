@@ -1,0 +1,28 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+#include "res://shaders/common.gdshaderinc"
+uniform sampler2D crowns : filter_linear_mipmap, repeat_disable;
+uniform float forest_height = 0.0;
+varying vec3 world;
+varying vec2 variety;
+
+void vertex() {
+	vec3 base = MODEL_MATRIX[3].xyz;
+	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0001, INV_VIEW_MATRIX[0].z));
+	float size = INSTANCE_CUSTOM.x * alpine_light;
+	if (forest_height > 0.0) size = forest_height * INSTANCE_CUSTOM.z;
+	float above = smoothstep(0.35,0.9,normalize(cam_pos-base).y);
+	vec3 up = mix(vec3(0.0,1.0,0.0), INV_VIEW_MATRIX[1].xyz, above);
+	world = base + (right * VERTEX.x + up*VERTEX.y + vec3(0.0,0.46,0.0))*size;
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world,1.0);
+	variety = INSTANCE_CUSTOM.yz;
+	if (forest_height > 0.0) variety = vec2(0.8,INSTANCE_CUSTOM.x);
+}
+
+void fragment() {
+	vec2 uv = UV;
+	uv.x = variety.x < 0.5 ? uv.x*0.53 : 0.56 + uv.x*0.43;
+	vec4 leaves = texture(crowns,uv);
+	if (leaves.a < 0.45) discard;
+	ALBEDO = fogged(leaves.rgb * (0.63+0.49*variety.y),world);
+}

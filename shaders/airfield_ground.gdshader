@@ -49,5 +49,15 @@ void fragment() {
 		vec3 st = palc(P_SNOW + 3) / vec3(0.86, 0.86, 0.96);
 		col = vec3(0.86, 0.7, 0.32) * st * (b > 0.5 ? 1.0 : 0.75);
 	}
+	if (alpine_light > 0.0) {
+		vec3 paint = vec3(0.88,0.64,0.23);
+		if (g.g < 0.25) {
+			paint = g.r > 0.81 ? vec3(0.99,0.93,0.77) : vec3(0.70,0.56,0.34) * (0.61 + g.r);
+			if (g.r > 0.75 && g.r < 0.81) paint = vec3(0.46,0.56,0.22);
+		} else if (g.g < 0.75) {
+			paint = vec3(0.12,0.17,0.22) + vec3(0.80,0.72,0.56)*g.r;
+		}
+		col = mix(col,paint+j*0.18,alpine_light);
+	}
 	ALBEDO = fogged(col, wpos);
 }

@@ -48,6 +48,12 @@ preset* stores the numbers and copies them as `flight_tuning.cfg` text to the
 clipboard; *Apply for the whole game* keeps them (user://flight_tuning.cfg,
 read over the shipped file at every start); leaving without it restores them.
 
+**Alpine Airfield** (debug builds). Hold the title and select *Alpine
+Airfield* for a flight over the runway or *Free Camera* for the painted
+valley panorama. The CLI equivalents are `godot -- --free=alpine` and
+`godot -- --freecam=62,84 --fchide`. This daylight study is active only in
+free flight and free camera, fading out 2.7–4.6 km from the airfield.
+
 **Summer Harbour study** (debug builds). Hold the title and select
 *Summer Harbour* to fly over the port, or run `godot --path . -- --free=harbour`.
 For a still view, use Free Camera → Points → Cold Harbour in daylight.

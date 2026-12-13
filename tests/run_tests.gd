@@ -1017,6 +1017,15 @@ func test_free_cam(main: Node) -> void:
 	_touch(tc, false)
 	await _frames(2)
 	check(main.menu.title == "DEV_TITLE", "holding the title opens the hidden developer menu (debug build)")
+	check(await _tap_menu(main, "DEV_ALPINE"), "developer menu starts the alpine approach")
+	await _frames(8)
+	check(main.jet.alive and main._free_flight and main._alpine_weight == 1.0, "alpine approach starts in daylight")
+	check(main.airfield._groves.visible and main.pv.style_h == 720, "airfield loads the painted trees and HD view")
+	main._to_title()
+	await _frames(3)
+	check(main._alpine_weight == 0.0 and not main.airfield._groves.visible, "title returns to winter")
+	main._open_dev_menu()
+	await _frames(3)
 	check(await _tap_menu(main, "DEV_HARBOUR"), "developer menu starts a harbour flight")
 	await _frames(8)
 	check(main.jet.alive and main._free_flight and main.mountains.is_water(main.jet.position.x, main.jet.position.z), "harbour flight starts safely over water")
@@ -1067,7 +1076,9 @@ func test_free_cam(main: Node) -> void:
 		var swapped := br.is_ruined(1) and not br.is_ruined(0)
 		br.set_ruined(1, false)
 		check(swapped and not br.is_ruined(1), "a bridge swaps to its ruined model and back (missions 5-6)")
+	check(main._alpine_weight == 1.0 and fc.yaw > PI/2, "free camera frames the alpine runway and summit")
 	# the joystick pushed up flies north, level
+	fc.yaw = 0.0
 	var p0 := fc.pos
 	var sc := fc.stick_center()
 	_touch(sc, true, 3)

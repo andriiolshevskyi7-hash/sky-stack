@@ -551,3 +551,36 @@ func _ground() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = o
 	add_child(mi)
+
+
+# One batch of illustrated trees beyond the perimeter road. Leave both
+# runway approaches clear, even where the field meets the valley floor.
+var _groves: MultiMeshInstance3D
+
+func show_groves(on: bool) -> void:
+	if not is_instance_valid(_groves) and on:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7341
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_custom_data = true
+		batch.mesh = QuadMesh.new()
+		batch.instance_count = 760
+		for i in batch.instance_count:
+			var x := rng.randf_range(-950,950)
+			var z := rng.randf_range(305,670) * (-1 if i%2 else 1)
+			var tree := _w(Vector2(x,z))
+			var tall := rng.randf_range(14,39)
+			batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, tree))
+			batch.set_instance_custom_data(i,Color(tall,rng.randf(),rng.randf(),1))
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/alpine_grove.gdshader")
+		mat.set_shader_parameter("crowns",load("res://assets/style/alpine_trees.png"))
+		_groves = MultiMeshInstance3D.new()
+		_groves.multimesh = batch
+		_groves.material_override = mat
+		_groves.extra_cull_margin = 45.0
+		_groves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_groves)
+	if is_instance_valid(_groves):
+		_groves.visible = on

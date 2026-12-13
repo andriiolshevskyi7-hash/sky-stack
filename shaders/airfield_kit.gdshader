@@ -278,5 +278,16 @@ void fragment() {
 		vec3 cel = paint * mix(vec3(0.46,0.63,0.80),vec3(1.1,1.06,0.95),b*0.5);
 		col = mix(col, cel, harbour_summer * 0.86);
 	}
+	if (alpine_light > 0.0) {
+		vec3 plaster = base * vec3(1.34,1.28,1.13);
+		if (m > 0.75 && m < 0.94) plaster = vec3(0.26,0.42,0.45);
+		if (m > 0.45 && m < 0.65) plaster = vec3(0.13,0.31,0.37);
+		vec3 cel = plaster * mix(vec3(0.45,0.65,0.82),vec3(1.18,1.07,0.87),b*0.5);
+		if (m > 0.75 && m < 0.94) {
+			cel = mix(vec3(0.24,0.29,0.33),vec3(0.65,0.36,0.20),n.y) * (0.72+0.18*b);
+			cel *= 0.92+0.08*step(0.09,fract(uv.x/2.6));
+		}
+		col = mix(col,cel,alpine_light * (can_snow ? 0.95 : 0.36));
+	}
 	ALBEDO = fogged(col, wpos);
 }

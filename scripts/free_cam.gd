@@ -119,7 +119,9 @@ func teleport(g: Vector2) -> void:
 	yaw = 0.0
 	pitch = -atan2(pos.y - gy, 2200.0)
 	if mw != null and mw.valdmark:
-		if g == Vector2(55, 66):
+		if g == Vector2(62, 84):
+			_frame_site(Vector2(64.22, 83.37), 177.0, 116.0, 7.0)
+		elif g == Vector2(55, 66):
 			_frame_site(Vector2(55.92, 67.63), 407.0, 27.0, -15.0)
 		elif g == Vector2(34, 58):
 			_frame_site(Vector2(33.92, 58.74), 126.0, -31.0, -6.0)

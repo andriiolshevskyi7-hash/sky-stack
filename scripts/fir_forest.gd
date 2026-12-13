@@ -33,6 +33,9 @@ var fir_mesh: ArrayMesh
 var coastal_fir: ArrayMesh
 var fir_distant: ArrayMesh
 var fir_far: ArrayMesh # (fewer tiers and teeth, beyond FAR_LOD)
+var painted := false
+var _painted_mesh := QuadMesh.new()
+var _painted_mat: ShaderMaterial
 var fir_mat: ShaderMaterial
 ## Firs drawn this frame (debug readout).
 var shown_n := 0
@@ -211,12 +214,21 @@ func _process(_delta: float) -> void:
 					continue
 				var alpine := smoothstep(12800.0, 18000.0, absf(rect.get_center().y))
 				var lod_dist := (FAR_LOD - 230.0 * alpine) * (0.65 + 0.175 * quality)
-				var want := fir_mesh if d < lod_dist else fir_far
+				var want: Mesh = fir_mesh if d < lod_dist else fir_far
 				if d < 550.0 and rect.intersects(Rect2(-10240, 5400, 640, 510)):
 					want = coastal_fir
 				if d > lerpf(radius, 1950.0, alpine) * (0.6 + 0.2 * quality):
 					want = fir_distant
+				if painted:
+					if _painted_mat == null:
+						_painted_mat = ShaderMaterial.new()
+						_painted_mat.shader = preload("res://shaders/alpine_grove.gdshader")
+						_painted_mat.set_shader_parameter("crowns",load("res://assets/style/alpine_trees.png"))
+						_painted_mat.set_shader_parameter("forest_height",TREE_H)
+					want = _painted_mesh
 				if t["mi"].multimesh.mesh != want:
+					t["mi"].material_override = _painted_mat if painted else fir_mat
+					t["mi"].extra_cull_margin = 45.0 if painted else 0.0
 					t["mi"].multimesh.mesh = want
 				shown_n += int(t["n"])
 			elif not _jobs.has(key) and _jobs.size() < MAX_JOBS:

@@ -206,6 +206,8 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 // screenshots: the sky (and what lies on it) in pure magenta, a mask for
 // the palette check (--skymask)
 global uniform float harbour_summer;
+global uniform float alpine_light;
+uniform sampler2D alpine_sky : filter_linear, repeat_disable;
 uniform sampler2D summer_sky : filter_linear, repeat_disable;
 
 // Overlap the two edges of the panorama to avoid a mirrored cloud seam.
@@ -242,6 +244,15 @@ void sky() {
 			}
 			float m = dot(d, normalize(moon_dir));
 			if (m > 0.9988) c = mix(c, vec3(0.9, 0.92, 1.0), dark);
+		}
+		if (alpine_light > 0.0) {
+			float bearing = atan(d.x, -d.z + 0.00001);
+			float u = 0.92 * fract(0.39 - bearing / PI);
+			float v = clamp(1.0 - d.y * 1.32, 0.0, 1.0);
+			vec3 towers = texture(alpine_sky, vec2(u, v)).rgb;
+			if (u < 0.08) towers = mix(texture(alpine_sky, vec2(u+0.92,v)).rgb, towers, smoothstep(0.0,0.08,u));
+			towers = mix(vec3(0.07,0.35,0.50), towers, smoothstep(0.0,0.10,v));
+			c = mix(c, towers, alpine_light);
 		}
 		if (harbour_summer > 0.0) c = mix(c, coastal_sky(d), harbour_summer);
 		COLOR = mask_sky ? vec3(1.0, 0.0, 1.0) : c;

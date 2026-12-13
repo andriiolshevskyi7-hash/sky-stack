@@ -486,6 +486,38 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		ground = mix(vec3(0.94,0.83,0.59), ground, smoothstep(61.0,70.0,h));
 		col = mix(col, ground, summer);
 	}
+	// Follow the local folds of the terrain with streaks of snow, exposed
+	// shale and sunlit turf. The higher, cooler ridges recede into haze.
+	if (alpine_light > 0.0) {
+		float wash = vnoise(w.xz / 175.0) + 0.4*vnoise(w.xz / 38.0);
+		float flecks = vnoise(w.xz / vec2(7.0,3.0)) - 0.5;
+		vec3 face_normal = normalize(mix(nb,n0,0.37));
+		float face = dot(face_normal,normalize(vec3(0.44,0.76,-0.47))) + 0.15*(wash-0.7);
+		float sun = smoothstep(0.34,0.42,face) * (0.65 + 0.35*sh);
+		float tuft = step(0.65,wash + 0.23*flecks);
+		vec3 turf = mix(vec3(0.09,0.26,0.28),vec3(0.51,0.66,0.24),sun);
+		turf += vec3(0.09,0.075,0.01) * (tuft + flecks - 0.5);
+		turf = mix(turf, vec3(0.07,0.25,0.24), smoothstep(0.82,1.08,wash)*0.66);
+		if (dist < 480.0) {
+			float blade = vnoise(w.xz * vec2(1.8, 3.5)) + 0.24*flecks;
+			turf += vec3(0.13,0.11,0.03) * (step(0.54,blade)-0.5) * (1.0-smoothstep(85.0,460.0,dist));
+		}
+		float ridge = smoothstep(530.0,1320.0,h);
+		turf = mix(turf,vec3(0.10,0.32,0.36),ridge*0.68);
+		vec3 shale = mix(vec3(0.075,0.16,0.28),vec3(0.38,0.39,0.46),sun);
+		shale += (c_cliff.g - 0.42)*0.24;
+		float bare = smoothstep(0.19,0.31,1.0-nb.y + 0.15*ridge + (wash-0.7)*0.14);
+		vec3 land = mix(turf,shale,bare);
+		float drift = h + 480.0*(nb.y-0.72) + 185.0*(wash-0.7) + hollow*115.0;
+		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
+		float snow = smoothstep(1100.0,1270.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.15*smoothstep(1650.0,2250.0,h));
+		float facet = floor(clamp(face + 0.12*(wash-0.7),0.0,1.0)*4.0)*0.25;
+		land *= 0.72 + 0.48*facet;
+		vec3 ice = mix(vec3(0.31,0.48,0.65),vec3(1.0,0.965,0.85),facet);
+		land = mix(land,ice,snow);
+		land = mix(land,vec3(0.27,0.54,0.63),0.32*smoothstep(400.0,2600.0,dist));
+		col = mix(col,land,alpine_light);
+	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
@@ -507,6 +539,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
 		fc = mix(fc, vec3(0.05,0.39,0.25) * (0.55 + fl + 0.21*b), summer);
+		fc = mix(fc,vec3(0.055,0.24,0.21)*(0.71+fl+0.13*b),alpine_light);
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
 	// Wheel ruts in packed snow. Use the actual crossing axes.
@@ -542,11 +575,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// The existing horizon ray keeps the sun below each local ridge
 	// until the summit clears it. Preserve the cold shadow palette.
 	float grazing = smoothstep(0.0, 0.09, sun_dir.y) * (1.0 - smoothstep(0.15, 0.38, sun_dir.y));
-	float alpine_light = grazing * (1.0 - overcast) * smoothstep(130.0, 760.0, w.y);
+	float sunset_k = grazing * (1.0 - overcast) * smoothstep(130.0, 760.0, w.y);
 	float exposed = sh * smoothstep(0.015, 0.30, sun_face);
 	vec3 blush = mix(vec3(0.96,0.58,0.46), vec3(1.0,0.82,0.66), nb.y);
-	col *= mix(vec3(1.0), vec3(0.84,0.88,1.0), alpine_light * (1.0-exposed));
-	col = mix(col, blush, alpine_light * exposed * (rock ? 0.29 : 0.56));
+	col *= mix(vec3(1.0), vec3(0.84,0.88,1.0), sunset_k * (1.0-exposed));
+	col = mix(col, blush, sunset_k * exposed * (rock ? 0.29 : 0.56));
 	col = mist(col, w);
 	return fogged_q(col, w, FOG_STEPS);
 }
