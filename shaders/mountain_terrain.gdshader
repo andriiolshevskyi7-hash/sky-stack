@@ -518,6 +518,14 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		col = mix(col,ridge,coast_mix * (1.0-night) * (0.28 + 0.32*overcast));
 	}
 	col = day_tint(col);
+	// The existing horizon ray keeps the sun below each local ridge
+	// until the summit clears it. Preserve the cold shadow palette.
+	float grazing = smoothstep(0.0, 0.09, sun_dir.y) * (1.0 - smoothstep(0.15, 0.38, sun_dir.y));
+	float alpine_light = grazing * (1.0 - overcast) * smoothstep(130.0, 760.0, w.y);
+	float exposed = sh * smoothstep(0.015, 0.30, sun_face);
+	vec3 blush = mix(vec3(0.96,0.58,0.46), vec3(1.0,0.82,0.66), nb.y);
+	col *= mix(vec3(1.0), vec3(0.84,0.88,1.0), alpine_light * (1.0-exposed));
+	col = mix(col, blush, alpine_light * exposed * (rock ? 0.29 : 0.56));
 	col = mist(col, w);
 	return fogged_q(col, w, FOG_STEPS);
 }

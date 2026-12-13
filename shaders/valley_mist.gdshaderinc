@@ -58,6 +58,17 @@ vec3 mist(vec3 col, vec3 w) {
 	float layer = 0.42 * smoothstep(1200.0, 9500.0, d);
 	float pool = 0.28 * m * smoothstep(650.0, 3000.0, d);
 	float veil = m * 0.22 + alpine * (layer + pool) * clamp(haze_k * 1.8, 0.0, 1.0);
+	// Wind breaks up two layers below the local ridge line. Use the
+	// existing cloud field, skipping the texture lookup on low quality.
+	float reach = alpine * smoothstep(340.0, 1850.0, d) * clamp(haze_k * 3.0, 0.0, 1.0);
+	if (reach > 0.0 && gfx_quality >= 1.0) {
+		float wind = textureLod(cloud_cov_tex, (w.xz + cloud_offset * 0.21) / 1800.0, 0.0).r;
+		float depth = havg - w.y + (wind - 0.5) * 195.0;
+		float lower = smoothstep(90.0, 370.0, depth);
+		float wisp = 1.0 - smoothstep(8.0, 88.0, abs(depth - 48.0));
+		float density = (0.32 * lower + 0.21 * wisp) * smoothstep(0.18, 0.67, wind);
+		veil += (1.0 - veil) * reach * density;
+	}
 	// A deeper cool bank behind the headland, fading out over open sea.
 	float inlet = 1.0 - smoothstep(1500.0, 4800.0, length(cam_pos.xz - vec2(-6400.0,-24320.0)));
 	float offshore = smoothstep(500.0, 2600.0, -w.x - 6400.0);

@@ -194,9 +194,21 @@ void fragment() {
 	if (has_feat) {
 		// Broken bands of reflected sunset, with a bright lip on the ice.
 		float low = smoothstep(0.0, 0.055, sun_dir.y) * (1.0 - smoothstep(0.15, 0.38, sun_dir.y));
-		float glint = dot(normalize(dv.xz), normalize(sun_dir.xz));
+		float glint = dot(normalize(dv.xz + vec2(0.001)), normalize(sun_dir.xz));
 		float trail = smoothstep(0.945, 1.0, glint + 0.019 * (hash12(floor(wpos.xz / vec2(3.0, 12.0))) - 0.5));
-		c = mix(c, vec3(1.0, 0.72, 0.54), low * trail * 0.92 * (1.0 - overcast));
+		// Elongate each moving highlight across the sun path. Keep the
+		// waves in world space and fade unresolved glints into their mean.
+		float sheen = low * trail * (1.0 - overcast);
+		if (sheen > 0.0) {
+			vec2 axis = normalize(sun_dir.xz);
+			vec2 strip = vec2(dot(wpos.xz, vec2(axis.y,-axis.x)), dot(wpos.xz,axis));
+			vec2 scale = vec2(12.0, 3.2);
+			float wave = vn2(strip / scale + vec2(0.0, TIME * 0.48));
+			float crest = mix(smoothstep(0.45,0.73,wave), 0.34, smoothstep(2.0, 9.0, px));
+			float flash = crest * smoothstep(0.96,1.0,glint);
+			vec3 copper = mix(vec3(0.89,0.40,0.35), vec3(1.0,0.88,0.63), flash);
+			c = mix(c, copper, sheen * (0.29 + 0.70 * flash));
+		}
 		lit_ice *= 0.79 + 0.24 * texture(tex_ice, wpos.xz / ICE_TILE).r;
 		lit_ice = mix(lit_ice, vec3(1.0, 0.77, 0.68), 0.42 * low * trail * (1.0 - overcast));
 		lit_ice += vec3(0.15, 0.14, 0.15) * min(1.0, fwidth(ice));

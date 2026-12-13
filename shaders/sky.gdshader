@@ -145,6 +145,11 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 	float p = cap * (1.0 - pow(smoothstep(0.0, 0.8, e), 0.55));
 	vec3 c = sky8(p);
 	vec3 hz = sky8(cap);
+	float sunset = (1.0 - smoothstep(0.13, 0.37, sd.y)) * sun_amount * (1.0 - overcast);
+	float afterglow = sunset * (0.18 + 0.82 * pow(toward, 4.0));
+	float band_light = 1.0 - smoothstep(0.06, 0.46, e);
+	vec3 evening = mix(vec3(0.35,0.31,0.56), vec3(1.0,0.59,0.42), band_light);
+	c = mix(c, evening, afterglow * 0.48);
 	// the clouds: big masses on a plane above, seen nearly to the horizon;
 	// hard pixel edges and three hard tones as painted, each lit along its
 	// far edge (and towards the sun), shaded along its base
@@ -169,6 +174,11 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 			float depth = smoothstep(0.0, 0.17, n - cover);
 			c = mix(c, palc(24 + t), 0.58 + depth * 0.39);
 			c = mix(c, palc(24), 0.21 * depth);
+			// A thin peach rim on broken edges, violet inside the cloud.
+			float rim = (1.0 - depth) * smoothstep(-0.02, 0.075, top + fringe * 0.08);
+			vec3 bank = mix(vec3(0.28,0.25,0.46), vec3(0.71,0.42,0.56), 1.0-depth);
+			bank = mix(bank, vec3(1.0,0.68,0.43), rim * band_light);
+			c = mix(c, bank, sunset * (0.32 + 0.56 * toward));
 		}
 	}
 	// Cold Harbour's rolling cloud fronts. Quantize the density, retaining
@@ -185,9 +195,6 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 		cloud = mix(vec3(0.57,0.63,0.81), cloud, smoothstep(0.0,0.16,e));
 		c = mix(c, cloud, 0.86 * coastal * overcast * (1.0 - night));
 	}
-	// Low light catches the broken banks above the western horizon.
-	float sunset = (1.0 - smoothstep(0.06, 0.33, sd.y)) * sun_amount * (1.0 - overcast);
-	c = mix(c, vec3(1.0, 0.52, 0.34), 0.32 * sunset * pow(toward, 7.0) * (1.0 - smoothstep(0.05, 0.37, e)));
 	// the sun: a pale disc
 	float sdot = dot(d, sd);
 	c = mix(c, palc(27), 0.36 * smoothstep(0.955, 1.0, sdot) * (1.0 - overcast));
