@@ -1099,6 +1099,22 @@ func test_free_cam(main: Node) -> void:
 	fc.teleport(Vector2(62, 21))
 	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
 	var harbour: MountainWorld.Harbour = port_world.harbour
+	var street := harbour.street
+	var graded := true
+	var clear_street := true
+	for sample in 256:
+		var point := street.sample_baked(street.get_baked_length() * sample / 256.0) + harbour.position
+		var clearance := point.y - port_world.height(point.x, point.z)
+		clear_street = clear_street and port_world.forest.density(point.x, point.z) == 0.0
+		graded = graded and clearance > 0.2 and clearance < 1.5
+	check(clear_street, "fir placement excludes the village street")
+	check(graded, "village street follows the graded terrace")
+	check(street.sample_baked(0).distance_to(street.sample_baked(street.get_baked_length())) < 0.1, "village street closes without a jump")
+	check(harbour.chimneys.size() == 8 and harbour.shuttles.size() == 2, "village chimneys and civilian traffic load")
+	var bus_start := harbour.shuttles[0].position
+	harbour.street_distance += 8.0
+	harbour._move_shuttles()
+	check(harbour.shuttles[0].position.distance_to(bus_start) > 7.8, "bus moves along the village street")
 	var original_quality := harbour.ambient_quality
 	harbour._set_ambient_quality(0)
 	check(not harbour.flock.visible and not harbour.snowfall.visible, "low quality skips harbour birds and snow")

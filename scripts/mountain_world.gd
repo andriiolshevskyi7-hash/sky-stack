@@ -559,6 +559,7 @@ func _shape_harbour() -> void:
 			peak += maxf(0.0, 1.0 - shoulder / 1420.0) * (435.0 + 185.0 * grain) * smoothstep(1250.0, 2650.0, x)
 			var blend := rim * maxf(smoothstep(500.0, 665.0, -z), smoothstep(1020.0, 1650.0, x) * (1.0 - smoothstep(150.0, 785.0, z))) * (1.0 - smoothstep(3210.0, 4120.0, x)) * (1.0 - smoothstep(3450.0, 4330.0, -z))
 			hmap[i] = lerpf(hmap[i], maxf(hmap[i], bench + peak), blend)
+			hmap[i] = lerpf(hmap[i], Harbour.terrace(x), Harbour.terrace_weight(x,z))
 
 
 # Shape the exposed face at detail-map resolution. The upper terrace
@@ -576,10 +577,14 @@ func _harbour_ledge() -> void:
 		var inlet := noise.get_noise_1d(along)
 		var rib := noise.get_noise_1d(along*5.0)
 		var rim := 632.0 + 92.0*inlet + 23.0*rib
-		for col in range(mid.x+54, mid.x+103):
+		for col in range(mid.x+54, mid.x+166):
 			var x := (col+0.5)*DETAIL_T - DETAIL_SIZE*0.5
+			var grade := Harbour.terrace_weight(x-origin.x, z-origin.y)
+			if grade > 0.0:
+				var index := row*DETAIL_N+col
+				det[index] = roundi(lerpf(det[index], 128.0, grade))
 			var d := x-origin.x-rim
-			var weight := fade * (1.0-smoothstep(48.0,116.0,absf(d)))
+			var weight := (1.0-grade) * fade * (1.0-smoothstep(48.0,116.0,absf(d)))
 			if weight <= 0.0:
 				continue
 			var rough := noise.get_noise_2d(x*4.0,z*4.0)

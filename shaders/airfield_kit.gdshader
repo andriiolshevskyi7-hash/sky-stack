@@ -252,5 +252,13 @@ void fragment() {
 		cold = mix(cold, mix(col, vec3(1.0,0.85,0.59),0.46),lit);
 		col = mix(col, cold, (0.56 + 0.44 * overcast) * (1.0-night));
 	}
+	// Two compressed wheel tracks through the ploughed village loop.
+	if (port_lights && abs(m - 0.84) < 0.008) {
+		float grit = floor(vn(floor(wpos.xz) / 4.0) * 5.0) / 5.0;
+		float track = 1.0 - smoothstep(0.06, 0.18, abs(UV.x - 0.3));
+		float bank = smoothstep(0.58, 1.0, UV.x + grit * 0.15);
+		col = vec3(0.52,0.56,0.69) * (0.82 + grit * 0.24 - track * 0.29 + bank * 0.52);
+		col *= 1.0 - 0.76 * night;
+	}
 	ALBEDO = fogged(col, wpos);
 }

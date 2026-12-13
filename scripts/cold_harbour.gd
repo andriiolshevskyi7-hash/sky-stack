@@ -7,6 +7,7 @@ const STONE := Color(0.45, 0.45, 0.54)
 const SNOW := Color(0.86, 0.88, 0.98)
 const BRICK := Color(0.52, 0.36, 0.32)
 const GOLD := Color(1, 0.79, 0.42)
+const PACKED_SNOW := 0.84 # UV.x measures distance from the centre of the street
 const GRANITE := 0.94 # AirfieldKit material channel, local to the harbour
 const DECK := 16.0
 # Local x, z, scale and heading, also used to locate the water reflections.
@@ -17,6 +18,10 @@ var materials := {}
 var route := Curve3D.new()
 var boats: Array[MeshInstance3D] = []
 var wash := ImmediateMesh.new()
+var street := Curve3D.new()
+var shuttles: Array[MeshInstance3D] = []
+var street_distance := 0.0
+var chimneys: Array[Vector3] = []
 var travelled := 0.0
 var flock: MultiMeshInstance3D
 var snowfall: MultiMeshInstance3D
@@ -46,6 +51,7 @@ func _ready() -> void:
 		_crane(Vector3(471, DECK, z))
 	_industry()
 	_village()
+	_village_street()
 	for berth: Vector4 in BERTHS:
 		_ship(Vector3(berth.x,0,berth.y), berth.z, berth.w)
 	_yard()
@@ -384,6 +390,10 @@ func _harbour_air() -> void:
 	for z in [-360,-30,172]:
 		positions.append(Vector3(529,68,z))
 		data.append(Color(52,0,2))
+	for chimney in chimneys:
+		for i in 8:
+			positions.append(chimney)
+			data.append(Color(22,i/8.0,1))
 	for x in [721,825]:
 		for i in 16:
 			positions.append(Vector3(x,154,-257))
@@ -398,7 +408,7 @@ func _harbour_air() -> void:
 		batch.set_instance_custom_data(i, data[i])
 	var air := MultiMeshInstance3D.new()
 	air.multimesh = batch
-	air.custom_aabb = AABB(Vector3(50,0,-550),Vector3(880,340,980))
+	air.custom_aabb = AABB(Vector3(50,0,-1550),Vector3(1150,400,1980))
 	air.visibility_range_end = 3700
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/harbour_air.gdshader")
@@ -450,6 +460,9 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	street_distance = fposmod(street_distance + delta * 11.0, street.get_baked_length())
+	if cam.global_position.distance_squared_to(global_position + Vector3(950,115,-1110)) < 2400.0 * 2400.0:
+		_move_shuttles()
 	var distance_sq := cam.global_position.distance_squared_to(global_position)
 	if distance_sq >= 4000.0 * 4000.0:
 		wake_elapsed = 1.0
@@ -495,11 +508,81 @@ func _move_boats(refresh_wash := true) -> void:
 
 
 # Snowbound houses along the upper road, set into the hillside.
+# The upper terrace rises gently inland. Both terrain layers and the road
+# use this grade so that wheels stay on the street even at terrain LOD changes.
+static func terrace(x: float) -> float:
+	return 164.0 + (x - 760.0) * 0.045
+
+
+static func terrace_weight(x: float, z: float) -> float:
+	var edge := maxf(absf(x - 950.0) - 234.0, absf(z + 1110.0) - 456.0)
+	return 1.0 - smoothstep(0.0, 94.0, edge)
+
+
+func _shuttle(bus: bool) -> MeshInstance3D:
+	var body := AirfieldKit.new()
+	var paint := Color("bd593c") if bus else Color("367c80")
+	var length := 10.0 if bus else 6.5
+	body.box(Vector3(0,1.3,0), Vector3(3.6,1.55,length), paint)
+	body.box(Vector3(0,4.4,0), Vector3(3.45,1.55,length-0.25), Color("ead5aa"))
+	body.box(Vector3(0,7.5,0), Vector3(3.7,0.3,length), SNOW)
+	body.box(Vector3(0,4.7,-length), Vector3(3,1.15,0.3), IRON, body.GLASS)
+	for side in [-1,1]:
+		for z in [-1,1]:
+			body.box(Vector3(side*3.4,0,z*(length-2.6)), Vector3(0.6,1.3,1.5), IRON)
+		body.box(Vector3(side*2.6,2.4,-length), Vector3(0.6,0.52,0.3), GOLD, body.LAMP)
+		for j in (5 if bus else 1):
+			body.box(Vector3(side*3.45,4.7,-length+2.45+j*3.75), Vector3(0.15,1.1,1.45), IRON, body.GLASS)
+		if not bus:
+			body.box(Vector3(side*3.6,3,2), Vector3(0.15,0.45,4), GOLD)
+	return _add_mesh(body.commit(), "harbour", Vector3.ZERO, 0, 1750)
+
+
+func _village_street() -> void:
+	street.bake_interval = 2.0
+	# Rounded corners outside the four rows of houses.
+	for corner in 4:
+		var centre := [Vector2(1080,-1460), Vector2(1080,-760),
+			Vector2(820,-760), Vector2(820,-1460)][corner] as Vector2
+		for j in 13:
+			var p := centre + Vector2.RIGHT.rotated((corner-1+j/12.0)*PI/2) * 60.0
+			street.add_point(Vector3(p.x, terrace(p.x)-ORIGIN.y+0.85, p.y))
+	street.add_point(street.get_point_position(0))
+	var length := street.get_baked_length()
+	var steps := ceili(length/6.0)
+	var last := street.sample_baked_with_rotation(0)
+	last.basis = Basis.looking_at(-last.basis.z, Vector3(-0.045,1,0).normalized())
+	for i in range(1,steps+1):
+		var pose := street.sample_baked_with_rotation(length*i/steps)
+		pose.basis = Basis.looking_at(-pose.basis.z, Vector3(-0.045,1,0).normalized())
+		for side in [-1,1]:
+			var edge: Vector3 = Vector3.RIGHT * side * 11.0
+			k.quad(last.origin, last*edge, pose*edge, pose.origin, STONE, PACKED_SNOW,
+				Vector2.ZERO, Vector2.RIGHT, Vector2.RIGHT, Vector2.ZERO)
+			var bank := edge * 1.16 - Vector3.UP * 1.5
+			k.quad(last*edge, last*bank, pose*bank, pose*edge, SNOW, k.PLAIN)
+		if i % 23 == 0:
+			_lamp(pose*Vector3(15,-2,0), 19)
+		last = pose
+	shuttles = [_shuttle(true), _shuttle(false)]
+	_move_shuttles()
+
+
+func _move_shuttles() -> void:
+	var length := street.get_baked_length()
+	for i in shuttles.size():
+		var d := fposmod(street_distance + length * i * 0.5, length)
+		var pose := street.sample_baked_with_rotation(d)
+		# Use the same slope across the axles as along the road.
+		var up := Vector3(-0.045,1,0).normalized()
+		shuttles[i].transform = Transform3D(Basis.looking_at(-pose.basis.z, up), pose.origin)
+
+
 func _village() -> void:
 	var world := get_parent() as MountainWorld
 	for i in 24:
 		var x := 812.0 + 88.0 * (i % 4) + sin(i*4.0)*13.0
-		var z := -1220.0 + 113.0 * (i / 4) + 22.0*(i % 4)
+		var z := -1440.0 + 113.0 * (i / 4) + 22.0*(i % 4)
 		var y := world.height(position.x+x, position.z+z) - position.y
 		var p := Vector3(x,y,z)
 		var eave := 20.0 + (i*7%5)*1.6
@@ -525,6 +608,8 @@ func _village() -> void:
 				k.box(p+Vector3(j*11,10,28*side),Vector3(3,3,0.5),GOLD,k.GLASS)
 		k.box(p+Vector3(12,eave+5,6),Vector3(3,7,3),IRON)
 		k.box(p+Vector3(0,0,28),Vector3(3.5,6,0.7),IRON,k.PLANK)
+		if i % 3 == 0:
+			chimneys.append(p + Vector3(12,eave+19,6))
 		if i == 12:
 			var tower := p+Vector3(0,0,37)
 			_slab(tower,Vector3(12,33,12),STONE)
