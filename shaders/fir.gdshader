@@ -9,7 +9,6 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
-#include "res://shaders/autumn.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
 uniform sampler2D tex_needles : filter_nearest_mipmap, repeat_enable;
@@ -19,7 +18,6 @@ varying vec3 lpos;
 varying vec2 rnd;
 varying float tier_v;
 varying float trunk;
-varying flat vec2 autumn_tree;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -27,11 +25,6 @@ void vertex() {
 	rnd = INSTANCE_CUSTOM.xy;
 	tier_v = COLOR.g;
 	trunk = COLOR.r;
-	// Root position keeps the colour consistent across the whole crown.
-	vec3 root = MODEL_MATRIX[3].xyz;
-	float season = autumn_weight(root);
-	float gold = season > 0.0 ? step(0.52, larch(root.xz) + rnd.y - 0.5) : 0.0;
-	autumn_tree = vec2(season, gold);
 }
 
 void fragment() {
@@ -73,12 +66,6 @@ void fragment() {
 		// (zone_01: a cap of snow on the crown; only close up - farther
 		// off the caps would speckle the dark forest white)
 		if (lpos.y > 34.0 * (0.8 + 0.06 * rnd.x) && under < 0.5 && length(cam_pos - wpos) < 450.0) col = tone(P_SNOW, 1.4 + b);
-		float season = autumn_tree.x;
-		if (season > 0.0) {
-			float gold = autumn_tree.y;
-			vec3 needles = autumn_wood(gold, b) * (0.81 + 0.36 * tier_v + 0.35 * (nl - 0.3));
-			col = mix(col, needles, season);
-		}
 		col = mix(col, tone(P_FIR, 0.0), under * 0.6);
 	}
 	float bay = 1.0 - smoothstep(2050.0, 3650.0, distance(wpos.xz, vec2(-10240.0,5120.0)));
