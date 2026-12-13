@@ -1,10 +1,10 @@
 # Fonts
 
-`tiny5-*.woff2`: **Tiny5** by The Tiny5 Project Authors
-(https://github.com/Gissio/font_tiny5). It is licensed under the SIL Open
-Font License 1.1 (see `OFL-Tiny5.txt`) and comes from the Fontsource
-distribution (latin, latin-ext and cyrillic subsets, chained as fallbacks
-in `scripts/ui.gd`).
+Russo One by Jovanny Lemonad is the interface typeface. The game rasterizes
+it at native screen resolution with hinting and no antialiasing.
+Source https://github.com/google/fonts/tree/main/ofl/russoone
+License SIL Open Font License 1.1 (OFL-RussoOne.txt).
 
-The UI draws it with no antialiasing and no hinting, always at multiples of
-8 px, so every font pixel is a whole number of screen pixels.
+The Tiny5 Latin, Latin Extended and Cyrillic subsets from Fontsource are
+by The Tiny5 Project Authors (https://github.com/Gissio/font_tiny5).
+License SIL Open Font License 1.1 (OFL-Tiny5.txt).

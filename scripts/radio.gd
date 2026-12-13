@@ -16,17 +16,7 @@ extends Control
 const DATA_PATH := "res://campaign/dialogues.json"
 const GAP := 0.35 # s of silence between two lines
 
-## speaker -> portrait colours [background, face, accent]
-const LOOKS := {
-	"DED": [Color(0.27, 0.33, 0.24), Color(0.86, 0.72, 0.6), Color(0.85, 0.85, 0.88)],
-	"PELMEN": [Color(0.42, 0.3, 0.17), Color(0.95, 0.78, 0.62), Color(0.55, 0.36, 0.2)],
-	"INIY": [Color(0.2, 0.32, 0.5), Color(0.9, 0.8, 0.72), Color(0.88, 0.95, 1.0)],
-	"LIDA": [Color(0.45, 0.22, 0.18), Color(0.93, 0.77, 0.66), Color(0.75, 0.32, 0.2)],
-	"VARGA": [Color(0.3, 0.3, 0.33), Color(0.88, 0.74, 0.62), Color(0.2, 0.18, 0.16)],
-	"BARON": [Color(0.16, 0.14, 0.14), Color(0.86, 0.72, 0.62), Color(0.95, 0.95, 0.95)],
-	"KORNIYCHUK": [Color(0.12, 0.18, 0.36), Color(0.86, 0.72, 0.62), Color(0.9, 0.8, 0.35)],
-	"RADIO_KORVEN": [Color(0.4, 0.33, 0.2), Color(0.75, 0.6, 0.4), Color(0.95, 0.85, 0.5)],
-}
+static var portraits := {}
 
 static var data := {}
 
@@ -348,21 +338,13 @@ static func draw_line_box(ci: CanvasItem, r: Rect2, e: Dictionary, s: float, alp
 	UI.text_wrap(ci, Vector2(x, r.position.y + 45.0 * s), TranslationServer.translate(e.get("text", "")), 16.0 * s, Color(UI.TEXT, alpha), w, HORIZONTAL_ALIGNMENT_LEFT, max_lines, 1)
 
 
-## A pixel placeholder portrait: the speaker's colours, a simple face,
-## the initial. `noise_t` >= 0 = radio static over it.
+## Load only speakers encountered during this session.
 static func draw_portrait(ci: CanvasItem, r: Rect2, who: String, s: float, alpha: float = 1.0, noise_t: float = -1.0) -> void:
-	var lk: Array = LOOKS.get(who, [Color(0.25, 0.27, 0.32), Color(0.85, 0.72, 0.62), Color(0.6, 0.6, 0.65)])
-	r = Rect2(r.position.round(), r.size.round())
-	ci.draw_rect(r, Color(lk[0], alpha))
-	var u := r.size.x / 8.0
-	var face := Rect2(r.position + Vector2(2, 2) * u, Vector2(4, 5) * u)
-	ci.draw_rect(face, Color(lk[1], alpha))
-	ci.draw_rect(Rect2(r.position + Vector2(2, 1.5) * u, Vector2(4, 1) * u), Color(lk[2], alpha)) # cap / hair
-	ci.draw_rect(Rect2(r.position + Vector2(3, 4) * u, Vector2(0.7, 0.7) * u), Color(0, 0, 0, alpha))
-	ci.draw_rect(Rect2(r.position + Vector2(4.3, 4) * u, Vector2(0.7, 0.7) * u), Color(0, 0, 0, alpha))
-	ci.draw_rect(Rect2(r.position + Vector2(1, 7) * u, Vector2(6, 1) * u), Color(lk[2], alpha * 0.8)) # collar
-	var ini := TranslationServer.translate("C_NAME_" + who).left(1)
-	UI.text(ci, r.position + Vector2(r.size.x - 2.0 * u, r.size.y - 1.2 * u), ini, 11.0 * s, Color(1, 1, 1, alpha * 0.85), HORIZONTAL_ALIGNMENT_CENTER, 2.0 * u)
+	if not portraits.has(who):
+		var path := "res://assets/portraits/portrait_%s.png" % who.to_lower()
+		portraits[who] = load(path) if ResourceLoader.exists(path) else preload("res://assets/portraits/portrait_unknown_radio_voice.png")
+	r = Rect2(r.position.round(),r.size.round())
+	ci.draw_texture_rect(portraits[who],r,false,Color(Color.WHITE,alpha))
 	if noise_t >= 0.0:
 		# radio static: flickering bright rows
 		var rows := int(r.size.y / maxf(1.0, roundf(2.0 * s)))

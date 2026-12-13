@@ -477,7 +477,7 @@ MANEUVERS,MANEUVERS,МАНЕВРИ
 "Aim anywhere: below = split-S, up and back = Immelmann, behind = keeps turning","Aim anywhere: below = split-S, up and back = Immelmann, behind = keeps turning","Приціл будь-куди: вниз — переворот, вгору й назад — імельман, назад — безперервний віраж"
 WINTER FRONT,WINTER FRONT,ЗИМОВИЙ ФРОНТ
 FROZEN COAST,FROZEN COAST,КРИЖАНЕ УЗБЕРЕЖЖЯ
-C_CAMPAIGN,КАМПАНІЯ,КАМПАНІЯ
+C_CAMPAIGN,CAMPAIGN,КАМПАНІЯ
 C_GAME_TITLE,Вальдмарк. Пілот,Вальдмарк. Пілот
 C_ACT_N,АКТ %d,АКТ %d
 C_ACT1,«Перший сніг»,«Перший сніг»
@@ -527,7 +527,7 @@ C_BONUS,ДОДАТКОВО,ДОДАТКОВО
 C_PHASE_N,Фаза %d,Фаза %d
 C_TIME_LIMIT,Ліміт часу: %s,Ліміт часу: %s
 C_MAP_TEMP,Тимчасово на гірській карті,Тимчасово на гірській карті
-C_TEMP,ЗАГЛУШКА,ЗАГЛУШКА
+C_TEMP,IN DEVELOPMENT,У РОЗРОБЦІ
 C_MAP_mountains,Засніжені гори й ріка Сівер,Засніжені гори й ріка Сівер
 C_MAP_harbour,Узбережжя й Холодна Гавань,Узбережжя й Холодна Гавань
 C_MAP_capital,Столиця Вальдмарку,Столиця Вальдмарку
@@ -604,7 +604,7 @@ side_left,Left,Ліворуч
 side_right,Right,Праворуч
 TITLE_NAME,VALDMARK,ВАЛЬДМАРК
 TITLE_SUB,Pilot,Пілот
-C_CONTINUE,ПРОДОВЖИТИ,ПРОДОВЖИТИ
+C_CONTINUE,CONTINUE,ПРОДОВЖИТИ
 C_HANGAR_SUB,Майстерня Ліди,Майстерня Ліди
 C_NAME_LIDA_FULL,Ліда «Ключ»,Ліда «Ключ»
 C_HANGAR_LIDA,Кожну дірку в обшивці я бачу. І кожну рахую.,Кожну дірку в обшивці я бачу. І кожну рахую.
@@ -614,7 +614,7 @@ C_UP_ENGINE,Двигун,Двигун
 C_UP_ARMOR,Броня,Броня
 C_UP_GUNS,Набої,Набої
 C_UP_MISSILES,Ракети,Ракети
-C_HANGAR_TEMP,апгрейди Ліди за очки оцінок з'являться пізніше (етап 8).,апгрейди Ліди за очки оцінок з'являться пізніше (етап 8).
+C_HANGAR_TEMP,Aircraft upgrades are unavailable in this build.,Модернізація літаків у цій версії поки недоступна.
 JOYSTICK,JOYSTICK,ДЖОЙСТИК
 "Joystick direction = where the cockpit's top turns and pulls: up = climb (held = loop), right = turn right, down-right = diving turn, down = nose down","Joystick direction = where the cockpit's top turns and pulls: up = climb (held = loop), right = turn right, down-right = diving turn, down = nose down","Напрямок джойстика = куди повертається верх кабіни й тягне: вгору — набір (тримати — петля), праворуч — поворот, вниз-праворуч — поворот зі зниженням, вниз — ніс униз"
 GENTLE,GENTLE,ПЛАВНО
@@ -1649,3 +1649,5 @@ btn.skip,Skip,Пропустити
 status.locked,Locked,Заблоковано
 status.new,New,Нова
 status.done,Completed,Пройдено
+BOOT_LOADING,PREPARING FLIGHT,ПІДГОТОВКА ДО ПОЛЬОТУ
+BOOT_ERROR,LOADING FAILED,ПОМИЛКА ЗАВАНТАЖЕННЯ

@@ -7,9 +7,10 @@ config_version=5
 
 config/name="Sky Stack"
 config/description="Defend the city in a sprite-stacked pixel-art fighter jet."
-run/main_scene="res://main.tscn"
+run/main_scene="res://startup.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-boot_splash/show_image=false
+boot_splash/image="res://assets/backgrounds/loading/loading_1.png"
+boot_splash/fullsize=true
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/use_filter=false
 config/icon="res://icon.svg"

@@ -110,21 +110,18 @@ func _draw() -> void:
 ## on the left carries the title (ВАЛЬДМАРК, «Пілот» under it) and the
 ## buttons in one column.
 func _draw_main(vs: Vector2) -> void:
-	var gw := 620.0 * s
-	for i in 16:
-		var a := 0.6 * (1.0 - i / 16.0)
-		draw_rect(Rect2(i * gw / 16.0, 0, gw / 16.0 + 1, vs.y), Color(0.02, 0.04, 0.1, a))
+	UI.backdrop(self, preload("res://assets/backgrounds/bg_main_menu.png"), vs)
 	var off := UI.slide(_open_t, s)
-	UI.text(self, Vector2(52 * s, 150 * s + off), tr(title), 78 * s, Color(0.94, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(3, int(5 * s)))
-	if subtitle != "":
-		UI.text(self, Vector2(58 * s, 204 * s + off), tr(subtitle), 34 * s, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(2, int(3 * s)))
+	draw_texture_rect(preload("res://assets/ui/logo_valdmark_pilot.png"),
+		Rect2(Vector2(34,28)*s+Vector2(0,off),Vector2(448,224)*s),false)
+	var symbols := ["map","hangar","flight","settings"]
 	layout()
 	for i in _rects.size():
 		var r := _rects[i]
 		r.position.x += off
 		var label := tr(_str(items[i][0]))
 		var kind := UI.SELECTED if i == _hover else (UI.PRIMARY if i == 0 else UI.NORMAL)
-		UI.button(self, r, label, s, kind, 28, "menu_%d" % i)
+		UI.button(self, r, label, s, kind, 24, "menu_%d" % i, symbols[i] if i < symbols.size() else "")
 		if items[i].size() > 2 and (items[i][2] as Callable).call():
 			_badge(r.position + Vector2(r.size.x - 10 * s, 10 * s))
 

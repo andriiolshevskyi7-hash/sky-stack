@@ -71,11 +71,28 @@ func _button(r: Rect2, label: String, cb: Callable, kind: int = UI.NORMAL, size:
 	UI.button(self, r, tr(label), s, kind, size, label)
 
 
+const BACKGROUNDS := {
+	"campaign": "map_room", "briefing": "briefing", "result": "ded_office", "hangar": "hangar_night"
+}
+const UPGRADES := {
+	"C_UP_ENGINE": preload("res://assets/ui/icons/upgrade_engine.png"),
+	"C_UP_ARMOR": preload("res://assets/ui/icons/upgrade_armor.png"),
+	"C_UP_GUNS": preload("res://assets/ui/icons/upgrade_guns.png"),
+	"C_UP_MISSILES": preload("res://assets/ui/icons/upgrade_rockets.png")
+}
+var backdrop: Texture2D
+var backdrop_page := ""
+
 func _draw() -> void:
 	var vs := get_viewport_rect().size
 	s = clampf(vs.y / 720.0, 0.6, 3.0)
 	_buttons.clear()
-	draw_rect(Rect2(Vector2.ZERO, vs), Color(0.04, 0.06, 0.11, 0.96))
+	if page != backdrop_page:
+		backdrop_page = page
+		backdrop = load("res://assets/backgrounds/scenes/bg_%s.png" % BACKGROUNDS.get(page,"map_room"))
+	if backdrop:
+		UI.backdrop(self,backdrop,vs)
+	draw_rect(Rect2(Vector2.ZERO, vs), Color(0.04, 0.06, 0.11, 0.65))
 	draw_set_transform(Vector2(0, UI.slide(_t, s)))
 	match page:
 		"campaign":
@@ -129,7 +146,7 @@ func _draw_campaign(vs: Vector2) -> void:
 		UI.panel(self, r, s, UI.NAVY_HI if cur else UI.NAVY, Color.WHITE if cur else UI.BORDER_DIM)
 		var nb := Rect2(r.position + Vector2(8, 8) * s, Vector2(rh - 24 * s, rh - 24 * s))
 		UI.panel(self, nb, s, UI.ORANGE if cur else Color(0.1, 0.13, 0.22), UI.ORANGE_HI if cur else UI.BORDER_DIM)
-		_txt(Vector2(nb.position.x, nb.get_center().y + 10 * s), str(int(m.get("num", 0))), 28, UI.TEXT if open else UI.MUTED, nb.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(Vector2(nb.position.x, nb.get_center().y + 10 * s), str(int(m.get("num", 0))), 28, UI.INK if cur else (UI.TEXT if open else UI.MUTED), nb.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		var tx := nb.end.x + 18 * s
 		_txt(Vector2(tx, r.position.y + 30 * s), "«%s»" % tr(m.get("title", "")), 24, UI.TEXT if open else UI.MUTED)
 		_txt(Vector2(tx, r.position.y + 54 * s), tr("C_DAY") % int(m.get("day", 0)) + "   " + tr(Campaign.plane_label(m)), 16, UI.MUTED)
@@ -156,12 +173,11 @@ func _draw_hangar(vs: Vector2) -> void:
 	var x0 := 40.0 * s
 	var w := vs.x - 80.0 * s
 	var top := 124.0 * s
-	# Ліда (placeholder portrait) and her word
+	# Ліда and her word
 	var lr := Rect2(Vector2(x0, top), Vector2(w, 120 * s))
 	UI.panel(self, lr, s)
 	var pr := Rect2(lr.position + Vector2(14, 12) * s, Vector2(96, 96) * s)
-	UI.panel(self, pr, s, Color(0.3, 0.22, 0.2), UI.BORDER)
-	_txt(Vector2(pr.position.x, pr.get_center().y + 8 * s), "C_NAME_LIDA", 18, UI.TEXT, pr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	Radio.draw_portrait(self,pr,"LIDA",s)
 	_txt(Vector2(pr.end.x + 20 * s, lr.position.y + 40 * s), "C_NAME_LIDA_FULL", 24, UI.GOLD)
 	_wrap(Vector2(pr.end.x + 20 * s, lr.position.y + 72 * s), "C_HANGAR_LIDA", 18, UI.TEXT, lr.end.x - pr.end.x - 40 * s, 2)
 	# the campaign's planes
@@ -179,7 +195,8 @@ func _draw_hangar(vs: Vector2) -> void:
 		var rows := [["C_UP_ENGINE", float(st["speed_mult"]) / 1.3], ["C_UP_ARMOR", float(st["hp"]) / 160.0], ["C_UP_GUNS", float(st["gun"]) / 1.6], ["C_UP_MISSILES", float(st["missiles"]) / 8.0]]
 		var y := r.position.y + 100 * s
 		for row: Array in rows:
-			_txt(Vector2(r.position.x + 20 * s, y + 14 * s), row[0], 16, UI.TEXT)
+			draw_texture_rect(UPGRADES[row[0]],Rect2(Vector2(r.position.x+16*s,y-6*s),Vector2(28,28)*s),false)
+			_txt(Vector2(r.position.x + 52 * s, y + 14 * s), row[0], 16, UI.TEXT,132*s)
 			var bar := Rect2(Vector2(r.position.x + 190 * s, y), Vector2(r.size.x - 220 * s, 16 * s))
 			draw_rect(bar, Color(0.12, 0.15, 0.24))
 			draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(row[1]), 0.05, 1.0), bar.size.y)), UI.GOLD)
@@ -356,10 +373,9 @@ func _draw_result(vs: Vector2) -> void:
 		UI.panel(self, lr, s)
 		_txt(Vector2(lr.position.x + 24 * s, top + 40 * s), "C_RATING", 22, UI.GOLD)
 		var rating := int(r["rating"])
-		# Дід's placeholder portrait
+		# Дід's assessment
 		var pr := Rect2(lr.position + Vector2(24 * s, 62 * s), Vector2(96, 96) * s)
-		UI.panel(self, pr, s, Color(0.2, 0.24, 0.3), UI.BORDER)
-		_txt(Vector2(pr.position.x, pr.get_center().y + 8 * s), "C_NAME_DED", 18, UI.TEXT, pr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		Radio.draw_portrait(self,pr,"DED",s)
 		var shown := mini(rating, int(_t * 8.0))
 		_txt(Vector2(pr.end.x + 24 * s, pr.position.y + 50 * s), tr("C_RATING_OF") % shown, 44, UI.GOLD if rating >= 8 else UI.TEXT)
 		var cx := pr.end.x + 24 * s
