@@ -634,6 +634,7 @@ C_TALK_HINT,Дотик — далі  %d/%d,Дотик — далі  %d/%d
 C_TALK_NEXT,Далі,Далі
 DEV_TITLE,DEVELOPER,РОЗРОБНИК
 DEV_ALPINE,ALPINE AIRFIELD,ГІРСЬКИЙ АЕРОДРОМ
+DEV_HANGAR,SWALLOW HANGAR,АНГАР «ЛАСТІВКА»
 DEV_HARBOUR,SUMMER HARBOUR,ЛІТНЯ ГАВАНЬ
 DEV_FREECAM,FREE CAMERA,ВІЛЬНА КАМЕРА
 FC_EXIT,EXIT,ВИХІД

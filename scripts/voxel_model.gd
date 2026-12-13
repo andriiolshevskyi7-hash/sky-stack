@@ -216,7 +216,7 @@ func animate(b: Basis, delta: float, flash: float = 0.0) -> void:
 			for o in _outlines:
 				o.mesh = ms[VoxelPlane.BODY]
 			for nm in _numbers:
-				nm.visible = not far
+				nm.visible = not far and (_tourer == null or not _tourer.visible)
 
 
 func _hinge(i: int, ang: float) -> void:
@@ -224,3 +224,26 @@ func _hinge(i: int, ang: float) -> void:
 	var p: Vector3 = h[0]
 	var rb := Basis(h[1], ang)
 	parts[i].transform = Transform3D(rb, p - rb * p)
+
+
+var winter_gear: MeshInstance3D
+var summer_gear: MeshInstance3D
+var _tourer: MeshInstance3D
+
+func show_tourer(on: bool) -> void:
+	if on and _tourer == null:
+		_tourer = MeshInstance3D.new()
+		_tourer.visible = false
+		_tourer.mesh = preload("res://scripts/summer_glider.gd").mesh()
+		_tourer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_tourer)
+	if _tourer == null or _tourer.visible == on:
+		return
+	if summer_gear != null:
+		summer_gear.visible = on
+		winter_gear.visible = not on
+	_tourer.visible = on
+	for part in parts:
+		part.visible = not on
+	for number in _numbers:
+		number.visible = not on and not _far

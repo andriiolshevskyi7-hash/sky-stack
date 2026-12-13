@@ -22,6 +22,7 @@ render_mode unshaded, cull_disabled;
 uniform float lights = 0.0;
 uniform bool port_lights = false;
 uniform sampler2D port_cliff : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D facade : filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_f : source_color, filter_nearest_mipmap, repeat_disable;
 uniform sampler2D tex_s : source_color, filter_nearest_mipmap, repeat_disable;
 // the drawings' left edge, top (model units), width, height; the side's
@@ -287,7 +288,13 @@ void fragment() {
 			cel = mix(vec3(0.24,0.29,0.33),vec3(0.65,0.36,0.20),n.y) * (0.72+0.18*b);
 			cel *= 0.92+0.08*step(0.09,fract(uv.x/2.6));
 		}
-		col = mix(col,cel,alpine_light * (can_snow ? 0.95 : 0.36));
+		if (mode == 2 && arch.x > 29.0 && an.z > 0.9 && m > 0.25 && m < 0.35) {
+			vec2 front = vec2(0.5 + lp.x/(2.0*arch.x), 1.0-lp.y/arch.z);
+			cel = texture(facade,front).rgb * (0.78+0.22*smoothstep(0.0,4.0,lp.y));
+			col = mix(col,cel,alpine_light);
+		} else {
+			col = mix(col,cel,alpine_light * (can_snow ? 0.95 : 0.36));
+		}
 	}
 	ALBEDO = fogged(col, wpos);
 }

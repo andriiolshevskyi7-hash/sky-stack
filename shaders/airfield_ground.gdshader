@@ -14,6 +14,7 @@ render_mode unshaded, cull_disabled;
 
 uniform sampler2D ground : filter_nearest, repeat_disable;
 
+uniform vec2 parking[5];
 varying vec3 wpos;
 
 void vertex() {
@@ -57,6 +58,21 @@ void fragment() {
 		} else if (g.g < 0.75) {
 			paint = vec3(0.12,0.17,0.22) + vec3(0.80,0.72,0.56)*g.r;
 		}
+		// Project the parked tourers onto the apron. Soften away from the wheels.
+		vec2 local = (UV-.5)*vec2(textureSize(ground,0));
+		float shadow = 0.0;
+		for (int i=0; i<5; i++) {
+			vec2 q = local-parking[i];
+			if (max(abs(q.x),abs(q.y))>31.) continue;
+			vec2 r = q + vec2(5.,2.);
+			float body = length((r+vec2(0.,2.))/vec2(3.1,19.));
+			float wings = length((r+vec2(0.,5.))/vec2(22.,5.2));
+			float tail = length((r-vec2(0.,14.))/vec2(8.,3.));
+			float contact = length(vec2(abs(q.x)-4.3,q.y+8.));
+			shadow = max(shadow,1.-smoothstep(.76,1.22,min(body,min(wings,tail))));
+			shadow = max(shadow,1.-smoothstep(.4,2.4,contact));
+		}
+		paint *= mix(vec3(1.),vec3(.44,.55,.72),shadow);
 		col = mix(col,paint+j*0.18,alpine_light);
 	}
 	ALBEDO = fogged(col, wpos);

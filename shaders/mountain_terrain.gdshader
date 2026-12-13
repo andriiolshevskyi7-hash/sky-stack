@@ -510,10 +510,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		vec3 land = mix(turf,shale,bare);
 		float drift = h + 480.0*(nb.y-0.72) + 185.0*(wash-0.7) + hollow*115.0;
 		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
-		float snow = smoothstep(1100.0,1270.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.15*smoothstep(1650.0,2250.0,h));
+		float snow = smoothstep(1100.0,1270.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
 		float facet = floor(clamp(face + 0.12*(wash-0.7),0.0,1.0)*4.0)*0.25;
 		land *= 0.72 + 0.48*facet;
-		vec3 ice = mix(vec3(0.31,0.48,0.65),vec3(1.0,0.965,0.85),facet);
+		vec3 ice = mix(vec3(0.31,0.48,0.65),vec3(1.0,0.965,0.85),clamp(0.23+facet+0.38*(coul-0.5)+0.29*(wash-0.7),0.0,1.0));
 		land = mix(land,ice,snow);
 		land = mix(land,vec3(0.27,0.54,0.63),0.32*smoothstep(400.0,2600.0,dist));
 		col = mix(col,land,alpine_light);

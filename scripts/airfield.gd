@@ -274,6 +274,7 @@ func _park_plane(at: Vector3, yaw_over := INF, number := "7") -> VoxelModel:
 	gm.mesh = gear.commit()
 	gm.material_override = _mat
 	pl.add_child(gm)
+	pl.winter_gear = gm
 	# rest on the main wheels' contact point
 	var yaw: float = atan2(dir.x, dir.z) + 2.6 if yaw_over == INF else yaw_over
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
@@ -285,6 +286,37 @@ func _park_plane(at: Vector3, yaw_over := INF, number := "7") -> VoxelModel:
 	if pl == plane:
 		_plane_at = origin
 	return pl
+
+
+# Rounded tires and recessed hubs for the summer apron close-up.
+func _touring_gear() -> ArrayMesh:
+	var old := _st
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1, 1]:
+		var hub := Vector3(side,-1.73,-1.95)
+		_strut(Vector3(side*.55,-.24,-1.84),hub,.075,Color(.25,.28,.30))
+		_wheel(hub,.33)
+	_strut(Vector3(0,.35,3.8),Vector3(0,-.05,3.95),.05,Color(.25,.28,.30))
+	_wheel(Vector3(0,-.05,3.95),.16)
+	var mesh := _st.commit()
+	_st = old
+	return mesh
+
+
+func _wheel(center: Vector3, radius: float) -> void:
+	var profile := [Vector2(-.32,0),Vector2(-.32,.48),Vector2(-.36,.74),
+		Vector2(-.22,1),Vector2(.22,1),Vector2(.36,.74),Vector2(.32,.48),Vector2(.32,0)]
+	for i in 20:
+		var a := Vector3.UP.rotated(Vector3.RIGHT,TAU*i/20.)
+		var b := Vector3.UP.rotated(Vector3.RIGHT,TAU*(i+1)/20.)
+		for j in 7:
+			var u: Vector2 = profile[j]
+			var v: Vector2 = profile[j+1]
+			var p := center + Vector3.RIGHT*u.x*radius
+			var q := center + Vector3.RIGHT*v.x*radius
+			var color := Color(.76,.52,.21) if j==0 or j==6 else Color(.07,.08,.11)
+			_quad(p+a*u.y*radius,q+a*v.y*radius,q+b*v.y*radius,p+b*u.y*radius,color)
 
 
 func _strut(a: Vector3, b: Vector3, r: float, col: Color) -> void:
@@ -525,6 +557,10 @@ func _ground() -> void:
 	var gm := ShaderMaterial.new()
 	gm.shader = preload("res://shaders/airfield_ground.gdshader")
 	gm.set_shader_parameter("ground", tex)
+	var spots := PackedVector2Array()
+	for parking in PLANES:
+		spots.append(parking[0])
+	gm.set_shader_parameter("parking", spots)
 	# a grid draped on the ground, 20 m cells
 	var nx := G_W / 20
 	var nz := G_H / 20
@@ -559,6 +595,16 @@ var _groves: MultiMeshInstance3D
 
 func show_groves(on: bool) -> void:
 	if not is_instance_valid(_groves) and on:
+		var gear := _touring_gear()
+		for pl in planes:
+			pl.summer_gear = MeshInstance3D.new()
+			pl.summer_gear.mesh = gear
+			pl.summer_gear.material_override = _mat
+			pl.summer_gear.visible = false
+			pl.add_child(pl.summer_gear)
+		for kind in ["hangar_l", "hangar_s"]:
+			var mat_index := AirfieldKit.KINDS.find(kind)
+			kit_mats[mat_index].set_shader_parameter("facade", load("res://assets/style/swallow.png"))
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7341
 		var batch := MultiMesh.new()

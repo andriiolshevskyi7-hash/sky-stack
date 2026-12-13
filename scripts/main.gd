@@ -322,6 +322,8 @@ func _fc_plane_at(dist: float, chase := false) -> void:
 		m.global_position -= free_cam.basis().y * dist * 0.255
 		b = free_cam.basis().rotated(fwd, -0.07)
 	m.animate(b, 0.0)
+	if chase:
+		_review_tourer = m
 
 
 func _parse_args() -> void:
@@ -546,6 +548,7 @@ var pixel_art := false
 var _landscape_hd := false
 var _harbour_weight := -1.0
 var _alpine_weight := -1.0
+var _review_tourer: VoxelModel
 
 func _update_landscape_style() -> void:
 	var weight := 0.0
@@ -558,6 +561,10 @@ func _update_landscape_style() -> void:
 		if _free_flight or state == State.FREECAM:
 			var eye := Vector2(cam.global_position.x, cam.global_position.z)
 			alpine = daylight * (1.0 - smoothstep(2700.0, 4600.0, eye.distance_to(Airfield.SITE)))
+	if is_instance_valid(_review_tourer):
+		_review_tourer.show_tourer(alpine > 0.5)
+	if jet != null and jet.model != null:
+		jet.model.show_tourer(alpine > 0.5)
 	if alpine != _alpine_weight:
 		_alpine_weight = alpine
 		RenderingServer.global_shader_parameter_set("alpine_light", alpine)
@@ -567,6 +574,8 @@ func _update_landscape_style() -> void:
 			mountains.forest.painted = alpine > 0.5
 		if airfield != null:
 			airfield.show_groves(alpine > 0.0)
+			for parked in airfield.planes:
+				parked.show_tourer(alpine > 0.5)
 	if weight != _harbour_weight:
 		_harbour_weight = weight
 		RenderingServer.global_shader_parameter_set("harbour_summer", weight)
@@ -984,13 +993,14 @@ func _open_dev_menu() -> void:
 	menu.open("DEV_TITLE", "", [
 		["DEV_FREECAM", start_free_cam],
 		["DEV_ALPINE", start_free_flight.bind("alpine")],
+		["DEV_HANGAR", start_free_cam.bind(true)],
 		["DEV_HARBOUR", start_free_flight.bind("harbour")],
 		["BACK", _to_title],
 	])
 
 
 ## Developer free camera: fly the map without a plane (FreeCam).
-func start_free_cam() -> void:
+func start_free_cam(hangar := false) -> void:
 	if not OS.is_debug_build():
 		return
 	menu.close()
@@ -1005,6 +1015,9 @@ func start_free_cam() -> void:
 	apply_settings("")
 	free_cam.open(cam.global_position, 0.0, -0.32)
 	free_cam.teleport(Vector2(62, 84))
+	if hangar:
+		free_cam._frame_site(Vector2(61.91, 84.073), 9.0, 37.0, 8.0)
+		free_cam.ui_hidden = true
 	_ensure_airfield()
 
 

@@ -50,7 +50,8 @@ read over the shipped file at every start); leaving without it restores them.
 
 **Alpine Airfield** (debug builds). Hold the title and select *Alpine
 Airfield* for a flight over the runway or *Free Camera* for the painted
-valley panorama. The CLI equivalents are `godot -- --free=alpine` and
+valley panorama. *Swallow Hangar* opens a close-up with the controls
+hidden (tap to restore them). The CLI equivalents are `godot -- --free=alpine` and
 `godot -- --freecam=62,84 --fchide`. This daylight study is active only in
 free flight and free camera, fading out 2.7–4.6 km from the airfield.
 
