@@ -58,6 +58,9 @@ func _draw() -> void:
 	s = clampf(vs.y / 720.0, 0.6, 3.0)
 	var c: Controls = game.controls
 	var playing: bool = game.state == game.State.PLAY
+	if playing and game.physics_ui != null and game.physics_ui.compact():
+		_draw_scenic(vs, c)
+		return
 	if (playing or game.state == game.State.PAUSE) and game.cam.cockpit_blend < 0.5:
 		_draw_status(vs)
 	if playing:
@@ -682,3 +685,40 @@ func _draw_arrows(vs: Vector2) -> void:
 		var sz := 12.0 * s
 		draw_rect(Rect2(p - Vector2(sz, sz) - Vector2(2, 2) * s, Vector2(sz, sz) * 2.0 + Vector2(4, 4) * s), Color(0.05, 0.05, 0.1, 0.9))
 		draw_rect(Rect2(p - Vector2(sz, sz), Vector2(sz, sz) * 2.0), col)
+
+
+## Alpine sightseeing keeps the centre of the frame clear. The full
+## instruments are still available via Pause → Physics.
+func _draw_scenic(vs: Vector2, c: Controls) -> void:
+	var jet: Jet = game.jet
+	var cream := Color("fff3d4")
+	var navy := Color("102f43ce")
+	var gold := Color("ffc167")
+	if game.cam.cockpit_blend < 0.5:
+		var u := minf(s, vs.x / 680.0)
+		var heading := posmod(roundi(rad_to_deg(-jet.yaw)), 360)
+		var values := ["%d %s" % [roundi(jet.speed*3.6),tr("KM/H")],
+			"%d %s" % [roundi(jet.position.y),tr("HUD_METRES")], "%03d°" % heading]
+		draw_set_transform(Vector2(22,22)*u,0,Vector2.ONE*u)
+		draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(350,0),
+			Vector2(334,44),Vector2(0,44)]),navy)
+		draw_rect(Rect2(0,0,4,44),gold)
+		for i in values.size():
+			var x := 10 + i*111
+			if i > 0:
+				draw_line(Vector2(x,12),Vector2(x,32),Color("fff3d466"),1.5)
+			draw_string(ThemeDB.fallback_font,Vector2(x,29),values[i],HORIZONTAL_ALIGNMENT_CENTER,105,19,gold if i==2 else cream)
+		draw_set_transform(Vector2.ZERO)
+	_draw_border_warning(vs)
+	if jet.stalling:
+		ctext(vs.x*.5,vs.y*.62,"STALL",34,gold)
+	if game.touch_buttons_visible():
+		_draw_touch(c)
+		var view: Rect2 = c.btn["view"]
+		draw_circle(view.get_center(),view.size.y*.5,navy)
+		_icon_view(view.get_center(),view.size.y/72.,cream)
+	var pause: Rect2 = c.btn["pause"]
+	draw_circle(pause.get_center(),pause.size.y*.5,navy)
+	UI.icon(self,pause.get_center(),1.15*s,"pause",cream)
+	if game.show_debug:
+		_draw_debug(vs)

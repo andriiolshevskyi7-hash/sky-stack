@@ -1797,12 +1797,16 @@ func start_free_flight(site := "") -> void:
 	state = State.PLAY
 	controls.reset()
 	controls.enabled = true
+	physics_ui.scenic = site == "alpine"
 	physics_ui.flying = true
 	physics_ui.open = false
 	physics_ui.paused = false
 	physics_ui.targets = false
 	physics_ui.visible = true
-	show_banner(tr("FREE_FLIGHT"), tr("FF_SUB"), 2.0)
+	if physics_ui.scenic:
+		banner_time = 0.0
+	else:
+		show_banner(tr("FREE_FLIGHT"), tr("FF_SUB"), 2.0)
 
 
 ## Leaving free flight: numbers not applied for the whole game go back.
@@ -1812,6 +1816,7 @@ func _leave_free_flight() -> void:
 	_free_flight = false
 	_ff_paused = false
 	physics_ui.flying = false
+	physics_ui.scenic = false
 	physics_ui.open = false
 	physics_ui.queue_redraw()
 	if not _ff_snapshot.is_empty() and FlightTuning.values() != _ff_snapshot:

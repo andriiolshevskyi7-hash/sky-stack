@@ -611,14 +611,19 @@ func show_groves(on: bool) -> void:
 		batch.transform_format = MultiMesh.TRANSFORM_3D
 		batch.use_custom_data = true
 		batch.mesh = QuadMesh.new()
-		batch.instance_count = 760
+		batch.instance_count = 785
 		for i in batch.instance_count:
 			var x := rng.randf_range(-950,950)
 			var z := rng.randf_range(305,670) * (-1 if i%2 else 1)
+			# A deciduous windbreak behind the apron fence.
+			if i >= 760:
+				x = rng.randf_range(-327,-314)
+				z = rng.randf_range(-54,24)
 			var tree := _w(Vector2(x,z))
 			var tall := rng.randf_range(14,39)
 			batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, tree))
-			batch.set_instance_custom_data(i,Color(tall,rng.randf(),rng.randf(),1))
+			var species := rng.randf() if i < 760 else 0.25
+			batch.set_instance_custom_data(i,Color(tall,species,rng.randf(),1))
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/alpine_grove.gdshader")
 		mat.set_shader_parameter("crowns",load("res://assets/style/alpine_trees.png"))
@@ -628,5 +633,44 @@ func show_groves(on: bool) -> void:
 		_groves.extra_cull_margin = 45.0
 		_groves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_groves)
+		_meadow()
 	if is_instance_valid(_groves):
 		_groves.visible = on
+
+
+## Patches on the apron verge, plus smaller clumps by the hangar posts.
+## The two turf beds share their footprint with airfield_ground.
+func _meadow() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1904
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = QuadMesh.new()
+	batch.instance_count = 370
+	for i in batch.instance_count:
+		var x := rng.randf_range(-295,-179)
+		var z := rng.randf_range(29,48)
+		var h := rng.randf_range(1.4,3.8)
+		if i >= 220:
+			x = rng.randf_range(-296,-103)
+			z = rng.randf_range(-44,-36)
+			if minf(absf(x+243),absf(x+147)) < 36:
+				h *= 0.28
+		elif absf(x+232)<14:
+			x += 24.0
+		var b := Basis(Vector3.UP,rng.randf_range(-1.45,1.45))
+		b = b.scaled_local(Vector3(h*rng.randf_range(2.4,3.6),h,1))
+		var at := _w(Vector2(x,z)) + Vector3.UP*0.28
+		batch.set_instance_transform(i, Transform3D(b,at))
+		batch.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),0))
+	var meadow := MultiMeshInstance3D.new()
+	meadow.multimesh = batch
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/meadow.gdshader")
+	mat.set_shader_parameter("flowers",load("res://assets/style/meadow.png"))
+	meadow.material_override = mat
+	meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	meadow.visibility_range_end = 450
+	meadow.extra_cull_margin = 6
+	_groves.add_child(meadow)

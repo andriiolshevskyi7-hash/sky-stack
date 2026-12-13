@@ -140,6 +140,8 @@ const HINTS := {
 }
 
 var game: Node
+var scenic := false
+
 var flying := false # free flight is on (button + data box)
 var open := false # the panel itself
 var paused := false
@@ -160,6 +162,10 @@ var _drag_row := -1
 var _drag_scroll := false
 var _drag_y := 0.0
 var _press_p := Vector2.ZERO
+
+
+func compact() -> bool:
+	return flying and scenic and not open and not targets and not paused
 
 
 func _ready() -> void:
@@ -201,7 +207,7 @@ func panel_rect() -> Rect2:
 
 ## Screen areas the flight controls must leave alone right now.
 func blocked() -> Array:
-	if not flying:
+	if not flying or compact():
 		return []
 	var out: Array = [button_rect()]
 	if open:
@@ -262,7 +268,7 @@ static func value_text(v: String) -> String:
 
 
 func _draw() -> void:
-	if not flying:
+	if not flying or compact():
 		return
 	var vs := _vs()
 	s = clampf(vs.y / 720.0, 0.6, 3.0)
@@ -480,6 +486,8 @@ func press(key: String) -> void:
 
 
 func _press_at(p: Vector2) -> bool:
+	if compact():
+		return false
 	if not open:
 		if button_rect().has_point(p):
 			press("open")

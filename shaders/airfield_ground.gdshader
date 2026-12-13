@@ -29,6 +29,13 @@ float h21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+float wash(vec2 p) {
+	vec2 f = smoothstep(vec2(0.),vec2(1.),fract(p));
+	vec2 i = floor(p);
+	return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),
+		mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);
+}
+
 void fragment() {
 	vec4 g = texture(ground, UV);
 	if (g.a < 0.5) discard;
@@ -60,6 +67,21 @@ void fragment() {
 		}
 		// Project the parked tourers onto the apron. Soften away from the wheels.
 		vec2 local = (UV-.5)*vec2(textureSize(ground,0));
+		if (local.x > -300. && local.x < -36. && local.y > -46. && local.y < 52.) {
+			float grain = wash(local*vec2(2.,5.));
+			float stain = wash(local*.21)+.36*grain;
+			vec2 slab = (local-4.5)/8.;
+			vec2 edges = abs(fract(slab+.006*grain+.008*stain+.5)-.5);
+			float joint = 1.-smoothstep(.003,.012+fwidth(slab.x),min(edges.x,edges.y));
+			vec3 stone = mix(vec3(.57,.60,.59),vec3(.94,.83,.66),.25+.51*stain);
+			stone += .061*(h21(floor(slab))-.5)+.043*(grain-.5);
+			stone *= 1.-.39*joint;
+			stone *= mix(vec3(.47,.58,.72),vec3(1.),smoothstep(-43.,-29.,local.y+stain));
+			float border = min(min(local.y-28.,50.-local.y),min(-176.-local.x,abs(local.x+232.)-15.));
+			border = max(border,-36.-local.y);
+			float grass = smoothstep(-1.,1.,border+3.*(stain-.65));
+			paint = mix(stone,mix(vec3(.13,.29,.19),vec3(.65,.72,.24),.73*stain),grass);
+		}
 		float shadow = 0.0;
 		for (int i=0; i<5; i++) {
 			vec2 q = local-parking[i];
