@@ -1099,6 +1099,7 @@ func test_free_cam(main: Node) -> void:
 	fc.teleport(Vector2(62, 21))
 	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
 	var harbour: MountainWorld.Harbour = port_world.harbour
+	_test_village_rail(port_world, harbour.railway)
 	var street := harbour.street
 	var graded := true
 	var clear_street := true
@@ -2007,3 +2008,32 @@ func _dialogue_keys(v: Variant) -> Array:
 	elif v is String and (v.contains(".") or v.begins_with("C_")):
 		out.append(v)
 	return out
+
+func _test_village_rail(world: MountainWorld, rail: MountainWorld.Rail) -> void:
+	var centre := rail.global_position
+	var clear := true
+	for z in range(-400,401,8):
+		for x in [-10,0,10]:
+			var p := centre + Vector3(x,0,z)
+			clear = clear and absf(world.height(p.x,p.z)-centre.y) < 0.8 and world.forest.density(p.x,p.z) == 0.0
+	check(clear, "rail bed stays level and clear of trees between portals")
+	var saved := rail.phase
+	for direction in [0,1]:
+		var sign_z := 1 if direction == 0 else -1
+		var end := centre + Vector3.BACK * sign_z * (rail.HALF+83)
+		check(world.height(end.x,end.z) > end.y+22, "slope hides cars before they leave the tunnel")
+		rail.phase = direction * rail.PASS + rail.HALF + 125.0
+		rail._place_train()
+		var fits := rail.cars.size() == 6
+		for i in rail.cars.size():
+			var car := rail.cars[i]
+			var bounds := car.get_aabb()
+			fits = fits and car.visible and bounds.size.x < 22 and bounds.end.y < 23
+			fits = fits and is_equal_approx(car.position.z, -sign_z*i*rail.SPACING)
+		check(fits, "train keeps spacing and clears the arch")
+		check(rail.cars[1].mesh == (rail.coach if direction == 0 else rail.wagon), "correct consist for direction")
+		rail.phase = direction * rail.PASS
+		rail._place_train()
+		check(rail.cars.all(func(car): return not car.visible), "train changes out of sight")
+	rail.phase = saved
+	rail._place_train()

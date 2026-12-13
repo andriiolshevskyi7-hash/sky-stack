@@ -18,6 +18,8 @@ var materials := {}
 var route := Curve3D.new()
 var boats: Array[MeshInstance3D] = []
 var wash := ImmediateMesh.new()
+const Rail := preload("res://scripts/village_rail.gd")
+var railway := Rail.new()
 var street := Curve3D.new()
 var shuttles: Array[MeshInstance3D] = []
 var street_distance := 0.0
@@ -59,6 +61,9 @@ func _ready() -> void:
 	_harbour_air()
 	_winter_air()
 	_add_mesh(k.commit(), "harbour", Vector3.ZERO, 0, 5400)
+	add_child(railway)
+	railway.position = Rail.CENTRE - Vector3.UP * ORIGIN.y
+	railway.build(materials["harbour"])
 	k = null
 
 func _add_mesh(mesh: Mesh, kind: String, at: Vector3, yaw: float, limit: float, factor := 1.0) -> MeshInstance3D:

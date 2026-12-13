@@ -78,6 +78,7 @@ var forest: FirForest
 var blocks: RockBlocks
 var rocks: RockField
 var landmarks: Node3D
+const Rail := preload("res://scripts/village_rail.gd")
 const Harbour := preload("res://scripts/cold_harbour.gd")
 var harbour: Node3D
 ## the mountains from the artist's stamps (gen_valdmark.py make_stamps), all
@@ -560,6 +561,7 @@ func _shape_harbour() -> void:
 			var blend := rim * maxf(smoothstep(500.0, 665.0, -z), smoothstep(1020.0, 1650.0, x) * (1.0 - smoothstep(150.0, 785.0, z))) * (1.0 - smoothstep(3210.0, 4120.0, x)) * (1.0 - smoothstep(3450.0, 4330.0, -z))
 			hmap[i] = lerpf(hmap[i], maxf(hmap[i], bench + peak), blend)
 			hmap[i] = lerpf(hmap[i], Harbour.terrace(x), Harbour.terrace_weight(x,z))
+			hmap[i] = lerpf(hmap[i], Rail.elevation(z), Rail.weight(x,z))
 
 
 # Shape the exposed face at detail-map resolution. The upper terrace
@@ -570,16 +572,17 @@ func _harbour_ledge() -> void:
 	noise.frequency = 0.006
 	var origin := Vector2(Harbour.ORIGIN.x, Harbour.ORIGIN.z)
 	var mid := Vector2i((origin + Vector2.ONE * DETAIL_SIZE * 0.5) / DETAIL_T)
-	for row in range(mid.y-276, mid.y-74):
+	for row in range(mid.y-276, mid.y-62):
 		var z := (row+0.5)*DETAIL_T - DETAIL_SIZE*0.5
 		var along := origin.y-z
 		var fade := smoothstep(590.0, 765.0, along) * (1.0-smoothstep(1640.0,2100.0,along))
 		var inlet := noise.get_noise_1d(along)
 		var rib := noise.get_noise_1d(along*5.0)
 		var rim := 632.0 + 92.0*inlet + 23.0*rib
-		for col in range(mid.x+54, mid.x+166):
+		for col in range(mid.x+54, mid.x+188):
 			var x := (col+0.5)*DETAIL_T - DETAIL_SIZE*0.5
 			var grade := Harbour.terrace_weight(x-origin.x, z-origin.y)
+			grade = maxf(grade, Rail.weight(x-origin.x,z-origin.y))
 			if grade > 0.0:
 				var index := row*DETAIL_N+col
 				det[index] = roundi(lerpf(det[index], 128.0, grade))
