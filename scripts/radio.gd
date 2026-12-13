@@ -326,7 +326,7 @@ func _draw() -> void:
 
 ## The line box (also the briefing's): portrait left, name, the text.
 static func draw_line_box(ci: CanvasItem, r: Rect2, e: Dictionary, s: float, alpha: float = 1.0, t: float = 0.0, max_lines: int = 2) -> void:
-	UI.panel(ci, r, s, Color(0.03, 0.05, 0.12, 0.82 * alpha), Color(UI.BORDER, alpha))
+	UI.instrument_plate(ci,r,s,alpha)
 	var ps := r.size.y - 12.0 * s
 	var pr := Rect2(r.position + Vector2(6, 6) * s, Vector2(ps, ps))
 	var x := r.position.x + 18.0 * s

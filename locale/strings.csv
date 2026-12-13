@@ -1651,3 +1651,5 @@ status.new,New,Нова
 status.done,Completed,Пройдено
 BOOT_LOADING,PREPARING FLIGHT,ПІДГОТОВКА ДО ПОЛЬОТУ
 BOOT_ERROR,LOADING FAILED,ПОМИЛКА ЗАВАНТАЖЕННЯ
+HUD_METRES,M,М
+HUD_COURSE,COURSE %03d°,КУРС %03d°

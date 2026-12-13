@@ -70,7 +70,6 @@ func _draw() -> void:
 		_draw_tags(vs)
 		_draw_feed(vs)
 		_draw_aim(vs)
-		_draw_flares_count(vs)
 		_draw_missile_arrow(vs)
 		_draw_popups()
 		_draw_campaign_marks(vs)
@@ -96,7 +95,7 @@ func _draw() -> void:
 
 
 func _panel(r: Rect2) -> void:
-	UI.panel(self, r, s, Color(UI.NAVY,0.84), UI.BORDER_DIM)
+	UI.instrument_plate(self,r,s)
 
 
 func _draw_status(vs: Vector2) -> void:
@@ -104,25 +103,15 @@ func _draw_status(vs: Vector2) -> void:
 	var c: Controls = game.controls
 	var x := 22.0 * s
 	var y := 22.0 * s
-	# KILLS + HULL panel (reference style)
-	# widths follow the translated labels (Ukrainian words are longer)
-	var kills_txt: String = tr("KILLS %02d") % game.jet.kills
-	var kw := UI.width(kills_txt, UI.px(20 * s))
-	var hw := UI.width(tr("HULL"), UI.px(20 * s))
-	var hx := x + 16 * s + maxf(kw, 110 * s) + 24 * s
-	var bx := hx + hw + 12 * s
-	var pw := bx - x + 7 * 18 * s + 10 * s
-	var ph := 48.0 * s
-	_panel(Rect2(Vector2(x, y), Vector2(pw, ph)))
-	text(Vector2(x + 16 * s, y + 32 * s), kills_txt, 20)
-	text(Vector2(hx, y + 32 * s), "HULL", 20)
-	var segs := 7
-	var lit := int(ceil(jet.health / jet.max_health * segs))
-	for i in segs:
-		var col := Color("93e1cc") if i < lit else Color(1, 1, 1, 0.22)
-		if i < lit and lit <= 2:
-			col = Color(1.0, 0.3, 0.25)
-		draw_rect(Rect2(Vector2(bx + i * 18 * s, y + 13 * s), Vector2(11 * s, 22 * s)), col)
+	var hull := clampf(jet.health / jet.max_health,0,1)
+	_panel(Rect2(x,y,286*s,76*s))
+	text(Vector2(x+20*s,y+32*s),"HULL",16,UI.IVORY)
+	text(Vector2(x+104*s,y+32*s),"%d%%" % roundi(hull*100),15,UI.BRASS)
+	for i in 10:
+		var col := UI.RED if hull <= 0.3 else UI.BRASS
+		draw_rect(Rect2(x+(20+i*14)*s,y+45*s,11*s,13*s),col if i < ceili(hull*10) else Color("514640"))
+	draw_line(Vector2(x+170*s,y+15*s),Vector2(x+170*s,y+61*s),Color("8e714d"),UI.bw(s))
+	text(Vector2(x+170*s,y+44*s),tr("KILLS %02d") % jet.kills,17,UI.IVORY,HORIZONTAL_ALIGNMENT_CENTER,108*s)
 	# INTEL button
 	for n in ["intel"]:
 		if not c.helper_buttons:
@@ -213,16 +202,19 @@ func _draw_campaign_bar(vs: Vector2, mr: Match) -> void:
 	var w := clampf(vs.x - 850*s, 220*s, 440*s)
 	var h := 40.0 * s
 	var x0 := vs.x * 0.5 - w * 0.5
-	var y0 := 18.0 * s
-	_panel(Rect2(Vector2(x0, y0), Vector2(w, h)))
+	var y0 := 12.0 * s
+	var single := lines.size() == 1
+	_panel(Rect2(Vector2(x0, y0), Vector2(w, 68*s if single else h)))
 	var tl := cr.time_left()
 	var tcol := Color(1, 0.95, 0.7) if tl < 0.0 else (Color(1, 0.4, 0.35) if tl < 30.0 else Color(1, 0.75, 0.45))
 	ctext(vs.x * 0.5, y0 + 29 * s, Campaign.fmt_time(tl if tl >= 0.0 else cr.t), 22, tcol)
 	if cr.phase_count() > 1:
 		text(Vector2(x0 + 14 * s, y0 + 28 * s), tr("C_PHASE_N") % (cr.phase_i + 1), 14, Color(1, 1, 1, 0.7))
-	var y := y0 + h + 20 * s
+	var y := y0 + h + (15 if single else 20) * s
 	for l: Array in lines:
-		ctext(vs.x * 0.5, y, ("+ " if l[1] else "") + str(l[0]), 16, Color(0.5, 0.95, 0.55, 0.9) if l[1] else Color(1, 1, 1, 0.9))
+		var message := ("+ " if l[1] else "") + str(l[0])
+		var fs := UI.fit(message,16*s,w-26*s)/s if single else 16.0
+		ctext(vs.x * 0.5,y,message,fs,UI.GREEN if l[1] else UI.IVORY)
 		y += 24 * s
 	if mr.countdown > 0.0:
 		# above the mission title, clear of the plane and the reticle
@@ -261,15 +253,19 @@ func _draw_campaign_marks(vs: Vector2) -> void:
 
 ## Heading-up minimap: planes (blue/red), bases, your jet in the middle.
 func _draw_minimap(c: Vector2, r: float) -> void:
-	draw_circle(c,r+5*s,Color(UI.INK,0.86))
-	draw_circle(c,r,Color("19344ad9"))
-	draw_arc(c,r+3*s,0,TAU,96,UI.BORDER,maxf(1,roundf(s)))
+	draw_circle(c,r+8*s,UI.ENAMEL)
+	draw_circle(c,r,Color("1b352eec"))
+	_bezel(c,r+5*s,s)
+	var sweep := fmod(_t*0.95,TAU)
+	for i in 18:
+		var a := sweep-i*0.017
+		draw_colored_polygon(PackedVector2Array([c,c+Vector2.RIGHT.rotated(a)*r,c+Vector2.RIGHT.rotated(a-0.017)*r]),Color(0.56,0.94,0.66,(18-i)*0.009))
 	for radius in [0.33,0.66]:
-		draw_arc(c,r*radius,0,TAU,64,Color(UI.BORDER,0.36),1)
+		draw_arc(c,r*radius,0,TAU,64,Color("8db58b66"),1)
 	for i in 36:
 		var axis := Vector2.RIGHT.rotated(TAU*i/36)
 		var tick := 10 if i%9 == 0 else (6 if i%3 == 0 else 3)
-		draw_line(c+axis*(r-tick*s),c+axis*r,UI.GOLD if i%9 == 0 else UI.BORDER,maxf(1,roundf(s)))
+		draw_line(c+axis*(r-tick*s),c+axis*r,UI.BRASS if i%9 == 0 else Color("87aa87"),maxf(1,roundf(s)))
 	var jet: Jet = game.jet
 	var rng_w := 4200.0
 	var cy := cos(jet.yaw)
@@ -312,31 +308,56 @@ func _draw_flight(vs: Vector2) -> void:
 	if game.cam.cockpit_blend >= 0.5:
 		return
 	var strip := _instrument_strip(vs)
-	var r := Rect2(strip.position, Vector2(strip.size.x-80*s,strip.size.y))
-	_panel(r)
-	var cw := r.size.x / 4.0
-	var gcol := C_TEXT
-	if jet.g_load > float(jet.cfg.get("g_tol", 8.0)) or jet.g_load < -2.5:
-		gcol = UI.RED
-	var values := ["%d " % int(jet.speed*3.6) + tr("KM/H"), tr("ALT %d") % int(jet.position.y), "%.1f G" % jet.g_load]
-	var colors := [C_TEXT, C_TEXT if jet.position.y > 60 else UI.ORANGE, gcol]
-	for i in 3:
-		var x := r.position.x + cw*i
-		var inset := 34*s if cw > 105*s else 7*s
-		if cw > 105*s:
-			UI.icon(self,Vector2(x+17*s,r.get_center().y),s,["speed","alt","load"][i],UI.GOLD)
-		var fs := UI.fit(values[i],18*s,cw-inset-8*s)
-		UI.text(self,Vector2(x+inset,r.get_center().y+fs*0.36),values[i],fs,colors[i])
-		draw_rect(Rect2(x+cw,r.position.y+7*s,UI.bw(s),r.size.y-14*s),UI.BORDER_DIM)
-	var bar := Rect2(r.position+Vector2(cw*3+9*s,10*s),Vector2(cw-18*s,20*s))
-	draw_rect(bar,UI.INK)
-	var thr: float = jet.throttle
-	if game.controls != null and "throttle" in game.controls and game.controls.throttle >= 0.0:
-		thr = game.controls.throttle
-	var tcol := Color(1.0, 0.55, 0.15) if jet.boosting else Color(0.55, 0.8, 1.0)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(1.0 if jet.boosting else thr / Jet.THR_MIL, 0.0, 1.0), bar.size.y * 0.55)), tcol)
-	# heat underneath (red when overheated)
-	draw_rect(Rect2(bar.position + Vector2(0, bar.size.y * 0.7), Vector2(bar.size.x * jet.heat / 100.0, bar.size.y * 0.3)), Color(1, 0.25, 0.2) if jet.overheated else Color(1, 0.7, 0.3))
+	var u := strip.size.x/448.0
+	var center := strip.get_center()
+	_panel(strip)
+	_dial(center-Vector2(156,0)*u,jet.speed*3.6,1000.0,tr("KM/H"),u)
+	_dial(center+Vector2(156,0)*u,jet.position.y,10000.0,tr("HUD_METRES"),u,jet.position.y<60)
+	var heading := posmod(roundi(rad_to_deg(-jet.yaw)),360)
+	_readout(center, -25, tr("HUD_COURSE") % heading, 18, u, UI.IVORY)
+	var hot := jet.g_load > float(jet.cfg.get("g_tol",8)) or jet.g_load < -2.5
+	var lever := jet.throttle
+	if game.controls != null and game.controls.throttle >= 0:
+		lever = game.controls.throttle
+	if jet.autopilot:
+		lever = Jet.THR_MIL
+	var power := "AB" if jet.boosting else "%d%%" % roundi(minf(lever/Jet.THR_MIL,1)*100)
+	_readout(center, 0, "%.1f G    %s" % [jet.g_load,power], 16, u, UI.RED if hot else UI.BRASS)
+	var heat := Rect2(center+Vector2(-74,8)*u,Vector2(148,4)*u)
+	draw_rect(heat,Color("534638"))
+	heat.size.x *= clampf(jet.heat/100,0,1)
+	draw_rect(heat,UI.RED if jet.overheated else UI.ORANGE)
+	var flare_color := UI.IVORY if jet.flares_active>0 else UI.BRASS
+	_readout(center, 34, tr("FLARES")+"   %d" % jet.flares, 14, u, flare_color if jet.flares>0 else UI.RED)
+
+
+func _readout(center: Vector2, y: float, value: String, fs: float, u: float, color: Color) -> void:
+	UI.text(self,center+Vector2(-82,y)*u,value,fs*u,color,HORIZONTAL_ALIGNMENT_CENTER,164*u)
+
+
+func _bezel(p: Vector2, r: float, u: float) -> void:
+	draw_arc(p,r,0,TAU,80,Color("64432e"),5*u)
+	draw_arc(p,r,0,TAU,80,UI.BRASS,2*u)
+	draw_arc(p,r+u,3.55,5.25,28,UI.IVORY,1.5*u)
+	draw_arc(p,r-4*u,0,TAU,80,Color("836342"),UI.bw(u))
+
+
+func _dial(p: Vector2, value: float, limit: float, unit: String, u: float, warning := false) -> void:
+	draw_circle(p,63*u,Color("131518"))
+	_bezel(p,59*u,u)
+	draw_circle(p,53*u,Color("20292a"))
+	draw_arc(p,50*u,3.55,5.75,36,Color("364142"),6*u)
+	for i in 41:
+		var axis := Vector2.RIGHT.rotated(PI*(0.75+1.5*i/40))
+		var major := i%5==0
+		draw_line(p+axis*51*u,p+axis*(41 if major else 46)*u,UI.IVORY,(2 if major else 1)*u)
+	var needle := Vector2.RIGHT.rotated(PI*(0.75+1.5*clampf(value/limit,0,1)))
+	draw_line(p-needle*9*u,p+needle*45*u,Color("ff7846"),3*u)
+	draw_circle(p,6*u,Color("493124"))
+	draw_circle(p,4*u,UI.BRASS)
+	draw_rect(Rect2(p+Vector2(-33,8)*u,Vector2(66,22)*u),Color("11181a"))
+	_readout(p,26,str(roundi(value)),19,u,UI.RED if warning else UI.IVORY)
+	_readout(p,42,unit,12,u,UI.BRASS)
 
 
 ## Red flashing warning near / outside the battle-area edge.
@@ -464,41 +485,22 @@ func _draw_lead(nose: Vector2, lw: float) -> void:
 	draw_polyline(PackedVector2Array([lp + Vector2(0, -r), lp + Vector2(r, 0), lp + Vector2(0, r), lp + Vector2(-r, 0), lp + Vector2(0, -r)]), col, lw)
 
 
-## Flares left (chase view; the cockpit HUD shows its own).
-# Reserve the thumb button arc on either side, including mirrored controls.
+# Keep the instrument cluster clear of the active thumb controls.
 func _instrument_strip(vs: Vector2) -> Rect2:
-	var left := 16*s
-	var right := vs.x-16*s
+	var left := 12*s
+	var right := vs.x-left
 	if game.touch_buttons_visible():
 		var fire: Rect2 = game.controls.btn["fire"]
 		if game.controls.stick_right:
 			left = fire.end.x + 12*s
-			right -= 110*s
+			right = game.controls.throttle_rect.position.x - 12*s
 		else:
 			right = fire.position.x - 12*s
-	var w := minf(640*s,right-left)
-	return Rect2(clampf((vs.x-w)/2,left,right-w),vs.y-54*s,w,40*s)
+	var w := minf(448*s,maxf(1,right-left))
+	var h := w*0.21
+	return Rect2(clampf((vs.x-w)/2,left,right-w),vs.y-h-24*s,w,h)
 
 
-func _draw_flares_count(vs: Vector2) -> void:
-	var jet: Jet = game.jet
-	if not jet.alive or game.cam.cockpit_blend >= 0.5:
-		return
-	var strip := _instrument_strip(vs)
-	var r := Rect2(strip.end-Vector2(70,40)*s,Vector2(70,40)*s)
-	_panel(r)
-	var ic := r.position + Vector2(20, 20) * s
-	var col := Color(1, 0.8, 0.4) if jet.flares > 0 else Color(1, 0.35, 0.3)
-	if jet.flares_active > 0.0:
-		col = Color(1, 1, 0.8)
-	for k in 3:
-		var a := -PI * 0.5 + (k - 1) * 0.6
-		draw_line(ic, ic + Vector2(cos(a), sin(a)) * 10.0 * s, col, maxf(2.0, 2.0 * s))
-	draw_circle(ic, 3.0 * s, col)
-	text(Vector2(r.position.x + 36 * s, r.position.y + 28 * s), "%d" % jet.flares, 20, col)
-
-
-## Rectangular semi-transparent buttons (like the reference).
 func _draw_touch(c: Controls) -> void:
 	var jet: Jet = game.jet
 	_draw_throttle(c, jet)
@@ -507,12 +509,10 @@ func _draw_touch(c: Controls) -> void:
 		var on: bool = c.pressed.get(n, false)
 		var ctr := r.get_center().round()
 		var rad := r.size.x * 0.5 * (0.93 if on else 1.0)
-		# round pixel button: dark disc, light ring
-		draw_circle(ctr, rad, Color(0.03, 0.05, 0.12, 0.72) if on else Color(UI.NAVY,0.72))
-		draw_arc(ctr, rad, 0, TAU, 40, Color(0.75, 0.85, 1.0, 0.9 if on else 0.6), maxf(2.0, roundf(2.0 * s)))
-		draw_arc(ctr,rad-5*s,-2.1,-1.04,18,UI.GOLD if on else UI.BORDER,maxf(1,2*s))
+		draw_circle(ctr,rad,Color("704627db") if on else Color("201f20b8"))
+		_bezel(ctr,rad-2*s,s)
 		var k := rad / 46.0
-		var col := Color(1, 1, 1, 0.95)
+		var col := UI.IVORY
 		match n:
 			"fire":
 				_icon_fire(ctr, k, col)
@@ -539,7 +539,7 @@ func _draw_joystick(c: Controls) -> void:
 	var lw := maxf(1.0, roundf(2.0 * s))
 	draw_circle(base, r, Color(0.04, 0.07, 0.14, 0.34 if held else 0.24))
 	draw_arc(base, r, 0, TAU, 64, Color(0, 0, 0, 0.45), lw + 2.0 * s)
-	draw_arc(base, r, 0, TAU, 64, Color(0.92, 0.96, 1.0, 0.9 if held else 0.6), lw + 1.0)
+	draw_arc(base, r, 0, TAU, 64, Color(UI.BRASS, 1.0 if held else 0.8), lw + 1.0)
 	draw_arc(base, r * clampf(FlightTuning.stick_full, 0.3, 1.0), 0, TAU, 40, Color(0.85, 0.92, 1.0, 0.3), lw)
 	var cc := Color(0.85, 0.92, 1.0, 0.18)
 	draw_line(base - Vector2(r * 0.86, 0), base + Vector2(r * 0.86, 0), cc, lw)
@@ -553,9 +553,10 @@ func _draw_joystick(c: Controls) -> void:
 	var kr := 30.0 * s
 	if held:
 		draw_line(base, knob, Color(1, 1, 1, 0.35), lw + 1.0)
-	draw_circle(knob, kr, Color(0.92, 0.96, 1.0, 0.55 if held else 0.3))
+	draw_circle(knob, kr, Color(UI.ENAMEL,0.85 if held else 0.68))
 	draw_arc(knob, kr, 0, TAU, 32, Color(0, 0, 0, 0.4), lw + 2.0 * s)
-	draw_arc(knob, kr, 0, TAU, 32, Color(1, 1, 1, 0.95 if held else 0.7), lw)
+	_bezel(knob,kr,s)
+	UI.icon(self,knob,1.2*s,"flight",UI.IVORY)
 
 
 ## Throttle lever on the right edge: track with notches, orange afterburner
@@ -563,7 +564,7 @@ func _draw_joystick(c: Controls) -> void:
 func _draw_throttle(c: Controls, jet: Jet) -> void:
 	var t: Rect2 = c.throttle_rect
 	var on: bool = c.pressed.get("throttle", false)
-	UI.panel(self, t, s, Color(0.03, 0.05, 0.12, 0.65) if on else Color(0.05, 0.08, 0.18, 0.42), Color(0.75, 0.85, 1.0, 0.8 if on else 0.55))
+	UI.instrument_plate(self,t,s,0.89,on)
 	var top := c.throttle_point(1.0)
 	var ab0 := c.throttle_point(Controls.AB_ZONE)
 	var bottom := c.throttle_point(0.0)
@@ -574,10 +575,10 @@ func _draw_throttle(c: Controls, jet: Jet) -> void:
 	draw_rect(Rect2(Vector2(t.get_center().x - 3 * s, ab0.y), Vector2(6 * s, bottom.y - ab0.y)).abs(), Color(0, 0, 0, 0.55))
 	for v in [0.0, 0.25, 0.5, 0.75, Jet.THR_MIL]:
 		var py: float = c.throttle_point(v * 1.0).y
-		draw_rect(Rect2(Vector2(t.position.x + 10 * s, py), Vector2(t.size.x - 20 * s, maxf(1.0, roundf(2 * s)))), Color(0.8, 0.88, 1.0, 0.5))
+		draw_rect(Rect2(Vector2(t.position.x + 10 * s, py), Vector2(t.size.x - 20 * s, maxf(1.0, roundf(2 * s)))), Color(UI.IVORY,0.66))
 	# handle
 	var h := c.throttle_point(c.throttle)
-	var hcol := Color("f0580e") if jet.boosting else (Color(1, 0.3, 0.25) if jet.overheated and c.throttle >= Controls.AB_ZONE else Color(0.9, 0.93, 1.0))
+	var hcol := Color("f0580e") if jet.boosting else (Color(1, 0.3, 0.25) if jet.overheated and c.throttle >= Controls.AB_ZONE else UI.BRASS)
 	var hr := Rect2(Vector2(t.position.x + 4 * s, h.y - 13 * s), Vector2(t.size.x - 8 * s, 26 * s))
 	draw_rect(Rect2(hr.position.round(), hr.size.round()), hcol)
 	draw_rect(Rect2((hr.position + Vector2(0, hr.size.y - 4 * s)).round(), Vector2(hr.size.x, 4 * s).round()), hcol.darkened(0.35))
@@ -629,11 +630,11 @@ func _draw_small_buttons(c: Controls) -> void:
 	if game.state == game.State.PLAY and game.touch_buttons_visible():
 		var vr: Rect2 = c.btn["view"]
 		var von: bool = c.pressed.get("view", false)
-		UI.panel(self, vr, s, Color(0.03, 0.05, 0.12, 0.7) if von else Color(0.06, 0.1, 0.22, 0.5), Color(0.75, 0.85, 1.0, 0.6))
-		_icon_view(vr.get_center().round(), vr.size.y / 72.0, Color(1, 1, 1, 0.95))
+		UI.instrument_plate(self,vr,s,1,von)
+		_icon_view(vr.get_center().round(),vr.size.y/72.0,UI.IVORY)
 	var r: Rect2 = c.btn["pause"]
-	UI.panel(self, r, s, Color(0.06, 0.1, 0.22, 0.5), Color(0.75, 0.85, 1.0, 0.6))
-	UI.icon(self,r.get_center(),1.3*s,"pause",UI.TEXT)
+	_panel(r)
+	UI.icon(self,r.get_center(),1.3*s,"pause",UI.IVORY)
 
 
 func _draw_debug(vs: Vector2) -> void:

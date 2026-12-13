@@ -267,3 +267,20 @@ static func backdrop(ci: CanvasItem, image: Texture2D, vs: Vector2) -> void:
 	var size := image.get_size()
 	var scaled := size * maxf(vs.x/size.x,vs.y/size.y)
 	ci.draw_texture_rect(image,Rect2((vs-scaled)*0.5,scaled),false)
+
+
+const BRASS := Color("daa461")
+const IVORY := Color("fff0cb")
+const ENAMEL := Color("211f20ed")
+
+static func instrument_plate(ci: CanvasItem, r: Rect2, s: float, alpha := 1.0, pressed := false) -> void:
+	var fill := Color("503523") if pressed else ENAMEL
+	panel(ci, r, s, Color(fill, fill.a * alpha), Color(BRASS, alpha))
+	var inset := r.grow(-roundf(4*s))
+	frame(ci, inset, s, Color(Color("8e714d"), alpha*0.68))
+	for x in [inset.position.x + 5*s, inset.end.x - 5*s]:
+		for y in [inset.position.y + 5*s, inset.end.y - 5*s]:
+			var p := Vector2(x,y).round()
+			ci.draw_circle(p, 3*s, Color(Color.BLACK,alpha))
+			ci.draw_circle(p, 2.2*s, Color(BRASS,alpha))
+			ci.draw_line(p-Vector2.ONE*s,p+Vector2.ONE*s,Color(INK,alpha),bw(s))
