@@ -73,16 +73,48 @@ func _model(kind: String, x: float, z: float, yaw := -PI/2) -> void:
 func _slab(p: Vector3, half: Vector3, colour := STONE) -> void:
 	k.box(p, half, colour, k.PLAIN, 0, SNOW, k.ROOF)
 
+# Timber facing shared by the long edges and the seaward end of each pier.
+func _facing(start: Vector3, along: Vector3, outward: Vector3, length: float, end_face := false) -> void:
+	var spans := roundi(length / 14.0)
+	var step := along * (length / spans)
+	var timber := k.WOOD.darkened(0.35)
+	for y in [4, 12, 15]:
+		var a: Vector3 = start + outward * 1.4 + Vector3.UP * y
+		k.beam(a, a + along * length, 0.85, timber if y != 12 else IRON, k.PLANK)
+	for i in spans + 1:
+		var p := start + step * i
+		if i < spans:
+			var foot := p + outward * 0.6
+			var rise := Vector3.UP * 11
+			k.beam(foot + (rise if i % 2 else Vector3.ZERO),
+				foot + step + (Vector3.ZERO if i % 2 else rise), 0.95, timber)
+		# Corners already have a pile on the long side.
+		if end_face and (i == 0 or i == spans):
+			continue
+		k.cyl(p - Vector3.UP * 3, 2.2, 21, 8, timber, k.PLANK, SNOW)
+		for y in [2, 13]:
+			k.cyl(p + Vector3.UP * y, 2.45, 1.5, 8, IRON)
+		if i % 3 == 1:
+			var pad := p + outward * 2.3
+			k.box(pad + Vector3.UP, Vector3(1.5, 5, 1.5), IRON.darkened(0.4))
+			k.box(pad + Vector3.UP * 10, Vector3(1.55, 0.5, 1.55), k.WOOD)
+
 func _pier(x: float, z: float, length: float) -> void:
 	_slab(Vector3(x + length/2, 9, z), Vector3(length/2, 3.5, 28))
+	_facing(Vector3(x, 0, z-27), Vector3.BACK, Vector3.LEFT, 54, true)
 	for side in [-1, 1]:
-		for i in range(0, int(length), 14):
-			var p := Vector3(x+i, -3, z+side*27)
-			k.cyl(p, 2.2, 21, 6, IRON, k.PLAIN, SNOW)
-			if i % 56 == 0:
-				_lamp(p + Vector3(0, 19, -side*4), 12)
+		var edge := Vector3(x, 0, z+side*27)
+		_facing(edge, Vector3.RIGHT, Vector3.BACK * side, length)
+		for i in range(0, int(length), 56):
+			_lamp(edge + Vector3(i, DECK, -side*4), 12)
+		# Tracks in the snow leave a clear lane between the freight stacks.
+		k.box(Vector3(x+length/2, DECK, z+side*4), Vector3(length/2, 0.07, 0.8), STONE, k.PLANK)
 	for i in range(15, int(length)-10, 28):
-		k.crates(Vector3(x+i, DECK, z+12), 5)
+		var cargo := Vector3(x+i, DECK, z+12)
+		k.crates(cargo, 5)
+		if i % 56 == 15:
+			k.barrel(cargo + Vector3(7,0,1), 1.7, 4, 8)
+			k.barrel(cargo + Vector3(7,0,5), 1.7, 4, 8)
 
 func _lamp(p: Vector3, h: float) -> void:
 	k.cyl(p, 0.65, h, 5, IRON)
@@ -315,7 +347,12 @@ func _yard() -> void:
 			k.barrel(p+Vector3(6,0,-2), 1.6, 4, 8)
 	for x in [323,358,398]:
 		k.crates(Vector3(x,DECK,211),6)
-		_slab(Vector3(x,DECK,203),Vector3(7,4,4),k.WOOD)
+		var crate := Vector3(x,DECK,203)
+		k.box(crate, Vector3(7,4,4), k.WOOD, k.PLANK, 0, SNOW, k.ROOF)
+		for side in [-1, 1]:
+			k.box(crate + Vector3(side*5,0,0), Vector3(0.5,4.1,4.2), IRON)
+			var corner := crate + Vector3(-7.1,0,side*4)
+			k.beam(corner, corner + Vector3(0,8,-side*8), 0.45, k.WOOD.darkened(0.45))
 	# Ribbed doors, roof vents and lit panes on the packing house.
 	_slab(Vector3(566,DECK,206),Vector3(28,12,19),STONE)
 	for i in range(-2,3):
