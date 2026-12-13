@@ -161,6 +161,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		var dimg: Image = load(VALDMARK_DETAIL)
 		det = dimg.get_data()
 		_shape_siver_banks()
+		_harbour_ledge()
 		det_tex = ImageTexture.create_from_image(Image.create_from_data(
 			DETAIL_N, DETAIL_N, false, dimg.get_format(), det))
 		var gimg: Image = load(VALDMARK_GROVES)
@@ -560,6 +561,37 @@ func _shape_harbour() -> void:
 			hmap[i] = lerpf(hmap[i], maxf(hmap[i], bench + peak), blend)
 
 
+# Shape the exposed face at detail-map resolution. The upper terrace
+# starts west of the first houses and the channel stays clear of the pier.
+func _harbour_ledge() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 875
+	noise.frequency = 0.006
+	var origin := Vector2(Harbour.ORIGIN.x, Harbour.ORIGIN.z)
+	var mid := Vector2i((origin + Vector2.ONE * DETAIL_SIZE * 0.5) / DETAIL_T)
+	for row in range(mid.y-276, mid.y-74):
+		var z := (row+0.5)*DETAIL_T - DETAIL_SIZE*0.5
+		var along := origin.y-z
+		var fade := smoothstep(590.0, 765.0, along) * (1.0-smoothstep(1640.0,2100.0,along))
+		var inlet := noise.get_noise_1d(along)
+		var rib := noise.get_noise_1d(along*5.0)
+		var rim := 632.0 + 92.0*inlet + 23.0*rib
+		for col in range(mid.x+54, mid.x+103):
+			var x := (col+0.5)*DETAIL_T - DETAIL_SIZE*0.5
+			var d := x-origin.x-rim
+			var weight := fade * (1.0-smoothstep(48.0,116.0,absf(d)))
+			if weight <= 0.0:
+				continue
+			var rough := noise.get_noise_2d(x*4.0,z*4.0)
+			var gully := smoothstep(0.13,0.52,inlet)
+			var face := smoothstep(-21.0 + rough*9.0 - 40.0*gully, 26.0 + rough*18.0 + 44.0*gully, d)
+			var crest := 162.0 + 13.0*rib + 9.0*rough - 31.0*gully
+			var target := lerpf(39.0, crest, face)
+			var i := row*DETAIL_N+col
+			var old := _terrain_height(x,z)
+			det[i] = clampi(det[i] + roundi((target-old)*weight),0,255)
+
+
 func _carve_siver() -> void:
 	var step := size / hn
 	for col in hn:
@@ -647,6 +679,11 @@ func height(x: float, z: float) -> float:
 		return 0.0
 	if valdmark and x < -9300.0 and x > -10120.0 and Harbour.on_deck(x, z):
 		return WATER_Y + Harbour.DECK
+	return maxf(_terrain_height(x,z), water_level(x))
+
+
+# Bilinear terrain before the water clamp, including submerged slopes.
+func _terrain_height(x: float, z: float) -> float:
 	var u := (x / size + 0.5) * hn - 0.5
 	var v := (z / size + 0.5) * hn - 0.5
 	var x0 := clampi(int(floor(u)), 0, hn - 2)
@@ -657,7 +694,7 @@ func height(x: float, z: float) -> float:
 	var b := hmap[y0 * hn + x0 + 1]
 	var c := hmap[(y0 + 1) * hn + x0]
 	var d := hmap[(y0 + 1) * hn + x0 + 1]
-	return maxf(lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy) + detail_res(x, z), water_level(x))
+	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy) + detail_res(x, z)
 
 
 ## Is this point open water (sea or river)?

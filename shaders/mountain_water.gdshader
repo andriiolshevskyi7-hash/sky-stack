@@ -179,7 +179,10 @@ void fragment() {
 		pack.x = max(pack.x, chips * (1.0 - smoothstep(2.0, 6.0, px)));
 		ice = max(ice, pack.x * bay * smoothstep(0.18, 0.65, margin) * (1.0 - smoothstep(7.0, 23.0, px)));
 		c = mix(c, vec3(0.16, 0.22, 0.34), 0.54 * bay * (1.0 - night));
-		float chop = hash12(floor(port / vec2(2.4, 1.0)) + floor(TIME * 2.0) * 0.01);
+		float chop = vn2(port / vec2(2.4, 1.0) + vec2(TIME * 0.45, 0.0));
+		float reef = length(port - vec2(124.0, -425.0));
+		float wash = 1.0 - smoothstep(0.0, 9.0, abs(reef - 63.0 - 8.0 * chop));
+		c += vec3(0.5, 0.57, 0.68) * wash * step(0.43, chop) * (1.0 - night);
 		float shadow = 1.0 - smoothstep(0.0, 21.0, nearest + chop * 6.0);
 		c *= 1.0 - 0.52 * shadow;
 		c += vec3(0.47, 0.56, 0.68) * step(0.54, chop) * (1.0 - smoothstep(0.8, 4.8, abs(nearest))) * (1.0 - night);
@@ -212,7 +215,15 @@ void fragment() {
 	c += step(0.86, hash12(ci + lv * 0.37)) * 0.022 * (1.0 - ice);
 	if (bay > 0.0) {
 		vec2 bands = vec2(dot(port, vec2(0.86, 0.51)), dot(port, vec2(-0.51, 0.86)));
-		float ripple = hash12(floor(bands / vec2(6.5, 1.2)));
+		// Short, broken wind streaks in two scales. Warp the rows to
+		// avoid a regular grid when looking along the shore.
+		vec2 wind = bands + vec2(TIME * 0.7, TIME * 0.21);
+		wind.y += 4.5 * vn2(bands / vec2(24.0, 13.0));
+		float ripple = vn2(wind / vec2(5.2, 1.55));
+		float fleck = vn2(wind / vec2(1.7, 0.76) + 12.0);
+		float crest = step(0.73, ripple * 0.72 + fleck * 0.28);
+		float soft = (floor(5.0 * ripple) - 2.0) * 0.016;
+		c += bay * (1.0 - ice) * (soft + crest * 0.095) * vec3(0.76, 0.93, 1.0);
 		float dusk = max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y));
 		// Glints stretch along the sightline to the beacon and quay lamps.
 		vec2 ray = normalize(dv.xz + vec2(0.001));
@@ -224,7 +235,7 @@ void fragment() {
 			float cross_ray = abs(dot(delta, vec2(ray.y, -ray.x)));
 			shine += step(0.0, along) * (1.0 - smoothstep(0.0, 20.0, cross_ray)) * (1.0 - smoothstep(0.0, i == 0 ? 420.0 : 215.0, along));
 		}
-		c += bay * (1.0 - ice) * (vec3(0.092, 0.108, 0.154) * step(0.90, ripple) + vec3(1.0, 0.73, 0.42) * shine * dusk * step(0.52, ripple) * 0.68);
+		c += bay * (1.0 - ice) * (vec3(1.0, 0.73, 0.42) * shine * dusk * step(0.48, fleck) * 0.82);
 	}
 	ALBEDO = c;
 }

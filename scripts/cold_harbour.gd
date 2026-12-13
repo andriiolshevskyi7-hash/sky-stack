@@ -7,6 +7,7 @@ const STONE := Color(0.45, 0.45, 0.54)
 const SNOW := Color(0.86, 0.88, 0.98)
 const BRICK := Color(0.52, 0.36, 0.32)
 const GOLD := Color(1, 0.79, 0.42)
+const GRANITE := 0.94 # AirfieldKit material channel, local to the harbour
 const DECK := 16.0
 # Local x, z, scale and heading, also used to locate the water reflections.
 const BERTHS := [Vector4(397,54,1.16,0), Vector4(-108,-695,1.27,1.1)]
@@ -53,6 +54,7 @@ func _add_mesh(mesh: Mesh, kind: String, at: Vector3, yaw: float, limit: float, 
 	if not materials.has(kind):
 		var mat := AirfieldKit.material(kind, KIT).duplicate() as ShaderMaterial
 		mat.set_shader_parameter("port_lights", true)
+		mat.set_shader_parameter("port_cliff", (get_parent() as MountainWorld).tmat.get_shader_parameter("tex_cliff"))
 		materials[kind] = mat
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
@@ -115,6 +117,29 @@ func _quay() -> void:
 				k.beam(p+Vector3(0,j*12,s*(6-j)), p+Vector3(0,j*12+12,-s*(5-j)), 0.6, IRON)
 			k.box(p+Vector3(-2,51,4*s),Vector3(2,2,3),GOLD,k.LAMP)
 
+# Each broken slab has a leaning, narrower crown and a stepped snow lip.
+func _granite(base: Vector3, radius: float, height: float, rng: RandomNumberGenerator) -> void:
+	var bottom := PackedVector3Array()
+	var top := PackedVector3Array()
+	var lean := Vector3(rng.randf_range(-0.4,0.4),0,rng.randf_range(-0.35,0.35))*radius
+	var cap := base + Vector3.UP*height + lean
+	var phase := rng.randf_range(0, TAU)
+	for i in 6:
+		var angle := phase + TAU*i/6.0
+		var axis := Vector3(cos(angle),0,sin(angle))*radius*rng.randf_range(0.81,1.22)
+		bottom.append(base + axis)
+		top.append(cap + axis*rng.randf_range(0.48,0.82) - Vector3.UP*rng.randf_range(0.3,2.4))
+	for i in 6:
+		var a := top[i-1]
+		var b := top[i]
+		var stone := Color(0.37,0.39,0.52).darkened(rng.randf_range(0.0,0.38))
+		k.tri(a,b,cap,SNOW,k.ROOF)
+		var dip := minf(0.24, rng.randf_range(0.8,3.8)/height)
+		var lip := a.lerp(bottom[i-1],dip)
+		k.quad(bottom[i-1],bottom[i],b,lip,stone,GRANITE)
+		k.tri(a,b,lip,SNOW,k.ROOF)
+
+
 func _lighthouse() -> void:
 	var p := Vector3(124, 0, -425)
 	var rng := RandomNumberGenerator.new()
@@ -122,13 +147,28 @@ func _lighthouse() -> void:
 	for i in 34:
 		var r := rng.randf_range(24, 54)
 		var a := TAU*i/34
-		k.cyl(p+Vector3(r*cos(a),-5,r*sin(a)), rng.randf_range(8,16), 31-r*0.32, 6, STONE.darkened(rng.randf()*0.32), k.PLAIN, SNOW)
+		_granite(p+Vector3(r*cos(a),-5,r*sin(a)), rng.randf_range(11,19), 35-r*0.37, rng)
+	for i in 52:
+		var a := TAU*i/52
+		var r := rng.randf_range(52,68)
+		_granite(p+Vector3(r*cos(a),-4,r*sin(a)), rng.randf_range(4,9), rng.randf_range(5,13), rng)
 	k.cyl(p, 36, 17, 12, STONE, k.PLAIN, SNOW)
 	for i in 5:
 		k.cyl(p+Vector3.UP*(17+i*8), 13-i, 8, 10, SNOW)
 		k.box(p+Vector3(0,20+i*8,13-i),Vector3(1,1.8,0.5),IRON)
 	k.cyl(p+Vector3.UP*57, 14, 3, 12, IRON)
 	k.cyl(p+Vector3.UP*60, 8, 10, 10, GOLD, k.LAMP)
+	# Cast iron gallery with a double handrail.
+	for i in 16:
+		var a := TAU*i/16.0
+		var b := TAU*(i+1)/16.0
+		var foot := p+Vector3(13*cos(a),60,13*sin(a))
+		var end := p+Vector3(13*cos(b),60,13*sin(b))
+		k.cyl(foot,0.37,4.0,4,IRON)
+		for y in [2,4]:
+			k.beam(foot+Vector3.UP*y,end+Vector3.UP*y,0.32,IRON)
+	k.box(p+Vector3(-13,17,0),Vector3(0.8,5,3),IRON)
+	k.box(p+Vector3(-13,28,0),Vector3(1,0.7,1),GOLD,k.LAMP)
 	for i in 8:
 		k.cyl(p+Vector3(8*cos(i*PI/4),60,8*sin(i*PI/4)),0.65,10,4,IRON)
 	k.cyl(p+Vector3.UP*70, 10, 2, 10, IRON, k.PLAIN, IRON, k.PLAIN, 7)
@@ -143,7 +183,7 @@ func _breakwater() -> void:
 		var z := rng.randf_range(350, 409)
 		var rise := 22.0 - (z-350.0)*0.27 + rng.randf_range(-4, 5)
 		var r := rng.randf_range(10, 23)
-		k.cyl(Vector3(x,-6,z), r, rise+6, 6, STONE.darkened(rng.randf()*0.43), k.PLAIN, SNOW, k.ROOF, 3)
+		_granite(Vector3(x,-6,z), r, rise+6, rng)
 
 
 func _crane(p: Vector3) -> void:
@@ -395,22 +435,37 @@ func _village() -> void:
 		var z := -1220.0 + 113.0 * (i / 4) + 22.0*(i % 4)
 		var y := world.height(position.x+x, position.z+z) - position.y
 		var p := Vector3(x,y,z)
-		_slab(p-Vector3.UP*18, Vector3(23,20,28), BRICK if i%3 else STONE)
+		var eave := 20.0 + (i*7%5)*1.6
+		var wall := [Color(0.39,0.34,0.42), STONE, Color(0.44,0.42,0.55), BRICK]
+		_slab(p-Vector3.UP*16, Vector3(23,(eave+16)*0.5,28), wall[(i+i/4)%4])
+		var ridge := p+Vector3(0,eave+15,-31)
+		var depth := Vector3(0,0,62)
 		for side in [-1,1]:
-			var a := p+Vector3(26*side,21,-31)
-			var b := p+Vector3(0,35,-31)
-			var depth := Vector3(0,0,62)
-			k.quad(a,b,b+depth,a+depth,SNOW,k.ROOF)
-			k.tri(a+depth,b+depth,p+Vector3(0,21,31),STONE,k.PLAIN)
+			var a := p+Vector3(26*side,eave,-31)
+			k.quad(a,ridge,ridge+depth,a+depth,SNOW,k.ROOF)
+			k.tri(a+depth,ridge+depth,p+Vector3(0,eave,31),STONE,k.PLAIN)
+			k.tri(a,ridge,p+Vector3(0,eave,-31),STONE,k.PLAIN)
+			k.beam(a,a+depth,1.1,IRON)
+			k.beam(a+depth,ridge+depth,1,IRON)
+			k.beam(a,ridge,1,IRON)
 			for j in [-1,0,1]:
-				k.box(p+Vector3(23*side,10,j*15),Vector3(1,3,3),GOLD,k.GLASS)
-		k.box(p+Vector3(12,26,6),Vector3(3,7,3),IRON)
-		for j in [-1,1]:
-			k.box(p+Vector3(j*11,10,28),Vector3(3,3,0.5),GOLD,k.GLASS)
+				var w := p+Vector3(23*side,10,j*15)
+				k.box(w-Vector3.UP,Vector3(1,4,4),IRON)
+				k.box(w+Vector3.RIGHT*side,Vector3(0.3,3,2.7),GOLD,k.GLASS if (i+j)%4 else k.PLAIN)
+				k.box(w+Vector3(1.3*side,0,0),Vector3(0.3,3,0.38),IRON)
+			for j in [-1,1]:
+				k.box(p+Vector3(23*side,0,j*26),Vector3(1,eave/2,1),IRON)
+				k.box(p+Vector3(j*11,10,28*side),Vector3(3,3,0.5),GOLD,k.GLASS)
+		k.box(p+Vector3(12,eave+5,6),Vector3(3,7,3),IRON)
 		k.box(p+Vector3(0,0,28),Vector3(3.5,6,0.7),IRON,k.PLANK)
-		k.beam(p+Vector3(-26,21,31),p+Vector3(0,35,31),1,IRON)
-		k.beam(p+Vector3(26,21,31),p+Vector3(0,35,31),1,IRON)
 		if i == 12:
-			_slab(p+Vector3(0,0,37),Vector3(12,33,12),BRICK)
-			k.cyl(p+Vector3(0,66,37),18,2,4,IRON,k.PLAIN,IRON,k.PLAIN,46)
-			k.box(p+Vector3(-12,46,37),Vector3(1,6,3),GOLD,k.GLASS)
+			var tower := p+Vector3(0,0,37)
+			_slab(tower,Vector3(12,33,12),STONE)
+			for h in [32,57,65]:
+				_slab(tower+Vector3.UP*h, Vector3(13.5,1,13.5),IRON)
+			k.cyl(tower+Vector3.UP*67,20,1,4,IRON,k.PLAIN,IRON,k.PLAIN,46)
+			k.cyl(tower+Vector3.UP*113,0.8,8,5,GOLD)
+			for side in [-1,1]:
+				for j in [-4,4]:
+					k.box(tower+Vector3(12*side,40,j),Vector3(1,6,1.6),GOLD,k.GLASS)
+					k.box(tower+Vector3(j,40,12*side),Vector3(1.6,6,1),GOLD,k.GLASS)

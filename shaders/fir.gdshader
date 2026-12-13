@@ -56,6 +56,12 @@ void fragment() {
 		vec2 port = wpos.xz - vec2(-10240.0, 5120.0);
 		float coastal = (1.0 - smoothstep(1220.0, 2200.0, length(port))) * (1.0 - smoothstep(450.0, 1150.0, length(cam_pos - wpos)));
 		edge += coastal * (0.32 + clamp((nl - 0.3) * 0.9, -0.22, 0.23));
+		// The lower boughs protrude from under the tier above them.
+		// Break up their snow with the painted needles at branch scale.
+		float crust = texture(tex_needles, UV * 2.8 + rnd).g;
+		float scallop = 0.12 * sin(ang * 16.0 + lpos.y * 0.75) + 0.35 * (crust - 0.32);
+		float bough = 1.0 - smoothstep(310.0, 530.0, length(cam_pos - wpos));
+		edge += coastal * bough * (0.15 + scallop);
 		if (tier_v < edge && under < 0.5) col = tone(P_SNOW, 1.0 + b);
 		// (zone_01: a cap of snow on the crown; only close up - farther
 		// off the caps would speckle the dark forest white)

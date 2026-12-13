@@ -1120,6 +1120,13 @@ func test_free_cam(main: Node) -> void:
 					route_clear = route_clear and (absf(local.x) > 18 or absf(local.z) > 108)
 	check(route_clear, "Cold Harbour barge hulls stay in open water around the full loop")
 	check(port_world.height(-10000, 5580) > 90.0, "Cold Harbour foreground headland rises above the ice")
+	# Sample the seaward face and the village side of the same terrace.
+	var steepest := 0.0
+	for z in range(3750,4300,40):
+		for x in range(-9750,-9510,10):
+			steepest = maxf(steepest,port_world.height(x+48,z)-port_world.height(x,z))
+	check(steepest > 55.0, "harbour cliff rises over 55 m in 48 m (%.1f m)" % steepest)
+	check(port_world.is_water(-9850,4070), "open channel below the harbour cliff")
 	check(port_world.height(-9250, 4200) > 130.0, "Cold Harbour village stands above the docks")
 	fc.teleport(Vector2(34, 58))
 	var initial := harbour.boats[0].position

@@ -21,6 +21,7 @@ render_mode unshaded, cull_disabled;
 // 0 dark windows .. 1 lit (Airfield: dusk and night, off for a blackout)
 uniform float lights = 0.0;
 uniform bool port_lights = false;
+uniform sampler2D port_cliff : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_f : source_color, filter_nearest_mipmap, repeat_disable;
 uniform sampler2D tex_s : source_color, filter_nearest_mipmap, repeat_disable;
 // the drawings' left edge, top (model units), width, height; the side's
@@ -229,6 +230,13 @@ void fragment() {
 		float row = abs(mod(quay.y + 493.0, 60.0) - 30.0);
 		pool += 0.55 * (1.0 - smoothstep(0.0, 20.0, length(vec2(quay.x - 450.0, row))));
 		col += illumination * pool * vec3(0.39, 0.25, 0.1);
+	}
+	if (port_lights && abs(m - 0.94) < 0.008) {
+		float along = abs(n.x) > abs(n.z) ? wpos.z : wpos.x;
+		vec2 uv_rock = vec2(along + 0.17 * wpos.y, -wpos.y) / vec2(49.0, 40.0);
+		vec3 rock = texture(port_cliff, uv_rock).rgb;
+		col = mix(base * 0.63, rock, 0.72) * st * (0.78 + 0.19 * b);
+		col *= 0.7 + 0.3 * smoothstep(60.0, 65.0, wpos.y);
 	}
 	ALBEDO = fogged(col, wpos);
 }

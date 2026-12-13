@@ -30,6 +30,7 @@ var _jobs := {} # Vector2i -> task id
 var _done := {} # Vector2i -> [buffer, count, mean y] (filled by the workers)
 var _mutex := Mutex.new()
 var fir_mesh: ArrayMesh
+var coastal_fir: ArrayMesh
 var fir_distant: ArrayMesh
 var fir_far: ArrayMesh # (fewer tiers and teeth, beyond FAR_LOD)
 var fir_mat: ShaderMaterial
@@ -47,6 +48,7 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 		return
 	if fir_mesh == null:
 		fir_mesh = make_fir_mesh(6, 5)
+		coastal_fir = make_fir_mesh(8, 8, true)
 		fir_far = make_fir_mesh(3, 3)
 		fir_distant = make_fir_mesh(2, 2)
 		fir_mat = ShaderMaterial.new()
@@ -185,6 +187,8 @@ func _process(_delta: float) -> void:
 				var alpine := smoothstep(12800.0, 18000.0, absf(rect.get_center().y))
 				var lod_dist := FAR_LOD - 230.0 * alpine
 				var want := fir_mesh if d < lod_dist else fir_far
+				if d < 550.0 and rect.intersects(Rect2(-10240, 5400, 640, 510)):
+					want = coastal_fir
 				if d > lerpf(NEAR, 1950.0, alpine):
 					want = fir_distant
 				if t["mi"].multimesh.mesh != want:
@@ -237,7 +241,7 @@ func shown() -> int:
 ## trunk. Flat shaded in the shader. UV: the needles texture round the tier
 ## (u) and down it (v, the tier's rows apart); COLOR.r 1 on the trunk,
 ## COLOR.g: 0 at a tier's tip .. 1 at its rim (snow lies on its upper part).
-static func make_fir_mesh(tiers := 6, points := 5) -> ArrayMesh:
+static func make_fir_mesh(tiers := 6, points := 5, coastal := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# At long range use two overlapping four-sided crowns. The lower
@@ -262,6 +266,10 @@ static func make_fir_mesh(tiers := 6, points := 5) -> ArrayMesh:
 				var outer := distant or jj % 2 == 0
 				var rr := r if outer else r * 0.68
 				var yy := y0 - (0.035 * TREE_H if outer else 0.0)
+				if coastal:
+					var branch := _h(i, jj % n, 22)
+					rr *= (0.78 + 0.35*branch) if outer else 0.63
+					yy += (branch-0.5)*2.6
 				pts.append([Vector3(cos(a) * rr, yy, sin(a) * rr), float(jj) / n])
 			for v: Array in [[tip, (float(j) + 0.5) / n, 0.0], [pts[1][0], pts[1][1], 1.0], [pts[0][0], pts[0][1], 1.0]]:
 				st.set_color(Color(0.0, v[2], 0.0))
