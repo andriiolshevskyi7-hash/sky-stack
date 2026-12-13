@@ -51,6 +51,11 @@ void fragment() {
 		// (farther off the tiers' snow thins: the forest reads as a dark
 		// mass, as on the concepts, not a white speckle)
 		edge -= 0.3 * smoothstep(350.0, 800.0, length(cam_pos - wpos));
+		// Near the harbour, powder collects on the exposed branch tips
+		// below the overlapping crown, with the needles breaking the lip.
+		vec2 port = wpos.xz - vec2(-10240.0, 5120.0);
+		float coastal = (1.0 - smoothstep(1220.0, 2200.0, length(port))) * (1.0 - smoothstep(450.0, 1150.0, length(cam_pos - wpos)));
+		edge += coastal * (0.32 + clamp((nl - 0.3) * 0.9, -0.22, 0.23));
 		if (tier_v < edge && under < 0.5) col = tone(P_SNOW, 1.0 + b);
 		// (zone_01: a cap of snow on the crown; only close up - farther
 		// off the caps would speckle the dark forest white)

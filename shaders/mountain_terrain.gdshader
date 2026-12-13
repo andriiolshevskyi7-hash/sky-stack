@@ -262,7 +262,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	if (cliff_zone < 0.01) wall_uv = rot2(wall_uv, 0.67);
 	float sheer = cliff_zone * (1.0 - smoothstep(0.24, 0.65, nb.y));
 	float bank = (1.0 - smoothstep(72.0, 77.0, h)) * (1.0 - smoothstep(3000.0, 4200.0, abs(w.z))) * step(-3350.0, w.x);
-	float river_face = bank * (1.0 - smoothstep(0.79, 0.94, nb.y));
+	vec2 harbour = w.xz - vec2(-10240.0, 5120.0);
+	float headland = 1.0 - smoothstep(340.0, 480.0, length(harbour - vec2(310.0, 458.0)));
+	float bluff = (1.0 - smoothstep(140.0, 285.0, abs(harbour.x - 614.0))) * (1.0 - smoothstep(690.0, 980.0, abs(harbour.y + 1280.0)));
+	float river_face = max(bank, max(headland, bluff)) * (1.0 - smoothstep(0.79, 0.94, nb.y));
 	sheer = max(sheer, river_face);
 	float bedding = 0.0;
 	if (sheer > 0.0) {
@@ -451,7 +454,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// The Siver runs east-west. Project upright stone along the river
 	// instead of switching axes on each small facet of a buttress.
 	if (river_face > 0.0 && pxg < 6.0) {
-		float u = w.x + 0.24 * w.z + 0.19 * h;
+		float u = (bluff > 0.0 || (headland > 0.0 && abs(nb.x) > abs(nb.z)) ? w.z + 0.18 * w.x : w.x + 0.24 * w.z) + 0.19 * h;
 		float grain = vnoise(floor(vec2(u, h) * 1.5) / vec2(7.0, 13.0));
 		vec2 uv = vec2(u + 2.8 * grain, -h + 3.0 * sin(u / 16.0)) / vec2(92.0, 81.0);
 		vec3 texel = textureLod(tex_cliff, uv, max(0.0, log2(pxg * 1.45))).rgb;

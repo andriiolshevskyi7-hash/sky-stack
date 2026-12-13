@@ -76,10 +76,14 @@ func _exit_tree() -> void:
 ## 0.5.
 func density(x: float, z: float) -> float:
 	var port := Vector2(x + 10240.0, z - 5120.0)
-	if port.x > 850.0 and port.x < 2600.0 and absf(port.y + 880.0) < 1500.0:
+	if port.x > 69.0 and port.x < 560.0 and port.y > 364.0 and port.y < 720.0:
+		return 1.0 if mw.height(x,z) > 94.0 else 0.0
+	if port.x > 510.0 and port.x < 3080.0 and absf(port.y + 1220.0) < 1840.0:
+		if port.y < -540.0 and port.x < 890.0 and mw.height(x,z) > 105.0:
+			return 0.9
 		if port.x < 1140.0 and port.y > -1300.0 and port.y < -540.0:
 			return 0.0
-		if port.x > 920.0 and sin(x*0.017) + cos(z*0.013) > -0.5:
+		if port.x > 920.0 and mw.height(x,z) < 680.0 and sin(x*0.017) + cos(z*0.013) > -0.5:
 			return 0.85
 	return mw.grove(x, z)
 
@@ -108,6 +112,8 @@ func _make_tile(key: Vector2i) -> void:
 				continue
 			# Fade into the original spacing before the central valley.
 			var alpine := smoothstep(12800.0, 18000.0, absf(z))
+			if x > -10171.0 and x < -9680.0 and z > 5484.0 and z < 5840.0:
+				alpine = 1.0
 			if _h(gx, gz, 3) > lerpf(KEEP, MOUNTAIN_KEEP, alpine) or density(x, z) < 0.5:
 				continue
 			var y := mw.height(x, z)

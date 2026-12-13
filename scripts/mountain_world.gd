@@ -146,6 +146,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		cpu.convert(Image.FORMAT_RF)
 		hmap = cpu.get_data().to_float32_array()
 		_carve_siver()
+		_shape_harbour()
 		img = Image.create_from_data(hn, hn, false, Image.FORMAT_RF, hmap.to_byte_array())
 		img.convert(Image.FORMAT_RH)
 		ht = ImageTexture.create_from_image(img)
@@ -520,6 +521,39 @@ func water_level(x: float) -> float:
 			drop = 24.0 * (1.0 - smoothstep(900.0, 3350.0, dx))
 			break
 	return WATER_Y - drop
+
+
+# The village stands on a low terrace above the docks. Preserve the
+# channel and the eastern edge of the quay when shaping the headlands.
+func _shape_harbour() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 3458
+	noise.frequency = 0.003
+	var cell := size / hn
+	var centre := Vector2i((Harbour.ORIGIN.x / size + 0.5) * hn, (Harbour.ORIGIN.z / size + 0.5) * hn)
+	for row in range(centre.y - 143, centre.y + 32):
+		var z := (row + 0.5) * cell - size * 0.5 - Harbour.ORIGIN.z
+		for col in range(centre.x, centre.x + 137):
+			var x := (col + 0.5) * cell - size * 0.5 - Harbour.ORIGIN.x
+			var i := row * hn + col
+			var grain := noise.get_noise_2d(x, z)
+			var jag := noise.get_noise_2d(x * 4.0, z * 4.0)
+			if z > 330.0 and x < 640.0:
+				var lip := z - 382.0 + 0.12 * x + 24.0 * grain + 13.0 * jag
+				var cape := smoothstep(0.0, 35.0, lip) * smoothstep(38.0, 111.0, x + 36.0 * grain)
+				var shelf := 115.0 + grain * 19.0 + jag * 9.0
+				hmap[i] = lerpf(hmap[i], maxf(hmap[i], shelf), cape * (1.0 - smoothstep(537.0, 640.0, x)) * (1.0 - smoothstep(589.0, 790.0, z)))
+			if z > -450.0 or x < 320.0:
+				continue
+			var rim := smoothstep(520.0, 698.0, x + 75.0 * grain + jag * 28.0)
+			var bench := 165.0 + 14.0 * grain + 5.0 * jag
+			var summit := absf(z + 2380.0 + 312.0 * sin(x / 463.0) + 243.0 * grain)
+			var spine := maxf(0.0, 1.0 - summit / 1560.0)
+			var peak := spine * (438.0 + 248.0 * grain + 82.0 * jag) * smoothstep(775.0, 2080.0, x)
+			var spur := absf(z + 1470.0 + 270.0 * sin(x / 321.0) + 188.0 * grain)
+			peak += maxf(0.0, 1.0 - spur / 940.0) * (373.0 + 145.0 * grain) * smoothstep(1390.0, 2550.0, x)
+			var blend := rim * smoothstep(500.0, 665.0, -z) * (1.0 - smoothstep(3210.0, 4120.0, x)) * (1.0 - smoothstep(3450.0, 4330.0, -z))
+			hmap[i] = lerpf(hmap[i], maxf(hmap[i], bench + peak), blend)
 
 
 func _carve_siver() -> void:

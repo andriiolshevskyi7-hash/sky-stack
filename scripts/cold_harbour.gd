@@ -10,6 +10,12 @@ const GOLD := Color(1, 0.79, 0.42)
 const DECK := 16.0
 var k := AirfieldKit.new()
 var materials := {}
+var route := Curve3D.new()
+var boats: Array[MeshInstance3D] = []
+var wash := ImmediateMesh.new()
+var travelled := 0.0
+const SPACING := 162.0
+const SPEED := 9.0
 
 # Deck footprints used for ground clearance and open-water queries.
 static func on_deck(x: float, z: float) -> bool:
@@ -23,6 +29,7 @@ static func on_deck(x: float, z: float) -> bool:
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	position = ORIGIN
 	_quay()
 	_lighthouse()
@@ -32,13 +39,14 @@ func _ready() -> void:
 	_industry()
 	_village()
 	_ship(Vector3(400, 0, 29), 1.0, 0.0)
-	_ship(Vector3(-112, 0, -834), 0.84, 1.1)
-	for i in 3:
-		_barge(Vector3(-53 + i * 38, 0, 174 - i * 147))
+	_ship(Vector3(-167, 0, -692), 1.16, 1.1)
+	_yard()
+	_traffic()
+	_harbour_air()
 	_add_mesh(k.commit(), "harbour", Vector3.ZERO, 0, 5400)
 	k = null
 
-func _add_mesh(mesh: Mesh, kind: String, at: Vector3, yaw: float, limit: float, factor := 1.0) -> void:
+func _add_mesh(mesh: Mesh, kind: String, at: Vector3, yaw: float, limit: float, factor := 1.0) -> MeshInstance3D:
 	if not materials.has(kind):
 		var mat := AirfieldKit.material(kind, KIT).duplicate() as ShaderMaterial
 		mat.set_shader_parameter("port_lights", true)
@@ -52,6 +60,7 @@ func _add_mesh(mesh: Mesh, kind: String, at: Vector3, yaw: float, limit: float, 
 	instance.visibility_range_end = limit
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
+	return instance
 
 func _model(kind: String, x: float, z: float, yaw := -PI/2) -> void:
 	_add_mesh(AirfieldKit.mesh(kind, 1), kind, Vector3(x, DECK, z), yaw, 3600)
@@ -219,13 +228,123 @@ func _ship(p: Vector3, scale_factor: float, yaw: float) -> void:
 	hull.beam(Vector3(-10,57,-19),Vector3(10,57,-19),0.8,IRON)
 	_add_mesh(hull.commit(), "harbour", p, yaw, 5400, scale_factor)
 
-func _barge(p: Vector3) -> void:
-	k.box(p-Vector3.UP*2, Vector3(9,4,26),IRON)
+func _yard() -> void:
+	for z in [-388, -219, -158, -49, 16, 98, 156, 268]:
+		for i in 3:
+			var p := Vector3(458+i*13, DECK, z)
+			k.crates(p, 6, 0.08*i)
+			k.crates(p+Vector3(0,0,10), 4)
+			k.barrel(p+Vector3(6,0,-2), 1.6, 4, 8)
+	for x in [323,358,398]:
+		k.crates(Vector3(x,DECK,211),6)
+		_slab(Vector3(x,DECK,203),Vector3(7,4,4),k.WOOD)
+	# Ribbed doors, roof vents and lit panes on the packing house.
+	_slab(Vector3(566,DECK,206),Vector3(28,12,19),STONE)
+	for i in range(-2,3):
+		k.box(Vector3(566+i*10,26,225),Vector3(2.6,3,0.5),GOLD,k.GLASS)
+		k.box(Vector3(566+i*10,40,206),Vector3(2,2,2),IRON)
+	k.box(Vector3(537,16,206),Vector3(1,8,9),IRON,k.PLANK)
+	for z in [-425,218,310]:
+		var start := 140 if z < 0 else (299 if z == 218 else 376)
+		for j in range(start,444,14):
+			k.cyl(Vector3(j,DECK,z+23),1.2,2.4,6,IRON)
+			k.cyl(Vector3(j,DECK+2.4,z+23),1.9,0.8,6,IRON)
+
+
+# One draw for drifting smoke and the haloes around the dock lamps.
+func _harbour_air() -> void:
+	var positions: Array[Vector3] = [Vector3(124,65,-425)]
+	var data: Array[Color] = [Color(54,0,0)]
+	for z in [-360,-30,172]:
+		positions.append(Vector3(529,69,z))
+		data.append(Color(46,0,0))
+	for z in range(-463,340,60):
+		positions.append(Vector3(448,36,z))
+		data.append(Color(23,0,0))
+	for x in [721,825]:
+		for i in 16:
+			positions.append(Vector3(x,154,-257))
+			data.append(Color(75,i/16.0,1))
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = QuadMesh.new()
+	batch.instance_count = positions.size()
+	for i in positions.size():
+		batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, positions[i]))
+		batch.set_instance_custom_data(i, data[i])
+	var air := MultiMeshInstance3D.new()
+	air.multimesh = batch
+	air.custom_aabb = AABB(Vector3(50,0,-550),Vector3(880,340,980))
+	air.visibility_range_end = 3700
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/harbour_air.gdshader")
+	air.material_override = mat
+	air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(air)
+
+
+func _traffic() -> void:
+	# A closed lighter route inside the breakwater. Sample by arc length
+	# so the vessels keep their spacing and speed through both turns.
+	var points := [Vector3(-101,0,163), Vector3(-61,0,-83), Vector3(-15,0,-265),
+		Vector3(96,0,-306), Vector3(225,0,-165), Vector3(205,0,154), Vector3(8,0,290)]
+	for i in range(points.size()+1):
+		var tangent: Vector3 = (points[(i+1)%points.size()] - points[i-1]) / 6.0
+		route.add_point(points[i%points.size()], -tangent, tangent)
+	var boat := AirfieldKit.new()
+	boat.box(Vector3(0,-2,0), Vector3(11,4,32),IRON)
 	for s in [-1,1]:
-		k.box(p+Vector3(8*s,6,0),Vector3(1,2,26),STONE)
-		k.box(p+Vector3(0,6,25*s),Vector3(8,2,1),STONE)
+		boat.box(Vector3(10*s,6,0),Vector3(1,2,32),STONE)
+		boat.box(Vector3(0,6,31*s),Vector3(10,2,1),STONE)
+		for j in range(-30,31,10):
+			boat.cyl(Vector3(10*s,9,j),0.65,4,5,IRON)
+		boat.beam(Vector3(10*s,13,-30),Vector3(10*s,13,30),0.45,IRON)
+		boat.box(Vector3(9*s,13,-29),Vector3(1,1,1),GOLD,boat.LAMP)
 	for j in 4:
-		k.crates(p+Vector3(0,6,j*10-18),4)
+		boat.crates(Vector3(0,6,j*10-23),6)
+	boat.box(Vector3(0,6,22),Vector3(8,5,6),STONE,boat.PLAIN,0,SNOW)
+	boat.box(Vector3(0,12,28),Vector3(6,1,0.5),GOLD,boat.GLASS)
+	boat.cyl(Vector3(6,16,23),0.6,10,5,IRON)
+	var mesh := boat.commit()
+	for i in 3:
+		boats.append(_add_mesh(mesh, "harbour", Vector3.ZERO, 0, 3400))
+	var foam := MeshInstance3D.new()
+	foam.mesh = wash
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/wake.gdshader")
+	mat.set_shader_parameter("winter_foam", true)
+	foam.material_override = mat
+	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(foam)
+	_move_boats()
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	travelled = fposmod(travelled + SPEED * delta, route.get_baked_length())
+	var cam := get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_squared_to(global_position) < 4000.0 * 4000.0:
+		_move_boats()
+
+
+func _move_boats() -> void:
+	var length := route.get_baked_length()
+	wash.clear_surfaces()
+	for i in boats.size():
+		var d := travelled + i * SPACING + 40.0
+		boats[i].transform = route.sample_baked_with_rotation(fposmod(d, length), true)
+		wash.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for j in 17:
+			var age := float(j)/16.0
+			var pose := route.sample_baked_with_rotation(fposmod(d-29.0-j*9.0, length), true)
+			for side in [-1,1]:
+				wash.surface_set_color(Color(1,1,1,1.0-age*0.6))
+				wash.surface_set_uv(Vector2(0.5+0.5*side,age))
+				wash.surface_add_vertex(pose * Vector3(side*(12+age*18), 0.65, 0))
+		wash.surface_end()
+
 
 # Snowbound houses along the upper road, set into the hillside.
 func _village() -> void:

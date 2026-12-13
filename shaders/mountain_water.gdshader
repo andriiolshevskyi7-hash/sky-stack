@@ -160,7 +160,10 @@ void fragment() {
 	float bay = has_feat ? 1.0 - smoothstep(770.0, 1150.0, length(port)) : 0.0;
 	if (bay > 0.0) {
 		float margin = max(smoothstep(195.0, 441.0, port.y), 1.0 - smoothstep(-234.0, -70.0, port.x));
-		vec2 pack = floes(port, 47.0, margin * 0.96, 0.09);
+		vec2 broken = port + vec2(3.0, 4.0) * vn2(floor(port) / 8.0);
+		vec2 pack = floes(broken, 42.0, margin * 0.96, 0.09);
+		float chips = floes(broken + 7.0, 13.0, margin * 0.56, 0.15).x;
+		pack.x = max(pack.x, chips * (1.0 - smoothstep(2.0, 6.0, px)));
 		ice = max(ice, pack.x * bay * smoothstep(0.18, 0.65, margin) * (1.0 - smoothstep(7.0, 23.0, px)));
 		c = mix(c, vec3(0.13, 0.19, 0.31), 0.46 * bay * (1.0 - night));
 	}
@@ -191,7 +194,7 @@ void fragment() {
 	vec2 ci = vec2(floor(sp.x / cs.x + hash12(vec2(row, lv))), row);
 	c += step(0.86, hash12(ci + lv * 0.37)) * 0.022 * (1.0 - ice);
 	if (bay > 0.0) {
-		float ripple = hash12(floor(port / vec2(4.0, 1.25)));
+		float ripple = hash12(floor(port / vec2(5.5, 1.1)));
 		float dusk = max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y));
 		// Glints stretch along the sightline to the beacon and quay lamps.
 		vec2 ray = normalize(dv.xz + vec2(0.001));
@@ -203,7 +206,7 @@ void fragment() {
 			float cross_ray = abs(dot(delta, vec2(ray.y, -ray.x)));
 			shine += step(0.0, along) * (1.0 - smoothstep(0.0, 14.0, cross_ray)) * (1.0 - smoothstep(0.0, i == 0 ? 360.0 : 155.0, along));
 		}
-		c += bay * (1.0 - ice) * (vec3(0.064, 0.085, 0.115) * step(0.93, ripple) + vec3(1.0, 0.73, 0.42) * shine * dusk * step(0.52, ripple) * 0.68);
+		c += bay * (1.0 - ice) * (vec3(0.092, 0.108, 0.154) * step(0.90, ripple) + vec3(1.0, 0.73, 0.42) * shine * dusk * step(0.52, ripple) * 0.68);
 	}
 	ALBEDO = c;
 }

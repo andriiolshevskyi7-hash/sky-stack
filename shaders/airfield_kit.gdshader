@@ -207,6 +207,9 @@ void fragment() {
 		}
 		col = tc;
 	}
+	if (port_lights && m > 0.45 && m < 0.65 && dr.a < 0.25) {
+		col = mix(col, vec3(1.0, 0.73, 0.38), 0.65 * illumination);
+	}
 	// Salt-stained steel and timber. Keep the hand-painted kit art intact.
 	if (port_lights && m > 0.95 && dr.a < 0.25 && !snowed) {
 		float face = abs(n.x) > abs(n.z) ? wpos.z : wpos.x;

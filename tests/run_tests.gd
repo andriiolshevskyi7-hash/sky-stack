@@ -1098,6 +1098,21 @@ func test_free_cam(main: Node) -> void:
 	check(absf(fc.pos.y - fc.ground_y() - 300.0) < 0.1 and fc.yaw > 0.0, "POINTS: coastal approach to the Citadel")
 	fc.teleport(Vector2(62, 21))
 	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
+	var harbour: MountainWorld.Harbour = port_world.harbour
+	var route_clear := true
+	for sample in 128:
+		var pose := harbour.route.sample_baked_with_rotation(harbour.route.get_baked_length() * sample / 128.0)
+		for bow in [-32,32]:
+			for side in [-11,11]:
+				var corner := harbour.position + pose * Vector3(side,0,bow)
+				route_clear = route_clear and port_world.is_water(corner.x, corner.z)
+	check(route_clear, "Cold Harbour barge hulls stay in open water around the full loop")
+	check(port_world.height(-10000, 5580) > 90.0, "Cold Harbour foreground headland rises above the ice")
+	check(port_world.height(-9250, 4200) > 130.0, "Cold Harbour village stands above the docks")
+	fc.teleport(Vector2(34, 58))
+	var initial := harbour.boats[0].position
+	await _frames(5)
+	check(harbour.boats[0].position.distance_to(initial) > 0.01 and harbour.wash.get_surface_count() == 3, "barge convoy moves with three wakes in free camera")
 	# time of day
 	var t0: float = main.daynight.t
 	fc._button("time")
