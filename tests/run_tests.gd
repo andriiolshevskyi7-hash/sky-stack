@@ -1091,7 +1091,24 @@ func test_free_cam(main: Node) -> void:
 	var city: MountainWorld.Capital = main.mountains.capital
 	check(city.is_visible_in_tree() and Vector2(city.position.x,city.position.z) == MapGrid.to_world(pts[1]["grid"],fc.half()), "capital is at the mapped city centre")
 	check(city.houses >= 120 and city.chimneys.size() == 4, "capital has residential blocks and four mill stacks")
-	check(city.triangles < 55000 and city.get_child_count() == 4, "capital uses four batches (%d static triangles)" % city.triangles)
+	check(city.triangles < 55000 and city.get_child_count() == 6, "capital uses six batches (%d static triangles)" % city.triangles)
+	var clear_route := true
+	for p in city.streets[0]:
+		clear_route = clear_route and not Rect2(-515,-410,1030,832).has_point(p) and not Rect2(316,-831,570,387).has_point(p)
+	check(clear_route, "bus loop clears the old walls and mills")
+	# The headless renderer does not retain MultiMesh transforms.
+	var bus := city._bus_pose(0,0).origin
+	var walker := city._walker_pose(0,0).origin
+	check(city.buses.instance_count == 5 and bus.distance_to(city._bus_pose(0,2).origin)>28, "city bus follows the curved road")
+	check(city.walkers.instance_count == 24 and walker.distance_to(city._walker_pose(0,2).origin)>5, "market visitors move")
+	var clear_lots := true
+	for lot in city.lots:
+		var centre := Vector2(lot.x,lot.z)
+		for path in city.streets:
+			for i in range(1,path.size()):
+				if centre.distance_to(Geometry2D.get_closest_point_to_segment(centre,path[i-1],path[i])) < lot.y+13:
+					clear_lots = false
+	check(clear_lots, "suburban roof footprints clear the curved lanes")
 	check(main.mountains.forest.density(city.position.x,city.position.z) == 0.0, "forest streaming keeps the square clear")
 	fc.teleport(Vector2(34, 58))
 	var port_world: MountainWorld = main.mountains

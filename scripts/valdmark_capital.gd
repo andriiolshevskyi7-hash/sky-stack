@@ -10,6 +10,14 @@ const PLASTER := [Color("c2a087"), Color("a16c60"), Color("838397"), Color("c2b9
 var mass := AirfieldKit.new()
 var detail := AirfieldKit.new()
 var material: ShaderMaterial
+var rng := RandomNumberGenerator.new()
+var streets: Array[PackedVector2Array] = []
+var lots: Array[Vector3] = []
+var route := Curve3D.new()
+var buses: MultiMesh
+var walkers: MultiMesh
+var elapsed := 0.0
+var tick := 0.0
 var houses := 0
 var yards: Array[Vector3] = []
 var chimneys: Array[Vector3] = []
@@ -17,13 +25,16 @@ var triangles := 0
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	position = Vector3(SITE.x,get_parent().height(SITE.x,SITE.y),SITE.y)
 	material = AirfieldKit.material("capital",preload("res://shaders/airfield_kit.gdshader"))
 	material.set_shader_parameter("port_lights",true)
+	rng.seed = 556601
 	_town()
 	_square()
 	_groves()
 	_mills()
+	_activity()
 	_batch(mass, 9000)
 	_batch(detail, 3800)
 	mass = null
@@ -44,7 +55,9 @@ func _block(p: Vector3, half: Vector3, colour: Color) -> void:
 	mass.box(p,half,colour,mass.PLAIN,0,SNOW,mass.ROOF)
 
 
-func _house(p: Vector3, w: float, d: float, floors: int, colour: Color) -> void:
+func _house(p: Vector3, w: float, d: float, floors: int, colour: Color, yaw := 0.0) -> void:
+	var start := mass.v.size()
+	var trim := detail.v.size()
 	houses += 1
 	var height := 14.0*floors+4.0
 	mass.box(p,Vector3(w,height/2,d),colour)
@@ -69,6 +82,18 @@ func _house(p: Vector3, w: float, d: float, floors: int, colour: Color) -> void:
 				detail.panel(win,2.7,4.2,DARK,detail.GLASS if lit else detail.PLAIN,PI if side < 0 else 0.0)
 	detail.panel(p+Vector3(0,6,d+0.4),4,6,DARK,detail.PLAIN)
 	detail.box(eave+Vector3(w*0.61,0,-d*0.3),Vector3(3,12,3),BRICK)
+
+	if houses%3 == 0:
+		for x in [-w*0.42,w*0.42]:
+			var dormer := eave+Vector3(x,0,d*0.66)
+			_block(dormer,Vector3(5,5,6),colour)
+			detail.panel(dormer+Vector3(0,6,6),2.6,3,DARK,detail.GLASS)
+	if yaw != 0.0:
+		var rot := Basis(Vector3.UP,yaw)
+		for i in range(start,mass.v.size()):
+			mass.v[i] = p+rot*(mass.v[i]-p)
+		for i in range(trim,detail.v.size()):
+			detail.v[i] = p+rot*(detail.v[i]-p)
 
 
 func _tower(p: Vector3, h: float, r: float, clock: bool) -> void:
@@ -109,10 +134,13 @@ func _town() -> void:
 			_block(Vector3(x*side,-6,391),Vector3(13,27,15),STONE)
 		for x in [70,165,260,355,450]:
 			for z in [-320,202,303]:
-				_house(Vector3(side*x,30,z),34+sin(x+z)*5,29,2+(x+z)%2,PLASTER[houses%5])
+				if side < 0 and x in [165,260] and z > 0:
+					continue
+				var at := Vector3(side*(x-9)+rng.randf_range(-5,5),30,z+rng.randf_range(-11,11))
+				_house(at,rng.randf_range(24,33),24,rng.randi_range(2,4),PLASTER[houses%5],rng.randf_range(-0.18,0.18))
 		for x in [320,428]:
 			for z in [-214,-109,-4,101]:
-				_house(Vector3(side*x,30,z),39,32,3,PLASTER[houses%5])
+				_house(Vector3(side*x,30,z),33,27,rng.randi_range(2,4),PLASTER[houses%5],rng.randf_range(-0.13,0.13))
 		for z in range(125,390,48):
 			var post := Vector3(side*24,30,z)
 			detail.cyl(post,1,18,5,DARK)
@@ -125,48 +153,122 @@ func _town() -> void:
 	mass.box(Vector3(0,30,271),Vector3(19,0.3,117),STONE,mass.PLANK)
 	for j in 12:
 		_block(Vector3(0,3+j*2.25,486-j*8),Vector3(31,1.2,4.1),STONE)
-	# Outlying cottages on individual footings beyond the old walls.
-	for iz in range(-6,7):
-		for ix in range(-7,8):
-			if ix == 0 or iz == 0 or (abs(ix)<=4 and abs(iz)<=3):
-				continue
-			if ix>=3 and iz<=-4:
-				continue
-			var x := ix*115.0+sin(ix+iz*3)*8
-			var z := iz*121.0+cos(iz+ix*5)*10
-			if (ix*7+iz*3)%5 == 0:
-				yards.append(Vector3(ix*115,0,iz*121))
-				continue
-			var y: float = get_parent().height(position.x+x,position.z+z)-position.y
-			_house(Vector3(x,y-3,z),26+houses%11,24,2 if houses%3 else 1,PLASTER[houses%5])
-	# Packed snow roads at the foot of the terraces.
-	for side in [-1,1]:
-		_road(Vector2(-894,431*side),Vector2(894,431*side),13)
-		_road(Vector2(513*side,-431),Vector2(513*side,431),11)
-		for z in [545,666]:
-			_road(Vector2(-858,z*side),Vector2(318 if side < 0 else 858,z*side),8)
-		for x in [633,748]:
-			_road(Vector2(x*side,-431),Vector2(x*side,431),8)
-	_road(Vector2(0,489),Vector2(0,955),15)
+	_suburbs()
+	_park()
 
 
-func _road(start: Vector2, end: Vector2, width: float) -> void:
-	var world := get_parent() as MountainWorld
-	var steps := ceili(start.distance_to(end)/24.0)
-	var offset := start.direction_to(end).orthogonal()*width
-	var previous: Array[Vector3] = []
-	for i in range(steps+1):
+func _ground(p: Vector2) -> Vector3:
+	var h: float = get_parent().height(position.x+p.x,position.z+p.y)
+	return Vector3(p.x,h-position.y+0.85,p.y)
+
+
+func _street(points: PackedVector2Array, loop: bool) -> void:
+	var line := Curve2D.new()
+	line.bake_interval = 15
+	for i in points.size():
+		var tangent := (points[(i+1)%points.size()]-points[i-1])/6
+		if not loop and (i == 0 or i == points.size()-1):
+			tangent = Vector2.ZERO
+		line.add_point(points[i],-tangent,tangent)
+	if loop:
+		line.add_point(points[0],line.get_point_in(0))
+	var path := line.get_baked_points()
+	var width := 13.0 if loop else 8.0
+	var last: Array[Vector3] = []
+	for i in path.size():
+		var before := path[i-1] if i > 0 else (path[-2] if loop else path[0])
+		var after := path[i+1] if i+1 < path.size() else (path[1] if loop else path[i])
+		var side := before.direction_to(after).orthogonal()*width
 		var row: Array[Vector3] = []
-		for side in [-1,0,1]:
-			var p: Vector2 = start.lerp(end,float(i)/steps) + offset*side
-			var h := world.height(position.x+p.x,position.z+p.y)-position.y
-			row.append(Vector3(p.x,h+0.65,p.y))
+		for j in [-1,0,1]:
+			var p := _ground(path[i]+side*j)
+			if loop:
+				p.y += 0.32
+			row.append(p)
+		if loop:
+			route.add_point(row[1])
 		if i > 0:
 			for j in [0,2]:
-				# Same wheel-track material as the harbour's village loop.
-				mass.quad(previous[1],previous[j],row[j],row[1],STONE,0.84,
+				mass.quad(last[1],last[j],row[j],row[1],STONE,0.84,
 					Vector2.ZERO,Vector2.RIGHT,Vector2.RIGHT,Vector2.ZERO)
-		previous = row
+		last = row
+	streets.append(path)
+
+
+func _suburbs() -> void:
+	_street([Vector2(0,564),Vector2(-320,644),Vector2(-625,490),Vector2(-735,190),
+		Vector2(-623,-210),Vector2(-537,-564),Vector2(-230,-688),Vector2(180,-590),
+		Vector2(294,-443),Vector2(403,-429),Vector2(557,-422),Vector2(610,-324),Vector2(686,32),Vector2(579,381),
+		Vector2(404,571),Vector2(198,527)],true)
+	_street([Vector2(-955,660),Vector2(-625,490),Vector2(-359,454),Vector2(-85,535),Vector2(0,564),Vector2(315,767),Vector2(807,664)],false)
+	_street([Vector2(-916,-395),Vector2(-623,-210),Vector2(-535,95),Vector2(-625,490)],false)
+	_street([Vector2(0,489),Vector2(0,564),Vector2(-105,794),Vector2(-180,945)],false)
+	_street([Vector2(579,381),Vector2(820,229),Vector2(772,-177),Vector2(620,-455)],false)
+	_street([Vector2(-537,-564),Vector2(-200,-472),Vector2(180,-590),Vector2(332,-609)],false)
+	_street([Vector2(-537,-564),Vector2(-726,-703),Vector2(-941,-615)],false)
+	_street([Vector2(807,664),Vector2(896,484),Vector2(820,229)],false)
+	# Vary the frontage and setback along each lane. Reserve a circle
+	# around each roof so rotation cannot put its eaves into another lot.
+	for path in streets:
+		for side in [-1,1]:
+			var i := rng.randi_range(0,3)
+			while i < path.size()-1:
+				var along := path[i].direction_to(path[i+1])
+				var p: Vector2 = path[i]+along.orthogonal()*side*rng.randf_range(55,95)
+				i += rng.randi_range(4,7)
+				var w := rng.randf_range(18,34)
+				var d := rng.randf_range(16,26)
+				var radius := Vector2(w+2,d+3).length()
+				if not _fits(p,radius):
+					continue
+				lots.append(Vector3(p.x,radius,p.y))
+				if rng.randf() < 0.13:
+					yards.append(Vector3(p.x,0,p.y))
+					continue
+				var yaw := -along.angle()+rng.randf_range(-0.2,0.2)
+				if rng.randf() < 0.25:
+					yaw += PI/2
+				_house(_ground(p)-Vector3.UP*5,w,d,rng.randi_range(1,3),PLASTER[rng.randi_range(0,4)],yaw)
+
+
+func _fits(p: Vector2, r: float) -> bool:
+	if absf(p.x)>948 or absf(p.y)>885:
+		return false
+	if Rect2(-500,-402,1000,812).grow(r).has_point(p) or Rect2(330,-815,545,360).grow(r).has_point(p):
+		return false
+	if Rect2(-35,390,70,100).grow(r).has_point(p):
+		return false
+	for lot in lots:
+		if p.distance_to(Vector2(lot.x,lot.z)) < r+lot.y+4:
+			return false
+	for path in streets:
+		for i in range(1,path.size()):
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,path[i-1],path[i])) < r+14:
+				return false
+	return true
+
+
+func _park() -> void:
+	var centre := Vector3(-205,30,248)
+	mass.cyl(centre,59,1,12,STONE)
+	# Flat UVs keep the packed ice free of repeating plank seams.
+	var ice := centre+Vector3.UP*4
+	for j in 12:
+		var a := Vector3.RIGHT.rotated(Vector3.UP,j*TAU/12)*44
+		var b := Vector3.RIGHT.rotated(Vector3.UP,(j+1)*TAU/12)*44
+		mass.quad(centre+a,centre+b,ice+b,ice+a,STONE,mass.PLAIN)
+		mass.tri(ice,ice+a,ice+b,Color("91bed9"),mass.PLANK)
+	for j in 10:
+		var b := Basis(Vector3.UP,j*TAU/10)
+		var p := centre+b*Vector3(0,0,72)
+		if j%2 == 0:
+			detail.box(p,Vector3(10,2,3),BRICK,detail.PLAIN,j*TAU/10)
+			detail.box(p+b*Vector3(0,4,3),Vector3(10,2,0.8),BRICK,detail.PLAIN,j*TAU/10)
+		else:
+			yards.append(centre+b*Vector3(0,0,82))
+	for x in [-78,78]:
+		detail.cyl(Vector3(x,76,15),2,22,6,DARK)
+		detail.box(Vector3(x,98,15),Vector3(3,3,3),GOLD,detail.LAMP)
 
 
 func _square() -> void:
@@ -197,12 +299,9 @@ func _square() -> void:
 
 func _groves() -> void:
 	var world := get_parent() as MountainWorld
-	var rng := RandomNumberGenerator.new()
 	rng.seed = 5566
 	var spots: Array[Vector3] = []
 	for side in [-1,1]:
-		for j in 11:
-			spots.append(Vector3(46*side,0,510+j*39))
 		for j in 8:
 			spots.append(Vector3(side*(60+j*53),30,365))
 		for j in 5:
@@ -210,13 +309,19 @@ func _groves() -> void:
 		for j in 6:
 			spots.append(Vector3(side*270,30,-223+j*63))
 		for j in 23:
-			var centre := Vector2(side*rng.randf_range(930,1280),rng.randf_range(-800,840))
+			var centre := Vector2(side*rng.randf_range(1070,1390),rng.randf_range(-800,840))
 			for n in 9:
 				var p := centre + Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(0,55)
 				spots.append(Vector3(p.x,0,p.y))
 	for yard in yards:
 		for j in 5:
-			spots.append(yard+Vector3(rng.randf_range(-28,28),0,rng.randf_range(-26,26)))
+			spots.append(yard+Vector3(rng.randf_range(-12,12),0,rng.randf_range(-12,12)))
+	# Broken hedgerows at the backs of the small lots.
+	for lot in lots:
+		var step := Vector2.from_angle(rng.randf()*TAU)
+		var p := Vector2(lot.x,lot.z)+step*(lot.y+15)
+		if _fits(p,9):
+			spots.append(Vector3(p.x,0,p.y))
 	var trees := MultiMesh.new()
 	trees.transform_format = MultiMesh.TRANSFORM_3D
 	trees.use_custom_data = true
@@ -266,3 +371,87 @@ func _mills() -> void:
 	plume.visibility_range_end = 4900
 	plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(plume)
+
+
+func _actors(kit: AirfieldKit, count: int, distance: float) -> MultiMesh:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = kit.commit()
+	batch.instance_count = count
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = distance
+	add_child(node)
+	return batch
+
+
+func _activity() -> void:
+	var bus := AirfieldKit.new()
+	bus.box(Vector3(0,1.4,0),Vector3(4,2,11),BRICK)
+	bus.box(Vector3(0,5.4,0),Vector3(4,1.8,11),PLASTER[0])
+	bus.box(Vector3(0,9,0),Vector3(4.3,0.5,11.3),SNOW)
+	bus.panel(Vector3(0,7,-11),3.5,1.5,DARK,bus.GLASS,PI)
+	for side in [-1,1]:
+		bus.panel(Vector3(2.6*side,3,-11),0.7,0.7,GOLD,bus.LAMP,PI)
+		for j in 5:
+			bus.panel(Vector3(side*4,7,j*4-8),1.6,1.4,DARK,bus.GLASS,side*PI/2)
+		for z in [-7,7]:
+			bus.box(Vector3(side*4,0,z),Vector3(0.55,1.45,1.55),DARK)
+	buses = _actors(bus,5,2750)
+	# Chunky coat, boots, scarf and cap keep the silhouette at pixel scale.
+	var person := AirfieldKit.new()
+	for side in [-1,1]:
+		person.box(Vector3(side*0.52,0,side*0.4),Vector3(0.42,0.85,0.55),DARK)
+	person.box(Vector3(0,1.4,0),Vector3(1.2,1.36,0.8),Color("24515b"))
+	person.box(Vector3(0,3.8,0),Vector3(1,0.32,1),BRICK)
+	person.box(Vector3(0,4.4,0),Vector3(0.77,0.6,0.77),PLASTER[0])
+	person.box(Vector3(0,5.4,0),Vector3(0.91,0.4,0.91),DARK)
+	walkers = _actors(person,24,1600)
+	_move_actors()
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	elapsed += delta
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or camera.global_position.distance_squared_to(global_position) > 4000.0*4000.0:
+		return
+	tick += delta
+	if tick >= 1.0/30.0:
+		tick = fmod(tick,1.0/30.0)
+		_move_actors()
+
+
+func _move_actors() -> void:
+	for i in buses.instance_count:
+		buses.set_instance_transform(i,_bus_pose(i,elapsed))
+	for i in walkers.instance_count:
+		walkers.set_instance_transform(i,_walker_pose(i,elapsed))
+
+
+func _bus_pose(i: int, time: float) -> Transform3D:
+	var length := route.get_baked_length()
+	var s := fposmod(time*15.0+length*i/buses.instance_count,length)
+	var a := route.sample_baked(fposmod(s-6,length))
+	var b := route.sample_baked(fposmod(s+6,length))
+	return Transform3D(Basis.looking_at(b-a),route.sample_baked(s))
+
+
+func _walker_pose(i: int, time: float) -> Transform3D:
+	var phase := time*(0.045+i%5*0.006)+i*2.4
+	var side := 1.0 if i%2 else -1.0
+	# Keep each walker on a separate lane outside the entrance plinth.
+	var p := Vector3(side*(159+sin(phase)*61),76,55+floori(i/2.0)*5)
+	var yaw := -side*signf(cos(phase))*PI/2
+	if i >= 16:
+		# Skaters follow the frozen oval in the western park.
+		phase = time*(0.14+0.035*(i%3))+(i-16)*TAU/8+sin(i*7.0)*0.22
+		var radius := 22.0+7.0*(i%3)
+		p = Vector3(-205+cos(phase)*radius,34,248+sin(phase)*radius*0.83)
+		yaw = PI-phase
+	else:
+		p.y += absf(sin(time*5+i))*0.36
+	return Transform3D(Basis(Vector3.UP,yaw),p)
