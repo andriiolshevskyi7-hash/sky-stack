@@ -1087,10 +1087,10 @@ func test_free_cam(main: Node) -> void:
 	fc.teleport(pts[1]["grid"])
 	await _frames(2)
 	var gg := fc.grid()
-	check(absf(gg.x - 55.0) < 0.1 and gg.y > 66.0 and fc.pos.y > fc.ground_y() + 100.0 and fc.pitch < 0.0, "POINTS: teleport in front of the capital, looking at it (%.1f, %.1f)" % [gg.x, gg.y])
+	check(Vector2(-sin(fc.yaw), -cos(fc.yaw)).dot(gg.direction_to(Vector2(55, 66))) > 0.98 and gg.y > 66.0 and fc.pos.y > fc.ground_y() + 100.0 and fc.pitch < 0.0, "POINTS: teleport in front of the capital, looking at it (%.1f, %.1f)" % [gg.x, gg.y])
 	var city: MountainWorld.Capital = main.mountains.capital
 	check(city.is_visible_in_tree() and Vector2(city.position.x,city.position.z) == MapGrid.to_world(pts[1]["grid"],fc.half()), "capital is at the mapped city centre")
-	check(city.houses >= 120 and city.chimneys.size() == 4, "capital has residential blocks and four mill stacks")
+	check(city.houses >= 180 and city.chimneys.size() == 4, "capital has %d houses and four mill stacks" % city.houses)
 	check(city.triangles < 55000 and city.get_child_count() == 6, "capital uses six batches (%d static triangles)" % city.triangles)
 	var clear_route := true
 	for p in city.streets[0]:
