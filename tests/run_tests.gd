@@ -1099,6 +1099,14 @@ func test_free_cam(main: Node) -> void:
 	fc.teleport(Vector2(62, 21))
 	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
 	var harbour: MountainWorld.Harbour = port_world.harbour
+	var original_quality := harbour.ambient_quality
+	harbour._set_ambient_quality(0)
+	check(not harbour.flock.visible and not harbour.snowfall.visible, "low quality skips harbour birds and snow")
+	harbour._set_ambient_quality(1)
+	check(harbour.flock.visible and harbour.snowfall.visible and harbour.snowfall.multimesh.visible_instance_count == 256, "medium quality limits harbour snowfall")
+	harbour._set_ambient_quality(2)
+	check(harbour.snowfall.multimesh.visible_instance_count == 768 and harbour.flock.multimesh.instance_count == 12, "high quality enables full harbour batches")
+	harbour._set_ambient_quality(original_quality)
 	var occupied := false
 	for berth: Vector4 in harbour.BERTHS:
 		var pose := Transform3D(Basis(Vector3.UP, berth.w), harbour.position + Vector3(berth.x, 0, berth.y))

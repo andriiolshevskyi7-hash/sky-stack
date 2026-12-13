@@ -18,6 +18,10 @@ var route := Curve3D.new()
 var boats: Array[MeshInstance3D] = []
 var wash := ImmediateMesh.new()
 var travelled := 0.0
+var flock: MultiMeshInstance3D
+var snowfall: MultiMeshInstance3D
+var wake_elapsed := 0.0
+var ambient_quality := -1
 const SPACING := 162.0
 const SPEED := 9.0
 
@@ -47,6 +51,7 @@ func _ready() -> void:
 	_yard()
 	_traffic()
 	_harbour_air()
+	_winter_air()
 	_add_mesh(k.commit(), "harbour", Vector3.ZERO, 0, 5400)
 	k = null
 
@@ -443,16 +448,41 @@ func _process(delta: float) -> void:
 		return
 	travelled = fposmod(travelled + SPEED * delta, route.get_baked_length())
 	var cam := get_viewport().get_camera_3d()
-	if cam != null and cam.global_position.distance_squared_to(global_position) < 4000.0 * 4000.0:
-		_move_boats()
+	if cam == null:
+		return
+	var distance_sq := cam.global_position.distance_squared_to(global_position)
+	if distance_sq >= 4000.0 * 4000.0:
+		wake_elapsed = 1.0
+		return
+	var quality := int(Save.settings.get("quality", 2))
+	if quality != ambient_quality:
+		_set_ambient_quality(quality)
+	# Keep hulls smooth. The distant foam trail can update less often.
+	wake_elapsed += delta
+	var interval := 0.1 if distance_sq > 1400.0 * 1400.0 else 0.0
+	if quality == 0:
+		interval = maxf(interval, 0.05)
+	_move_boats(wake_elapsed >= interval)
 
 
-func _move_boats() -> void:
+func _set_ambient_quality(quality: int) -> void:
+	ambient_quality = quality
+	flock.visible = quality > 0
+	snowfall.visible = quality > 0
+	snowfall.multimesh.visible_instance_count = 768 if quality >= 2 else 256
+
+
+func _move_boats(refresh_wash := true) -> void:
 	var length := route.get_baked_length()
-	wash.clear_surfaces()
 	for i in boats.size():
 		var d := travelled + i * SPACING + 40.0
 		boats[i].transform = route.sample_baked_with_rotation(fposmod(d, length), true)
+	if not refresh_wash:
+		return
+	wake_elapsed = 0.0
+	wash.clear_surfaces()
+	for i in boats.size():
+		var d := travelled + i * SPACING + 40.0
 		wash.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for j in 17:
 			var age := float(j)/16.0
@@ -506,3 +536,51 @@ func _village() -> void:
 				for j in [-4,4]:
 					k.box(tower+Vector3(12*side,40,j),Vector3(1,6,1.6),GOLD,k.GLASS)
 					k.box(tower+Vector3(j,40,12*side),Vector3(1.6,6,1),GOLD,k.GLASS)
+
+
+func _ambient_batch(shape: Mesh, shader: Shader, samples: Array[Color], bounds: AABB) -> MultiMeshInstance3D:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = shape
+	batch.instance_count = samples.size()
+	for i in samples.size():
+		batch.set_instance_transform(i, Transform3D.IDENTITY)
+		batch.set_instance_custom_data(i, samples[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	node.custom_aabb = bounds
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	node.material_override = mat
+	add_child(node)
+	return node
+
+
+func _winter_air() -> void:
+	var wings := ImmediateMesh.new()
+	wings.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1, 1]:
+		var elbow := Vector3(side * 0.86, 0.24, 0.12)
+		var tail := Vector3(0, 0, -0.65)
+		for point in [tail, Vector3(0, 0, 0.42), elbow, tail, elbow, Vector3(side * 1.8, 0, -0.38)]:
+			wings.surface_add_vertex(point)
+	wings.surface_end()
+	var gulls: Array[Color] = []
+	for i in 12:
+		gulls.append(Color((i % 6) * 0.16 + (PI if i >= 6 else 0.0),
+			0.15 if i < 6 else 0.12, 72.0 + (i * 13) % 37, 1.0))
+	flock = _ambient_batch(wings, preload("res://shaders/harbour_flock.gdshader"), gulls,
+		AABB(Vector3(-115,-8,-115), Vector3(230,16,230)))
+	flock.position = Vector3(76, 52, -62)
+	flock.visibility_range_end = 950
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 702
+	var flakes: Array[Color] = []
+	for i in 768:
+		flakes.append(Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	snowfall = _ambient_batch(QuadMesh.new(), preload("res://shaders/harbour_snow.gdshader"), flakes,
+		AABB(Vector3(-810,-32,-810), Vector3(1620,842,1620)))
+	snowfall.visibility_range_end = 1250
+	_set_ambient_quality(int(Save.settings.get("quality", 2)))
