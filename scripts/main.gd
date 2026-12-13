@@ -341,7 +341,7 @@ func _parse_args() -> void:
 				var fv := a.substr(10).split(",")
 				var grid := Vector2(float(fv[0]), float(fv[1]))
 				free_cam.teleport(grid)
-				if fv.size() == 2 and grid in [Vector2(55, 66), Vector2(34, 58), Vector2(40, 12), Vector2(62, 21)]:
+				if fv.size() == 2 and grid in [Vector2(55, 66), Vector2(34, 58), Vector2(40, 12), Vector2(62, 21), Vector2(91, 29)]:
 					continue
 				# (the camera stands on the point itself, not south of it)
 				var wp := MapGrid.to_world(Vector2(float(fv[0]), float(fv[1])), free_cam.half())

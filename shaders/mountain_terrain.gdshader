@@ -60,6 +60,7 @@ uniform sampler2D tex_slope : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_forest_top : filter_nearest_mipmap, repeat_enable;
 
 #include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/autumn.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
 // a fir's crown across (FirForest: TREE_H 34 m, the lowest tier 0.33 of it
@@ -474,6 +475,21 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		if (value > 0.62 || cap > 0.55) slate = tone(P_SNOW, 0.8 + b * 0.65);
 		col = mix(col, slate, river_face * (1.0 - smoothstep(2.0, 6.0, pxg)));
 	}
+	// Wind-scoured grass in broad bands, with smaller tufts that drop
+	// out at distance. Keep exposed stone and the high snow shelves.
+	float season = autumn_weight(w);
+	if (season > 0.0 && !rock) {
+		vec2 turf = floor(w.xz / 3.0) * 3.0;
+		float patch = vnoise(turf / 240.0) + 0.32 * vnoise(turf / 53.0);
+		float tuft = (c_rocks.g - 0.7) * (1.0 - smoothstep(3.0, 12.0, pxg));
+		float dry = patch + tuft * 0.35 + (h - 600.0) * 0.0004;
+		vec3 moss = ramp(b, vec3(0.18,0.25,0.33), vec3(0.42,0.46,0.28), vec3(0.62,0.64,0.35), vec3(1.0));
+		vec3 hay = ramp(b, vec3(0.34,0.29,0.36), vec3(0.65,0.42,0.25), vec3(0.86,0.63,0.34), vec3(1.0));
+		vec3 grass = mix(moss, hay, floor(clamp(dry * 2.0 - 0.78, 0.0, 1.0) * 3.0) / 3.0);
+		grass *= ambient * (0.88 + 0.13 * step(0.65, patch) + tuft * 0.24);
+		float drift = smoothstep(980.0, 1130.0, h + 450.0 * (patch - 0.65) + hollow * 170.0);
+		col = mix(col, grass, season * (1.0 - drift));
+	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
 	// takes the forest texture's (its average, that far)
@@ -494,6 +510,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		fc = mix(fc, tone(P_SNOW, 1.0 + b), 0.2 * float(fl <= 0.7));
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
+		if (season > 0.0) {
+			float gold = smoothstep(0.02, 1.02, larch(w.xz));
+			fc = mix(fc, autumn_wood(gold, b) * (0.72 + fl), season);
+			shade = mix(shade, 0.60, season);
+		}
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
 	// Wheel ruts in packed snow. Use the actual crossing axes.

@@ -125,6 +125,8 @@ func teleport(g: Vector2) -> void:
 			_frame_site(Vector2(33.92, 58.74), 175.0, -31.0, -14.0)
 		elif g == Vector2(40, 12):
 			_frame_site(Vector2(40.37, 13.43), 300.0, 32.0, -8.0)
+		elif g == Vector2(91, 29):
+			_frame_site(Vector2(87, 35), 410.0, -28.0, 3.0)
 		elif g == Vector2(62, 21):
 			_frame_site(Vector2(62.05, 22.94), 390.0, 2.0, -11.0)
 	points_open = false
