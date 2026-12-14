@@ -207,7 +207,7 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 // the palette check (--skymask)
 
 global uniform float alpine_light;
-uniform sampler2D alpine_sky : filter_linear, repeat_disable;
+#include "res://shaders/painted_horizon.gdshaderinc"
 uniform bool mask_sky = false;
 
 void sky() {
@@ -232,12 +232,7 @@ void sky() {
 		}
 		float day = smoothstep(.10,.36,sd.y);
 		if (night < 1.) {
-			float bearing = atan(d.x, -d.z + 0.00001);
-			float u = 0.92 * fract(0.39 - bearing / PI);
-			float v = clamp(1.0 - d.y * 1.32, 0.0, 1.0);
-			vec3 towers = texture(alpine_sky, vec2(u, v)).rgb;
-			if (u < 0.08) towers = mix(texture(alpine_sky, vec2(u+0.92,v)).rgb, towers, smoothstep(0.0,0.08,u));
-			towers = mix(vec3(0.07,0.35,0.50), towers, smoothstep(0.0,0.10,v));
+			vec3 towers = horizon_paint(d);
 			towers = mix(towers * vec3(.90,.95,1.) + vec3(.09,.06,.02), towers, alpine_light);
 			// Carry the painted cloud silhouettes into the evening. Warm
 			// highlights face the moving sun, with violet in the shadows.
@@ -246,6 +241,9 @@ void sky() {
 			vec3 dusk = mix(vec3(.26,.26,.45),vec3(.87,.41,.32),towers.r);
 			dusk += rim*vec3(.30,.29,.12)+glow*vec3(.36,.21,.08);
 			vec3 bank = mix(dusk,towers,day);
+			float gleam = max(0.,dot(d,sd));
+			bank += vec3(.33,.25,.13)*pow(gleam,42.)*day;
+			bank = mix(bank,vec3(1.,1.,.93),day*smoothstep(.99951,.99978,gleam));
 			float silver = dot(towers,vec3(.30,.55,.15));
 			bank = mix(bank,vec3(.47,.54,.67)*silver+.14,overcast);
 			float strength = mix(.62,1.,day)*(1.-night)*(1.-.52*overcast);

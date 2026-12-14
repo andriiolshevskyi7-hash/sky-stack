@@ -484,12 +484,12 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float broad = vnoise(w.xz / 1900.0 + 5.0)*0.7 + vnoise(w.xz / 640.0 - 2.0)*0.3;
 		float flecks = vnoise(w.xz / vec2(7.0,3.0)) - 0.5;
 		vec3 face_normal = normalize(mix(nb,n0,0.37));
-		float face = dot(face_normal,normalize(vec3(0.44,0.76,-0.47))) + 0.15*(wash-0.7);
-		float lightk = clamp(face*0.8 + 0.25, 0.0, 1.0) * (0.55 + 0.45*sh);
+		float face = dot(face_normal,sd) + 0.15*(wash-0.7);
+		float lightk = clamp(face*.82 + .21, 0., 1.) * (.23 + .77*sh);
 		float sun = smoothstep(0.22,0.5,lightk);
 		// the meadows: emerald to lime, broad drifts of yellower grass
-		vec3 grass_lit = mix(vec3(0.34,0.60,0.21), vec3(0.58,0.71,0.27), smoothstep(0.3,0.8,broad));
-		vec3 grass_shade = mix(vec3(0.11,0.34,0.31), vec3(0.18,0.40,0.28), smoothstep(0.3,0.8,broad));
+		vec3 grass_lit = mix(vec3(0.21,0.58,0.23), vec3(0.59,0.77,0.22), smoothstep(0.3,0.8,broad));
+		vec3 grass_shade = mix(vec3(0.07,0.31,0.32), vec3(0.16,0.42,0.25), smoothstep(0.3,0.8,broad));
 		vec3 turf = mix(grass_shade, grass_lit, sun);
 		turf += vec3(0.06,0.05,0.0) * (step(0.68, wash + 0.23*flecks) - 0.3) * sun;
 		if (dist < 520.0) {
@@ -513,7 +513,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float rock_lit = smoothstep(0.18, 0.55, sun_face) * 0.75 + sun * 0.25;
 		// (laid in as a painter's few flat planes, not a smooth gradient)
 		rock_lit = mix(rock_lit, smoothstep(0.0, 1.0, floor(rock_lit * 3.0 + 0.5) / 3.0), 0.45);
-		vec3 shale = mix(vec3(0.26,0.29,0.45),vec3(0.66,0.60,0.53),rock_lit);
+		vec3 shale = mix(vec3(0.154,0.214,0.355),vec3(0.65,0.61,0.57),rock_lit);
 		shale = mix(shale, shale * vec3(0.92,0.98,1.06), smoothstep(1200.0,2600.0,h));
 		shale *= 0.92 + 0.1 * smoothstep(0.2, 0.8, coul);
 		shale += (c_cliff.g - 0.45)*0.08*(0.5+0.5*rock_lit);
@@ -527,12 +527,14 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		shale = mix(earth, shale, smoothstep(380.0, 900.0, h));
 		float bare = smoothstep(0.17,0.25,1.0-nb.y + 0.15*ridge + 0.35*smoothstep(1500.0,2300.0,h) + (broad-0.5)*0.1);
 		vec3 land = mix(turf,shale,bare);
-		float drift = h + 520.0*(nb.y-0.72) + 185.0*(wash-0.7) + hollow*420.0 + 260.0*(coul-0.5);
+		// Fingers of snow follow the gullies down from the sunlit crest.
+		float drift_bias = 160.0 * (broad-.5) + 95.0 * (face-.33);
+		float drift = h - drift_bias + 570.0*(nb.y-0.72) + 220.0*(wash-0.7) + hollow*530.0 + 350.0*(coul-0.5);
 		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
 		float snow = smoothstep(1780.0,1880.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
 		// soft cel light: two clean tones and a narrow blended edge
 		float cel = smoothstep(0.32, 0.46, lightk);
-		vec3 ice = mix(vec3(0.58,0.68,0.90),vec3(1.0,0.98,0.93),clamp(cel + 0.2*(coul-0.5),0.0,1.0));
+		vec3 ice = mix(vec3(0.40,0.56,0.79),vec3(1.0,0.98,0.91),clamp(cel + 0.2*(coul-0.5),0.0,1.0));
 		land *= mix(0.82, 1.05, cel);
 		land = mix(land,ice,snow);
 		// Patchwork farmland on the flats between the foothills and the Siver.
@@ -544,10 +546,16 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			vec2 block = (farm+90.*broad)/vec2(760.,430.);
 			block.x += floor(block.y)*.41;
 			vec2 cell = floor(block);
-			float crop = hash12(cell);
+			// A few family plots share the same hedge; leave others
+			// unbroken. Subdivide only along the long axis.
+			float divisions = 1. + floor(2.9*hash12(cell+6.4));
+			float section = fract(block.x)*divisions;
+			float crop = hash12(cell+vec2(19.0*floor(section),.0));
 			vec2 bounds = abs(fract(block)-.5);
 			// a hedge ~5 m wide, fading out before it is under a pixel
 			float to_edge = min((0.5 - bounds.x) * 760.0, (0.5 - bounds.y) * 430.0);
+			float path_dist = abs(fract(section+.5)-.5)*760./divisions;
+			float path = (1.-smoothstep(1.,1.+max(pxg,1.),path_dist))*(1.-smoothstep(3.,9.,pxg));
 			float hedge = (1.0 - smoothstep(2.5, 2.5 + max(pxg, 1.0), to_edge)) * (1.0 - smoothstep(6.0, 18.0, pxg));
 			vec3 field = vec3(0.40,0.63,0.23);
 			if (crop < 0.2) field = vec3(0.84,0.77,0.38);        // ripe hay
@@ -562,7 +570,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			float rows = sin(dot(farm, rowd) * 0.9) * (1.0 - smoothstep(0.6, 2.0, pxg));
 			field *= 1.0 + 0.05 * rows;
 			field *= mix(0.86, 1.04, cel) * (0.96 + 0.08*(wash-0.65));
-			field = mix(field, vec3(0.10,0.30,0.16), hedge*0.85);
+			field = mix(field,vec3(.84,.74,.54),path*.79);
+			field = mix(field, vec3(0.07,0.26,0.16), hedge*0.85);
 			// from high up the patchwork settles into its average greens
 			float settle = smoothstep(6.0, 22.0, pxg);
 			field = mix(field, mix(field, vec3(0.42,0.62,0.25), 0.55), settle);
@@ -573,8 +582,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// falls, cool blue-green ones in the shade - at two sizes, each
 		// fading before it nears a pixel, plus a broad wash across fields.
 		{
-			float ang = vnoise(w.xz / 900.0) * 3.0 + 0.6;
-			vec2 sp = rot2(w.xz, ang);
+			// Warp the stroke field locally. Rotating by a varying angle
+			// around the map origin shrank brush marks at the far borders.
+			vec2 sp = rot2(w.xz, .78) + vec2(91.*broad,42.*wash);
 			float wash2 = vnoise(w.xz / 150.0) * 0.6 + vnoise(w.xz / 47.0) * 0.4;
 			land *= 1.0 + (0.2 * wash2 - 0.1) * (1.0 - snow);
 			float big = vnoise(sp / vec2(46.0, 13.0)) * 0.75 + vnoise(sp / vec2(11.0, 4.0)) * 0.25;
@@ -587,7 +597,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			// (wide, soft ramps: a hard threshold on the noise drew its
 			// contour lines as rings across the fields)
 			float dab = max(smoothstep(0.45, 0.85, big) * k_big, smoothstep(0.45, 0.85, small) * k_small * 0.7);
-			float hollow_dab = max(smoothstep(0.55, 0.2, big) * k_big, smoothstep(0.55, 0.2, small) * k_small * 0.7) * 0.5;
+			float hollow_dab = max((1.0-smoothstep(0.2, 0.55, big)) * k_big, (1.0-smoothstep(0.2, 0.55, small)) * k_small * 0.7) * 0.5;
 			vec3 warm_dab = land * vec3(1.14, 1.12, 0.9) + vec3(0.03, 0.03, 0.0);
 			vec3 cool_dab = land * vec3(0.84, 0.95, 1.1);
 			land = mix(land, mix(cool_dab, warm_dab, cel), dab * 0.55);

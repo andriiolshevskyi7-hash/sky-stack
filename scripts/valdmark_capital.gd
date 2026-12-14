@@ -540,6 +540,9 @@ func _groves() -> void:
 			var centre := Vector3(side*rng.randf_range(230,956),0,rng.randf_range(-1810,-1280))
 			for j in 11:
 				spots.append(centre+Vector3(rng.randf_range(-59,59),0,rng.randf_range(-42,42)))
+	# Promenade access to the stone bridge and the eastern grass strip.
+	spots = spots.filter(func(p: Vector3):
+		return not ((absf(p.z)<418. and p.x>985. and p.x<1275.) or (p.x < -980. and absf(p.z-186.)<39.)))
 	var trees := MultiMesh.new()
 	trees.transform_format = MultiMesh.TRANSFORM_3D
 	trees.use_custom_data = true

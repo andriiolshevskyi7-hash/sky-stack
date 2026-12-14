@@ -83,6 +83,25 @@ func _exit_tree() -> void:
 ## Grove 0..1 at a world point (bilinear); a tree stands where it is over
 ## 0.5.
 func density(x: float, z: float) -> float:
+	# Clear only the arches, stream and runway approaches at painted sites.
+	if absf(x-21760.) < 350. and absf(z+5120.) < 450.:
+		var dz := z+5120.
+		if absf(dz)<24.:
+			return 0.
+		if dz<325. and absf(x-21760.-100.*smoothstep(-36.,277.,-dz))<20.:
+			return 0.
+	if absf(z+8960.)<322. and (absf(x-1280.)<525. or absf(x-14080.)<550.):
+		return 0.
+	if absf(x-23040.)<460. and absf(z-16640.)<320.:
+		return 0.
+	if absf(x-7680.)<425. and absf(z+13440.)<440.:
+		return 0.
+	if x>7070. and x<8490. and absf(z-22350.-53.*sin((x-7680.)*.007)-.096*(x-7680.))<32.:
+		return 0.
+	if absf(x-4300.) < 115. and absf(z-10240.)<410.:
+		return 0.
+	if absf(z-830.)<1080. and (absf(x-28800.)<36. or absf(x-30310.)<22. or absf(x-28605.)<46.):
+		return 0.
 	if absf(x-3200) < 1030 and absf(z-10240) < 975:
 		return 0.0
 	var port := Vector2(x + 10240.0, z - 5120.0)

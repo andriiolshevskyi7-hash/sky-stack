@@ -47,12 +47,71 @@ func build(material: Material) -> void:
 		track.box(Vector3(side*4,1.7,0), Vector3(0.52,0.5,500), SLATE)
 		_portal(track, side)
 	_instance(track.commit(), material, 3600)
+	var station := AirfieldKit.new()
+	_build_halt(station)
+	var enamel := ShaderMaterial.new()
+	enamel.shader = preload("res://shaders/valley_life.gdshader")
+	var halt := _instance(station.commit(),enamel,2300)
+	halt.name = "HillsideHalt"
 	coach = _vehicle(false, false)
 	wagon = _vehicle(false, true)
 	var engine := _vehicle(true, false)
 	for i in CARS:
-		cars.append(_instance(engine if i == 0 else coach, material, 2900))
+		cars.append(_instance(engine if i == 0 else coach,enamel,2900))
 	_place_train()
+
+
+# A small open platform between the two tunnels: the western half of the
+# levelled strip is clear of both the train envelope and the forest.
+func _build_halt(k: AirfieldKit) -> void:
+	var teal := Color("286366")
+	var plaster := Color("ffe9bd")
+	var boards := Color("98512d")
+	var roof := Color("2b4c57")
+	k.box(Vector3(-23,-2,0),Vector3(14,3,94),Color("9d988b"))
+	k.box(Vector3(-23,4,0),Vector3(14,.32,94),Color("e2cfab"))
+	for i in range(-9,10):
+		k.box(Vector3(-10,4.67,i*9),Vector3(.7,.05,4.2),Color("ffcf43"))
+	for z in [-35,35]:
+		for x in [-32,-16]:
+			k.box(Vector3(x,4,z),Vector3(.7,8,.7),teal)
+			k.beam(Vector3(x,16,z),Vector3(x+5,20,z),.44,teal)
+			k.beam(Vector3(x,16,z),Vector3(x-5,20,z),.44,teal)
+		k.box(Vector3(-24,19,z),Vector3(12,.55,1),teal)
+	k.box(Vector3(-32,4,0),Vector3(.55,7.5,35),plaster)
+	k.box(Vector3(-31.3,4,0),Vector3(.35,2.5,35),teal)
+	for z in [-24,0,24]:
+		k.box(Vector3(-31.25,10,z),Vector3(.4,3.6,8.4),teal)
+		k.box(Vector3(-30.8,10.6,z),Vector3(.2,3.,7.8),Color("89bbca"),k.GLASS)
+		k.box(Vector3(-30.5,10,z),Vector3(.2,3.6,.3),teal)
+		for off in [-5,5]:
+			k.box(Vector3(-25,4,z+off),Vector3(1.7,1,.6),roof)
+		k.box(Vector3(-25,6,z),Vector3(2.1,.35,7),boards)
+		k.box(Vector3(-27,6.6,z),Vector3(.3,1.35,7),boards)
+	for side in [-1,1]:
+		var ridge := Vector3(-24,24,0)
+		var eave := Vector3(-24+15*side,20,0)
+		var span := Vector3.BACK*42.
+		k.quad(ridge-span,ridge+span,eave+span,eave-span,roof,k.ROOF)
+		k.beam(eave-span,eave+span,.62,teal)
+	# Sagging pole wires on the opposite side. A single batch, no per-frame
+	# updates. Clearance over the vehicle roof is at least seven metres.
+	for i in range(-4,5):
+		var top := Vector3(14,31,i*84)
+		k.beam(top-Vector3.UP*31.,top,.7,Color("75523f"))
+		k.beam(top+Vector3.LEFT*19.,top+Vector3.RIGHT*6.,.48,roof)
+		k.beam(top-Vector3.UP*6.,top+Vector3.LEFT*9.,.38,roof)
+		for dx in [-14.,4.]:
+			var start := top+Vector3(dx,1,0)
+			k.beam(start-Vector3.UP,start,.54,plaster)
+			if i == 4:
+				continue
+			var last := start
+			for j in range(1,7):
+				var t := float(j)/6.
+				var end := start+Vector3(0,-12.*t*(1.-t),84.*t)
+				k.beam(last,end,.12,IRON)
+				last = end
 
 
 func _portal(kit: AirfieldKit, side: int) -> void:
@@ -90,14 +149,15 @@ func _vehicle(engine: bool, cargo: bool) -> ArrayMesh:
 	for side in [-1,1]:
 		kit.box(Vector3(0,2.7,side*13), Vector3(5,1.2,5), IRON)
 		kit.box(Vector3(0,5,side*21), Vector3(1.5,0.6,1), IRON)
-	var paint := PAINT if engine else Color("28616a")
+	var paint := Color("e34523") if engine else Color("bf4327")
 	if cargo:
 		kit.box(Vector3(0,6.7,0), Vector3(6,4.4,20), Color("8c5545"), kit.PLANK)
 		for z in range(-18,19,6):
 			kit.box(Vector3(0,6.7,z), Vector3(6.3,4.6,0.5), IRON)
 	else:
 		kit.box(Vector3(0,6.7,0), Vector3(6,4.6,20), paint)
-		kit.box(Vector3(0,10,0), Vector3(6.1,0.45,20.1), CREAM)
+		kit.box(Vector3(0,9.4,0),Vector3(6.1,3,20.1),Color("fff3ce"))
+		kit.box(Vector3(0,8.35,0),Vector3(6.15,.22,20.1),Color("f6923b"))
 		for side in [-1,1]:
 			for j in 8:
 				var glass := not engine or j < 2
@@ -106,7 +166,7 @@ func _vehicle(engine: bool, cargo: bool) -> ArrayMesh:
 			kit.box(Vector3(0,12,-20), Vector3(5,1.5,0.3), IRON, kit.GLASS)
 			kit.box(Vector3(0,8,-20), Vector3(1,1,0.5), CREAM, kit.LAMP)
 			kit.box(Vector3(0,16,5), Vector3(4,1,9), IRON)
-	kit.box(Vector3(0,15.9,0), Vector3(6.4,0.45,20.4), SNOW)
+	kit.box(Vector3(0,15.9,0),Vector3(6.4,.45,20.4),Color("809598"),kit.ROOF)
 	return kit.commit()
 
 

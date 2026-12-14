@@ -1343,6 +1343,29 @@ func _check_valdmark(mw: MountainWorld) -> void:
 			deep_spans += 1
 	check(clear_deck and deep_spans > 50, "the winding viaduct clears the pass and crosses the ravine")
 	check(mw.landmarks != null and mw.landmarks.visible and mw.landmarks.convoy.instance_count == 18, "the pass and the Citadel are present on Valdmark")
+	var scenery := mw.painted_sites
+	var anchored := scenery!=null and scenery.visible
+	for poi in MapGrid.points():
+		if poi.id not in scenery.BATCHES:
+			continue
+		var mesh: MeshInstance3D = scenery.batches[poi.id]
+		var at := MapGrid.to_world(poi.grid,32000.)
+		anchored = anchored and Vector2(mesh.position.x,mesh.position.z).is_equal_approx(at)
+		anchored = anchored and mesh.mesh.surface_get_array_len(0)>150 and mesh.visibility_range_end > 0.
+	check(anchored, "painted landmarks anchored to canonical map points")
+	check(scenery.batches.size()==14 and scenery.triangles < 40000, "regional scenery stays within its mesh budget")
+	var strips := scenery.runways.size()==3
+	for key in ["krota","vels","transport_field"]:
+		var site: Vector3 = scenery.origins[key]
+		var span: float = scenery.runways[key]
+		var h := mw.height(site.x,site.z)
+		for i in range(-12,13):
+			var x := site.x+span*i/12.
+			strips = strips and absf(mw.height(x,site.z)-h)<8. and mw.forest.density(x,site.z)==0.
+	check(strips, "three satellite strips follow clear, level meadows")
+	check(mw.forest.density(21760.,-5120.)==0. and not mw.is_water(21760.,-5120.), "the Wolf Ravine road stays dry and clear")
+	check(scenery.batches.has("siver_falls") and mw.is_water(28800.,830.) and mw.is_water(30310.,833.), "eastern stone arch and truss span the Siver")
+	check(scenery.batches["harbour"].get_aabb().end.z < -395., "fishing pier stays north of the moving lighter route")
 	# flat sites stage 2 builds on
 	var flat := true
 	for p in [[62, 84], [55, 66], [52, 36], [72, 36], [86, 76]]:
@@ -2104,6 +2127,22 @@ func _dialogue_keys(v: Variant) -> Array:
 	return out
 
 func _test_village_rail(world: MountainWorld, rail: MountainWorld.Rail) -> void:
+	check(rail.get_node_or_null("HillsideHalt") != null, "hillside platform accompanies the railway")
+	check(world.villages != null and world.villages.sites.size() >= 25, "valley hamlets distributed between landmarks")
+	var safe_lots := world.villages.houses.size() >= 150
+	var reserved := PackedVector2Array()
+	for site in MapGrid.points():
+		reserved.append(MapGrid.to_world(site["grid"],32000.0))
+	for lot in world.villages.houses:
+		safe_lots = safe_lots and not world.is_water(lot.x,lot.z) and world.grove(lot.x,lot.z) <= .35
+		for marker in reserved:
+			safe_lots = safe_lots and Vector2(lot.x,lot.z).distance_squared_to(marker) > 900.*900.
+	check(safe_lots, "cottage plots stay on open ground outside authored sites")
+	var corners := {}
+	for pos in world.cloud_banks():
+		if minf(absf(pos.x),absf(pos.z)) > 24000.:
+			corners[Vector2(signf(pos.x),signf(pos.z))] = true
+	check(corners.size()==4, "painted clouds reach every corner of the flight map")
 	var centre := rail.global_position
 	var clear := true
 	for z in range(-400,401,8):
