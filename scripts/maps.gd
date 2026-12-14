@@ -38,7 +38,7 @@ const LIST := [
 		"id": "valdmark", "kind": "valdmark", "cloud_base": 3000.0, "name": "VALDMARK", "seed": 21, "land": 0.0, "feature": FEAT_NONE,
 		"city": 0.0, "towns": 0.0, "time": 0.315, "clouds": 0.0, "half": 32000.0, "alt": 3400.0,
 		"carriers": false, "info": "The whole theatre of war: 64 x 64 km.",
-		"world": "mountains", "pixel_h": 720, "ceiling": 6500.0, "fog_far": 15000.0,
+		"world": "mountains", "pixel_h": 720, "ceiling": 6500.0, "fog_far": 26000.0,
 		# Painted Valdmark uses the palette sky path and respects device caps.
 		"msaa": 2, "cloud_shadows": false, "pixel_sky": true,
 		"pal": {"deepest": Color(0.07, 0.30, 0.66), "deep": Color(0.12, 0.45, 0.85), "shallow": Color(0.25, 0.78, 0.92),

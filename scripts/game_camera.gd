@@ -70,7 +70,7 @@ func _ready() -> void:
 	# plane hardly affects precision (factor far/(far-near) ~ 1); it stays past
 	# the 7 km fog so the horizon never shows a cut edge.
 	near = 4.0
-	far = 16000.0
+	far = 30000.0
 	fov = 62.0
 	current = true
 

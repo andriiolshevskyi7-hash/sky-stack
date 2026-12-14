@@ -477,55 +477,91 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// Follow the local folds of the terrain with streaks of snow, exposed
 	// shale and sunlit turf. The higher, cooler ridges recede into haze.
 	if (alpine_light > 0.0) {
+		// A painted summer landscape: sunlit yellow-green turf, cool
+		// blue-green shade, patchwork farmland on the flats, lilac-grey
+		// shale and cream snow with periwinkle shadows on the heights.
 		float wash = vnoise(w.xz / 175.0) + 0.4*vnoise(w.xz / 38.0);
+		float broad = vnoise(w.xz / 1900.0 + 5.0)*0.7 + vnoise(w.xz / 640.0 - 2.0)*0.3;
 		float flecks = vnoise(w.xz / vec2(7.0,3.0)) - 0.5;
 		vec3 face_normal = normalize(mix(nb,n0,0.37));
 		float face = dot(face_normal,normalize(vec3(0.44,0.76,-0.47))) + 0.15*(wash-0.7);
-		float sun = smoothstep(0.34,0.42,face) * (0.65 + 0.35*sh);
-		float tuft = step(0.65,wash + 0.23*flecks);
-		vec3 turf = mix(vec3(0.09,0.26,0.28),vec3(0.51,0.66,0.24),sun);
-		turf += vec3(0.09,0.075,0.01) * (tuft + flecks - 0.5);
-		turf = mix(turf, vec3(0.07,0.25,0.24), smoothstep(0.82,1.08,wash)*0.66);
-		if (dist < 480.0) {
+		float lightk = clamp(face*0.8 + 0.25, 0.0, 1.0) * (0.55 + 0.45*sh);
+		float sun = smoothstep(0.22,0.5,lightk);
+		// the meadows: emerald to lime, broad drifts of yellower grass
+		vec3 grass_lit = mix(vec3(0.34,0.60,0.21), vec3(0.58,0.71,0.27), smoothstep(0.3,0.8,broad));
+		vec3 grass_shade = mix(vec3(0.11,0.34,0.31), vec3(0.18,0.40,0.28), smoothstep(0.3,0.8,broad));
+		vec3 turf = mix(grass_shade, grass_lit, sun);
+		turf += vec3(0.06,0.05,0.0) * (step(0.68, wash + 0.23*flecks) - 0.3) * sun;
+		if (dist < 520.0) {
+			// brush-stroke blades and specks of wildflowers close by
 			float blade = vnoise(w.xz * vec2(1.8, 3.5)) + 0.24*flecks;
-			turf += vec3(0.13,0.11,0.03) * (step(0.54,blade)-0.5) * (1.0-smoothstep(85.0,460.0,dist));
+			float nearf = 1.0-smoothstep(90.0,520.0,dist);
+			turf += vec3(0.10,0.09,0.02) * (step(0.56,blade)-0.5) * nearf;
+			vec2 fcell = floor(w.xz / 1.6);
+			float bloom = step(0.93, hash12(fcell)) * step(0.45, vnoise(w.xz / 60.0)) * sun;
+			vec3 petal = hash12(fcell + 3.1) > 0.5 ? vec3(1.0,0.86,0.22) : vec3(0.98,0.97,0.92);
+			turf = mix(turf, petal, bloom * nearf * 0.9);
 		}
-		float ridge = smoothstep(530.0,1320.0,h);
-		turf = mix(turf,vec3(0.10,0.32,0.36),ridge*0.68);
-		vec3 shale = mix(vec3(0.075,0.16,0.28),vec3(0.38,0.39,0.46),sun);
-		shale += (c_cliff.g - 0.42)*0.24;
+		// upper pastures: cooler and shorter grass towards the rock
+		float ridge = smoothstep(700.0,1500.0,h);
+		turf = mix(turf, mix(vec3(0.17,0.40,0.36), vec3(0.47,0.62,0.33), sun), ridge*0.55);
+		// lilac-grey shale with a warm lit face
+		// rock: violet-blue in shade, warm pale grey in the sun, its
+		// painted grain carried from the cliff texture
+		vec3 shale = mix(vec3(0.20,0.23,0.38),vec3(0.64,0.61,0.60),sun);
+		shale += (c_cliff.g - 0.42)*0.34*(0.6+0.4*sun);
 		if (dist < 760. && nb.y < .88) {
 			vec2 cut = vec2(w.x + .68*w.z + .42*h, h);
 			float stroke = vnoise(cut / vec2(2.2,8.5)) + .2*flecks;
-			shale += vec3(.19,.16,.13)*(smoothstep(.28,.72,stroke)-.5)*(1.-smoothstep(180.,760.,dist));
+			shale += vec3(.15,.13,.12)*(smoothstep(.28,.72,stroke)-.5)*(1.-smoothstep(180.,760.,dist));
 		}
-		float bare = smoothstep(0.19,0.31,1.0-nb.y + 0.15*ridge + (wash-0.7)*0.14);
+		float bare = smoothstep(0.17,0.25,1.0-nb.y + 0.15*ridge + 0.35*smoothstep(1500.0,2300.0,h) + (broad-0.5)*0.1);
 		vec3 land = mix(turf,shale,bare);
-		float drift = h + 480.0*(nb.y-0.72) + 185.0*(wash-0.7) + hollow*115.0;
+		float drift = h + 520.0*(nb.y-0.72) + 185.0*(wash-0.7) + hollow*420.0 + 260.0*(coul-0.5);
 		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
-		float snow = smoothstep(1100.0,1270.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
-		float facet = floor(clamp(face + 0.12*(wash-0.7),0.0,1.0)*4.0)*0.25;
-		land *= 0.72 + 0.48*facet;
-		vec3 ice = mix(vec3(0.31,0.48,0.65),vec3(1.0,0.965,0.85),clamp(0.23+facet+0.38*(coul-0.5)+0.29*(wash-0.7),0.0,1.0));
+		float snow = smoothstep(1780.0,1880.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
+		// soft cel light: two clean tones and a narrow blended edge
+		float cel = smoothstep(0.32, 0.46, lightk);
+		vec3 ice = mix(vec3(0.58,0.68,0.90),vec3(1.0,0.98,0.93),clamp(cel + 0.2*(coul-0.5),0.0,1.0));
+		land *= mix(0.82, 1.05, cel);
 		land = mix(land,ice,snow);
-		land = mix(land,vec3(0.27,0.54,0.63),0.32*smoothstep(400.0,2600.0,dist));
-		// Irregular hay fields between the foothills and the Siver.
-		float plain = (1.-smoothstep(150.,380.,h))*smoothstep(.955,.996,nb.y);
+		// Patchwork farmland on the flats between the foothills and the Siver.
+		float plain = (1.-smoothstep(260.,620.,h))*smoothstep(.93,.985,nb.y);
 		if (plain > 0.) {
 			vec2 farm = mat2(vec2(.96,.28),vec2(-.28,.96))*w.xz;
-			vec2 block = (farm+42.*wash)/vec2(580.,310.);
+			vec2 block = (farm+90.*broad)/vec2(760.,430.);
 			block.x += floor(block.y)*.41;
-			float crop = hash12(floor(block));
+			vec2 cell = floor(block);
+			float crop = hash12(cell);
 			vec2 bounds = abs(fract(block)-.5);
-			float hedge = smoothstep(.478,.5,max(bounds.x,bounds.y));
-			vec3 grain = mix(vec3(.32,.54,.19),vec3(.92,.76,.32),crop);
-			grain *= .75+.27*sun+.13*(wash-.65);
-			grain *= 1.-.36*hedge;
-			land = mix(land,grain,plain*.76*smoothstep(.15,.43,crop));
+			float edgew = max(0.006, pxg / 300.0);
+			float hedge = smoothstep(.5-edgew*3.0,.5,max(bounds.x,bounds.y));
+			vec3 field = vec3(0.40,0.63,0.23);
+			if (crop < 0.2) field = vec3(0.84,0.77,0.38);        // ripe hay
+			else if (crop < 0.3) field = vec3(0.93,0.84,0.34);   // rapeseed
+			else if (crop < 0.5) field = vec3(0.55,0.72,0.30);   // young wheat
+			else if (crop < 0.66) field = vec3(0.27,0.53,0.25);  // pasture
+			else if (crop < 0.74) field = vec3(0.70,0.58,0.42);  // ploughed
+			// each field's own light: no two quite alike
+			field *= 0.9 + 0.2 * hash12(cell + 9.0);
+			// rows in the crop while they are a few pixels apart
+			vec2 rowd = vec2(cos(crop*6.0), sin(crop*6.0));
+			float rows = sin(dot(farm, rowd) * 0.9) * (1.0 - smoothstep(0.6, 2.0, pxg));
+			field *= 1.0 + 0.05 * rows;
+			field *= mix(0.86, 1.04, cel) * (0.96 + 0.08*(wash-0.65));
+			field = mix(field, vec3(0.10,0.30,0.16), hedge*0.85);
+			// from high up the patchwork settles into its average greens
+			float settle = smoothstep(6.0, 22.0, pxg);
+			field = mix(field, mix(field, vec3(0.42,0.62,0.25), 0.55), settle);
+			land = mix(land,field,plain*0.92);
 		}
-		vec3 shore = mix(vec3(.89,.80,.57),vec3(.32,.49,.21),bank);
+		vec3 shore = mix(vec3(.93,.86,.66),vec3(.34,.58,.22),bank);
 		land = mix(shore,land,smoothstep(60.,70.,h+wash*2.));
-
+		// drifting shadows of fair-weather clouds, cool and soft-edged
+		vec2 cs_p = (w.xz + cloud_offset * 1.6) / 2900.0;
+		float cs_n = vnoise(cs_p) * 0.65 + vnoise(cs_p * 2.7 + 4.0) * 0.35;
+		float cs = smoothstep(0.64, 0.7, cs_n) * clear_day();
+		land *= mix(vec3(1.0), vec3(0.70,0.77,0.93), cs);
 		col = mix(col,summer_lit(land),alpine_light);
 	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
@@ -548,7 +584,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		fc = mix(fc, tone(P_SNOW, 1.0 + b), 0.2 * float(fl <= 0.7));
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
-		fc = mix(fc,summer_lit(vec3(0.055,0.24,0.21)*(0.71+fl+0.13*b)),alpine_light);
+		fc = mix(fc,summer_lit(mix(vec3(0.05,0.22,0.17),vec3(0.20,0.44,0.16),clamp(fl*1.2+0.3*b-0.1,0.0,1.0))),alpine_light);
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
 	// Wheel ruts in packed snow. Use the actual crossing axes.
