@@ -55,7 +55,7 @@ uniform sampler2D grove_tex : filter_linear, repeat_disable;
 // the pixel-art textures (MountainWorld.TEXTURES, mipmapped in code)
 uniform sampler2D tex_snow : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_snow_rocks : filter_nearest_mipmap, repeat_enable;
-uniform sampler2D tex_cliff : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_cliff : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_slope : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_forest_top : filter_nearest_mipmap, repeat_enable;
 
@@ -474,18 +474,6 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		if (value > 0.62 || cap > 0.55) slate = tone(P_SNOW, 0.8 + b * 0.65);
 		col = mix(col, slate, river_face * (1.0 - smoothstep(2.0, 6.0, pxg)));
 	}
-	// Broad cel-lit meadows and sandstone shelves below the snow line.
-	float summer = alpine_light * (1.-smoothstep(2200.,4400.,length(harbour))) * (1.0 - smoothstep(680.0, 1150.0, h));
-	if (summer > 0.0) {
-		float field = vnoise(w.xz / 157.0) + 0.34 * vnoise(w.xz / 34.0);
-		vec3 grass = ramp(b, vec3(0.065,0.32,0.36), vec3(0.20,0.52,0.25), vec3(0.47,0.76,0.20), vec3(1.0));
-		grass += vec3(0.10,0.07,-0.025) * (step(0.52,field) + step(0.85,field) - 1.0);
-		vec3 stone = ramp(b, vec3(0.21,0.32,0.46), vec3(0.47,0.54,0.57), vec3(0.90,0.80,0.62), vec3(1.0));
-		float ledge = rock ? 1.0 : 1.0 - smoothstep(0.66,0.8,nb.y + 0.13*(field-0.65));
-		vec3 ground = mix(grass, stone * (0.8 + 0.37 * c_cliff.g), ledge);
-		ground = mix(vec3(0.94,0.83,0.59), ground, smoothstep(61.0,70.0,h));
-		col = mix(col, ground, summer);
-	}
 	// Follow the local folds of the terrain with streaks of snow, exposed
 	// shale and sunlit turf. The higher, cooler ridges recede into haze.
 	if (alpine_light > 0.0) {
@@ -506,6 +494,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		turf = mix(turf,vec3(0.10,0.32,0.36),ridge*0.68);
 		vec3 shale = mix(vec3(0.075,0.16,0.28),vec3(0.38,0.39,0.46),sun);
 		shale += (c_cliff.g - 0.42)*0.24;
+		if (dist < 760. && nb.y < .88) {
+			vec2 cut = vec2(w.x + .68*w.z + .42*h, h);
+			float stroke = vnoise(cut / vec2(2.2,8.5)) + .2*flecks;
+			shale += vec3(.19,.16,.13)*(smoothstep(.28,.72,stroke)-.5)*(1.-smoothstep(180.,760.,dist));
+		}
 		float bare = smoothstep(0.19,0.31,1.0-nb.y + 0.15*ridge + (wash-0.7)*0.14);
 		vec3 land = mix(turf,shale,bare);
 		float drift = h + 480.0*(nb.y-0.72) + 185.0*(wash-0.7) + hollow*115.0;
@@ -532,7 +525,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		}
 		vec3 shore = mix(vec3(.89,.80,.57),vec3(.32,.49,.21),bank);
 		land = mix(shore,land,smoothstep(60.,70.,h+wash*2.));
-		land = mix(land,col,summer*.76);
+
 		col = mix(col,summer_lit(land),alpine_light);
 	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
@@ -555,7 +548,6 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		fc = mix(fc, tone(P_SNOW, 1.0 + b), 0.2 * float(fl <= 0.7));
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
-		fc = mix(fc, vec3(0.05,0.39,0.25) * (0.55 + fl + 0.21*b), summer);
 		fc = mix(fc,summer_lit(vec3(0.055,0.24,0.21)*(0.71+fl+0.13*b)),alpine_light);
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
@@ -572,21 +564,12 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			col *= 1.0 - fade * (track * 0.18 + rut * 0.27);
 		}
 	}
-	// a darker edge where the ground turns away from the eye (ridge lines
-	// against what lies behind them): the palette's contour
-	vec3 vd = normalize(cam_pos - w);
-	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, dot(n0, vd))));
-	float coast_mix = 1.0 - smoothstep(2200.0, 4400.0, length(harbour));
-	if (coast_mix > 0.0 && alpine_light < 0.5) {
-		// The dark rock outcrops and lavender snowfields use discrete
-		// tones so the crest remains legible from across the liman.
-		float rock_value = dot(c_rocks,vec3(0.3,0.58,0.12));
-		float frost = floor(clamp(0.38 + 0.46 * n0.y + 0.36 * (rock_value - 0.7) + 0.11*b,0.0,1.0)*5.0)/5.0;
-		vec3 powder = mix(vec3(0.29,0.37,0.58),vec3(0.77,0.81,1.0),frost);
-		float outcrop = smoothstep(0.23,0.62,1.0-nb.y + 0.25*(0.6-rock_value));
-		vec3 ridge = mix(powder,vec3(0.17,0.21,0.35) + 0.33 * col,outcrop);
-		if (rock) ridge = col * vec3(0.76,0.82,1.02);
-		col = mix(col,ridge,coast_mix * (1.0-night) * (0.28 + 0.32*overcast));
+	if (alpine_light < .5) {
+		float wash = vnoise(w.xz / vec2(73.,38.)) + .24*vnoise(w.xz / vec2(14.,6.));
+		float warmth = clamp(.24 + .64*sun_face*sh + .23*(wash-.62),0.,1.);
+		vec3 powder = mix(vec3(.42,.56,.77),vec3(1.,.96,.88),warmth);
+		float cover = smoothstep(.32,.79,nb.y + .28*(wash-.62));
+		col = mix(col*.78 + vec3(.05,.08,.14),summer_lit(powder),cover);
 	}
 	col = day_tint(col);
 	// The existing horizon ray keeps the sun below each local ridge
@@ -598,7 +581,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	col *= mix(vec3(1.0), vec3(0.84,0.88,1.0), sunset_k * (1.0-exposed));
 	col = mix(col, blush, sunset_k * exposed * (rock ? 0.29 : 0.56));
 	col = mist(col, w);
-	return fogged_q(col, w, FOG_STEPS);
+	return fogged(col, w);
 }
 
 void vertex() {

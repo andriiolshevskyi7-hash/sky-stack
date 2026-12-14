@@ -205,24 +205,9 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 
 // screenshots: the sky (and what lies on it) in pure magenta, a mask for
 // the palette check (--skymask)
-global uniform float harbour_summer;
+
 global uniform float alpine_light;
 uniform sampler2D alpine_sky : filter_linear, repeat_disable;
-uniform sampler2D summer_sky : filter_linear, repeat_disable;
-
-// Overlap the two edges of the panorama to avoid a mirrored cloud seam.
-vec3 coastal_sky(vec3 d) {
-	float angle = atan(d.x, -d.z + 0.00001);
-	float u = 0.9 * fract(0.64 - angle * 1.5 / PI);
-	float v = clamp(1.0 - d.y * 1.9, 0.0, 1.0);
-	vec3 sky_color = texture(summer_sky, vec2(u, v)).rgb;
-	if (u < 0.1) {
-		vec3 edge = texture(summer_sky, vec2(u + 0.9, v)).rgb;
-		sky_color = mix(edge, sky_color, smoothstep(0.0, 0.1, u));
-	}
-	return mix(sky_color, vec3(0.025,0.27,0.72), 1.0 - smoothstep(0.0,0.13,v));
-}
-
 uniform bool mask_sky = false;
 
 void sky() {
@@ -246,14 +231,14 @@ void sky() {
 			if (m > 0.9988) c = mix(c, vec3(0.9, 0.92, 1.0), dark);
 		}
 		float day = smoothstep(.10,.36,sd.y);
-		if (alpine_light > 0.0 && night < 1.) {
+		if (night < 1.) {
 			float bearing = atan(d.x, -d.z + 0.00001);
 			float u = 0.92 * fract(0.39 - bearing / PI);
 			float v = clamp(1.0 - d.y * 1.32, 0.0, 1.0);
 			vec3 towers = texture(alpine_sky, vec2(u, v)).rgb;
 			if (u < 0.08) towers = mix(texture(alpine_sky, vec2(u+0.92,v)).rgb, towers, smoothstep(0.0,0.08,u));
 			towers = mix(vec3(0.07,0.35,0.50), towers, smoothstep(0.0,0.10,v));
-			if (harbour_summer > 0.) towers = mix(towers,coastal_sky(d),harbour_summer);
+			towers = mix(towers * vec3(.90,.95,1.) + vec3(.09,.06,.02), towers, alpine_light);
 			// Carry the painted cloud silhouettes into the evening. Warm
 			// highlights face the moving sun, with violet in the shadows.
 			float glow = pow(max(dot(d,sd),0.),4.);

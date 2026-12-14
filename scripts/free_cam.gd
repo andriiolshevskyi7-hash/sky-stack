@@ -118,17 +118,6 @@ func teleport(g: Vector2) -> void:
 	pos.y = maxf(pos.y, (mw.height(pos.x, pos.z) if mw != null else 0.0) + 150.0)
 	yaw = 0.0
 	pitch = -atan2(pos.y - gy, 2200.0)
-	if mw != null and mw.valdmark:
-		if g == Vector2(62, 84):
-			_frame_site(Vector2(64.22, 83.37), 177.0, 116.0, 7.0)
-		elif g == Vector2(55, 66):
-			_frame_site(Vector2(55.92, 67.63), 407.0, 27.0, -15.0)
-		elif g == Vector2(34, 58):
-			_frame_site(Vector2(33.92, 58.74), 126.0, -31.0, -6.0)
-		elif g == Vector2(40, 12):
-			_frame_site(Vector2(40.37, 13.43), 300.0, 32.0, -8.0)
-		elif g == Vector2(62, 21):
-			_frame_site(Vector2(62.05, 22.94), 390.0, 2.0, -11.0)
 	points_open = false
 
 

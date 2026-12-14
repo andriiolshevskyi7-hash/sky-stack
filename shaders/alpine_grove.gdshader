@@ -23,6 +23,10 @@ void fragment() {
 	vec2 uv = UV;
 	uv.x = variety.x < 0.5 ? uv.x*0.53 : 0.56 + uv.x*0.43;
 	vec4 leaves = texture(crowns,uv);
-	if (leaves.a < 0.45) discard;
+	if (leaves.a < 0.58) discard;
+	// Suppress the light matte in partially covered mip texels.
+	leaves.rgb *= mix(.70,1.,smoothstep(.58,.94,leaves.a));
+	float frost = smoothstep(.25,.68,leaves.g + .22*(1.-uv.y));
+	leaves.rgb = mix(leaves.rgb,vec3(.71,.81,.90),frost*(1.-alpine_light));
 	ALBEDO = fogged(summer_lit(leaves.rgb * (0.63+0.49*variety.y)),world);
 }

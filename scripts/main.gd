@@ -343,8 +343,6 @@ func _parse_args() -> void:
 				var fv := a.substr(10).split(",")
 				var grid := Vector2(float(fv[0]), float(fv[1]))
 				free_cam.teleport(grid)
-				if fv.size() == 2 and grid in [Vector2(62, 84), Vector2(55, 66), Vector2(34, 58), Vector2(40, 12), Vector2(62, 21)]:
-					continue
 				# (the camera stands on the point itself, not south of it)
 				var wp := MapGrid.to_world(Vector2(float(fv[0]), float(fv[1])), free_cam.half())
 				free_cam.pos.x = wp.x
@@ -543,26 +541,22 @@ var pixel_h_override := 0
 var pixel_art := false
 
 
-# The season belongs to the map. Only the coastal sky varies by camera
-# position. Keep the mission aircraft, including their moving surfaces.
-var _harbour_weight := -1.0
 var _review_tourer: VoxelModel
-var _summer := false
+var _summer := true
+
+
+func _set_season(mission: Dictionary) -> void:
+	_summer = mission.get("season", "summer") != "winter"
+	RenderingServer.global_shader_parameter_set("alpine_light", float(_summer))
+	if airfield != null:
+		airfield.show_groves(_summer)
+
 
 func _update_landscape_style() -> void:
-	var weight := 0.0
-	if _summer:
-		var offset := cam.global_position - MountainWorld.Harbour.ORIGIN
-		weight = 1.0 - smoothstep(2200.0, 4200.0, Vector2(offset.x, offset.z).length())
 	if is_instance_valid(_review_tourer):
 		_review_tourer.show_tourer(_summer)
 	if jet != null and jet.model != null:
 		jet.model.show_tourer(_summer and _free_flight)
-	if weight != _harbour_weight:
-		_harbour_weight = weight
-		RenderingServer.global_shader_parameter_set("harbour_summer", weight)
-		if weight > 0.0 and sky_mat.get_shader_parameter("summer_sky") == null:
-			sky_mat.set_shader_parameter("summer_sky", load("res://assets/style/harbour_sky.png"))
 
 
 ## The concept style's trims (PROMPT_ART_DIRECTION 5.4: the free camera's
@@ -608,6 +602,7 @@ func apply_art_style() -> void:
 
 
 func set_world_style(def: Dictionary) -> void:
+	_set_season(Campaign.mission(_camp_id) if _in_mission else {})
 	var mt: bool = def.get("world", "") == "mountains"
 	if mt and mountains == null:
 		mountains = MountainWorld.new()
@@ -625,24 +620,19 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
-	_summer = mt and mountains.valdmark
-	RenderingServer.global_shader_parameter_set("alpine_light", float(_summer))
-	if _summer and sky_mat.get_shader_parameter("alpine_sky") == null:
+	if mt and sky_mat.get_shader_parameter("alpine_sky") == null:
 		sky_mat.set_shader_parameter("alpine_sky", load("res://assets/style/alpine_sky.png"))
 	if mt and mountains.forest != null:
-		mountains.forest.painted = _summer
+		mountains.forest.painted = true
 	pv.set_style(int(def.get("pixel_h", 0)) if pixel_h_override <= 0 or not mt else pixel_h_override, int(def.get("msaa", 4)))
-	# colour steps of the post pass: few on the painted mountain maps, many
-	# (fine steps, no rings across the sky) on the pixel-art Valdmark
-	pv.set_post("tone_levels", float(def.get("tone_levels", 15.0)) if mt else 0.0)
-	pv.set_post("tone_dither", float(def.get("tone_dither", 0.6)))
+	pv.set_post("tone_levels", 0.0)
 	daynight.cloud_shadows = bool(def.get("cloud_shadows", true))
 	# searchlights belong to the missions' own places on the ground, not
 	# round the camera (the island maps' night-city beams)
 	if mt:
 		daynight.beam_count = 0
 	daynight.pixel_sky = bool(def.get("pixel_sky", false))
-	pixel_art = daynight.pixel_sky
+	pixel_art = false
 	if pixel_art:
 		pv.set_post("grain", 0.0)
 	else:
@@ -932,6 +922,7 @@ func _update_border(delta: float) -> void:
 ## number 7 fighter parked on it (Airfield). Buttons: the campaign
 ## (CONTINUE once there is progress), the hangar, the settings.
 func _to_title() -> void:
+	_set_season({})
 	_leave_free_flight()
 	if free_cam != null and free_cam.active:
 		free_cam.close()
@@ -992,6 +983,7 @@ func start_free_cam(hangar := false) -> void:
 	# the camera looks round the campaign's big map (MAP_SPEC), not the
 	# small ones the missions still fly on
 	world_map.apply(Maps.index_of("valdmark"))
+	_set_season({})
 	apply_settings("")
 	free_cam.open(cam.global_position, 0.0, -0.32)
 	free_cam.teleport(Vector2(62, 84))
@@ -1135,6 +1127,7 @@ func _open_briefing(id: String) -> void:
 	menu.close()
 	var m := Campaign.mission(id)
 	world_map.apply(Campaign.map_index(m))
+	_set_season(m)
 	apply_settings("time")
 	campaign_ui.show_page("briefing", {
 		"mission": m, "mw": mountains if mountains != null and mountains.visible else null, "half": world_map.half,
@@ -1153,6 +1146,7 @@ func start_campaign(id: String, from_phase: int = 0) -> void:
 	_camp_phase = from_phase
 	var m := Campaign.mission(id)
 	world_map.apply(Campaign.map_index(m))
+	_set_season(m)
 	match_rules.configure()
 	campaign_ui.close()
 	start_match()
@@ -1731,6 +1725,7 @@ func start_free_flight(site := "") -> void:
 	_camp_id = ""
 	_in_mission = false
 	_free_flight = true
+	_set_season({})
 	_ff_paused = false
 	_ff_snapshot = FlightTuning.values()
 	if world_map.current()["id"] != Maps.MAIN:

@@ -277,7 +277,7 @@ void fragment() {
 		wind.y += 4.5 * vn2(bands / vec2(24.0, 13.0));
 		float ripple = vn2(wind / vec2(5.2, 1.55));
 		float fleck = vn2(wind / vec2(1.7, 0.76) + 12.0);
-		float crest = step(0.71 + harbour_summer * 0.095, ripple * 0.72 + fleck * 0.28);
+		float crest = step(0.71 + alpine_light * 0.065, ripple * 0.72 + fleck * 0.28);
 		float soft = (floor(5.0 * ripple) - 2.0) * 0.016;
 		c += bay * (1.0 - ice) * (soft + crest * (0.103 + step(0.78, fleck)*0.12)) * vec3(0.76, 0.93, 1.0);
 		c += alpine_light * clear_day() * crest * vec3(0.95,0.84,0.58) * smoothstep(0.63,0.92,fleck);

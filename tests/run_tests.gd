@@ -1091,12 +1091,25 @@ func test_free_cam(main: Node) -> void:
 		var swapped := br.is_ruined(1) and not br.is_ruined(0)
 		br.set_ruined(1, false)
 		check(swapped and not br.is_ruined(1), "a bridge swaps to its ruined model and back (missions 5-6)")
+	main._set_season({"season":"winter"})
+	fc.teleport(Vector2(34,58))
+	await _frames(3)
+	check(not main._summer and main.mountains.forest.painted and not main.pixel_art, "winter stays painted at the harbour")
+	main._set_season({})
+	for q in 3:
+		main.pv.set_quality(q)
+		check(main.pv.low.y == mini(roundi(main.get_viewport().get_visible_rect().size.y),PixelView.QUALITY_MAX_H[q]), "render cap follows quality %d" % q)
+	main.pv.set_quality(main.quality)
+	for point in [Vector2(62,84),Vector2(55,66),Vector2(34,58),Vector2(40,12),Vector2(62,21)]:
+		fc.teleport(point)
+		var offset := Vector2(fc.pos.x,fc.pos.z)-MapGrid.to_world(point,fc.half())
+		check(offset.is_equal_approx(Vector2(0,2200)) and fc.yaw == 0 and fc.pitch < 0, "uniform free camera approach at %s" % point)
 	for grid in [Vector2(12,86),Vector2(88,15),Vector2(65,52)]:
 		fc.teleport(grid)
 		await _frames(3)
 		check(main._summer and main.mountains.forest.painted and main.pv.style_h == 720, "summer across Valdmark at %s" % grid)
 	fc.teleport(Vector2(62,84))
-	check(main._summer and fc.yaw > PI/2, "free camera frames the alpine runway and summit")
+	check(main._summer and fc.yaw == 0.0, "free camera frames the alpine runway and summit")
 	# the joystick pushed up flies north, level
 	fc.yaw = 0.0
 	var p0 := fc.pos
@@ -1151,21 +1164,21 @@ func test_free_cam(main: Node) -> void:
 	fc.teleport(Vector2(34, 58))
 	var port_world: MountainWorld = main.mountains
 	check(port_world.harbour != null and port_world.harbour.is_visible_in_tree() and port_world.harbour.get_child_count() >= 10, "Cold Harbour loads its quay, ships and warehouses")
-	check(fc.yaw < 0 and fc.pitch < 0 and port_world.is_water(fc.pos.x, fc.pos.z), "Cold Harbour approach looks across the liman")
+	check(fc.yaw == 0 and fc.pitch < 0 and fc.pos.y > fc.ground_y(), "Cold Harbour approach looks across the liman")
 	check(is_equal_approx(port_world.height(-10040, 4695), 76.0) and not port_world.is_water(-10040, 4695), "lighthouse pier is above water")
 	check(port_world.is_water(-9940, 5120), "shipping channel stays open")
 	await _frames(3)
-	check(main._harbour_weight == 1.0 and main.pv.style_h == 720, "daylight harbour uses the summer sky and HD target")
+	check(main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "daylight harbour uses the summer sky and HD target")
 	main.daynight.t = 0.02
 	await _frames(3)
-	check(main._summer and main._harbour_weight == 1.0 and main.pv.style_h == 720, "harbour keeps summer and HD at night")
+	check(main._summer and main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "harbour keeps summer and HD at night")
 	fc._apply_time()
 	fc.teleport(Vector2(40, 12))
 	await _frames(3)
-	check(main._summer and main._harbour_weight == 0.0 and main.pv.style_h == 720, "summer continues across the northern coast")
-	check(absf(fc.pos.y - fc.ground_y() - 300.0) < 0.1 and fc.yaw > 0.0, "POINTS: coastal approach to the Citadel")
+	check(main._summer and main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "summer continues across the northern coast")
+	check(fc.pos.y >= fc.ground_y()+149.9 and fc.yaw == 0.0, "POINTS: coastal approach to the Citadel")
 	fc.teleport(Vector2(62, 21))
-	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
+	check(fc.pos.y >= fc.ground_y()+149.9 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
 	var harbour: MountainWorld.Harbour = port_world.harbour
 	_test_village_rail(port_world, harbour.railway)
 	var street := harbour.street

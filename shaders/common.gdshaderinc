@@ -2,7 +2,7 @@
 // ordered dithering and the "building hides the jet" dither fade.
 
 global uniform float night;
-global uniform float harbour_summer;
+
 global uniform float alpine_light;
 global uniform float gfx_quality;   // 0 low, 1 medium, 2 high
 global uniform vec3 ambient;
@@ -141,8 +141,8 @@ vec3 fogged_qd(vec3 col, vec3 w, float q, float d) {
 	vec2 vf = normalize(v.xz + vec2(1e-5));
 	float sunw = pow(max(dot(vf, sf), 0.0), 6.0) * (1.0 - clamp(-v.y * 2.0, 0.0, 1.0));
 	fc = mix(fc, fog_sun, sunw * 0.8);
-	vec3 summer_fog = mix(vec3(.52,.77,.82),vec3(.44,.83,.99),harbour_summer);
-	fc = mix(fc, summer_fog, alpine_light*clear_day());
+	vec3 summer_fog = mix(vec3(.72,.80,.91),vec3(.54,.77,.84),alpine_light);
+	fc = mix(fc, summer_fog, clear_day());
 	a = clamp(a, 0.0, 0.97);
 	float a_s = a;
 	if (q > 0.0) a = floor(a * q + 0.5) / q;

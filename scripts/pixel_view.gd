@@ -19,7 +19,7 @@ var post_rect: ColorRect
 var overlay: Node2D # low-res 2D overlay (speed lines)
 var display: TextureRect
 var post_mat: ShaderMaterial
-var pixel_scale := 1
+var pixel_scale := 1.0
 var low := Vector2i(400, 224)
 var max_h := 720
 var _quality_h := 720
@@ -114,7 +114,7 @@ func _ready() -> void:
 	display = TextureRect.new()
 	display.name = "Display"
 	display.texture = post_vp.get_texture()
-	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	display.stretch_mode = TextureRect.STRETCH_SCALE
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -125,16 +125,17 @@ func _ready() -> void:
 
 func _relayout() -> void:
 	var screen := Vector2i(get_viewport().get_visible_rect().size)
-	var r := compute_target(screen, style_h, _quality_h) if style_h > 0 and style_h <= _quality_h else compute(screen, max_h)
-	pixel_scale = r[0]
-	low = r[1]
+	var h := mini(max_h, screen.y)
+	pixel_scale = float(screen.y) / maxi(1,h)
+	low = Vector2i(roundi(screen.x / pixel_scale),h)
+	world_vp.msaa_3d = Viewport.MSAA_2X if _quality_h >= 720 and style_h > 0 else Viewport.MSAA_DISABLED
 	ui_k = maxi(1, low.y / 300)
 	post_mat.set_shader_parameter("res_k", float(low.y) / 336.0)
 	world_vp.size = low
 	post_vp.size = low
 	post_rect.size = Vector2(low)
-	display.size = Vector2(low * pixel_scale)
-	display.position = Vector2((screen - low * pixel_scale) / 2)
+	display.size = Vector2(screen)
+	display.position = Vector2.ZERO
 
 
 ## Graphics quality -> render resolution (0 low, 1 medium, 2 high).
@@ -144,15 +145,8 @@ func set_quality(q: int) -> void:
 
 
 ## Map art style: a lower render height for chunky painted pixels (0 = off).
-func set_style(h: int, msaa: int = 4) -> void:
+func set_style(h: int, _msaa: int = 4) -> void:
 	style_h = h
-	# the painted-pixel maps: MSAA in the low-res render (4x unless the map
-	# says otherwise), so silhouettes (ridges, planes) do not crawl a pixel
-	# at a time as the camera moves; the pixel-art Valdmark keeps crisp edges
-	var ms := Viewport.MSAA_DISABLED
-	if h > 0:
-		ms = Viewport.MSAA_4X if msaa >= 4 else (Viewport.MSAA_2X if msaa >= 2 else Viewport.MSAA_DISABLED)
-	world_vp.msaa_3d = ms
 	_apply_h()
 
 
