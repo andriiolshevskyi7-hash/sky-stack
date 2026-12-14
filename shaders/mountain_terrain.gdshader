@@ -508,8 +508,13 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// lilac-grey shale with a warm lit face
 		// rock: violet-blue in shade, warm pale grey in the sun, its
 		// painted grain carried from the cliff texture
-		vec3 shale = mix(vec3(0.20,0.23,0.38),vec3(0.64,0.61,0.60),sun);
-		shale += (c_cliff.g - 0.42)*0.34*(0.6+0.4*sun);
+		// (the real sun shapes the big faces; the painted grain and the
+		// gullies' dark streaks run down them)
+		float rock_lit = smoothstep(0.18, 0.55, sun_face) * 0.75 + sun * 0.25;
+		vec3 shale = mix(vec3(0.26,0.28,0.42),vec3(0.56,0.54,0.57),rock_lit);
+		shale = mix(shale, shale * vec3(0.92,0.98,1.06), smoothstep(1200.0,2600.0,h));
+		shale *= 0.84 + 0.24 * smoothstep(0.25, 0.75, coul);
+		shale += (c_cliff.g - 0.45)*0.16*(0.5+0.5*rock_lit);
 		if (dist < 760. && nb.y < .88) {
 			vec2 cut = vec2(w.x + .68*w.z + .42*h, h);
 			float stroke = vnoise(cut / vec2(2.2,8.5)) + .2*flecks;
