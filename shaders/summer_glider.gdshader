@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/brush.gdshaderinc"
 varying vec3 world;
 varying vec3 p;
 
@@ -45,11 +46,12 @@ void fragment() {
 	} else if (part == 4) {
 		if (x>.95 && x<1.3) paint = ivory;
 	} else if (p.y>1.39 && p.y<1.61) paint = ivory;
-	vec3 shade = mix(vec3(.49,.54,.71),vec3(.86,.81,.77),smoothstep(-.05,.04,light));
-	shade = mix(shade,vec3(1.09,1.04,.98),smoothstep(.54,.62,light));
+	vec3 shade = mix(vec3(.49,.54,.71),vec3(.86,.81,.77),smoothstep(-.24,.23,light));
+	shade = mix(shade,vec3(1.09,1.04,.98),smoothstep(.36,.78,light));
+	if (gfx_quality > .5) paint = enamel(paint,p);
 	vec3 col = paint*shade + vec3(.035,.045,.075)*(1.-max(light,0.));
 	float glint = dot(n,normalize(eye+normalize(vec3(.52,.82,.22))));
 	col += vec3(.46,.41,.29)*smoothstep(.978,.991,glint);
-	if (dot(n,eye)<.17) col = mix(ink,col,.36);
+	col += vec3(.14,.16,.17)*(1.-smoothstep(.0,.32,dot(n,eye)));
 	ALBEDO = fogged(summer_lit(col),world);
 }

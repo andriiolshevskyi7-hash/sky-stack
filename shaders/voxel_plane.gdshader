@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, cull_back;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/brush.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform vec3 pal[16];
@@ -19,6 +20,7 @@ global uniform float plane_rim;
 global uniform float plane_pixel;
 
 varying vec3 wpos;
+varying vec3 local_p;
 varying vec3 wn;
 varying vec3 fnrm;
 varying float mat_id;
@@ -26,6 +28,7 @@ varying float mat_id;
 const vec3 FACES[6] = vec3[6](vec3(1, 0, 0), vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, -1, 0), vec3(0, 0, 1), vec3(0, 0, -1));
 
 void vertex() {
+	local_p = VERTEX;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	fnrm = normalize((MODEL_MATRIX * vec4(FACES[int(UV.x + 0.5)], 0.0)).xyz);
@@ -35,6 +38,7 @@ void vertex() {
 void fragment() {
 	int m = int(mat_id + 0.5);
 	vec3 alb = pal[m] * COLOR.rgb;
+	if (gfx_quality > .5 && distance(cam_pos,wpos) < 280.) alb = enamel(alb,local_p);
 	float ao = COLOR.a;
 	vec3 n = normalize(mix(normalize(wn), fnrm, 0.1));
 	vec3 v = normalize(cam_pos - wpos);
@@ -60,13 +64,13 @@ void fragment() {
 	vec3 sd = normalize(sun_dir);
 	float day = 1.0 - night;
 	float ndl = dot(n, sd);
-	float d = smoothstep(0.03, 0.16, ndl) * 0.5 + smoothstep(0.35, 0.47, ndl) * 0.3 + smoothstep(0.72, 0.8, ndl) * 0.2;
+	float d = .76*smoothstep(-.18,.92,ndl) + .24*smoothstep(.34,.58,ndl);
 	vec3 sky = mix(fog_low, fog_color, 0.5 + 0.5 * n.y);
 	vec3 bounce = vec3(0.55, 0.45, 0.35) * fog_low;
 	vec3 amb = (mix(bounce, sky, smoothstep(-0.6, 0.6, n.y)) * mix(0.5, 0.42, night) + ambient * 0.06) * plane_ambient;
 	vec3 col = alb * (amb + sun_col * vec3(0.98, 0.97, 0.95) * d * 0.88 * day * plane_sun) * mix(1.0, ao, 0.8);
 	vec3 h = normalize(sd + v);
-	col += sun_col * pow(max(dot(n, h), 0.0), 60.0) * 0.15 * step(0.0, ndl) * day;
+	col += sun_col * smoothstep(.89,.99,dot(n,h)) * .23 * step(0.0, ndl) * day;
 	float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
 	float back = pow(max(dot(sd, -v), 0.0), 2.0);
 	col += sun_col * fres * (0.08 + 0.8 * back) * day * ao * (1.0 - n.y * n.y * 0.9);

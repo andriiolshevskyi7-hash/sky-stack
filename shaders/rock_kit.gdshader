@@ -9,11 +9,12 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/brush.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
-uniform sampler2D tex_cliff : filter_nearest_mipmap, repeat_enable;
-uniform sampler2D tex_snow : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_cliff : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_snow : filter_linear_mipmap, repeat_enable;
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform float size = 80000.0;
 uniform bool relief_shadow = true;
@@ -102,14 +103,19 @@ void fragment() {
 		col = snow ? paint(col, b) : paint_k(col, b, tex_k);
 		if (!snow && b > 1.5 && l > 0.9) col = palc(P_ACCENT);
 	}
-	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, abs(dot(n, vd)))));
 	if (alpine_light > .5 && wpos.y < 1150.) {
 		float moss = smoothstep(.57,.90,n.y);
 		vec3 shale = mix(vec3(.19,.28,.36),vec3(.68,.61,.47),col.g);
 		vec3 grass = mix(vec3(.12,.32,.19),vec3(.54,.65,.26),col.g);
 		col = mix(summer_lit(mix(shale,grass,moss)),col,smoothstep(850.,1150.,wpos.y));
 	}
+	float dist_eye = distance(cam_pos,wpos);
+	if (dist_eye < 520. && gfx_quality > .5) {
+		vec2 uv_brush = vec2(wpos.x + .7*wpos.z + .45*wpos.y,wpos.y);
+		float mark = pigment(uv_brush/vec2(.64,3.6));
+		col *= 1. + .32*(mark-.5)*(1.-smoothstep(160.,520.,dist_eye));
+	}
 	col = day_tint(col);
 	col = mist(col, wpos);
-	ALBEDO = fogged_q(col, wpos, FOG_STEPS);
+	ALBEDO = fogged(col, wpos);
 }
