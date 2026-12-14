@@ -675,7 +675,7 @@ func _village() -> void:
 		var eave := 20.0 + (i*7%5)*1.6
 		var wall := [Color(0.39,0.34,0.42), STONE, Color(0.44,0.42,0.55), BRICK]
 		_slab(p-Vector3.UP*16, Vector3(23,(eave+16)*0.5,28), wall[(i+i/4)%4])
-		var ridge := p+Vector3(0,eave+15,-31)
+		var ridge := p+Vector3((i%3-1)*3,eave+12+i%7,-31)
 		var depth := Vector3(0,0,62)
 		for side in [-1,1]:
 			var a := p+Vector3(26*side,eave,-31)
@@ -687,6 +687,11 @@ func _village() -> void:
 			k.beam(a,ridge,1,IRON)
 			for j in [-1,0,1]:
 				var w := p+Vector3(23*side,10,j*15)
+				for edge in [-1,1]:
+					k.panel(w+Vector3(0,3,edge*4.8),1.3,4,Color("34665e"),k.PLANK,side*PI/2)
+				if (i+j)%3 == 0:
+					k.box(w+Vector3(side*2,-2,0),Vector3(1,0.7,4),BRICK)
+					k.box(w+Vector3(side*2,-0.6,0),Vector3(1,0.5,3),Color("e3544c"))
 				k.box(w-Vector3.UP,Vector3(1,4,4),IRON)
 				k.box(w+Vector3.RIGHT*side,Vector3(0.3,3,2.7),GOLD,k.GLASS if (i+j)%4 else k.PLAIN)
 				k.box(w+Vector3(1.3*side,0,0),Vector3(0.3,3,0.38),IRON)

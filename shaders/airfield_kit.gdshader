@@ -16,15 +16,16 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/brush.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
 
 // 0 dark windows .. 1 lit (Airfield: dusk and night, off for a blackout)
 uniform float lights = 0.0;
 uniform bool port_lights = false;
-uniform sampler2D port_cliff : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D port_cliff : filter_linear_mipmap, repeat_enable;
 uniform sampler2D facade : filter_linear_mipmap, repeat_disable;
-uniform sampler2D tex_f : source_color, filter_nearest_mipmap, repeat_disable;
-uniform sampler2D tex_s : source_color, filter_nearest_mipmap, repeat_disable;
+uniform sampler2D tex_f : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D tex_s : source_color, filter_linear_mipmap, repeat_disable;
 // the drawings' left edge, top (model units), width, height; the side's
 // left edge on +z
 uniform vec4 f_map = vec4(0.0, 0.0, 1.0, 1.0);
@@ -37,14 +38,14 @@ uniform int mode = 0;
 uniform vec4 roof = vec4(0.0);
 // or the sheet's flat roof seen from above (AirfieldKit: the garage's),
 // laid once over the roof (this size, centred on the origin)
-uniform sampler2D tex_r : source_color, filter_nearest_mipmap, repeat_disable;
+uniform sampler2D tex_r : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 r_tile = vec2(0.0);
 // an arch shed: its half width, wall, height (its shell's crown takes the
 // side view's top rows by the arch's angle, not its height)
 uniform vec3 arch = vec3(0.0);
 // the props atlas (crates, barrels, the windsock: AirfieldKit.ATLAS), at
 // the faces' UV, for AirfieldKit.TEXP and TEXN
-uniform sampler2D tex_p : source_color, filter_nearest_mipmap, repeat_disable;
+uniform sampler2D tex_p : source_color, filter_linear_mipmap, repeat_disable;
 
 varying vec3 wpos;
 varying vec3 lp;
@@ -161,7 +162,7 @@ void fragment() {
 		if (uv.y < 0.22 || abs(uv.x) > 0.0 && fract(uv.x * 0.5 + 0.5) < 0.04) base *= 0.82;
 	}
 	vec3 ld = light_dir();
-	float b = steps3(max(dot(n, ld), 0.0) * light_strength() + 0.08);
+	float b = 2.*smoothstep(-.24,.91,dot(n,ld)*light_strength());
 	// the state's palette: its snow's lit tone over the day palette's
 	vec3 st = palc(P_SNOW + 3) / vec3(0.86, 0.86, 0.96);
 	vec3 col = b > 1.5 ? base * 1.06 * light_tint() : (b > 0.5 ? base * 0.86 : base * 0.62 * vec3(0.84, 0.9, 1.12));
@@ -197,7 +198,7 @@ void fragment() {
 	vec4 dr = m < 0.075 ? texture(tex_p, UV) : drawing(an, m, UV);
 	if (m < 0.075 && dr.a < 0.25) discard;
 	if (dr.a > 0.25 && !(snowed && m < 0.075)) {
-		float k = b > 1.5 ? 1.0 : (b > 0.5 ? 0.9 : 0.74);
+		float k = .74 + .13*b;
 		// (no warm light on what faces up: the roofs the sheet's own white)
 		vec3 warm = an.y > 0.75 ? vec3(1.0) : light_tint();
 		vec3 tc = dr.rgb * k * (b > 1.5 ? warm : (b > 0.5 ? vec3(1.0) : vec3(0.9, 0.94, 1.08))) * st;
@@ -296,5 +297,5 @@ void fragment() {
 			col = mix(col,summer_lit(cel),alpine_light * (can_snow ? 0.95 : 0.36));
 		}
 	}
-	ALBEDO = fogged(col, wpos);
+	ALBEDO = fogged(wash_surface(col,lp,float(abs(m-.8)<.015),distance(cam_pos,wpos)), wpos);
 }

@@ -82,7 +82,7 @@ func _house(p: Vector3, w: float, d: float, floors: int, colour: Color, yaw := 0
 	mass.quad(foot-u-v,foot+u-v,foot+u+v,foot-u+v,Color("656987"),mass.PLAIN)
 	detail.box(p+Vector3.UP*(height-1),Vector3(w+1,0.7,d+1),DARK)
 	var eave := p + Vector3.UP*height
-	var apex := eave + Vector3.UP*minf(24,d*0.68)
+	var apex := eave + Vector3.UP*minf(26,d*(0.52+0.09*(houses%5)))
 	var span := Vector3.RIGHT*(w+2)
 	for side in [-1,1]:
 		var edge := eave + Vector3(0,0,(d+3)*side)
@@ -99,7 +99,7 @@ func _house(p: Vector3, w: float, d: float, floors: int, colour: Color, yaw := 0
 				var x := w*((j+0.5)*2/cols-1)
 				var win := p + Vector3(x,9+row*14,d*side)
 				var lit := (houses+j+row*3)%5 > 1
-				detail.panel(win,2.7,4.2,DARK,detail.GLASS if lit else detail.PLAIN,PI if side < 0 else 0.0)
+				detail.panel(win,minf(4.6,w/cols-0.2),4.4,DARK,0.74 if lit else 0.71,PI if side < 0 else 0.0)
 	detail.panel(p+Vector3(0,6,d+0.4),4,6,DARK,detail.PLAIN)
 	detail.box(eave+Vector3(w*0.61,0,-d*0.3),Vector3(3,12,3),BRICK)
 

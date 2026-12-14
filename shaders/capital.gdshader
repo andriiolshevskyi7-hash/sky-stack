@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/brush.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
 
 varying vec3 pos;
@@ -12,7 +13,7 @@ void fragment() {
 	vec3 n = normalize(cross(dFdx(pos),dFdy(pos)));
 	if (dot(n,cam_pos-pos)<0.0) n = -n;
 	float m = COLOR.a;
-	float light = steps3(max(dot(n,normalize(vec3(-0.65,0.82,0.52))),0.0)+0.06);
+	float light = 2.*smoothstep(-.38,.88,dot(n,light_dir()));
 	float sun = (1.0-night)*(1.0-0.55*overcast);
 	vec3 tint = mix(vec3(0.52,0.57,0.79),vec3(1.0,0.94,0.87),light*0.5);
 	vec3 c = COLOR.rgb*tint*vec3(1.15,1.10,1.02);
@@ -45,6 +46,23 @@ void fragment() {
 	if (abs(m-0.60)<0.012 || abs(m-0.50)<0.012) {
 		float lit = m<0.55 ? 1.0 : 0.59+0.41*dusk;
 		c = mix(vec3(.11,.29,.36),vec3(1.,.75,.40),lit*dusk);
+	}
+	if (abs(m-.71)<.015 || abs(m-.74)<.015) {
+		// Window, hinged shutters, muntins and a flower box in one quad.
+		vec2 q = abs(UV);
+		c = mix(vec3(.08,.22,.29),vec3(.36,.57,.60),smoothstep(-4.,4.,UV.y));
+		c = mix(c,vec3(1.,.72,.34),dusk*step(.73,m));
+		if (q.x > 2.45 || q.y > 3.9 || q.x < .18 || q.y < .18) c = vec3(.88,.77,.55)*tint;
+		if (q.x > 2.8) c = mix(vec3(.09,.26,.24),vec3(.17,.39,.33),smoothstep(.10,.33,fract(UV.y*1.35)))*tint;
+		if (m > .73 && UV.y < -2.4 && q.x < 3.25) {
+			float bloom = pigment(UV*1.62);
+			c = UV.y < -3.55 ? vec3(.58,.27,.15) : mix(vec3(.22,.41,.13),vec3(.99,.31,.32),smoothstep(.42,.63,bloom));
+		}
+		c = summer_lit(c);
+	} else if (m > .76) {
+		float roof = float(abs(m-.80)<.012);
+		c = wash_surface(c,pos,roof,distance(cam_pos,pos));
+		if (roof > .5) c = mix(c,summer_lit(vec3(.78,.85,.93)),(1.-alpine_light)*smoothstep(.3,.8,n.y));
 	}
 	ALBEDO = fogged(c,pos);
 }
