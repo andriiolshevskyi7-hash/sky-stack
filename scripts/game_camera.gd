@@ -183,7 +183,7 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	# Orbit the sightline and eye together. Ease the aircraft into the
 	# centre independently, so a fast swipe cannot jerk it across the HD view.
 	if delta > 0.0:
-		_orbit_focus = move_toward(_orbit_focus, smoothstep(0.0, 0.6, look.length()), minf(2.8 * delta, 0.055))
+		_orbit_focus = move_toward(_orbit_focus, smoothstep(0.0, 0.6, look.length()), minf(2.8 * delta, 0.045))
 	if look != Vector2.ZERO or _orbit_focus > 0.0:
 		var orbit := Basis(up_o, look.x)
 		var right := (orbit * (p - jp)).cross(up_o).normalized()
@@ -209,6 +209,7 @@ func _pitch_locked() -> float:
 ## Put the camera right behind the plane at once (mission start, respawn):
 ## no easing in from wherever it was.
 func snap_behind(jet: Node3D) -> void:
+	focus = jet.position
 	_orbit_focus = smoothstep(0.0, 0.6, look.length())
 	_fs = Vector3.ZERO
 	_first = false
@@ -258,6 +259,7 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	if override != null:
 		t_fov = 55.0
 	if _first:
+		focus = jet.position
 		_first = false
 		_pos = t.origin
 		_rot = t.basis.get_rotation_quaternion()
@@ -274,10 +276,17 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	elif _since_switch < transition * 0.85:
 		rate_p = minf(rate_p, 3.2 * tk)
 		rate_r = minf(rate_r, 3.0 * tk)
-	if override == null and mode != Mode.COCKPIT:
+	if override == null and mode == Mode.CHASE and _since_switch >= transition and (look != Vector2.ZERO or _orbit_focus > 0.0):
+		# Free look already smooths both orbit and focus. Interpolating the
+		# eye and rotation separately again would cut across the orbit.
+		_pos = t.origin
+		_rot = t.basis.get_rotation_quaternion()
+	elif override == null and mode != Mode.COCKPIT:
 		# chase: the rig is already smooth; ease only in the plane's frame
 		# (a view change), so the lag never grows with the speed
-		var off := (_pos - jet.position).lerp(t.origin - jet.position, 1.0 - exp(-delta * (rate_p if _since_switch < transition else 60.0)))
+		# Previous eye and previous focus share a physics tick. Subtracting
+		# the new position here adds a speed-dependent jump during free look.
+		var off := (_pos - focus).lerp(t.origin - jet.position, 1.0 - exp(-delta * (rate_p if _since_switch < transition else 60.0)))
 		_pos = jet.position + off
 		_rot = _rot.slerp(t.basis.get_rotation_quaternion(), 1.0 - exp(-delta * (rate_r if _since_switch < transition else 60.0)))
 	else:
