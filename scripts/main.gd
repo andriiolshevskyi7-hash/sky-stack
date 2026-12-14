@@ -548,11 +548,6 @@ var _summer := true
 func _set_season(mission: Dictionary) -> void:
 	_summer = mission.get("season", "summer") != "winter"
 	RenderingServer.global_shader_parameter_set("alpine_light", float(_summer))
-	# (the painted summer: a touch brighter and juicier, colours that sing)
-	env.adjustment_enabled = _summer
-	env.adjustment_brightness = 1.05
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.14
 	if airfield != null:
 		airfield.show_groves(_summer)
 		for parked in airfield.planes:

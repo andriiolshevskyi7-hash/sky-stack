@@ -62,6 +62,7 @@ var water: MeshInstance3D
 var clouds: MultiMeshInstance3D
 ## Painted cumulus towers cut from the painted skies (Valdmark only).
 var painted_clouds: MultiMeshInstance3D
+const PAINTED_CARDS := false
 var tmat: ShaderMaterial
 var _seed := -1
 ## Coastline x (world units): ocean west of it (the map's left side as the
@@ -661,7 +662,9 @@ func _build_painted_clouds() -> void:
 	if painted_clouds != null:
 		painted_clouds.queue_free()
 		painted_clouds = null
-	if not valdmark:
+	# (off: the cut-out cards read as odd floating half-transparent shapes;
+	# the painted sky alone carries the clouds)
+	if not valdmark or not PAINTED_CARDS:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed * 23 + 7
