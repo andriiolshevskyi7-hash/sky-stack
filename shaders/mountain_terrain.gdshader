@@ -513,8 +513,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float rock_lit = smoothstep(0.18, 0.55, sun_face) * 0.75 + sun * 0.25;
 		vec3 shale = mix(vec3(0.26,0.28,0.42),vec3(0.56,0.54,0.57),rock_lit);
 		shale = mix(shale, shale * vec3(0.92,0.98,1.06), smoothstep(1200.0,2600.0,h));
-		shale *= 0.84 + 0.24 * smoothstep(0.25, 0.75, coul);
-		shale += (c_cliff.g - 0.45)*0.16*(0.5+0.5*rock_lit);
+		shale *= 0.92 + 0.1 * smoothstep(0.2, 0.8, coul);
+		shale += (c_cliff.g - 0.45)*0.08*(0.5+0.5*rock_lit);
 		if (dist < 760. && nb.y < .88) {
 			vec2 cut = vec2(w.x + .68*w.z + .42*h, h);
 			float stroke = vnoise(cut / vec2(2.2,8.5)) + .2*flecks;
@@ -574,16 +574,21 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			float ang = vnoise(w.xz / 900.0) * 3.0 + 0.6;
 			vec2 sp = rot2(w.xz, ang);
 			float wash2 = vnoise(w.xz / 150.0) * 0.6 + vnoise(w.xz / 47.0) * 0.4;
-			land *= 0.9 + 0.2 * wash2;
+			land *= 1.0 + (0.2 * wash2 - 0.1) * (1.0 - snow);
 			float big = vnoise(sp / vec2(46.0, 13.0)) * 0.75 + vnoise(sp / vec2(11.0, 4.0)) * 0.25;
 			float small = vnoise(sp / vec2(9.0, 2.6)) * 0.7 + vnoise(w.xz / 2.2) * 0.3;
-			float k_big = (1.0 - smoothstep(5.0, 16.0, pxg)) * (1.0 - snow);
-			float k_small = (1.0 - smoothstep(0.8, 3.2, pxg)) * (1.0 - snow);
-			float dab = max(smoothstep(0.6, 0.72, big) * k_big, smoothstep(0.58, 0.7, small) * k_small);
-			float hollow_dab = max(smoothstep(0.62, 0.5, big) * k_big, smoothstep(0.6, 0.48, small) * k_small) * 0.6;
+			// (on grass and fields only: on steep rock the ground-plane
+			// strokes stretched into streaks down the wall)
+			float turf_k = (1.0 - snow) * (1.0 - bare) * smoothstep(0.8, 0.92, nb.y);
+			float k_big = (1.0 - smoothstep(5.0, 16.0, pxg)) * turf_k;
+			float k_small = (1.0 - smoothstep(0.8, 3.2, pxg)) * turf_k;
+			// (wide, soft ramps: a hard threshold on the noise drew its
+			// contour lines as rings across the fields)
+			float dab = max(smoothstep(0.45, 0.85, big) * k_big, smoothstep(0.45, 0.85, small) * k_small * 0.7);
+			float hollow_dab = max(smoothstep(0.55, 0.2, big) * k_big, smoothstep(0.55, 0.2, small) * k_small * 0.7) * 0.5;
 			vec3 warm_dab = land * vec3(1.14, 1.12, 0.9) + vec3(0.03, 0.03, 0.0);
 			vec3 cool_dab = land * vec3(0.84, 0.95, 1.1);
-			land = mix(land, mix(cool_dab, warm_dab, cel), dab * 0.8);
+			land = mix(land, mix(cool_dab, warm_dab, cel), dab * 0.55);
 			land = mix(land, land * vec3(0.86, 0.93, 1.02), hollow_dab * (1.0 - cel * 0.5));
 		}
 		vec3 shore = mix(vec3(.93,.86,.66),vec3(.34,.58,.22),bank);
