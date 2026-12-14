@@ -24,5 +24,5 @@ void fragment() {
 	if (petal.a<.43) discard;
 	vec3 color = petal.rgb*(.78+.29*tint.y);
 	color *= mix(vec3(1.09,1.04,.98),vec3(.46,.69,.78),smoothstep(.44,.95,UV.y));
-	ALBEDO = fogged(color,world);
+	ALBEDO = fogged(summer_lit(color),world);
 }

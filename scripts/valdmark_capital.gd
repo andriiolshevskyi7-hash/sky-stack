@@ -3,7 +3,9 @@ extends Node3D
 const SITE := Vector2(3200,10240)
 const STONE := Color("76768c")
 const DARK := Color("34334b")
-const SNOW := Color("dce3fb")
+const TRIM := Color("d9c799")
+const TILE := [Color("ad4932"), Color("d8663a"), Color("448383"), Color("874638"), Color("c15734")]
+const TURF := Color("89a842")
 const GOLD := Color("ffbe61")
 const BRICK := Color("9b5750")
 const PLASTER := [Color("c2a087"), Color("a16c60"), Color("838397"), Color("c2b9ae"), Color("8a969d")]
@@ -64,7 +66,7 @@ func _batch(kit: AirfieldKit, limit: float) -> void:
 
 
 func _block(p: Vector3, half: Vector3, colour: Color) -> void:
-	mass.box(p,half,colour,mass.PLAIN,0,SNOW,mass.ROOF)
+	mass.box(p,half,colour,mass.PLAIN,0,TRIM,mass.ROOF)
 
 
 func _house(p: Vector3, w: float, d: float, floors: int, colour: Color, yaw := 0.0) -> void:
@@ -84,7 +86,7 @@ func _house(p: Vector3, w: float, d: float, floors: int, colour: Color, yaw := 0
 	var span := Vector3.RIGHT*(w+2)
 	for side in [-1,1]:
 		var edge := eave + Vector3(0,0,(d+3)*side)
-		mass.quad(edge-span,edge+span,apex+span,apex-span,SNOW,mass.ROOF)
+		mass.quad(edge-span,edge+span,apex+span,apex-span,TILE[houses%TILE.size()],mass.ROOF)
 		var end := eave + Vector3(w*side,0,0)
 		mass.tri(end+Vector3.BACK*d,end-Vector3.BACK*d,end+apex-eave,colour,mass.PLAIN)
 		detail.beam(edge-span,edge+span,0.9,DARK)
@@ -145,25 +147,7 @@ func _chapel() -> void:
 	var peak := Vector3(0,157,-9)
 	mass.tri(peak,Vector3(-29,127,-9),Vector3(29,127,-9),PLASTER[0],mass.PLAIN)
 	for side in [-1,1]:
-		mass.beam(peak,Vector3(31*side,125,-9),2.3,SNOW,mass.ROOF)
-
-
-func _city_fir() -> ArrayMesh:
-	var kit := AirfieldKit.new()
-	for i in 4:
-		var y := 2.0+8*i
-		var r := 12.0-i*2.15
-		for j in 6:
-			var a := Vector3.RIGHT.rotated(Vector3.UP,j*TAU/6+i)*r
-			var b := Vector3.RIGHT.rotated(Vector3.UP,(j+1)*TAU/6+i)*r
-			var peak := Vector3.UP*(y+17)
-			a.y = y
-			b.y = y
-			var c := peak.lerp(a,0.87)
-			var d := peak.lerp(b,0.75)
-			kit.quad(a,b,d,c,Color("495c78"),kit.PLAIN)
-			kit.tri(c,d,peak,SNOW,kit.ROOF)
-	return kit.commit()
+		mass.beam(peak,Vector3(31*side,125,-9),2.3,TRIM,mass.ROOF)
 
 
 func _tower(p: Vector3, h: float, r: float, clock: bool) -> void:
@@ -270,9 +254,9 @@ func _bluff(rim: PackedVector2Array) -> void:
 				Vector3(foot.x,-LIFT+random.randf_range(4,16),foot.y),
 				_ground(foot+outward*12)-Vector3.UP*(LIFT+9)]
 			if not last.is_empty():
-				mass.quad(last[0],last[1],row[1],row[0],SNOW,mass.ROOF)
+				mass.quad(last[0],last[1],row[1],row[0],TURF,mass.PLAIN)
 				mass.quad(last[1],last[2],row[2],row[1],STONE,CLIFF)
-				mass.quad(last[2],last[3],row[3],row[2],SNOW,mass.ROOF)
+				mass.quad(last[2],last[3],row[3],row[2],TURF,mass.PLAIN)
 			last = row
 
 
@@ -283,21 +267,21 @@ func _ramparts() -> void:
 		var a := Vector3(rim[i-1].x,30,rim[i-1].y)
 		var b := Vector3(rim[i].x,30,rim[i].y)
 		var down := Vector3.DOWN*(42+LIFT)
-		mass.tri(a,b,Vector3.UP*30,SNOW,mass.ROOF)
+		mass.tri(a,b,Vector3.UP*30,TURF,mass.PLAIN)
 		mass.quad(a,b,b+down,a+down,STONE,MASONRY)
 		if i == 8:
 			continue
 		var up := Vector3.UP*5
 		mass.beam(a+up,b+up,5,STONE,MASONRY)
-		mass.beam(a+up*2,b+up*2,2,SNOW,mass.ROOF)
+		mass.beam(a+up*2,b+up*2,2,TRIM,mass.ROOF)
 		var count := ceili(a.distance_to(b)/33)
 		for j in count:
 			var p := a.lerp(b,float(j)/count)
 			mass.box(p+down,Vector3(5,22+LIFT/2,6),STONE,MASONRY)
 			_block(p+up*2,Vector3(5,2,6),STONE)
 		if i in [3,5,9,12,15]:
-			mass.cyl(b+down,17,60+LIFT,8,STONE,MASONRY,SNOW,mass.ROOF)
-			mass.cyl(b+Vector3.UP*18,19,3,8,DARK,mass.PLAIN,SNOW,mass.ROOF)
+			mass.cyl(b+down,17,60+LIFT,8,STONE,MASONRY,TRIM,mass.ROOF)
+			mass.cyl(b+Vector3.UP*18,19,3,8,DARK,mass.PLAIN,TRIM,mass.ROOF)
 	# Arch bays in the upper retaining wall.
 	for side in [-1,1]:
 		for j in 6:
@@ -558,8 +542,8 @@ func _groves() -> void:
 				spots.append(centre+Vector3(rng.randf_range(-59,59),0,rng.randf_range(-42,42)))
 	var trees := MultiMesh.new()
 	trees.transform_format = MultiMesh.TRANSFORM_3D
-	trees.use_colors = true
-	trees.mesh = _city_fir()
+	trees.use_custom_data = true
+	trees.mesh = QuadMesh.new()
 	trees.instance_count = spots.size()
 	for i in spots.size():
 		var p := spots[i]
@@ -570,10 +554,14 @@ func _groves() -> void:
 			p.y = world.height(position.x+p.x,position.z+p.z)-position.y
 		var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size)
 		trees.set_instance_transform(i,Transform3D(b,p-Vector3.UP))
-		trees.set_instance_color(i,Color(1,1,1,1))
+		trees.set_instance_custom_data(i,Color(45*size, 0.8 if i%4==0 else 0.2, size*0.78, 1))
 	var grove := MultiMeshInstance3D.new()
 	grove.multimesh = trees
-	grove.material_override = material
+	var canopy := ShaderMaterial.new()
+	canopy.shader = preload("res://shaders/alpine_grove.gdshader")
+	canopy.set_shader_parameter("crowns",load("res://assets/style/alpine_trees.png"))
+	grove.material_override = canopy
+	grove.extra_cull_margin = 55
 	grove.visibility_range_end = 4600
 	grove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(grove)
@@ -627,7 +615,7 @@ func _activity() -> void:
 	var bus := AirfieldKit.new()
 	bus.box(Vector3(0,1.4,0),Vector3(4,2,11),BRICK)
 	bus.box(Vector3(0,5.4,0),Vector3(4,1.8,11),PLASTER[0])
-	bus.box(Vector3(0,9,0),Vector3(4.3,0.5,11.3),SNOW)
+	bus.box(Vector3(0,9,0),Vector3(4.3,0.5,11.3),TRIM)
 	bus.panel(Vector3(0,7,-11),3.5,1.5,DARK,bus.GLASS,PI)
 	for side in [-1,1]:
 		bus.panel(Vector3(2.6*side,3,-11),0.7,0.7,GOLD,bus.LAMP,PI)

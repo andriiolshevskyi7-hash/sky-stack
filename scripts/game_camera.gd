@@ -51,6 +51,7 @@ var shake_mult := 1.0
 ## look_target comes from the controls, look follows it smoothly.
 var look := Vector2.ZERO
 var look_target := Vector2.ZERO
+var _orbit_focus := 0.0
 const LOOK_MAX := Vector2(2.0, 1.2) # ~115 deg to the side: the seat blocks the view further back
 const LOOK_MIN_PITCH := -0.45
 ## Chase free look: how far round the plane (rad), how quickly the view
@@ -175,19 +176,18 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	# (height_deg raises the camera further: the plane sits lower, seen
 	# more from above, and the centre stays on the convergence point)
 	var t := p + (jp + vf * Combat.CONVERGE - p).normalized() * 4000.0
-	if look != Vector2.ZERO:
-		# free look: orbit around the plane
-		var off := p - jp
-		off = Basis(up_o, look.x) * off
-		var right := off.cross(up_o).normalized()
+	# Orbit the sightline and eye together. Ease the aircraft into the
+	# centre independently, so a fast swipe cannot jerk it across the HD view.
+	if delta > 0.0:
+		_orbit_focus = move_toward(_orbit_focus, smoothstep(0.0, 0.6, look.length()), minf(2.8 * delta, 0.055))
+	if look != Vector2.ZERO or _orbit_focus > 0.0:
+		var orbit := Basis(up_o, look.x)
+		var right := (orbit * (p - jp)).cross(up_o).normalized()
 		if right.length_squared() > 0.5:
-			off = Basis(right, clampf(-look.y, -0.9, 1.1)) * off
-		p = jp + off
-		# turn the gaze from far ahead onto the plane by the angle (sliding
-		# the point along the line jerked the view as it neared the camera)
-		var d_far := (t - p).normalized()
-		var d_jet := (jp - p).normalized()
-		t = p + d_far.slerp(d_jet, smoothstep(0.0, 0.6, look.length())) * 4000.0
+			orbit = Basis(right, clampf(-look.y, -0.9, 1.1)) * orbit
+		var forward := orbit * (t - p).normalized()
+		p = jp + orbit * (p - jp)
+		t = p + forward.slerp((jp - p).normalized(), _orbit_focus) * 4000.0
 	# never under the ground (or the sea)
 	var gy := 0.0
 	if Jet.ground != null:
@@ -205,6 +205,7 @@ func _pitch_locked() -> float:
 ## Put the camera right behind the plane at once (mission start, respawn):
 ## no easing in from wherever it was.
 func snap_behind(jet: Node3D) -> void:
+	_orbit_focus = smoothstep(0.0, 0.6, look.length())
 	_fs = Vector3.ZERO
 	_first = false
 	_since_switch = transition

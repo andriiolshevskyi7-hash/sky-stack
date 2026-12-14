@@ -76,7 +76,6 @@ static func _palette_mat(k: String, team: int = -1) -> ShaderMaterial:
 		for c: Color in pal:
 			pv.append(Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("pal", pv)
-		m.set_shader_parameter("valdmark_paint", team == 0)
 		_mats[key] = m
 	return _mats[key]
 

@@ -16,9 +16,9 @@ void fragment() {
 	float b = steps3(max(dot(n, light_dir()), 0.0)*light_strength()+0.1);
 	vec3 col = COLOR.rgb * (0.54 + 0.19*b) * vec3(0.91,0.94,1.08);
 	if (COLOR.a > 0.45 && COLOR.a < 0.65) {
-		col = mix(palc(P_LAMP),vec3(1.0,0.75,0.41),0.52);
+		col = mix(vec3(.13,.33,.41),vec3(1.,.75,.41),1.-smoothstep(.05,.35,sun_dir.y));
 	} else if (COLOR.r > 0.82 || COLOR.a > 0.77 && COLOR.a < 0.85) {
-		col = tone(P_SNOW, 1.35 + b*0.78);
+		col = summer_lit(mix(vec3(.37,.40,.47),vec3(.95,.83,.62),.19+.35*b));
 	} else if (COLOR.a > 0.70 && COLOR.a < 0.76) {
 		// Dark road and runway, lighter packed snow alongside the tyre marks.
 		float x = pos.x + 6400.0;
@@ -38,5 +38,6 @@ void fragment() {
 		col *= 1.0 - 0.29*seam*(1.0-smoothstep(1.0,6.0,px));
 		col *= 0.9 + 0.18*fract(dot(vec2(floor(u),row),vec2(0.37,0.73)));
 	}
+	if (COLOR.a < .45) col = summer_lit(col*vec3(1.29,1.15,.96));
 	ALBEDO = fogged_q(mist(day_tint(col),pos),pos,FOG_STEPS);
 }

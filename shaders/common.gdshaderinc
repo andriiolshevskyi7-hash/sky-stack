@@ -37,6 +37,19 @@ global uniform sampler2D sky_lut : filter_linear, repeat_disable;
 global uniform sampler2D water_nrm : filter_linear_mipmap, repeat_enable;
 global uniform float cloud_thick;
 
+// Summer paint uses daylight colours. Preserve cool moonlight, amber
+// grazing light and muted overcast independently of the season.
+float clear_day() {
+	return smoothstep(0.10,0.36,sun_dir.y)*(1.0-overcast);
+}
+
+vec3 summer_lit(vec3 color) {
+	float dusk = 1.0-smoothstep(0.02,0.36,sun_dir.y);
+	vec3 warm = mix(vec3(1.),vec3(1.0,.72,.59),dusk*(1.-overcast));
+	vec3 cloud = mix(color,vec3(dot(color,vec3(.30,.59,.11))),.28*overcast);
+	return cloud * mix(warm*(1.-.24*overcast),vec3(.14,.22,.40),night);
+}
+
 const vec3 SHADOW_TINT = vec3(0.42, 0.55, 0.88);
 
 
@@ -128,8 +141,8 @@ vec3 fogged_qd(vec3 col, vec3 w, float q, float d) {
 	vec2 vf = normalize(v.xz + vec2(1e-5));
 	float sunw = pow(max(dot(vf, sf), 0.0), 6.0) * (1.0 - clamp(-v.y * 2.0, 0.0, 1.0));
 	fc = mix(fc, fog_sun, sunw * 0.8);
-	fc = mix(fc, vec3(0.44,0.83,0.99), harbour_summer);
-	fc = mix(fc, vec3(0.52,0.77,0.82), alpine_light);
+	vec3 summer_fog = mix(vec3(.52,.77,.82),vec3(.44,.83,.99),harbour_summer);
+	fc = mix(fc, summer_fog, alpine_light*clear_day());
 	a = clamp(a, 0.0, 0.97);
 	float a_s = a;
 	if (q > 0.0) a = floor(a * q + 0.5) / q;

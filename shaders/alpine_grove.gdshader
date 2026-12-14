@@ -16,7 +16,7 @@ void vertex() {
 	world = base + (right * VERTEX.x + up*VERTEX.y + vec3(0.0,0.46,0.0))*size;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world,1.0);
 	variety = INSTANCE_CUSTOM.yz;
-	if (forest_height > 0.0) variety = vec2(0.8,INSTANCE_CUSTOM.x);
+	if (forest_height > 0.0) variety = vec2(mix(0.8,0.2,step(0.69,INSTANCE_CUSTOM.x)*(1.-smoothstep(350.,720.,base.y))),INSTANCE_CUSTOM.x);
 }
 
 void fragment() {
@@ -24,5 +24,5 @@ void fragment() {
 	uv.x = variety.x < 0.5 ? uv.x*0.53 : 0.56 + uv.x*0.43;
 	vec4 leaves = texture(crowns,uv);
 	if (leaves.a < 0.45) discard;
-	ALBEDO = fogged(leaves.rgb * (0.63+0.49*variety.y),world);
+	ALBEDO = fogged(summer_lit(leaves.rgb * (0.63+0.49*variety.y)),world);
 }

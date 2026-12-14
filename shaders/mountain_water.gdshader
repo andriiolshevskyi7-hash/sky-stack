@@ -86,75 +86,79 @@ void fragment() {
 	// shore ice: snowy shelves along the banks, broken floes drifting in
 	// the open channel, cracks in the ice
 	float px = length(fwidth(wpos.xz));
-	// ice from the banks in towards an open channel down the middle
-	vec2 AX = vec2(-0.5667, -0.8239);
-	float va = dot(wpos.xz, AX);
-	float dc = abs(-wpos.x * AX.y + wpos.z * AX.x - (1500.0 * sin(va / 3400.0) + 600.0 * sin(va / 1150.0 + 1.0)));
-	float rw = 150.0 + 80.0 * sin(va / 1700.0);
-	float open_w = rw * (0.22 + 0.16 * sin(va / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
-	if (has_feat) {
-		vec4 fm = texture(feat, wpos.xz / size + 0.5);
-		dc = fm.r * 2550.0;
-		rw = max(fm.g * 1020.0, 1.0);
-		// open water: a channel down the middle, as wide as `b` says
-		open_w = rw * fm.b * (0.55 + 0.25 * sin(dot(wpos.xz, vec2(0.7, 0.7)) / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
-	}
-	float ice = step(open_w, dc) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth)); // river ice only (shallow bed, not the sea)
-	// (the feature map: how far from the open lead to the solid ice, 0..1,
-	// its edge wandering - no oval)
-	float fl_t = 1.0;
-	if (has_feat) {
-		float ow = max(open_w, rw * 0.32) * (0.55 + 0.9 * vn2(wpos.xz / 650.0));
-		fl_t = smoothstep(0.1, 2.6, dc / max(ow, 1.0));
-		// more open patches along the whole river (not one oval), and the
-		// solid ice breaking up into packed floes at its edge
-		float pol = smoothstep(0.58, 0.82, vn2(wpos.xz / 760.0 + 11.0)) * step(dc, rw * 1.3);
-		fl_t = min(fl_t, 1.0 - 0.9 * pol);
-		fl_t = min(fl_t, 0.97 + step(0.45, vn2(wpos.xz / 260.0 + 3.0)));
-		ice = step(0.999, fl_t) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth));
-	}
-	ice = max(ice, 1.0 - smoothstep(4.0, 7.0, depth)); // a rim of shore ice
-	float in_river = step(dc, rw * 2.2);
-	// (no square floes on the open water: they read as light squares by
-	// the bridges)
-	vec3 ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), step(0.5, hash12(floor(wpos.xz / 7.0))));
-	if (has_feat) {
-		float calm = 1.0 - smoothstep(900.0, 1500.0, min(distance(wpos.xz, ice_fields.xy), distance(wpos.xz, ice_fields.zw)));
-		// (the texture's average: its lowest mip)
-		vec3 t = texture(tex_ice, wpos.xz / ICE_TILE).rgb;
-		vec3 tm = textureLod(tex_ice, vec2(0.5), 7.0).rgb;
-		ice_col = mix(t, mix(tm, t, 0.3), calm) * vec3(0.9, 0.93, 0.97); // greyer than the snow, so it reads from far off
-		ice = mix(ice, step(dc, rw * 1.7), calm); // solid, no open channel or floes
-	} else {
-		float crack = step(abs(fract((wpos.x + wpos.z * 0.6) / 31.0) - 0.5), 0.03) * step(0.6, hash12(floor(wpos.xz / 31.0)));
-		ice_col *= 1.0 - crack * 0.25 * step(px, 6.0);
-	}
-	// the ice in the palette's tones (flat: the half-lit to lit step), the
-	// texture's detail up and down the ramp
-	// broken floes (zone_04): from the solid ice at the banks to the open
-	// water, the floes ever smaller and fewer, the dark leads between them
-	// ever wider - not one oval of floes; big and small floes mixed; once
-	// a floe gets under ~2 pixels, the water's average with them
-	if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0 && fl_t < 1.0) {
-		float k = fl_t; // 0 open water .. 1 solid ice
-		// Fixed world-space cells keep floes compact far from the origin.
-		float cb = 78.0;
-		float cs = 26.0;
-		vec2 wp = wpos.xz + 23.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0));
-		wp += 3.0 * (vn2(floor(wpos.xz / 2.0) / 5.0) - 0.5);
-		vec2 fb = floes(wp, cb, mix(0.59, 0.98, k), mix(0.11, 0.02, k));
-		vec2 fs = floes(wp + 37.0, cs, mix(0.5, 0.85, k), mix(0.22, 0.06, k));
-		// (each size faded to its own average once under ~2 pixels: the
-		// big floes still read from high up)
-		float far_b = smoothstep(cb * 0.12, cb * 0.38, px);
-		float far_s = smoothstep(cs * 0.12, cs * 0.3, px);
-		float on_b = mix(fb.x, mix(0.3, 0.8, k), far_b);
-		float on_s = mix(fs.x, mix(0.2, 0.6, k), far_s);
-		float on = max(on_b, on_s * (1.0 - on_b));
-		vec2 fl = on_b > 0.5 ? fb : fs;
-		float far_f = fb.x > 0.5 ? far_b : far_s;
-		ice = max(ice, on);
-		ice_col = mix(ice_col, vec3(0.8 + 0.18 * mix(fl.y, 0.5, far_f)), on);
+	float ice = 0.;
+	vec3 ice_col = vec3(0.);
+	if (alpine_light < .5) {
+		// ice from the banks in towards an open channel down the middle
+		vec2 AX = vec2(-0.5667, -0.8239);
+		float va = dot(wpos.xz, AX);
+		float dc = abs(-wpos.x * AX.y + wpos.z * AX.x - (1500.0 * sin(va / 3400.0) + 600.0 * sin(va / 1150.0 + 1.0)));
+		float rw = 150.0 + 80.0 * sin(va / 1700.0);
+		float open_w = rw * (0.22 + 0.16 * sin(va / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
+		if (has_feat) {
+			vec4 fm = texture(feat, wpos.xz / size + 0.5);
+			dc = fm.r * 2550.0;
+			rw = max(fm.g * 1020.0, 1.0);
+			// open water: a channel down the middle, as wide as `b` says
+			open_w = rw * fm.b * (0.55 + 0.25 * sin(dot(wpos.xz, vec2(0.7, 0.7)) / 530.0) + 0.1 * hash12(floor(wpos.xz / 40.0)));
+		}
+		ice = step(open_w, dc) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth)); // river ice only (shallow bed, not the sea)
+		// (the feature map: how far from the open lead to the solid ice, 0..1,
+		// its edge wandering - no oval)
+		float fl_t = 1.0;
+		if (has_feat) {
+			float ow = max(open_w, rw * 0.32) * (0.55 + 0.9 * vn2(wpos.xz / 650.0));
+			fl_t = smoothstep(0.1, 2.6, dc / max(ow, 1.0));
+			// more open patches along the whole river (not one oval), and the
+			// solid ice breaking up into packed floes at its edge
+			float pol = smoothstep(0.58, 0.82, vn2(wpos.xz / 760.0 + 11.0)) * step(dc, rw * 1.3);
+			fl_t = min(fl_t, 1.0 - 0.9 * pol);
+			fl_t = min(fl_t, 0.97 + step(0.45, vn2(wpos.xz / 260.0 + 3.0)));
+			ice = step(0.999, fl_t) * step(dc, rw * 1.7) * (1.0 - smoothstep(22.0, 40.0, depth));
+		}
+		ice = max(ice, 1.0 - smoothstep(4.0, 7.0, depth)); // a rim of shore ice
+		float in_river = step(dc, rw * 2.2);
+		// (no square floes on the open water: they read as light squares by
+		// the bridges)
+		ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), step(0.5, hash12(floor(wpos.xz / 7.0))));
+		if (has_feat) {
+			float calm = 1.0 - smoothstep(900.0, 1500.0, min(distance(wpos.xz, ice_fields.xy), distance(wpos.xz, ice_fields.zw)));
+			// (the texture's average: its lowest mip)
+			vec3 t = texture(tex_ice, wpos.xz / ICE_TILE).rgb;
+			vec3 tm = textureLod(tex_ice, vec2(0.5), 7.0).rgb;
+			ice_col = mix(t, mix(tm, t, 0.3), calm) * vec3(0.9, 0.93, 0.97); // greyer than the snow, so it reads from far off
+			ice = mix(ice, step(dc, rw * 1.7), calm); // solid, no open channel or floes
+		} else {
+			float crack = step(abs(fract((wpos.x + wpos.z * 0.6) / 31.0) - 0.5), 0.03) * step(0.6, hash12(floor(wpos.xz / 31.0)));
+			ice_col *= 1.0 - crack * 0.25 * step(px, 6.0);
+		}
+		// the ice in the palette's tones (flat: the half-lit to lit step), the
+		// texture's detail up and down the ramp
+		// broken floes (zone_04): from the solid ice at the banks to the open
+		// water, the floes ever smaller and fewer, the dark leads between them
+		// ever wider - not one oval of floes; big and small floes mixed; once
+		// a floe gets under ~2 pixels, the water's average with them
+		if (has_feat && ice < 0.5 && dc < rw * 1.7 && depth < 70.0 && fl_t < 1.0) {
+			float k = fl_t; // 0 open water .. 1 solid ice
+			// Fixed world-space cells keep floes compact far from the origin.
+			float cb = 78.0;
+			float cs = 26.0;
+			vec2 wp = wpos.xz + 23.0 * vec2(sin(wpos.z / 170.0), cos(wpos.x / 210.0));
+			wp += 3.0 * (vn2(floor(wpos.xz / 2.0) / 5.0) - 0.5);
+			vec2 fb = floes(wp, cb, mix(0.59, 0.98, k), mix(0.11, 0.02, k));
+			vec2 fs = floes(wp + 37.0, cs, mix(0.5, 0.85, k), mix(0.22, 0.06, k));
+			// (each size faded to its own average once under ~2 pixels: the
+			// big floes still read from high up)
+			float far_b = smoothstep(cb * 0.12, cb * 0.38, px);
+			float far_s = smoothstep(cs * 0.12, cs * 0.3, px);
+			float on_b = mix(fb.x, mix(0.3, 0.8, k), far_b);
+			float on_s = mix(fs.x, mix(0.2, 0.6, k), far_s);
+			float on = max(on_b, on_s * (1.0 - on_b));
+			vec2 fl = on_b > 0.5 ? fb : fs;
+			float far_f = fb.x > 0.5 ? far_b : far_s;
+			ice = max(ice, on);
+			ice_col = mix(ice_col, vec3(0.8 + 0.18 * mix(fl.y, 0.5, far_f)), on);
+		}
 	}
 	// Broken ice at the edges of the liman. Leave the berths clear.
 	vec2 port = wpos.xz - vec2(-10240.0, 5120.0);
@@ -174,14 +178,16 @@ void fragment() {
 			float width = 16.0 - max(0.0, -z - 66.0) * 0.29 - max(0.0, z - 58.0) * 0.34;
 			nearest = min(nearest, max(x - width, abs(z) - 100.0));
 		}
-		float margin = max(smoothstep(205.0, 446.0, port.y), 1.0 - smoothstep(-282.0, -105.0, port.x));
-		margin *= smoothstep(8.0, 54.0, nearest);
-		vec2 broken = port + vec2(3.0, 4.0) * vn2(floor(port) / 8.0);
-		vec2 pack = floes(broken, 42.0, margin * 0.96, 0.09);
-		float chips = floes(broken + 7.0, 13.0, margin * 0.56, 0.15).x;
-		pack.x = max(pack.x, chips * (1.0 - smoothstep(2.0, 6.0, px)));
-		frost = pack.x * bay * smoothstep(0.13, 0.56, margin) * (1.0 - smoothstep(7.0, 23.0, px));
-		ice = max(ice, frost);
+		if (alpine_light < .5) {
+			float margin = max(smoothstep(205.0, 446.0, port.y), 1.0 - smoothstep(-282.0, -105.0, port.x));
+			margin *= smoothstep(8.0, 54.0, nearest);
+			vec2 broken = port + vec2(3.0, 4.0) * vn2(floor(port) / 8.0);
+			vec2 pack = floes(broken, 42.0, margin * 0.96, 0.09);
+			float chips = floes(broken + 7.0, 13.0, margin * 0.56, 0.15).x;
+			pack.x = max(pack.x, chips * (1.0 - smoothstep(2.0, 6.0, px)));
+			frost = pack.x * bay * smoothstep(0.13, 0.56, margin) * (1.0 - smoothstep(7.0, 23.0, px));
+			ice = max(ice, frost);
+		}
 		c = mix(c, vec3(0.16, 0.22, 0.34), 0.54 * bay * (1.0 - night));
 		float chop = vn2(port / vec2(2.4, 1.0) + vec2(TIME * 0.45, 0.0));
 		float reef = length(port - vec2(124.0, -425.0));
@@ -229,8 +235,8 @@ void fragment() {
 		vec3 channel = mix(vec3(0.16,0.226,0.35), vec3(0.34,0.41,0.61),haze_band);
 		c = mix(c, channel, bay * (1.0-night) * (0.4 + overcast * 0.24));
 	}
-	c = mix(c, lit_ice, ice);
-	if (harbour_summer > 0.0) {
+	c = mix(c, lit_ice, ice*(1.-alpine_light));
+	if (alpine_light > 0.0) {
 		float shoal = 1.0 - smoothstep(1.0, 32.0, depth);
 		shoal *= 0.28 + 0.72 * vn2(port / 120.0);
 		float surf = vn2(port / vec2(12.0, 3.2) + TIME*vec2(0.13,0.25));
@@ -241,8 +247,14 @@ void fragment() {
 		sea_col = mix(sea_col, vec3(0.85,1.0,0.97), foam);
 		sea_col *= 1.0 - 0.55 * hull_shadow;
 		sea_col += vec3(0.56,0.68,0.69) * reef_foam;
-		c = mix(c, sea_col, harbour_summer);
-		ice *= 1.0 - harbour_summer;
+		// The Siver is greener and more sheltered than the open sea.
+		float inland = (1.-smoothstep(2600.,4300.,abs(wpos.z)))*smoothstep(-5300.,-2200.,wpos.x);
+		vec3 river = mix(vec3(.09,.36,.49),vec3(.20,.67,.57),shoal);
+		river += (floor(surf*5.)-2.)*vec3(.014,.025,.02);
+		river = mix(river,vec3(.70,.84,.68),foam*.39);
+		sea_col = mix(sea_col,river,inland);
+		c = mix(c,summer_lit(sea_col),alpine_light*(.38+.62*clear_day()));
+		ice *= 1.0 - alpine_light;
 	}
 	// the haze by the depth along the view (its steps in straight bands
 	// across the water, as a painted sea: the screen's tone steps, post
@@ -268,7 +280,7 @@ void fragment() {
 		float crest = step(0.71 + harbour_summer * 0.095, ripple * 0.72 + fleck * 0.28);
 		float soft = (floor(5.0 * ripple) - 2.0) * 0.016;
 		c += bay * (1.0 - ice) * (soft + crest * (0.103 + step(0.78, fleck)*0.12)) * vec3(0.76, 0.93, 1.0);
-		c += harbour_summer * crest * vec3(0.95,0.84,0.58) * smoothstep(0.63,0.92,fleck);
+		c += alpine_light * clear_day() * crest * vec3(0.95,0.84,0.58) * smoothstep(0.63,0.92,fleck);
 		float dusk = max(night, 1.0 - smoothstep(0.1, 0.32, sun_dir.y));
 		// Glints stretch along the sightline to the beacon and quay lamps.
 		vec2 ray = normalize(dv.xz + vec2(0.001));

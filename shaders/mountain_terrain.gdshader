@@ -475,7 +475,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		col = mix(col, slate, river_face * (1.0 - smoothstep(2.0, 6.0, pxg)));
 	}
 	// Broad cel-lit meadows and sandstone shelves below the snow line.
-	float summer = harbour_summer * (1.0 - smoothstep(680.0, 1150.0, h));
+	float summer = alpine_light * (1.-smoothstep(2200.,4400.,length(harbour))) * (1.0 - smoothstep(680.0, 1150.0, h));
 	if (summer > 0.0) {
 		float field = vnoise(w.xz / 157.0) + 0.34 * vnoise(w.xz / 34.0);
 		vec3 grass = ramp(b, vec3(0.065,0.32,0.36), vec3(0.20,0.52,0.25), vec3(0.47,0.76,0.20), vec3(1.0));
@@ -516,7 +516,24 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		vec3 ice = mix(vec3(0.31,0.48,0.65),vec3(1.0,0.965,0.85),clamp(0.23+facet+0.38*(coul-0.5)+0.29*(wash-0.7),0.0,1.0));
 		land = mix(land,ice,snow);
 		land = mix(land,vec3(0.27,0.54,0.63),0.32*smoothstep(400.0,2600.0,dist));
-		col = mix(col,land,alpine_light);
+		// Irregular hay fields between the foothills and the Siver.
+		float plain = (1.-smoothstep(150.,380.,h))*smoothstep(.955,.996,nb.y);
+		if (plain > 0.) {
+			vec2 farm = mat2(vec2(.96,.28),vec2(-.28,.96))*w.xz;
+			vec2 block = (farm+42.*wash)/vec2(580.,310.);
+			block.x += floor(block.y)*.41;
+			float crop = hash12(floor(block));
+			vec2 bounds = abs(fract(block)-.5);
+			float hedge = smoothstep(.478,.5,max(bounds.x,bounds.y));
+			vec3 grain = mix(vec3(.32,.54,.19),vec3(.92,.76,.32),crop);
+			grain *= .75+.27*sun+.13*(wash-.65);
+			grain *= 1.-.36*hedge;
+			land = mix(land,grain,plain*.76*smoothstep(.15,.43,crop));
+		}
+		vec3 shore = mix(vec3(.89,.80,.57),vec3(.32,.49,.21),bank);
+		land = mix(shore,land,smoothstep(60.,70.,h+wash*2.));
+		land = mix(land,col,summer*.76);
+		col = mix(col,summer_lit(land),alpine_light);
 	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
@@ -539,7 +556,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
 		fc = mix(fc, vec3(0.05,0.39,0.25) * (0.55 + fl + 0.21*b), summer);
-		fc = mix(fc,vec3(0.055,0.24,0.21)*(0.71+fl+0.13*b),alpine_light);
+		fc = mix(fc,summer_lit(vec3(0.055,0.24,0.21)*(0.71+fl+0.13*b)),alpine_light);
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
 	// Wheel ruts in packed snow. Use the actual crossing axes.
@@ -560,7 +577,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	vec3 vd = normalize(cam_pos - w);
 	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, dot(n0, vd))));
 	float coast_mix = 1.0 - smoothstep(2200.0, 4400.0, length(harbour));
-	if (coast_mix > 0.0) {
+	if (coast_mix > 0.0 && alpine_light < 0.5) {
 		// The dark rock outcrops and lavender snowfields use discrete
 		// tones so the crest remains legible from across the liman.
 		float rock_value = dot(c_rocks,vec3(0.3,0.58,0.12));

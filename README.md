@@ -40,7 +40,12 @@ Every flight and camera number (roll rate, inertia, curve, levelling, camera
 distance and height, the plane's brightness) is in `config/flight_tuning.cfg`
 with comments in Ukrainian.
 
-**Free flight** (main menu, a temporary tuning mode): the winter mountains,
+**Valdmark** uses the painted summer landscape across all 64 × 64 km in
+the menu, campaign, free camera and free flight. The river stays open and
+snow remains on the high peaks. The 720p target respects device quality
+limits and manual pixel overrides. Missions retain their own aircraft and HUD.
+
+**Free flight** (main menu, a temporary tuning mode): the red touring plane,
 no mission; the *Physics* button opens live sliders for all of those numbers
 (changes act at once), the steering mode switch, a pause switch and target
 bots; a data box shows speed, height, bank, G and turn rate. *Save as my
@@ -51,18 +56,14 @@ read over the shipped file at every start); leaving without it restores them.
 **Alpine Airfield** (debug builds). Hold the title and select *Alpine
 Airfield* for a flight over the runway or *Free Camera* for the painted
 valley panorama. *Swallow Hangar* opens a close-up with the controls
-hidden (tap to restore them). Alpine flights start with a compact display.
+hidden (tap to restore them). Alpine and harbour flights start with a compact display.
 Use Pause → Physics to open the full instruments and tuning panel.
 The flight and panorama commands are `godot -- --free=alpine` and
-`godot -- --freecam=62,84 --fchide`. This daylight study is active only in
-free flight and free camera, fading out 2.7–4.6 km from the airfield.
+`godot -- --freecam=62,84 --fchide`.
 
-**Summer Harbour study** (debug builds). Hold the title and select
+**Summer Harbour** (debug builds). Hold the title and select
 *Summer Harbour* to fly over the port, or run `godot --path . -- --free=harbour`.
 For a still view, use Free Camera → Points → Cold Harbour in daylight.
-The painted sky, summer colours and higher resolution fade or switch back
-to the winter settings as you leave the bay. Night and overcast keep the
-winter look. The higher resolution respects the graphics quality cap.
 
 ## Download & install the APK (from GitHub Actions)
 

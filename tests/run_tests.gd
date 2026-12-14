@@ -275,6 +275,7 @@ func test_campaign_run(main: Node) -> void:
 	await get_tree().process_frame
 	var cr: CampaignRun = main.campaign
 	check(main.state == main.State.PLAY and main.match_rules.mode == Match.CAMPAIGN and cr.active, "mission 4 starts")
+	check(main._summer and main.mountains.forest.painted and main.pv.style_h == 720, "campaign uses painted Valdmark")
 	check(cr.objs.size() == 1 and int(cr.objs[0]["need"]) >= 4, "its objective: the enemy convoy (%d vehicles)" % (int(cr.objs[0]["need"]) if not cr.objs.is_empty() else 0))
 	var allies := 0
 	for j: Jet in main.fleet.planes:
@@ -1019,7 +1020,7 @@ func test_free_cam(main: Node) -> void:
 	check(main.menu.title == "DEV_TITLE", "holding the title opens the hidden developer menu (debug build)")
 	check(await _tap_menu(main, "DEV_ALPINE"), "developer menu starts the alpine approach")
 	await _frames(8)
-	check(main.jet.alive and main._free_flight and main._alpine_weight == 1.0, "alpine approach starts in daylight")
+	check(main.jet.alive and main._free_flight and main._summer, "alpine approach starts in daylight")
 	check(main.airfield._groves.visible and main.pv.style_h == 720, "airfield loads the painted trees and HD view")
 	check(main.airfield.plane.summer_gear.visible and not main.airfield.plane.parts[0].visible, "rounded summer plane replaces parked voxels")
 	check(main.physics_ui.compact() and main.physics_ui.blocked().is_empty(), "scenic flight leaves the view clear")
@@ -1029,8 +1030,8 @@ func test_free_cam(main: Node) -> void:
 	check(main.physics_ui.open and not main.physics_ui.compact(), "tuning restores the detailed instruments")
 	main._to_title()
 	await _frames(3)
-	check(main._alpine_weight == 0.0 and not main.airfield._groves.visible, "title returns to winter")
-	check(main.airfield.plane.winter_gear.visible and main.airfield.plane.parts[0].visible, "winter restores the original plane")
+	check(main._summer and main.airfield._groves.visible, "title keeps the summer field")
+	check(main.airfield.plane.summer_gear.visible and not main.airfield.plane.parts[0].visible, "title shows the touring plane")
 	main._open_dev_menu()
 	await _frames(3)
 	check(await _tap_menu(main, "DEV_HANGAR"), "developer menu opens the hangar view")
@@ -1090,7 +1091,12 @@ func test_free_cam(main: Node) -> void:
 		var swapped := br.is_ruined(1) and not br.is_ruined(0)
 		br.set_ruined(1, false)
 		check(swapped and not br.is_ruined(1), "a bridge swaps to its ruined model and back (missions 5-6)")
-	check(main._alpine_weight == 1.0 and fc.yaw > PI/2, "free camera frames the alpine runway and summit")
+	for grid in [Vector2(12,86),Vector2(88,15),Vector2(65,52)]:
+		fc.teleport(grid)
+		await _frames(3)
+		check(main._summer and main.mountains.forest.painted and main.pv.style_h == 720, "summer across Valdmark at %s" % grid)
+	fc.teleport(Vector2(62,84))
+	check(main._summer and fc.yaw > PI/2, "free camera frames the alpine runway and summit")
 	# the joystick pushed up flies north, level
 	fc.yaw = 0.0
 	var p0 := fc.pos
@@ -1152,11 +1158,11 @@ func test_free_cam(main: Node) -> void:
 	check(main._harbour_weight == 1.0 and main.pv.style_h == 720, "daylight harbour uses the summer sky and HD target")
 	main.daynight.t = 0.02
 	await _frames(3)
-	check(main._harbour_weight == 0.0 and main.pv.style_h == 450, "night restores the winter harbour")
+	check(main._summer and main._harbour_weight == 1.0 and main.pv.style_h == 720, "harbour keeps summer and HD at night")
 	fc._apply_time()
 	fc.teleport(Vector2(40, 12))
 	await _frames(3)
-	check(main._harbour_weight == 0.0 and main.pv.style_h == 450, "daylight outside the harbour retains the winter palette")
+	check(main._summer and main._harbour_weight == 0.0 and main.pv.style_h == 720, "summer continues across the northern coast")
 	check(absf(fc.pos.y - fc.ground_y() - 300.0) < 0.1 and fc.yaw > 0.0, "POINTS: coastal approach to the Citadel")
 	fc.teleport(Vector2(62, 21))
 	check(absf(fc.pos.y - fc.ground_y() - 390.0) < 0.1 and fc.pitch < 0.0, "POINTS: approach to the winding pass")

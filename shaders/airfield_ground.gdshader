@@ -95,7 +95,7 @@ void fragment() {
 			shadow = max(shadow,1.-smoothstep(.4,2.4,contact));
 		}
 		paint *= mix(vec3(1.),vec3(.44,.55,.72),shadow);
-		col = mix(col,paint+j*0.18,alpine_light);
+		col = mix(col,summer_lit(paint+j*0.18),alpine_light);
 	}
 	ALBEDO = fogged(col, wpos);
 }

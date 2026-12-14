@@ -51,5 +51,5 @@ void fragment() {
 	float glint = dot(n,normalize(eye+normalize(vec3(.52,.82,.22))));
 	col += vec3(.46,.41,.29)*smoothstep(.978,.991,glint);
 	if (dot(n,eye)<.17) col = mix(ink,col,.36);
-	ALBEDO = fogged(col,world);
+	ALBEDO = fogged(summer_lit(col),world);
 }

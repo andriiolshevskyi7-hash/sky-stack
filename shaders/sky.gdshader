@@ -245,16 +245,27 @@ void sky() {
 			float m = dot(d, normalize(moon_dir));
 			if (m > 0.9988) c = mix(c, vec3(0.9, 0.92, 1.0), dark);
 		}
-		if (alpine_light > 0.0) {
+		float day = smoothstep(.10,.36,sd.y);
+		if (alpine_light > 0.0 && night < 1.) {
 			float bearing = atan(d.x, -d.z + 0.00001);
 			float u = 0.92 * fract(0.39 - bearing / PI);
 			float v = clamp(1.0 - d.y * 1.32, 0.0, 1.0);
 			vec3 towers = texture(alpine_sky, vec2(u, v)).rgb;
 			if (u < 0.08) towers = mix(texture(alpine_sky, vec2(u+0.92,v)).rgb, towers, smoothstep(0.0,0.08,u));
 			towers = mix(vec3(0.07,0.35,0.50), towers, smoothstep(0.0,0.10,v));
-			c = mix(c, towers, alpine_light);
+			if (harbour_summer > 0.) towers = mix(towers,coastal_sky(d),harbour_summer);
+			// Carry the painted cloud silhouettes into the evening. Warm
+			// highlights face the moving sun, with violet in the shadows.
+			float glow = pow(max(dot(d,sd),0.),4.);
+			float rim = smoothstep(.5,.96,towers.r);
+			vec3 dusk = mix(vec3(.26,.26,.45),vec3(.87,.41,.32),towers.r);
+			dusk += rim*vec3(.30,.29,.12)+glow*vec3(.36,.21,.08);
+			vec3 bank = mix(dusk,towers,day);
+			float silver = dot(towers,vec3(.30,.55,.15));
+			bank = mix(bank,vec3(.47,.54,.67)*silver+.14,overcast);
+			float strength = mix(.62,1.,day)*(1.-night)*(1.-.52*overcast);
+			c = mix(c,bank,strength*(1.-smoothstep(.998,.9998,dot(d,sd))*(1.-day)));
 		}
-		if (harbour_summer > 0.0) c = mix(c, coastal_sky(d), harbour_summer);
 		COLOR = mask_sky ? vec3(1.0, 0.0, 1.0) : c;
 	} else {
 	vec3 sun_i = vec3(1.0) * sun_amount;

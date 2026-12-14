@@ -261,7 +261,7 @@ void fragment() {
 		col = vec3(0.52,0.56,0.69) * (0.82 + grit * 0.24 - track * 0.29 + bank * 0.52);
 		col *= 1.0 - 0.76 * night;
 	}
-	if (port_lights && harbour_summer > 0.0) {
+	if (port_lights && alpine_light > 0.0) {
 		vec3 paint = base * vec3(1.32,1.19,1.02);
 		if (n.y > 0.45 && wpos.y > 84.0 && m < 0.95) paint = vec3(0.91,0.27,0.13);
 		if (m > 0.45 && m < 0.65) paint = vec3(0.10,0.42,0.61);
@@ -277,9 +277,9 @@ void fragment() {
 		}
 		if (m < 0.075 && dr.a > 0.75) paint *= dr.rgb;
 		vec3 cel = paint * mix(vec3(0.46,0.63,0.80),vec3(1.1,1.06,0.95),b*0.5);
-		col = mix(col, cel, harbour_summer * 0.86);
+		col = mix(col, summer_lit(cel), alpine_light * 0.92 * (1.-illumination*float(m>.45 && m<.65)));
 	}
-	if (alpine_light > 0.0) {
+	if (!port_lights && alpine_light > 0.0) {
 		vec3 plaster = base * vec3(1.34,1.28,1.13);
 		if (m > 0.75 && m < 0.94) plaster = vec3(0.26,0.42,0.45);
 		if (m > 0.45 && m < 0.65) plaster = vec3(0.13,0.31,0.37);
@@ -291,9 +291,9 @@ void fragment() {
 		if (mode == 2 && arch.x > 29.0 && an.z > 0.9 && m > 0.25 && m < 0.35) {
 			vec2 front = vec2(0.5 + lp.x/(2.0*arch.x), 1.0-lp.y/arch.z);
 			cel = texture(facade,front).rgb * (0.78+0.22*smoothstep(0.0,4.0,lp.y));
-			col = mix(col,cel,alpine_light);
+			col = mix(col,summer_lit(cel),alpine_light);
 		} else {
-			col = mix(col,cel,alpine_light * (can_snow ? 0.95 : 0.36));
+			col = mix(col,summer_lit(cel),alpine_light * (can_snow ? 0.95 : 0.36));
 		}
 	}
 	ALBEDO = fogged(col, wpos);

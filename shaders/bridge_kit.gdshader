@@ -50,6 +50,11 @@ void fragment() {
 	// darker than its half-lit step, as drawn)
 	float k = b > 1.5 ? 1.0 : (b > 0.5 ? 0.9 : 0.74);
 	vec3 col = dr.rgb * k * (b > 1.5 ? light_tint() : (b > 0.5 ? vec3(1.0) : vec3(0.9, 0.94, 1.08))) * st;
+	if (alpine_light > .5) {
+		float chalk = smoothstep(.49,.84,dot(dr.rgb,vec3(.30,.58,.12)));
+		vec3 paint = mix(dr.rgb*vec3(1.19,1.14,1.02),vec3(.88,.75,.54),chalk*.85);
+		col = summer_lit(paint*k);
+	}
 	if (dr.a < 0.75) {
 		// a lamp: an unlit globe by day, lit as drawn at dusk and night
 		vec3 dark = (dr.rgb * 0.3 + vec3(0.08, 0.09, 0.13)) * st;

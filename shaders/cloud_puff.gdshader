@@ -21,7 +21,7 @@ varying float ch;
 
 void vertex() {
 	centre = MODEL_MATRIX[3].xyz;
-	rad = INSTANCE_CUSTOM.x * (1.0 - smoothstep(0.1, 0.9, max(harbour_summer, alpine_light)));
+	rad = INSTANCE_CUSTOM.x * (1.0 - smoothstep(0.1, 0.9, alpine_light*clear_day()));
 	base_y = INSTANCE_CUSTOM.y;
 	seed = INSTANCE_CUSTOM.z;
 	ch = INSTANCE_CUSTOM.w;

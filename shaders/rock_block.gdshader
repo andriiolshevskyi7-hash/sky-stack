@@ -125,6 +125,12 @@ void fragment() {
 	col = paint(col, b);
 	// the edge turned away from the eye: the palette's contour
 	col = mix(palc(P_LINE), col, mix(0.62, 1.0, smoothstep(0.03, 0.12, dot(n, vd))));
+	if (alpine_light > .5 && wpos.y < 1150.) {
+		float moss = smoothstep(.57,.90,n.y);
+		vec3 shale = mix(vec3(.19,.28,.36),vec3(.68,.61,.47),col.g);
+		vec3 grass = mix(vec3(.12,.32,.19),vec3(.54,.65,.26),col.g);
+		col = mix(summer_lit(mix(shale,grass,moss)),col,smoothstep(850.,1150.,wpos.y));
+	}
 	col = day_tint(col);
 	col = mist(col, wpos);
 	ALBEDO = fogged_q(col, wpos, FOG_STEPS);

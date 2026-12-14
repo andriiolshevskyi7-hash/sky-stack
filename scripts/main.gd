@@ -543,51 +543,26 @@ var pixel_h_override := 0
 var pixel_art := false
 
 
-# Daylight studies around Cold Harbour and the home airfield. Fade back to the campaign palette
-# before the next landmark. Keep the quality cap and explicit PIX overrides.
-var _landscape_hd := false
+# The season belongs to the map. Only the coastal sky varies by camera
+# position. Keep the mission aircraft, including their moving surfaces.
 var _harbour_weight := -1.0
-var _alpine_weight := -1.0
 var _review_tourer: VoxelModel
+var _summer := false
 
 func _update_landscape_style() -> void:
 	var weight := 0.0
-	var alpine := 0.0
-	if pixel_art and mountains != null and mountains.valdmark:
+	if _summer:
 		var offset := cam.global_position - MountainWorld.Harbour.ORIGIN
 		weight = 1.0 - smoothstep(2200.0, 4200.0, Vector2(offset.x, offset.z).length())
-		var daylight := smoothstep(0.10, 0.36, daynight.sun_elevation()) * (1.0 - daynight.overcast)
-		weight *= daylight
-		if _free_flight or state == State.FREECAM:
-			var eye := Vector2(cam.global_position.x, cam.global_position.z)
-			alpine = daylight * (1.0 - smoothstep(2700.0, 4600.0, eye.distance_to(Airfield.SITE)))
 	if is_instance_valid(_review_tourer):
-		_review_tourer.show_tourer(alpine > 0.5)
+		_review_tourer.show_tourer(_summer)
 	if jet != null and jet.model != null:
-		jet.model.show_tourer(alpine > 0.5)
-	if alpine != _alpine_weight:
-		_alpine_weight = alpine
-		RenderingServer.global_shader_parameter_set("alpine_light", alpine)
-		if alpine > 0.0 and sky_mat.get_shader_parameter("alpine_sky") == null:
-			sky_mat.set_shader_parameter("alpine_sky", load("res://assets/style/alpine_sky.png"))
-		if mountains != null and mountains.forest != null:
-			mountains.forest.painted = alpine > 0.5
-		if airfield != null:
-			airfield.show_groves(alpine > 0.0)
-			for parked in airfield.planes:
-				parked.show_tourer(alpine > 0.5)
+		jet.model.show_tourer(_summer and _free_flight)
 	if weight != _harbour_weight:
 		_harbour_weight = weight
 		RenderingServer.global_shader_parameter_set("harbour_summer", weight)
 		if weight > 0.0 and sky_mat.get_shader_parameter("summer_sky") == null:
 			sky_mat.set_shader_parameter("summer_sky", load("res://assets/style/harbour_sky.png"))
-	# Hysteresis prevents viewport reallocations near the boundary.
-	var hd := maxf(weight, alpine) > (0.25 if _landscape_hd else 0.55) and pixel_h_override <= 0
-	if hd != _landscape_hd:
-		_landscape_hd = hd
-		var def: Dictionary = world_map.current()
-		var height := pixel_h_override if pixel_h_override > 0 else int(def.get("pixel_h", 0))
-		pv.set_style(720 if hd else height, 2 if hd else int(def.get("msaa", 4)))
 
 
 ## The concept style's trims (PROMPT_ART_DIRECTION 5.4: the free camera's
@@ -650,7 +625,12 @@ func set_world_style(def: Dictionary) -> void:
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
 	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
-	_landscape_hd = false
+	_summer = mt and mountains.valdmark
+	RenderingServer.global_shader_parameter_set("alpine_light", float(_summer))
+	if _summer and sky_mat.get_shader_parameter("alpine_sky") == null:
+		sky_mat.set_shader_parameter("alpine_sky", load("res://assets/style/alpine_sky.png"))
+	if mt and mountains.forest != null:
+		mountains.forest.painted = _summer
 	pv.set_style(int(def.get("pixel_h", 0)) if pixel_h_override <= 0 or not mt else pixel_h_override, int(def.get("msaa", 4)))
 	# colour steps of the post pass: few on the painted mountain maps, many
 	# (fine steps, no rings across the sky) on the pixel-art Valdmark
@@ -1043,8 +1023,8 @@ func _title_scene(delta: float) -> void:
 	var plane_at: Vector3 = airfield.parked_at()
 	jet.visible = false
 	jet.position = plane_at + Vector3(0, 400, 0) # out of the way, never drawn
-	var a := 2.35 + sin(_title_t * 0.07) * 0.12
-	var eye := plane_at + Vector3(sin(a) * 74.0, 13.0, cos(a) * 74.0)
+	var a := 0.86 + sin(_title_t * 0.07) * 0.12
+	var eye := plane_at + Vector3(sin(a) * 76.0, 4.0, cos(a) * 76.0)
 	eye.y = maxf(eye.y, mountains.height(eye.x, eye.z) + 6.0)
 	# the plane sits right of the middle, the left third is the menu
 	var look := plane_at + Vector3(0, 6.0, 0) + (eye - plane_at).cross(Vector3.UP).normalized() * 24.0
@@ -1066,6 +1046,9 @@ func _ensure_airfield() -> void:
 	if not airfield.built or (airfield.mw != null and airfield.mw.valdmark != mountains.valdmark):
 		airfield.built = false
 		airfield.build(mountains)
+		airfield.show_groves(_summer)
+		for parked in airfield.planes:
+			parked.show_tourer(_summer)
 	airfield.visible = true
 	# the bridges over the Siver and the pontoon (Valdmark only)
 	if bridges == null:
@@ -1797,7 +1780,7 @@ func start_free_flight(site := "") -> void:
 	state = State.PLAY
 	controls.reset()
 	controls.enabled = true
-	physics_ui.scenic = site == "alpine"
+	physics_ui.scenic = site in ["alpine", "harbour"]
 	physics_ui.flying = true
 	physics_ui.open = false
 	physics_ui.paused = false
@@ -2080,6 +2063,10 @@ func test_hook(t: Node) -> Array:
 	# --- a crash is fatal: the pilot ejects (close-up), the mission fails
 	test_sandbox()
 	jet.invuln = 0.0
+	# Use the level runway. On a descending slope the terrain can drop
+	# more than the test's metre of overlap during one long frame.
+	jet.position.x = Airfield.SITE.x
+	jet.position.z = Airfield.SITE.y + (Airfield.RW_Z.x + Airfield.RW_Z.y) * 0.5
 	jet.position.y = Jet.ground.height(jet.position.x, jet.position.z) + float(jet.cfg["clearance"]) - 1.0
 	await t.get_tree().process_frame
 	await t.get_tree().process_frame

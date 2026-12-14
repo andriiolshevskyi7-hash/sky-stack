@@ -110,7 +110,12 @@ func _draw() -> void:
 ## on the left carries the title (ВАЛЬДМАРК, «Пілот» under it) and the
 ## buttons in one column.
 func _draw_main(vs: Vector2) -> void:
-	UI.backdrop(self, preload("res://assets/backgrounds/bg_main_menu.png"), vs)
+	# Keep the live airfield visible behind the menu.
+	var width := minf(610*s,vs.x)
+	var shade := Color(.035,.09,.16,.54)
+	var clear := Color(shade,0.0)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(width,0),
+		Vector2(width,vs.y), Vector2(0,vs.y)]), PackedColorArray([shade,clear,clear,shade]))
 	var off := UI.slide(_open_t, s)
 	draw_texture_rect(preload("res://assets/ui/logo_valdmark_pilot.png"),
 		Rect2(Vector2(34,28)*s+Vector2(0,off),Vector2(448,224)*s),false)
