@@ -591,6 +591,38 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			land = mix(land, mix(cool_dab, warm_dab, cel), dab * 0.55);
 			land = mix(land, land * vec3(0.86, 0.93, 1.02), hollow_dab * (1.0 - cel * 0.5));
 		}
+		// Wildflower meadows: drifts of white daisies and buttercups on the
+		// gentle pasture, a stipple close up that settles into a soft
+		// cream-and-gold tint farther off.
+		{
+			float meadow = smoothstep(0.62, 0.74, vnoise(w.xz / 140.0 + 21.0) * 0.7 + vnoise(w.xz / 37.0) * 0.3);
+			meadow *= (1.0 - bare) * (1.0 - snow) * smoothstep(0.9, 0.97, nb.y) * (1.0 - smoothstep(900.0, 1400.0, h)) * (1.0 - 0.85 * plain);
+			if (meadow > 0.0) {
+				float kind = step(0.5, vnoise(w.xz / 260.0 + 7.0));
+				vec3 petal = mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.85, 0.2), kind);
+				float cellsz = 1.3;
+				vec2 fcell = floor(w.xz / cellsz);
+				float dots = step(0.55, hash12(fcell + 17.0));
+				vec2 fo = fract(w.xz / cellsz) - 0.5;
+				dots *= 1.0 - smoothstep(0.18, 0.32, length(fo));
+				float near_k = 1.0 - smoothstep(1.0, 2.5, pxg);
+				vec3 tinted = mix(land, petal, 0.28 * (0.6 + 0.4 * cel));
+				land = mix(land, mix(tinted, mix(land, petal, dots), near_k), meadow);
+			}
+		}
+		// The wind across the grass: bright rolling waves where the blades
+		// bend and show their pale undersides, travelling downwind.
+		{
+			vec2 wd = normalize(vec2(0.8, 0.6));
+			float along = dot(w.xz, wd);
+			float gust = vnoise(w.xz / 260.0 + vec2(TIME * 0.05, 0.0));
+			float wave = sin(along / 38.0 - TIME * 1.7 + gust * 7.0) * 0.5 + 0.5;
+			wave *= smoothstep(0.35, 0.75, vnoise(w.xz / 180.0 - wd * TIME * 0.18));
+			float grassy = (1.0 - bare) * (1.0 - snow) * smoothstep(0.85, 0.95, nb.y) * (1.0 - smoothstep(1100.0, 1600.0, h));
+			grassy *= 1.0 - smoothstep(1200.0, 4000.0, dist);
+			vec3 sheen = land * vec3(1.16, 1.15, 0.95) + vec3(0.04, 0.045, 0.02);
+			land = mix(land, sheen, smoothstep(0.55, 0.95, wave) * grassy * 0.75 * (0.5 + 0.5 * cel));
+		}
 		vec3 shore = mix(vec3(.93,.86,.66),vec3(.34,.58,.22),bank);
 		land = mix(shore,land,smoothstep(60.,70.,h+wash*2.));
 		// drifting shadows of fair-weather clouds, cool and soft-edged

@@ -60,6 +60,8 @@ var hmap := PackedFloat32Array()
 var terrain: MeshInstance3D
 var water: MeshInstance3D
 var clouds: MultiMeshInstance3D
+## Painted cumulus towers cut from the painted skies (Valdmark only).
+var painted_clouds: MultiMeshInstance3D
 var tmat: ShaderMaterial
 var _seed := -1
 ## Coastline x (world units): ocean west of it (the map's left side as the
@@ -269,6 +271,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		landmarks.visible = valdmark
 	set_fog_zone()
 	_build_clouds()
+	_build_painted_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
 
 
@@ -616,6 +619,58 @@ func _build_clouds() -> void:
 
 ## The painted maps' clouds: domes of puffs (`specs`: centre, radius, base,
 ## height, seed).
+## Whole painted cloud masses (assets/style/painted_clouds.png) stood up
+## round the map as upright cards, so there are clouds to fly past and under,
+## drawn in the same hand as the painted sky behind them.
+func _build_painted_clouds() -> void:
+	if painted_clouds != null:
+		painted_clouds.queue_free()
+		painted_clouds = null
+	if not valdmark:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed * 13 + 5
+	var n := 58
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	mm.mesh = q
+	mm.instance_count = n
+	var placed: Array[Vector2] = []
+	for i in n:
+		var p := Vector2.ZERO
+		for _t in 12:
+			var r := sqrt(rng.randf()) * 30000.0
+			var a := rng.randf() * TAU
+			p = Vector2(cos(a), sin(a)) * r
+			var ok := true
+			for o in placed:
+				if o.distance_to(p) < 2600.0:
+					ok = false
+					break
+			if ok:
+				break
+		placed.append(p)
+		var ground := maxf(height(p.x, p.y), 0.0)
+		var y := maxf(1500.0 + rng.randf() * 900.0, ground + 500.0)
+		var w := rng.randf_range(1700.0, 4300.0)
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(p.x, y, p.y)))
+		mm.set_instance_custom_data(i, Color(float(rng.randi() % 4), w,
+				1.0 if rng.randf() < 0.5 else -1.0, rng.randf()))
+	painted_clouds = MultiMeshInstance3D.new()
+	painted_clouds.name = "PaintedClouds"
+	painted_clouds.multimesh = mm
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/painted_cloud.gdshader")
+	m.set_shader_parameter("atlas", preload("res://assets/style/painted_clouds.png"))
+	painted_clouds.material_override = m
+	painted_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	painted_clouds.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))
+	add_child(painted_clouds)
+
+
 func _cloud_domes(rng: RandomNumberGenerator, specs: Array, spread: float) -> void:
 	for c in 110:
 		var a := rng.randf() * TAU
