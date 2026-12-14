@@ -520,6 +520,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			float stroke = vnoise(cut / vec2(2.2,8.5)) + .2*flecks;
 			shale += vec3(.15,.13,.12)*(smoothstep(.28,.72,stroke)-.5)*(1.-smoothstep(180.,760.,dist));
 		}
+		// (low down the bare ground is earth and gravel, not mountain rock)
+		vec3 earth = mix(vec3(0.30,0.36,0.24), vec3(0.62,0.56,0.38), rock_lit);
+		shale = mix(earth, shale, smoothstep(380.0, 900.0, h));
 		float bare = smoothstep(0.17,0.25,1.0-nb.y + 0.15*ridge + 0.35*smoothstep(1500.0,2300.0,h) + (broad-0.5)*0.1);
 		vec3 land = mix(turf,shale,bare);
 		float drift = h + 520.0*(nb.y-0.72) + 185.0*(wash-0.7) + hollow*420.0 + 260.0*(coul-0.5);
@@ -532,6 +535,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		land = mix(land,ice,snow);
 		// Patchwork farmland on the flats between the foothills and the Siver.
 		float plain = (1.-smoothstep(260.,620.,h))*smoothstep(.93,.985,nb.y);
+		// (no fields under the capital: its own lawns and lanes)
+		plain *= smoothstep(900.0, 1300.0, length(w.xz - vec2(3200.0, 10240.0)));
 		if (plain > 0.) {
 			vec2 farm = mat2(vec2(.96,.28),vec2(-.28,.96))*w.xz;
 			vec2 block = (farm+90.*broad)/vec2(760.,430.);
@@ -539,8 +544,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			vec2 cell = floor(block);
 			float crop = hash12(cell);
 			vec2 bounds = abs(fract(block)-.5);
-			float edgew = max(0.006, pxg / 300.0);
-			float hedge = smoothstep(.5-edgew*3.0,.5,max(bounds.x,bounds.y));
+			// a hedge ~5 m wide, fading out before it is under a pixel
+			float to_edge = min((0.5 - bounds.x) * 760.0, (0.5 - bounds.y) * 430.0);
+			float hedge = (1.0 - smoothstep(2.5, 2.5 + max(pxg, 1.0), to_edge)) * (1.0 - smoothstep(6.0, 18.0, pxg));
 			vec3 field = vec3(0.40,0.63,0.23);
 			if (crop < 0.2) field = vec3(0.84,0.77,0.38);        // ripe hay
 			else if (crop < 0.3) field = vec3(0.93,0.84,0.34);   // rapeseed
