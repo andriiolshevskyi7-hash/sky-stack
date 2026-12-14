@@ -608,7 +608,6 @@ func _build_clouds() -> void:
 	clouds.multimesh = mm
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/cloud_puff.gdshader")
-	m.set_shader_parameter("pixel_style", valdmark)
 	clouds.material_override = m
 	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	clouds.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))

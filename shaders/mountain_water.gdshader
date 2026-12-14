@@ -17,7 +17,7 @@ uniform sampler2D feat : filter_linear, repeat_disable;
 // The Valdmark river's ice: the user's pixel-art texture (1.5 m a texel),
 // and the two landing fields (MAP_SPEC 14, 15: xz, xz), where it lies solid,
 // level and calmer (its cracks and floes toned down)
-uniform sampler2D tex_ice : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_ice : filter_linear_mipmap, repeat_enable;
 uniform vec4 ice_fields = vec4(1e9);
 const float ICE_TILE = 128.0 * 1.5;
 
@@ -120,7 +120,7 @@ void fragment() {
 		float in_river = step(dc, rw * 2.2);
 		// (no square floes on the open water: they read as light squares by
 		// the bridges)
-		ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), step(0.5, hash12(floor(wpos.xz / 7.0))));
+		ice_col = mix(vec3(0.62, 0.7, 0.8), vec3(0.85, 0.89, 0.95), smoothstep(.24,.76,vn2(wpos.xz / vec2(15.,7.))));
 		if (has_feat) {
 			float calm = 1.0 - smoothstep(900.0, 1500.0, min(distance(wpos.xz, ice_fields.xy), distance(wpos.xz, ice_fields.zw)));
 			// (the texture's average: its lowest mip)
@@ -226,8 +226,8 @@ void fragment() {
 	if (bay > 0.0) {
 		// Blue-grey undersides, lavender top planes and white chipped lips.
 		float fissure = texture(tex_ice, port / 97.0).r;
-		float chip = vn2(floor(port * 1.6) / 5.0);
-		float value = floor(5.0 * clamp((fissure - 0.5) * 1.25 + chip * 0.53, 0.0, 1.0)) / 5.0;
+		float chip = vn2(port / 3.125);
+		float value = clamp((fissure - 0.5) * 1.25 + chip * 0.53, 0.0, 1.0);
 		vec3 sheet = mix(vec3(0.48,0.54,0.76),vec3(0.86,0.88,1.0),value);
 		sheet += vec3(0.16,0.15,0.12) * min(1.0, fwidth(frost));
 		lit_ice = mix(lit_ice, sheet, bay * (1.0 - night) * 0.86);

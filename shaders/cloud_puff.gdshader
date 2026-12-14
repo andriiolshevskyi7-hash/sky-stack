@@ -7,11 +7,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 #include "res://shaders/common.gdshaderinc"
-#include "res://shaders/pixel_palette.gdshaderinc"
 
-// The pixel-art Valdmark (as the zone concepts): flat banks cut off level at
-// their base, lit flat in three tones of the palette, no glossy rims.
-uniform bool pixel_style = false;
 
 varying vec3 centre;
 varying float rad;
@@ -21,7 +17,7 @@ varying float ch;
 
 void vertex() {
 	centre = MODEL_MATRIX[3].xyz;
-	rad = INSTANCE_CUSTOM.x * (1.0 - smoothstep(0.1, 0.9, alpine_light*clear_day()));
+	rad = INSTANCE_CUSTOM.x * (1.0 - smoothstep(0.1, 0.9, clear_day()));
 	base_y = INSTANCE_CUSTOM.y;
 	seed = INSTANCE_CUSTOM.z;
 	ch = INSTANCE_CUSTOM.w;
@@ -34,24 +30,11 @@ void vertex() {
 void fragment() {
 	vec2 d = UV * 2.0 - 1.0;
 	float nz = texture(water_nrm, UV * 0.45 + seed).b;
-	float r2 = dot(d, d) + (nz - 0.5) * (pixel_style ? 0.2 : 0.35);
+	float r2 = dot(d, d) + (nz - 0.5) * 0.35;
 	if (r2 > 1.0) discard;
 	vec3 nv = vec3(d.x, -d.y, sqrt(max(1.0 - dot(d, d), 0.0)));
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz);
 	vec3 wp = centre + n * rad;
-	if (pixel_style) {
-		if (wp.y < base_y) discard;
-		// lit per cloud, not per puff (no row of balls): the tone follows the
-		// height in the whole cloud, the sun side a little brighter
-		vec3 ld = light_dir();
-		float hf = clamp((wp.y - base_y) / max(ch, 1.0), 0.0, 1.0);
-		vec3 ns = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.6));
-		float b = steps3((0.1 + 0.9 * hf) * (0.75 + 0.25 * dot(ns, ld)) * mix(0.6, 1.0, light_strength()) + 0.02 + (seed - 0.5) * 0.06);
-		// the palette's cloud tones (shade, mid, lit), as the painted sky's
-		vec3 cc = palc(P_CLOUD + int(b));
-		ALBEDO = fogged(day_tint(cc), wp);
-		DEPTH = ndc_depth(PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0));
-	} else {
 	vec3 sd = normalize(sun_dir);
 	float day = 1.0 - night;
 	float ndl = dot(n, sd);
@@ -69,5 +52,4 @@ void fragment() {
 	ALBEDO = fogged(col, wp);
 	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
 	DEPTH = ndc_depth(clip);
-	}
 }

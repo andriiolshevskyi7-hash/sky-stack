@@ -44,7 +44,9 @@ void fragment() {
 	float b = steps3(max(light_dir().y, 0.0) * light_strength() + 0.08);
 	vec3 col;
 	if (g.g < 0.25) {
-		col = tone(P_SNOW, 0.85 + b * 0.8 + (g.r - 0.5) * 2.0 + j);
+		float drift = wash(wpos.xz / vec2(25.,8.));
+		float value = smoothstep(.08,.98,g.r + .18*(drift-.5));
+		col = summer_lit(mix(vec3(.48,.62,.79),vec3(.99,.97,.90),value));
 	} else if (g.g < 0.75) {
 		// concrete and asphalt: the stone ramp's lightness in the snow's
 		// shade hue (grey-violet as on the plan, not the rock's brown)
