@@ -128,12 +128,12 @@ func _build_site(s: Dictionary) -> Dictionary:
 	var c: Vector2 = cr[0]
 	var d: Vector2 = cr[1]
 	var span: float = cr[2]
-	var wide := 1.0 if type == "pont" else 1.55
 	var deck := BridgeKit.deck_y(type) if type == "pont" else 35.0
+	# Keep the drawing's aspect ratio. Add whole spans to reach each bank.
+	var wide := deck / BridgeKit.deck_y(type)
 	var n := BridgeKit.units_for(type, (span + 16.0) / wide)
-	# Extend the abutments to the crest instead of filling the slope.
-	if type != "pont":
-		wide = maxf(wide, (span + 100.0) / BridgeKit.length(type, n))
+	while type != "pont" and BridgeKit.length(type,n)*wide < span+100.0:
+		n += 1
 	var length := BridgeKit.length(type, n) * wide
 	var node := Node3D.new()
 	node.name = String(s["name"]).capitalize() + "Bridge"
@@ -158,7 +158,7 @@ func _build_site(s: Dictionary) -> Dictionary:
 		for k in 2:
 			var m := BridgeKit.mesh(type, n, -1 if k == 0 else ri, l)
 			var mi := MeshInstance3D.new()
-			mi.scale = Vector3(wide, deck / BridgeKit.deck_y(type), wide)
+			mi.scale = Vector3.ONE * wide
 			mi.mesh = m
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

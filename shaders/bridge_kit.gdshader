@@ -14,12 +14,13 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/brush.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform float lights = 0.0;
-uniform sampler2D tex_s : source_color, filter_nearest_mipmap, repeat_disable;
-uniform sampler2D tex_r : source_color, filter_nearest_mipmap, repeat_disable;
-uniform sampler2D tex_t : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_s : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D tex_r : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D tex_t : source_color, filter_linear_mipmap, repeat_enable;
 
 varying vec3 wpos;
 
@@ -44,11 +45,11 @@ void fragment() {
 	// (the cut-out: what the sheet does not draw is not there)
 	if (dr.a < 0.25) discard;
 	vec3 ld = light_dir();
-	float b = steps3(max(dot(n, ld), 0.0) * light_strength() + 0.08);
+	float b = 2.*smoothstep(-.24,.91,dot(n,ld)*light_strength());
 	vec3 st = palc(P_SNOW + 3) / vec3(0.86, 0.86, 0.96);
 	// (the side planes stand upright: lit as the bridge's flank, never
 	// darker than its half-lit step, as drawn)
-	float k = b > 1.5 ? 1.0 : (b > 0.5 ? 0.9 : 0.74);
+	float k = .74 + .13*b;
 	vec3 col = dr.rgb * k * (b > 1.5 ? light_tint() : (b > 0.5 ? vec3(1.0) : vec3(0.9, 0.94, 1.08))) * st;
 	if (alpine_light > .5) {
 		float chalk = smoothstep(.49,.84,dot(dr.rgb,vec3(.30,.58,.12)));
@@ -60,5 +61,5 @@ void fragment() {
 		vec3 dark = (dr.rgb * 0.3 + vec3(0.08, 0.09, 0.13)) * st;
 		col = mix(dark, dr.rgb * 1.15, lights);
 	}
-	ALBEDO = fogged(col, wpos);
+	ALBEDO = fogged(wash_surface(col,wpos,0.,distance(cam_pos,wpos)), wpos);
 }
