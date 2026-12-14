@@ -658,15 +658,15 @@ func _cloud_groups(rng: RandomNumberGenerator, specs: Array, spread: float) -> v
 			var rot := rng.randf() * TAU
 			var asp := rng.randf_range(0.55, 0.95)
 			var core := Vector3(cc.x, base + hgt * 0.38, cc.y)
-			var n := maxi(int(w / 7.0), 10)
+			var n := maxi(int(w / 3.6), 16)
 			for i in n:
 				var t := pow(rng.randf(), 0.85)
 				# the envelope: wide low down, lobes, narrowing to the crown
 				var prof := 1.0 - 0.72 * pow(t, 1.6)
 				var ang := rng.randf() * TAU
-				var rr := pow(rng.randf(), 0.35) * prof
+				var rr := pow(rng.randf(), 0.28) * prof
 				var o := Vector2(cos(ang) * rr * w * 0.5, sin(ang) * rr * w * 0.5 * asp).rotated(rot)
-				var r := w * lerpf(0.2, 0.11, t) * rng.randf_range(0.7, 1.2)
+				var r := w * lerpf(0.145, 0.075, t) * rng.randf_range(0.7, 1.25)
 				var y := base + t * hgt
 				# (the lowest puffs sit on the base: the shader cuts them level)
 				y = maxf(y, base + r * 0.25)
