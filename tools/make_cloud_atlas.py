@@ -40,8 +40,8 @@ for k, (name, x0, y0, x1, y1) in enumerate(crops):
         reach = nxt
     cloud = ~reach
     # drop specks and wisps: keep only cloud with plenty of cloud round it
-    big = np.asarray(Image.fromarray((cloud * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))).astype(float) / 255
-    cloud = cloud & (big > 0.55)
+    big = np.asarray(Image.fromarray((cloud * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(16))).astype(float) / 255
+    cloud = cloud & (big > 0.5)
     # where the crop cut through a cloud bank (base and sides), end the cloud
     # in a lumpy edge that follows its painted puffs: the bright, lit puffs
     # reach further out than the shaded hollows between them
@@ -52,8 +52,15 @@ for k, (name, x0, y0, x1, y1) in enumerate(crops):
     rng = np.random.default_rng(k + 7)
     nz = np.asarray(Image.fromarray((rng.random((h // 24 + 2, w // 24 + 2)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(float) / 255
     cloud = cloud & (env * (0.45 + 0.9 * lit + 0.35 * (nz - 0.5)) > 0.55)
+    if k == 0:
+        cloud[: int(h * 0.32), int(w * 0.8):] = False  # (stray wisps above its shoulder)
     a = Image.fromarray((cloud * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6))
     alpha = np.asarray(a).astype(float) / 255
+    if name == "harbour_sky.png":
+        # (its shadows lean lilac: turn them to the alpine sky's teal so
+        # every cloud is painted in the one hand)
+        shade = np.clip(1 - lum, 0, 1)[..., None]
+        im = np.clip(im + shade * np.array([-0.24, 0.06, -0.03]), 0, 1)
     rgba = np.dstack([im, alpha])
     img = Image.fromarray((rgba * 255).astype(np.uint8), "RGBA")
     s = min(CW / w, CH / h)

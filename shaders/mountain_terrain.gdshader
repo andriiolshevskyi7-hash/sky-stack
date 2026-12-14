@@ -511,7 +511,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// (the real sun shapes the big faces; the painted grain and the
 		// gullies' dark streaks run down them)
 		float rock_lit = smoothstep(0.18, 0.55, sun_face) * 0.75 + sun * 0.25;
-		vec3 shale = mix(vec3(0.26,0.28,0.42),vec3(0.56,0.54,0.57),rock_lit);
+		// (laid in as a painter's few flat planes, not a smooth gradient)
+		rock_lit = mix(rock_lit, smoothstep(0.0, 1.0, floor(rock_lit * 3.0 + 0.5) / 3.0), 0.45);
+		vec3 shale = mix(vec3(0.26,0.29,0.45),vec3(0.66,0.60,0.53),rock_lit);
 		shale = mix(shale, shale * vec3(0.92,0.98,1.06), smoothstep(1200.0,2600.0,h));
 		shale *= 0.92 + 0.1 * smoothstep(0.2, 0.8, coul);
 		shale += (c_cliff.g - 0.45)*0.08*(0.5+0.5*rock_lit);
