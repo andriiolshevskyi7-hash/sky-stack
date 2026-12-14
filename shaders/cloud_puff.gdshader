@@ -87,8 +87,8 @@ void fragment() {
 	// (the clouds stand in clean air above the haze: only half hazed,
 	// fully at the world's edge)
 	vec3 hazed = fogged(col, wp);
-	float edge_k = smoothstep(fog_far * 0.45, fog_far * 0.95, length(wp - cam_pos));
-	ALBEDO = mix(mix(col, hazed, 0.45), hazed, edge_k);
+	float edge_k = smoothstep(fog_far * 0.78, fog_far * 0.98, length(wp - cam_pos));
+	ALBEDO = mix(mix(col, hazed, 0.3), hazed, edge_k);
 	vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
 	DEPTH = ndc_depth(clip);
 }
