@@ -126,7 +126,10 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 		_up = Vector3.UP
 	elif delta > 0.0:
 		var k := 1.0 - exp(-delta * FlightTuning.follow)
-		if _fs.dot(want) < -0.95:
+		if _fs.dot(want) > .9999:
+			# Nearly parallel vectors have no stable rotation axis.
+			_fs = _fs.lerp(want, k).normalized()
+		elif _fs.dot(want) < -0.95:
 			# turned right round (respawn, loop exit): swing over the plane's up
 			_fs = _fs.rotated(plane_up, PI * k).normalized()
 		else:
@@ -148,7 +151,8 @@ func _chase(delta: float, jet: Node3D) -> Transform3D:
 	var fl := Vector3(_fs.x, 0.0, _fs.z)
 	if fl.length_squared() > 1e-4 and _free < 1.0 and _pitch_locked() < 1.0:
 		var pc := clampf(asin(clampf(_fs.y, -1.0, 1.0)), -deg_to_rad(FlightTuning.view_down_deg), deg_to_rad(FlightTuning.view_up_deg))
-		vf = _fs.slerp(fl.normalized() * cos(pc) + Vector3.UP * sin(pc), 1.0 - _free).normalized()
+		var limited := fl.normalized() * cos(pc) + Vector3.UP * sin(pc)
+		vf = _fs.lerp(limited, 1.0 - _free).normalized() if _fs.dot(limited) > .9999 else _fs.slerp(limited, 1.0 - _free).normalized()
 	var side := vf.cross(_up)
 	if side.length_squared() > 1e-6:
 		_side = side.normalized()
