@@ -2104,6 +2104,22 @@ func _dialogue_keys(v: Variant) -> Array:
 	return out
 
 func _test_village_rail(world: MountainWorld, rail: MountainWorld.Rail) -> void:
+	check(rail.get_node_or_null("HillsideHalt") != null, "hillside platform accompanies the railway")
+	check(world.villages != null and world.villages.sites.size() >= 25, "valley hamlets distributed between landmarks")
+	var safe_lots := world.villages.houses.size() >= 150
+	var reserved := PackedVector2Array()
+	for site in MapGrid.points():
+		reserved.append(MapGrid.to_world(site["grid"],32000.0))
+	for lot in world.villages.houses:
+		safe_lots = safe_lots and not world.is_water(lot.x,lot.z) and world.grove(lot.x,lot.z) <= .35
+		for marker in reserved:
+			safe_lots = safe_lots and Vector2(lot.x,lot.z).distance_squared_to(marker) > 900.*900.
+	check(safe_lots, "cottage plots stay on open ground outside authored sites")
+	var corners := {}
+	for pos in world.cloud_banks():
+		if minf(absf(pos.x),absf(pos.z)) > 24000.:
+			corners[Vector2(signf(pos.x),signf(pos.z))] = true
+	check(corners.size()==4, "painted clouds reach every corner of the flight map")
 	var centre := rail.global_position
 	var clear := true
 	for z in range(-400,401,8):

@@ -6,6 +6,7 @@ render_mode unshaded;
 
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/painted_horizon.gdshaderinc"
 
 uniform sampler2D hmap : filter_linear, repeat_disable;
 uniform float size = 36000.0;
@@ -253,6 +254,16 @@ void fragment() {
 		river += (floor(surf*5.)-2.)*vec3(.014,.025,.02);
 		river = mix(river,vec3(.70,.84,.68),foam*.39);
 		sea_col = mix(sea_col,river,inland);
+		// Broken bands of cloud reflected across the surf. Let shallow
+		// water keep its turquoise hue and preserve the painted whitecaps.
+		if (gfx_quality >= .5 && sun_dir.y > .10) {
+			vec3 sky = horizon_paint(rr);
+			float fresnel = .14 + .56 * pow(clamp(1.-vv.y,.0,1.),3.);
+			float surface = (1.-foam)*(1.-.55*shoal)*(1.-.36*inland)*(1.-hull_shadow);
+			sea_col = mix(sea_col,sky,surface*fresnel*clear_day());
+			float flash = smoothstep(.989,.9998,dot(rr,sun_dir));
+			sea_col += vec3(1.,.91,.6)*flash*surface*clear_day()*smoothstep(.36,.65,surf);
+		}
 		c = mix(c,summer_lit(sea_col),alpine_light*(.38+.62*clear_day()));
 		ice *= 1.0 - alpine_light;
 	}

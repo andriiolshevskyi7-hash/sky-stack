@@ -80,6 +80,8 @@ var forest: FirForest
 var blocks: RockBlocks
 var rocks: RockField
 var landmarks: Node3D
+const ValleyLife := preload("res://scripts/valley_life.gd")
+var villages: ValleyLife
 const Rail := preload("res://scripts/village_rail.gd")
 const Harbour := preload("res://scripts/cold_harbour.gd")
 var harbour: Node3D
@@ -226,6 +228,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	wm.set_shader_parameter("has_feat", valdmark)
 	wm.set_shader_parameter("berths", PackedVector4Array(Harbour.BERTHS))
 	wm.set_shader_parameter("feat", feat_tex)
+	wm.set_shader_parameter("alpine_sky", preload("res://assets/style/alpine_sky.png"))
 	if valdmark:
 		wm.set_shader_parameter("tex_ice", pixel_texture("res://assets/terrain/tex/tex_ice.png"))
 		# MAP_SPEC 14, 15 (tools/gen_valdmark.py ICE_FIELDS), grid cells of 640 m
@@ -269,6 +272,13 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(landmarks)
 	if landmarks != null:
 		landmarks.visible = valdmark
+	if valdmark and villages == null:
+		villages = ValleyLife.new()
+		villages.name = "ValleyLife"
+		add_child(villages)
+		villages.build(self)
+	if villages != null:
+		villages.visible = valdmark
 	set_fog_zone()
 	_build_clouds()
 	_build_painted_clouds()
@@ -617,8 +627,24 @@ func _build_clouds() -> void:
 	add_child(clouds)
 
 
-## The painted maps' clouds: domes of puffs (`specs`: centre, radius, base,
-## height, seed).
+func cloud_banks() -> Array[Vector4]:
+	var banks: Array[Vector4] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed * 13 + 5
+	# Stratified, jittered placement keeps the outer ridges and coast
+	# populated as well as the centre, with room for broad patches of blue.
+	const SIDE := 10
+	var n := SIDE * SIDE
+	for i in n:
+		var cell := Vector2(i % SIDE, floori(float(i) / SIDE)) - Vector2.ONE * 4.5
+		var p := cell * 7300.0 + Vector2(rng.randf_range(-2220.,2220.),rng.randf_range(-2220.,2220.))
+		var ground := maxf(height(p.x, p.y), 0.0)
+		var y := maxf(1500.0 + rng.randf() * 900.0, ground + 500.0)
+		var w := rng.randf_range(1950.0, 4980.0)
+		banks.append(Vector4(p.x,y,p.y,w))
+	return banks
+
+
 ## Whole painted cloud masses (assets/style/painted_clouds.png) stood up
 ## round the map as upright cards, so there are clouds to fly past and under,
 ## drawn in the same hand as the painted sky behind them.
@@ -629,8 +655,9 @@ func _build_painted_clouds() -> void:
 	if not valdmark:
 		return
 	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed * 13 + 5
-	var n := 58
+	rng.seed = _seed * 23 + 7
+	var banks := cloud_banks()
+	var n := banks.size()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -638,26 +665,10 @@ func _build_painted_clouds() -> void:
 	q.size = Vector2.ONE
 	mm.mesh = q
 	mm.instance_count = n
-	var placed: Array[Vector2] = []
 	for i in n:
-		var p := Vector2.ZERO
-		for _t in 12:
-			var r := sqrt(rng.randf()) * 30000.0
-			var a := rng.randf() * TAU
-			p = Vector2(cos(a), sin(a)) * r
-			var ok := true
-			for o in placed:
-				if o.distance_to(p) < 2600.0:
-					ok = false
-					break
-			if ok:
-				break
-		placed.append(p)
-		var ground := maxf(height(p.x, p.y), 0.0)
-		var y := maxf(1500.0 + rng.randf() * 900.0, ground + 500.0)
-		var w := rng.randf_range(1700.0, 4300.0)
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(p.x, y, p.y)))
-		mm.set_instance_custom_data(i, Color(float(rng.randi() % 4), w,
+		var bank := banks[i]
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(bank.x,bank.y,bank.z)))
+		mm.set_instance_custom_data(i, Color(float(rng.randi() % 4), bank.w,
 				1.0 if rng.randf() < 0.5 else -1.0, rng.randf()))
 	painted_clouds = MultiMeshInstance3D.new()
 	painted_clouds.name = "PaintedClouds"
