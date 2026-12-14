@@ -56,13 +56,16 @@ void fragment() {
 	vec2 border = min(edges,1.-edges);
 	float soft = smoothstep(.001,.125,min(border.x,border.y));
 	float far_fade = fog_far > 0. ? smoothstep(.70*fog_far,.98*fog_far,length(world-cam_pos)) : 0.;
-	float coverage = smoothstep(.18,.72,t.a)*keep*soft*(1.-far_fade);
+	float coverage = smoothstep(.42,.58,t.a)*keep*soft*(1.-far_fade);
 	if (coverage < .006) discard;
 	vec3 c = t.rgb;
-	// Match the second row’s violet shadows to the panorama's teal.
-	float shade = 1.-smoothstep(.60,.98,c.r);
-	c = mix(c,c*vec3(.84,1.03,.89)+vec3(.0,.02,.01),tint*shade);
+	// (the second row's shadows are already turned teal in the atlas:
+	// tools/make_cloud_atlas.py)
 	float day = 1.0 - night;
+	// (anime-film cumulus: cool blue shade, not teal; forms kept)
+	float lum0 = dot(c, vec3(0.3, 0.55, 0.15));
+	float shade_k = 1.0 - smoothstep(0.62, 0.92, lum0);
+	c += vec3(0.07, -0.08, 0.03) * shade_k;
 	// warm evening light, cool night, grey under an overcast
 	float dusk = 1.0 - smoothstep(0.02, 0.32, sun_dir.y);
 	float lumc = dot(c, vec3(0.3, 0.55, 0.15));
@@ -70,8 +73,9 @@ void fragment() {
 	c = mix(c, evening * (0.6 + 0.5 * lumc), dusk * (1.0 - overcast) * day * 0.85);
 	c = mix(c, c * vec3(0.24, 0.29, 0.42), night * 0.88);
 	c = mix(c, vec3(lumc) * vec3(0.84, 0.87, 0.93), overcast * 0.7);
-	// (they stand in the clear air above the haze: only lightly hazed)
+	// (they stand in the clear air above the haze: only lightly hazed;
+	// crisp painted edges, as in anime backgrounds)
 	vec3 hazed = fogged(c, world);
-	ALBEDO = mix(c,hazed,.30);
+	ALBEDO = mix(c,hazed,.18);
 	ALPHA = coverage;
 }

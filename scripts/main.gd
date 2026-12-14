@@ -552,7 +552,7 @@ func _set_season(mission: Dictionary) -> void:
 	env.adjustment_enabled = _summer
 	env.adjustment_brightness = 1.05
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.22
+	env.adjustment_saturation = 1.14
 	if airfield != null:
 		airfield.show_groves(_summer)
 		for parked in airfield.planes:

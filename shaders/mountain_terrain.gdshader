@@ -486,7 +486,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		vec3 face_normal = normalize(mix(nb,n0,0.37));
 		float face = dot(face_normal,sd) + 0.15*(wash-0.7);
 		float lightk = clamp(face*.82 + .21, 0., 1.) * (.23 + .77*sh);
-		float sun = smoothstep(0.22,0.5,lightk);
+		float sun = smoothstep(0.31,0.41,lightk);
 		// the meadows: emerald to lime, broad drifts of yellower grass
 		vec3 grass_lit = mix(vec3(0.21,0.58,0.23), vec3(0.59,0.77,0.22), smoothstep(0.3,0.8,broad));
 		vec3 grass_shade = mix(vec3(0.07,0.31,0.32), vec3(0.16,0.42,0.25), smoothstep(0.3,0.8,broad));
@@ -510,10 +510,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// painted grain carried from the cliff texture
 		// (the real sun shapes the big faces; the painted grain and the
 		// gullies' dark streaks run down them)
-		float rock_lit = smoothstep(0.18, 0.55, sun_face) * 0.75 + sun * 0.25;
+		float rock_lit = smoothstep(0.27, 0.40, sun_face) * 0.8 + sun * 0.2;
 		// (laid in as a painter's few flat planes, not a smooth gradient)
-		rock_lit = mix(rock_lit, smoothstep(0.0, 1.0, floor(rock_lit * 3.0 + 0.5) / 3.0), 0.45);
-		vec3 shale = mix(vec3(0.154,0.214,0.355),vec3(0.65,0.61,0.57),rock_lit);
+		rock_lit = mix(rock_lit, smoothstep(0.0, 1.0, floor(rock_lit * 3.0 + 0.5) / 3.0), 0.6);
+		vec3 shale = mix(vec3(0.27,0.32,0.47),vec3(0.65,0.61,0.57),rock_lit);
 		shale = mix(shale, shale * vec3(0.92,0.98,1.06), smoothstep(1200.0,2600.0,h));
 		shale *= 0.92 + 0.1 * smoothstep(0.2, 0.8, coul);
 		shale += (c_cliff.g - 0.45)*0.08*(0.5+0.5*rock_lit);
@@ -532,10 +532,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float drift = h - drift_bias + 570.0*(nb.y-0.72) + 220.0*(wash-0.7) + hollow*530.0 + 350.0*(coul-0.5);
 		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
 		float snow = smoothstep(1780.0,1880.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
-		// soft cel light: two clean tones and a narrow blended edge
-		float cel = smoothstep(0.32, 0.46, lightk);
+		// cel light as in anime backgrounds: two clean tones, a crisp edge
+		float cel = smoothstep(0.36, 0.42, lightk);
 		vec3 ice = mix(vec3(0.40,0.56,0.79),vec3(1.0,0.98,0.91),clamp(cel + 0.2*(coul-0.5),0.0,1.0));
-		land *= mix(0.82, 1.05, cel);
+		land *= mix(0.85, 1.05, cel);
 		land = mix(land,ice,snow);
 		// Patchwork farmland on the flats between the foothills and the Siver.
 		float plain = (1.-smoothstep(260.,620.,h))*smoothstep(.93,.985,nb.y);

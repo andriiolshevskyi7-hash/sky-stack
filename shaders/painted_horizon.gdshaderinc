@@ -11,6 +11,9 @@ vec3 horizon_paint(vec3 d) {
 		vec3 seam = textureLod(alpine_sky, vec2(u+0.92,v), 0.0).rgb;
 		paint = mix(seam, paint, smoothstep(0.0,0.08,u));
 	}
+	// (the painted towers' sunlit tops a touch brighter, as the cloud cards)
+	float plum = dot(paint, vec3(0.3, 0.55, 0.15));
+	paint = mix(paint, vec3(1.0, 0.99, 0.96), smoothstep(0.62, 0.86, plum) * 0.4 * alpine_light);
 	// Lapis in the clear spaces, keeping the cream sunlit cloud tops.
 	float space = smoothstep(.13,.66,paint.b-paint.r);
 	vec3 blue = mix(vec3(.06,.63,.84),vec3(.008,.24,.66),smoothstep(.025,.79,d.y));
