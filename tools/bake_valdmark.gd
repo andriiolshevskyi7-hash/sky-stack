@@ -35,7 +35,6 @@ func _init() -> void:
 		push_error("bake: wrong detail / groves / trees size %d %d %d" % [db.size(), gb.size(), tb.size()])
 		quit(1)
 		return
-	var e4 := ResourceSaver.save(Image.create_from_data(dn, dn, false, Image.FORMAT_R8, db), MountainWorld.VALDMARK_DETAIL, ResourceSaver.FLAG_COMPRESS)
 	var e5 := ResourceSaver.save(Image.create_from_data(dn / 2, dn / 2, false, Image.FORMAT_L8, gb), MountainWorld.VALDMARK_GROVES, ResourceSaver.FLAG_COMPRESS)
 	var e3 := ResourceSaver.save(Image.create_from_data(fn, fn, false, Image.FORMAT_L8, tb), MountainWorld.VALDMARK_TREES, ResourceSaver.FLAG_COMPRESS)
 	var hb := FileAccess.get_file_as_bytes(dir + "/height.f32")
@@ -45,8 +44,11 @@ func _init() -> void:
 		quit(1)
 		return
 	var img := Image.create_from_data(hn, hn, false, Image.FORMAT_RF, hb)
-	img.convert(Image.FORMAT_RH)
-	var e1 := ResourceSaver.save(img, MountainWorld.VALDMARK_HEIGHT, ResourceSaver.FLAG_COMPRESS)
+	var relief := preload("res://tools/valdmark_relief.gd").new()
+	var shaped := relief.shape_relief(img, db)
+	relief.free()
+	var e4 := ResourceSaver.save(shaped[1], MountainWorld.VALDMARK_DETAIL, ResourceSaver.FLAG_COMPRESS)
+	var e1 := ResourceSaver.save(shaped[0], MountainWorld.VALDMARK_HEIGHT, ResourceSaver.FLAG_COMPRESS)
 	var feat := Image.create_from_data(fn, fn, false, Image.FORMAT_RGBA8, fb)
 	var e2 := ResourceSaver.save(feat, MountainWorld.VALDMARK_FEAT, ResourceSaver.FLAG_COMPRESS)
 	print("bake: saved (%d, %d, %d, %d, %d)" % [e1, e2, e3, e4, e5])

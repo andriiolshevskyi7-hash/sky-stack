@@ -553,7 +553,7 @@ func _process(delta: float) -> void:
 	if distance_sq >= 4000.0 * 4000.0:
 		wake_elapsed = 1.0
 		return
-	var quality := int(Save.settings.get("quality", 2))
+	var quality := int(get_node("/root/Save").settings.get("quality", 2))
 	if quality != ambient_quality:
 		_set_ambient_quality(quality)
 	# Keep hulls smooth. The distant foam trail can update less often.
@@ -755,4 +755,4 @@ func _winter_air() -> void:
 	snowfall = _ambient_batch(QuadMesh.new(), preload("res://shaders/harbour_snow.gdshader"), flakes,
 		AABB(Vector3(-810,-32,-810), Vector3(1620,842,1620)))
 	snowfall.visibility_range_end = 1250
-	_set_ambient_quality(int(Save.settings.get("quality", 2)))
+	_set_ambient_quality(int(get_node("/root/Save").settings.get("quality", 2)))

@@ -174,7 +174,7 @@ func _process(_delta: float) -> void:
 	_frame += 1
 	if _frame % 4 != 0 and ready.is_empty():
 		return
-	var quality := clampi(int(Save.settings.get("quality", 2)), 0, 2)
+	var quality := clampi(int(get_node("/root/Save").settings.get("quality", 2)), 0, 2)
 	var radius: float = RANGES[quality]
 	if radius != _last_radius:
 		mw.tmat.set_shader_parameter("tree_range", radius)
