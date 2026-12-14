@@ -550,6 +550,8 @@ func _set_season(mission: Dictionary) -> void:
 	RenderingServer.global_shader_parameter_set("alpine_light", float(_summer))
 	if airfield != null:
 		airfield.show_groves(_summer)
+		for parked in airfield.planes:
+			parked.show_tourer(_summer)
 
 
 func _update_landscape_style() -> void:
@@ -1499,7 +1501,7 @@ func _on_intel() -> void:
 
 
 func debug_extra() -> String:
-	return "VIS %s BL %.2f T %.2f N %.1f  FX %d  BULLETS %d  PLANES %d | JET %d,%d  SPD %d  CAM %s FOV %d" % [jet.visible, cam.cockpit_blend, daynight.t, daynight.night, fx.n, combat.n, fleet.planes.size(), jet.position.x, jet.position.z, jet.speed, GameCamera.MODE_NAMES[cam.mode], cam.fov]
+	return tr("HUD_DEBUG_VIS") % [jet.visible, cam.cockpit_blend, daynight.t, daynight.night, fx.n, combat.n, fleet.planes.size(), jet.position.x, jet.position.z, jet.speed, tr(GameCamera.MODE_NAMES[cam.mode]), cam.fov]
 
 
 func _on_cam() -> void:

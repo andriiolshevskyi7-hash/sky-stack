@@ -548,7 +548,7 @@ func _draw_joystick(c: Controls) -> void:
 func _draw_throttle(c: Controls, jet: Jet) -> void:
 	var t: Rect2 = c.throttle_rect
 	var on: bool = c.pressed.get("throttle", false)
-	UI.instrument_plate(self,t,s,0.89,on)
+	draw_rect(t,Color("285474cb") if on else Color("102f43b0"))
 	var top := c.throttle_point(1.0)
 	var ab0 := c.throttle_point(Controls.AB_ZONE)
 	var bottom := c.throttle_point(0.0)
@@ -626,10 +626,10 @@ func _draw_debug(vs: Vector2) -> void:
 	var dc := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var objs := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 	var lines := [
-		"FPS %d   DRAW CALLS %d   OBJECTS %d" % [fps, dc, objs],
-		"VIEW %dx%d x%d   CHUNKS %d   QUADS %dk" % [game.pv.low.x, game.pv.low.y, game.pv.pixel_scale, game.chunks.chunks.size(), game.chunks.total_quads() / 1000],
+		tr("HUD_DEBUG_FPS") % [fps, dc, objs],
+		tr("HUD_DEBUG_VIEW") % [game.pv.low.x, game.pv.low.y, game.pv.pixel_scale, game.chunks.chunks.size(), game.chunks.total_quads() / 1000],
 		game.debug_extra(),
-		"TOUCHES %d  LAST %s  SCREEN %s" % [game.controls.touch_count, game.controls.last_touch.round(), vs],
+		tr("HUD_DEBUG_TOUCHES") % [game.controls.touch_count, game.controls.last_touch.round(), vs],
 	]
 	var y := vs.y - 90 * s
 	draw_rect(Rect2(Vector2(8 * s, y - 20 * s), Vector2(620 * s, 88 * s)), Color(0, 0, 0, 0.45))

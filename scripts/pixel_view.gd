@@ -1,11 +1,7 @@
 class_name PixelView
 extends Node
-## Renders the 3D world into a low-res SubViewport, post-processes it at
-## that same resolution (bloom + palette), then shows it on screen scaled by
-## a WHOLE number with nearest filtering, so every world pixel is the same
-## size. HUD/menus are drawn on top at full resolution (project stretch mode
-## stays "disabled"). The height cap follows the graphics quality: HD voxel
-## (high) ~720 px (672 on a 1344 px phone), medium 540, low 400 (classic).
+## Scale the world and post pass continuously to the quality cap.
+## The HUD remains at screen resolution, including on tall phones.
 
 const MAX_H := 400
 ## The concepts' colour grading table (tools/make_grade_lut.py).
