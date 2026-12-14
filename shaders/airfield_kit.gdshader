@@ -286,7 +286,8 @@ void fragment() {
 		if (m > 0.45 && m < 0.65) plaster = vec3(0.13,0.31,0.37);
 		vec3 cel = plaster * mix(vec3(0.45,0.65,0.82),vec3(1.18,1.07,0.87),b*0.5);
 		if (m > 0.75 && m < 0.94) {
-			cel = mix(vec3(0.24,0.29,0.33),vec3(0.65,0.36,0.20),n.y) * (0.72+0.18*b);
+			vec3 tiles = mode == 2 ? vec3(.97,.39,.105) : vec3(.72,.39,.22);
+			cel = mix(vec3(.27,.30,.35),tiles,clamp(n.y+.16,.0,1.)) * (.73+.18*b);
 			cel *= 0.92+0.08*step(0.09,fract(uv.x/2.6));
 		}
 		if (mode == 2 && arch.x > 29.0 && an.z > 0.9 && m > 0.25 && m < 0.35) {

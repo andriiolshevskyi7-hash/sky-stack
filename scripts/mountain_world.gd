@@ -82,6 +82,8 @@ var rocks: RockField
 var landmarks: Node3D
 const ValleyLife := preload("res://scripts/valley_life.gd")
 var villages: ValleyLife
+const PaintedSites := preload("res://scripts/painted_sites.gd")
+var painted_sites: PaintedSites
 const Rail := preload("res://scripts/village_rail.gd")
 const Harbour := preload("res://scripts/cold_harbour.gd")
 var harbour: Node3D
@@ -279,6 +281,13 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		villages.build(self)
 	if villages != null:
 		villages.visible = valdmark
+	if valdmark and painted_sites == null:
+		painted_sites = PaintedSites.new()
+		painted_sites.name = "PaintedSites"
+		add_child(painted_sites)
+		painted_sites.build(self)
+	if painted_sites != null:
+		painted_sites.visible = valdmark
 	set_fog_zone()
 	_build_clouds()
 	_build_painted_clouds()

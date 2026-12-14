@@ -1343,6 +1343,29 @@ func _check_valdmark(mw: MountainWorld) -> void:
 			deep_spans += 1
 	check(clear_deck and deep_spans > 50, "the winding viaduct clears the pass and crosses the ravine")
 	check(mw.landmarks != null and mw.landmarks.visible and mw.landmarks.convoy.instance_count == 18, "the pass and the Citadel are present on Valdmark")
+	var scenery := mw.painted_sites
+	var anchored := scenery!=null and scenery.visible
+	for poi in MapGrid.points():
+		if poi.id not in scenery.BATCHES:
+			continue
+		var mesh: MeshInstance3D = scenery.batches[poi.id]
+		var at := MapGrid.to_world(poi.grid,32000.)
+		anchored = anchored and Vector2(mesh.position.x,mesh.position.z).is_equal_approx(at)
+		anchored = anchored and mesh.mesh.surface_get_array_len(0)>150 and mesh.visibility_range_end > 0.
+	check(anchored, "painted landmarks anchored to canonical map points")
+	check(scenery.batches.size()==14 and scenery.triangles < 40000, "regional scenery stays within its mesh budget")
+	var strips := scenery.runways.size()==3
+	for key in ["krota","vels","transport_field"]:
+		var site: Vector3 = scenery.origins[key]
+		var span: float = scenery.runways[key]
+		var h := mw.height(site.x,site.z)
+		for i in range(-12,13):
+			var x := site.x+span*i/12.
+			strips = strips and absf(mw.height(x,site.z)-h)<8. and mw.forest.density(x,site.z)==0.
+	check(strips, "three satellite strips follow clear, level meadows")
+	check(mw.forest.density(21760.,-5120.)==0. and not mw.is_water(21760.,-5120.), "the Wolf Ravine road stays dry and clear")
+	check(scenery.batches.has("siver_falls") and mw.is_water(28800.,830.) and mw.is_water(30310.,833.), "eastern stone arch and truss span the Siver")
+	check(scenery.batches["harbour"].get_aabb().end.z < -395., "fishing pier stays north of the moving lighter route")
 	# flat sites stage 2 builds on
 	var flat := true
 	for p in [[62, 84], [55, 66], [52, 36], [72, 36], [86, 76]]:

@@ -29,6 +29,8 @@ func build(mw: Node3D) -> void:
 		var h: float = mw.height(p.x,p.y)
 		if h < 85. or h > 810. or mw.grove(p.x,p.y) > .42:
 			continue
+		if p.x>1160. and p.x<2210. and absf(p.y-10240.)<670.:
+			continue # canal and ramp to the west gate
 		if not _available(p,reserved):
 			continue
 		var angle := rng.randf_range(-.45,.45) + (PI/2. if rng.randf()>.48 else 0.)
