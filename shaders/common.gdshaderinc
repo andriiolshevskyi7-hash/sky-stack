@@ -144,8 +144,9 @@ vec3 fogged_qd(vec3 col, vec3 w, float q, float d) {
 	// Summer air: a clear, light blue veil, paler along the horizon (where
 	// it meets the painted sky's horizon) and bluer looking down.
 	float cd = clear_day();
-	vec3 summer_fog = mix(vec3(0.70, 0.83, 0.96), vec3(0.47, 0.64, 0.90), clamp(-v.y / max(edge, 0.06), 0.0, 1.0) * 0.8);
-	summer_fog = mix(summer_fog, vec3(0.93, 0.90, 0.82), sunw * 0.35);
+	// (the painted sky's own horizon tones, so the land melts into it)
+	vec3 summer_fog = mix(vec3(.72,.80,.91),vec3(.54,.77,.84),alpine_light);
+	summer_fog = mix(summer_fog, summer_fog * vec3(0.92, 0.96, 1.04), clamp(-v.y / max(edge, 0.06), 0.0, 1.0) * 0.6);
 	fc = mix(fc, summer_fog, cd);
 	// (clean air on a fine day: the far ridges stay crisp)
 	a = mix(a, max(1.0 - exp(-od * 0.55), smoothstep(fog_far * 0.82, fog_far, d)), cd * alpine_light);

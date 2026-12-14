@@ -566,6 +566,26 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			field = mix(field, mix(field, vec3(0.42,0.62,0.25), 0.55), settle);
 			land = mix(land,field,plain*0.92);
 		}
+		// Brushwork, as in a painted background: the turf and the fields
+		// laid in with soft dabs - warm, lighter strokes where the sun
+		// falls, cool blue-green ones in the shade - at two sizes, each
+		// fading before it nears a pixel, plus a broad wash across fields.
+		{
+			float ang = vnoise(w.xz / 900.0) * 3.0 + 0.6;
+			vec2 sp = rot2(w.xz, ang);
+			float wash2 = vnoise(w.xz / 150.0) * 0.6 + vnoise(w.xz / 47.0) * 0.4;
+			land *= 0.9 + 0.2 * wash2;
+			float big = vnoise(sp / vec2(46.0, 13.0)) * 0.75 + vnoise(sp / vec2(11.0, 4.0)) * 0.25;
+			float small = vnoise(sp / vec2(9.0, 2.6)) * 0.7 + vnoise(w.xz / 2.2) * 0.3;
+			float k_big = (1.0 - smoothstep(5.0, 16.0, pxg)) * (1.0 - snow);
+			float k_small = (1.0 - smoothstep(0.8, 3.2, pxg)) * (1.0 - snow);
+			float dab = max(smoothstep(0.6, 0.72, big) * k_big, smoothstep(0.58, 0.7, small) * k_small);
+			float hollow_dab = max(smoothstep(0.62, 0.5, big) * k_big, smoothstep(0.6, 0.48, small) * k_small) * 0.6;
+			vec3 warm_dab = land * vec3(1.14, 1.12, 0.9) + vec3(0.03, 0.03, 0.0);
+			vec3 cool_dab = land * vec3(0.84, 0.95, 1.1);
+			land = mix(land, mix(cool_dab, warm_dab, cel), dab * 0.8);
+			land = mix(land, land * vec3(0.86, 0.93, 1.02), hollow_dab * (1.0 - cel * 0.5));
+		}
 		vec3 shore = mix(vec3(.93,.86,.66),vec3(.34,.58,.22),bank);
 		land = mix(shore,land,smoothstep(60.,70.,h+wash*2.));
 		// drifting shadows of fair-weather clouds, cool and soft-edged

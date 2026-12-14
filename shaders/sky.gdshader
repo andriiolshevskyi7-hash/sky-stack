@@ -237,16 +237,8 @@ void sky() {
 			float v = clamp(1.0 - d.y * 1.32, 0.0, 1.0);
 			vec3 towers = texture(alpine_sky, vec2(u, v)).rgb;
 			if (u < 0.08) towers = mix(texture(alpine_sky, vec2(u+0.92,v)).rgb, towers, smoothstep(0.0,0.08,u));
-			towers = mix(vec3(0.07,0.33,0.52), towers, smoothstep(0.0,0.10,v));
+			towers = mix(vec3(0.07,0.35,0.50), towers, smoothstep(0.0,0.10,v));
 			towers = mix(towers * vec3(.90,.95,1.) + vec3(.09,.06,.02), towers, alpine_light);
-			// Grade the painting towards a deep summer blue: the open sky
-			// cobalt overhead, paling to a milky horizon; the clouds' whites
-			// stay cream and their shadows turn a clean periwinkle.
-			float cloudy = smoothstep(0.3, 0.82, towers.r);
-			vec3 blue = vec3(towers.r * 0.9 + 0.02, towers.g * 0.86 - 0.01, towers.b * 1.32 + 0.04);
-			blue = mix(blue, vec3(0.66, 0.81, 0.96), smoothstep(0.55, 1.0, v) * 0.85 * (1.0 - cloudy));
-			vec3 whites = mix(towers * vec3(0.98, 0.98, 1.06), vec3(1.0, 0.985, 0.94), smoothstep(0.85, 0.98, towers.r));
-			towers = mix(blue, whites, cloudy);
 			// Carry the painted cloud silhouettes into the evening. Warm
 			// highlights face the moving sun, with violet in the shadows.
 			float glow = pow(max(dot(d,sd),0.),4.);

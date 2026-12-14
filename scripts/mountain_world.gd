@@ -601,9 +601,7 @@ func _build_clouds() -> void:
 	mm.instance_count = specs.size()
 	for i in specs.size():
 		var sp: Array = specs[i]
-		var core: Vector3 = sp[5] if sp.size() > 5 else sp[0]
-		var off: Vector3 = core - sp[0]
-		mm.set_instance_transform(i, Transform3D(Basis(off, Vector3.UP, Vector3.BACK), sp[0]))
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, sp[0]))
 		mm.set_instance_custom_data(i, Color(sp[1], sp[2], sp[4], sp[3]))
 	clouds = MultiMeshInstance3D.new()
 	clouds.name = "PuffClouds"
@@ -639,35 +637,33 @@ func _cloud_domes(rng: RandomNumberGenerator, specs: Array, spread: float) -> vo
 			specs.append([Vector3(cx + u.x * w, y + r * 0.35, cz + u.y * w * 0.7), r, base, hgt, rng.randf()])
 
 
-## Valdmark's clouds: summer cumulus towers. Each tower has a level base
-## and cauliflower billows that narrow towards the top; most puffs sit on
-## the outer envelope so the outline reads as rounded lobes. The puff's
-## basis x column carries the tower's core (relative), for the shading.
+## Valdmark's clouds (as the zone concepts): groups of flat banks, uneven,
+## of every size, each turned its own way; the shader cuts every puff off
+## level at its base.
 func _cloud_groups(rng: RandomNumberGenerator, specs: Array, spread: float) -> void:
-	for g in 95:
+	for g in 120:
 		var a := rng.randf() * TAU
 		var dist := sqrt(rng.randf()) * spread
 		var gc := Vector2(cos(a), sin(a)) * dist
-		var gbase := rng.randf_range(1650.0, 2300.0)
-		for c in rng.randi_range(1, 4):
-			var cc := gc + Vector2(rng.randf_range(-2200.0, 2200.0), rng.randf_range(-2200.0, 2200.0))
-			var base := gbase + rng.randf_range(-60.0, 60.0)
-			# mostly fair-weather heaps, a few towering ones
-			var w := lerpf(220.0, 1250.0, pow(rng.randf(), 1.9))
-			var hgt := w * rng.randf_range(0.75, 1.25) * lerpf(0.8, 1.35, smoothstep(500.0, 1250.0, w))
+		var gbase := rng.randf_range(1600.0, 3600.0)
+		for c in rng.randi_range(1, 6):
+			var cc := gc + Vector2(rng.randf_range(-1800.0, 1800.0), rng.randf_range(-1800.0, 1800.0))
+			var base := gbase + rng.randf_range(-150.0, 150.0)
+			# mostly small, a few big
+			var w := lerpf(150.0, 1100.0, pow(rng.randf(), 2.2))
+			# (not too flat: a wide thin bank seen near its base level read as
+			# a flat plate)
+			var hgt := w * rng.randf_range(0.22, 0.36)
 			var rot := rng.randf() * TAU
-			var asp := rng.randf_range(0.55, 0.95)
-			var core := Vector3(cc.x, base + hgt * 0.38, cc.y)
-			var n := maxi(int(w / 3.6), 16)
-			for i in n:
-				var t := pow(rng.randf(), 0.85)
-				# the envelope: wide low down, lobes, narrowing to the crown
-				var prof := 1.0 - 0.72 * pow(t, 1.6)
-				var ang := rng.randf() * TAU
-				var rr := pow(rng.randf(), 0.28) * prof
-				var o := Vector2(cos(ang) * rr * w * 0.5, sin(ang) * rr * w * 0.5 * asp).rotated(rot)
-				var r := w * lerpf(0.145, 0.075, t) * rng.randf_range(0.7, 1.25)
-				var y := base + t * hgt
-				# (the lowest puffs sit on the base: the shader cuts them level)
-				y = maxf(y, base + r * 0.25)
-				specs.append([Vector3(cc.x + o.x, y, cc.y + o.y), maxf(r, 14.0), base, hgt, rng.randf(), core])
+			var asp := rng.randf_range(0.4, 0.9)
+			for i in maxi(int(w / 9.0), 4):
+				var u := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+				if u.length() > 1.0:
+					u = u.normalized() * rng.randf()
+				# a ragged outline: some puffs strung out beyond it
+				if rng.randf() < 0.15:
+					u *= 1.1
+				var top := hgt * sqrt(maxf(1.0 - u.length_squared(), 0.0))
+				var r := lerpf(hgt * 0.6, hgt * 0.3, u.length()) * rng.randf_range(0.6, 1.25)
+				var o := Vector2(u.x * w, u.y * w * asp).rotated(rot)
+				specs.append([Vector3(cc.x + o.x, base + rng.randf() * top * 0.5, cc.y + o.y), maxf(r, 12.0), base, hgt, rng.randf()])
