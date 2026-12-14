@@ -226,8 +226,8 @@ func _map_tex(mw: MountainWorld, half: float) -> ImageTexture:
 			var z := -half + (j + 0.5) * step
 			var h := mw.height_raw(x, z)
 			var c: Color
-			if h < MountainWorld.WATER_Y:
-				c = Color(0.16, 0.3, 0.45).lerp(Color(0.08, 0.16, 0.28), clampf((MountainWorld.WATER_Y - h) / 400.0, 0.0, 1.0))
+			if h < mw.water_level(x):
+				c = Color(0.16, 0.3, 0.45).lerp(Color(0.08, 0.16, 0.28), clampf((mw.water_level(x) - h) / 400.0, 0.0, 1.0))
 			else:
 				var hx := mw.height_raw(x + step, z) - mw.height_raw(x - step, z)
 				var hz := mw.height_raw(x, z + step) - mw.height_raw(x, z - step)

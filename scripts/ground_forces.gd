@@ -177,7 +177,7 @@ func _spot(a: float, c: float) -> Variant:
 		var cc := c + rng.randf_range(-60, 60) * tr
 		var p := mw.valley_point(aa, mw.river_c(aa) + cc)
 		var h := mw.height(p.x, p.y)
-		if h < MountainWorld.WATER_Y + 6.0:
+		if h < mw.water_level(p.x) + 6.0:
 			continue
 		var slope := absf(mw.height(p.x + 20, p.y) - h) + absf(mw.height(p.x, p.y + 20) - h)
 		if slope < 9.0:
@@ -254,7 +254,7 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 			for i in 3:
 				var off := Vector2(-MountainWorld.AX.y, MountainWorld.AX.x) * (i - 1) * 110.0
 				var q: Vector2 = bp + off
-				if mw.height(q.x, q.y) > MountainWorld.WATER_Y + 6.0:
+				if mw.height(q.x, q.y) > mw.water_level(q.x) + 6.0:
 					_add_unit(team, "howitzer", q, face + rng.randf_range(-0.1, 0.1)).group = "battery"
 		# AA pits around the battery and the depot
 		for ac in [[3000.0, -520.0], [3450.0, 980.0], [5200.0, -620.0], [5650.0, 700.0]]:
@@ -269,7 +269,7 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 			var park := ["truck", "truck", "jeep", "truck", "jeep", "tank_h"]
 			for i in park.size():
 				var q: Vector2 = dp + row * (i - 2.5) * 62.0 + MountainWorld.AX * rng.randf_range(-10, 10)
-				if mw.height(q.x, q.y) > MountainWorld.WATER_Y + 6.0:
+				if mw.height(q.x, q.y) > mw.water_level(q.x) + 6.0:
 					_add_unit(team, park[i], q, face + PI * 0.5 + rng.randf_range(-0.15, 0.15)).group = "depot"
 		# supply convoy on the road: jeep in front, trucks, a tank at the back
 		var col := ["jeep", "truck", "truck", "truck", "truck", "tank_m"]
@@ -294,7 +294,7 @@ func build(p_mw: MountainWorld, seed_v: int) -> void:
 func _road_dry(a: float) -> bool:
 	for k in 5:
 		var p := _road(a + k * 60.0)
-		if mw.height(p.x, p.y) < MountainWorld.WATER_Y + 6.0:
+		if mw.height(p.x, p.y) < mw.water_level(p.x) + 6.0:
 			return false
 	return true
 
