@@ -1656,3 +1656,5 @@ BOOT_LOADING,PREPARING FLIGHT,ПІДГОТОВКА ДО ПОЛЬОТУ
 BOOT_ERROR,LOADING FAILED,ПОМИЛКА ЗАВАНТАЖЕННЯ
 HUD_METRES,M,М
 HUD_COURSE,COURSE %03d°,КУРС %03d°
+HUD_AB,AB,ФС
+HUD_LOAD,%.1f G    %s,%.1f G    %s
