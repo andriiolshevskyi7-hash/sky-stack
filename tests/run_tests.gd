@@ -962,13 +962,20 @@ func test_free_cam(main: Node) -> void:
 			if i < 3:
 				check(surface < MountainWorld.WATER_Y and deck.y < 75.0,
 					"fixed bridge %d crosses a lowered river at floodplain height" % i)
+				# (a deep crossing runs in a gorge: walls all along, no
+				# gentle reach - STYLE_BIBLE 6)
+				var deep := float(MountainWorld.SIVER_DROPS[i]) > 30.0
 				for side in [-1, 1]:
 					var run := _bank_run(br.mw, deck.x, deck.z, side)
 					var gentle := 0.0
 					for offset in range(400, 961, 80):
 						gentle = maxf(gentle, _bank_run(br.mw, deck.x + offset, deck.z, side))
-					check(run > 0.0 and run < 45.0 and gentle > 55.0,
-						"bridge %d bank %d has a cliff and a gentle reach (%.0f / %.0f m)" % [i, side, run, gentle])
+					if deep:
+						check(run > 0.0 and run < 45.0 and gentle < 80.0,
+							"bridge %d bank %d stands on the gorge's wall (%.0f / %.0f m)" % [i, side, run, gentle])
+					else:
+						check(run > 0.0 and run < 45.0 and gentle > 55.0,
+							"bridge %d bank %d has a cliff and a gentle reach (%.0f / %.0f m)" % [i, side, run, gentle])
 					var end := base.transform * Vector3(side * float(s["len"]) * 0.5, 0, 0)
 					var bank := br.mw.height(end.x, end.z)
 					check(absf(deck.y - bank) < 6.0, "bridge %d meets bank %d within six metres (%.1f)" % [i, side, bank])
