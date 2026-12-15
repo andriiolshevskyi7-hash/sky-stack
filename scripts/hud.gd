@@ -44,7 +44,7 @@ func size_x() -> float:
 func bar(pos: Vector2, w: float, h: float, frac: float, col: Color, label: String) -> void:
 	draw_rect(Rect2(pos - Vector2(2, 2) * s, Vector2(w, h) + Vector2(4, 4) * s), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(pos, Vector2(w * clampf(frac, 0.0, 1.0), h)), col)
-	# pixel-ish segments
+	# segments
 	var seg := 10
 	for i in range(1, seg):
 		draw_rect(Rect2(pos + Vector2(w * i / seg, 0), Vector2(maxf(1.0, s), h)), Color(0, 0, 0, 0.35))
@@ -573,7 +573,7 @@ func _draw_throttle(c: Controls, jet: Jet) -> void:
 	draw_rect(Rect2(Vector2(t.position.x + 2 * s, bottom.y - hh), Vector2(3 * s, hh)), Color(1, 0.3, 0.2) if jet.overheated else Color(1, 0.65, 0.3, 0.8))
 
 
-## Pixel icons (k = scale, 1 = 92 px button).
+## Drawn icons (k = scale, 1 = 92 px button).
 func _icon_fire(c: Vector2, k: float, col: Color) -> void:
 	var w := maxf(2.0, roundf(4.0 * k))
 	draw_arc(c, 20.0 * k, 0, TAU, 28, col, w)

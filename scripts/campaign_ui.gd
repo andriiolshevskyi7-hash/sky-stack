@@ -1,6 +1,6 @@
 class_name CampaignUI
 extends Control
-## Full-resolution campaign screens in the shared pixel UI style:
+## Full-resolution campaign screens in the shared UI style:
 ##  campaign - the acts (tabs) with their days and missions: open / new /
 ##             locked, Дід's best rating per mission
 ##  briefing - Дід's board: the map of the battle area with the start and

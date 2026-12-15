@@ -4,8 +4,8 @@ extends Node3D
 ## (shaders/mountain_terrain.gdshader), the sea on the coast
 ## (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
 ## puffs (shaders/cloud_puff.gdshader). height() is the ground under a point
-## for collisions and the AI. The heightmaps are baked offline with droplet
-## erosion (tools/bake_mountains.gd -> assets/terrain); a map without a baked
+## for collisions and the AI. Valdmark's maps are baked offline with droplet
+## erosion (tools/gen_valdmark.py -> assets/terrain); a test world without
 ## one is generated (no erosion) and cached in user://cache.
 
 const VERSION := 5
@@ -205,21 +205,16 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("hmap", ht)
 	tmat.set_shader_parameter("size", size)
 	tmat.set_shader_parameter("hn", float(hn))
-	tmat.set_shader_parameter("has_feat", valdmark)
 	tmat.set_shader_parameter("feat", feat_tex)
 	tmat.set_shader_parameter("rings", valdmark)
-	tmat.set_shader_parameter("style2", valdmark)
 	if valdmark:
 		for k: String in TEXTURES:
 			tmat.set_shader_parameter(k, ground_texture(TEXTURES[k]))
 	set_detail_params(tmat)
 	tmat.set_shader_parameter("grove_tex", groves_tex if valdmark else null)
-	# the style: everywhere on the map
-	tmat.set_shader_parameter("style_rect", Vector4(-1e6, -1e6, 1e6, 1e6))
 	# the stamps' mountains (all of Valdmark's): rock on the steep faces and
 	# along the aretes, big masses of snow between
 	tmat.set_shader_parameter("style_h", STYLE_H if valdmark else Vector2.ZERO)
-	tmat.set_shader_parameter("style_fade", 400.0)
 	var wm: ShaderMaterial = water.material_override
 	wm.set_shader_parameter("hmap", ht)
 	wm.set_shader_parameter("size", size)

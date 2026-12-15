@@ -1,5 +1,5 @@
 // Droplet hydraulic erosion for the mountain heightmaps (offline tool, run
-// by tools/bake_mountains.gd; the results are committed in assets/terrain).
+// by tools/gen_valdmark.py; the results are committed in assets/terrain).
 //   terrain_erode <in.f32> <out.f32> <n> <cell> <droplets> <seed>
 // Heights are float32 world units on an n x n grid, `cell` world units
 // apart. Thousands of rain droplets run downhill, picking up sediment

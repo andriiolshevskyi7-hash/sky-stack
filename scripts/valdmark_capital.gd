@@ -464,13 +464,13 @@ func _fits(p: Vector2, r: float) -> bool:
 func _park() -> void:
 	var centre := Vector3(-205,30,248)
 	mass.cyl(centre,59,1,12,STONE)
-	# Flat UVs keep the pond free of repeating plank seams.
-	var ice := centre+Vector3.UP*4
+	# The pond: a stone rim, the water a little below it.
+	var rim := centre+Vector3.UP*4
 	for j in 12:
 		var a := Vector3.RIGHT.rotated(Vector3.UP,j*TAU/12)*44
 		var b := Vector3.RIGHT.rotated(Vector3.UP,(j+1)*TAU/12)*44
-		mass.quad(centre+a,centre+b,ice+b,ice+a,STONE,mass.PLAIN)
-		mass.tri(ice,ice+a,ice+b,Color("91bed9"),mass.PLANK)
+		mass.quad(centre+a,centre+b,rim+b,rim+a,STONE,mass.PLAIN)
+		mass.tri(rim+Vector3.DOWN*1.5,rim+a*0.96+Vector3.DOWN*1.5,rim+b*0.96+Vector3.DOWN*1.5,Color("4f8fae"),mass.PLAIN)
 	for j in 10:
 		var b := Basis(Vector3.UP,j*TAU/10)
 		var p := centre+b*Vector3(0,0,72)

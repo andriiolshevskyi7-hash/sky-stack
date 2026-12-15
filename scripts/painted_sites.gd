@@ -25,6 +25,8 @@ var centre: Vector3
 var k: AirfieldKit
 var mats := ShaderMaterial.new()
 var river := ShaderMaterial.new()
+## painted tree crowns of the current batch (alpine_grove, like the capital's)
+var tree_spots: Array[Vector3] = []
 
 func build(world: Node3D) -> void:
 	mw = world
@@ -63,6 +65,35 @@ func _finish(id: String, material: Material, limit: float) -> void:
 	add_child(mesh)
 	triangles += k.tris()
 	batches[id] = mesh
+	if not tree_spots.is_empty():
+		_grove(id, limit)
+	tree_spots.clear()
+
+func _grove(id: String, limit: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = QuadMesh.new()
+	mm.instance_count = tree_spots.size()
+	for i in tree_spots.size():
+		var size := rng.randf_range(0.6,1.1)
+		var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size)
+		mm.set_instance_transform(i,Transform3D(b,tree_spots[i]-Vector3.UP))
+		mm.set_instance_custom_data(i,Color(45*size, 0.8 if i%4==0 else 0.2, size*0.78, 1))
+	var grove := MultiMeshInstance3D.new()
+	grove.name = id + "_trees"
+	grove.multimesh = mm
+	var canopy := ShaderMaterial.new()
+	canopy.shader = preload("res://shaders/alpine_grove.gdshader")
+	canopy.set_shader_parameter("crowns",load("res://assets/style/alpine_trees.png"))
+	grove.material_override = canopy
+	grove.position = centre
+	grove.extra_cull_margin = 55
+	grove.visibility_range_end = minf(limit, 4600.)
+	grove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grove)
 
 func _pt(x: float,z: float,h := 0.) -> Vector3:
 	return Vector3(x,mw.height(x+centre.x,z+centre.z)+h,z)
@@ -148,42 +179,86 @@ func _field(id: String,count: int,span: float,roof: Color) -> void:
 	if id != "transport_field":
 		_borough(id=="krota")
 
-# A low town with a clock tower in Krota; warehouses and a customs hall
-# at Vels. Both lie on the south side of the field beyond the clear strip.
+# A small town on a winding street south of the field: houses of varied
+# size and colour turned to the street, gardens with round trees between
+# them; the clock tower (Krota) or customs tower (Vels) on the little square.
+const WALLS := [Color("ffe5ae"), Color("f3d9b8"), Color("e8c9a0"), Color("d9cfc0"), Color("c9b49a")]
+const ROOFS := [Color("e45622"), Color("c8643c"), Color("a8483a"), Color("347579"), Color("8a5a44"), Color("d27a3a")]
+
+func _street_z(x: float) -> float:
+	return 226. + 38.*sin(x/170.) + 14.*sin(x/61.+1.3)
+
 func _borough(clock: bool) -> void:
-	_strip(Vector2(-398.,221.),Vector2(398.,221.),9.,WHEAT)
-	for row in [162.,283.]:
-		for i in range(-5,6):
-			var p := _pt(i*71.,row+13.*sin(i*4.))
-			var h := 23.+5.*float(posmod(i,3))
-			var wall := PLASTER if (i%3 or clock) else STONE
-			var paint := TILE if (i%3 or not clock) else COPPER
-			k.box(p-Vector3.UP*9.,Vector3(23.,(h+9.)*.5,18.),wall)
-			for side in [-1.,1.]:
-				var a := p+Vector3(0,h,21.*float(side))
-				var b := p+Vector3.UP*(h+11.)
-				var w := Vector3.RIGHT*25.
-				k.quad(a-w,a+w,b+w,b-w,paint,k.ROOF)
-				var end := Vector3.RIGHT*23.*float(side)
-				k.tri(p+end+Vector3(0,h,-21),p+end+Vector3(0,h,21),b+end,wall,k.PLAIN)
-				for dx in [-13.,0.,13.]:
-					var q := p+Vector3(dx,h*.55,18.2*side)
-					k.quad(q-Vector3(3,4,0),q+Vector3(3,-4,0),q+Vector3(3,4,0),q+Vector3(-3,4,0),GLASS,k.GLASS)
-			# A shaded door, shutters and a stripe of awning facing the street.
-			var face := 1. if float(row)<220. else -1.
-			var door := p+Vector3(0,-2,18.5*face)
-			k.box(door,Vector3(3.8,6.,.5),OAK)
-			for panel in 7:
-				var a := door+Vector3(-10.5+panel*3.,15.,0)
-				var b := a+Vector3(0,-3.,face*7.)
-				k.quad(a,a+Vector3.RIGHT*3.,b+Vector3.RIGHT*3.,b,
-					PLASTER if panel%2 else (COPPER if clock else TILE),k.PLAIN)
-			for sign_x in [-1.,1.]:
-				for sign_z in [-1.,1.]:
-					var q := p+Vector3(sign_x*13.,h*.55-4.,18.55*sign_z)
-					k.box(q,Vector3(4.5,.53,1.1),OAK)
-			k.box(p+Vector3(13,h+3.,3.),Vector3(1.8,7.,1.8),STONE)
-	var centrepiece := _pt(0.,283.)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4401 if clock else 7713
+	var x := -430.
+	var prev := Vector2(x,_street_z(x))
+	while x < 430.:
+		x += 30.
+		var q := Vector2(x,_street_z(x))
+		_strip(prev,q,8.,WHEAT)
+		prev = q
+	for side in [-1.,1.]:
+		x = -410. + rng.randf_range(0.,30.)
+		while x < 410.:
+			var w := rng.randf_range(14.,23.)
+			if absf(x) < 40.:
+				x += 60.
+				continue
+			var tan := Vector2(1.,(_street_z(x+5.)-_street_z(x-5.))/10.).normalized()
+			var yaw := -tan.angle()
+			var off := rng.randf_range(36.,52.)
+			var at := Vector2(x,_street_z(x)) + tan.orthogonal()*off*float(side)
+			if rng.randf() < 0.22:
+				_garden(at, rng)
+			else:
+				_cottage(at, yaw + (PI if side > 0. else 0.), w, rng.randf_range(11.,16.), rng.randf_range(15.,26.), WALLS[rng.randi()%WALLS.size()], ROOFS[rng.randi()%ROOFS.size()], rng)
+				if rng.randf() < 0.55:
+					_tree(at + tan.orthogonal()*float(side)*rng.randf_range(34.,48.) + tan*rng.randf_range(-20.,20.), rng)
+			x += w*2. + rng.randf_range(14.,34.)
+	# a few farmsteads further out among the fields
+	for n in 7:
+		var a := Vector2(rng.randf_range(-420.,420.), rng.randf_range(330.,470.))
+		_cottage(a, rng.randf_range(-PI,PI), rng.randf_range(16.,22.), rng.randf_range(12.,15.), rng.randf_range(14.,19.), WALLS[rng.randi()%WALLS.size()], ROOFS[rng.randi()%ROOFS.size()], rng)
+		for t in 2 + rng.randi()%3:
+			_tree(a + Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(35.,60.), rng)
+	_square_tower(clock)
+
+# One house: walls, a gable roof with eaves, windows, a door and a chimney,
+# built along +x and turned to `yaw` about its centre.
+func _cottage(at: Vector2, yaw: float, w: float, d: float, h: float, wall: Color, roof: Color, rng: RandomNumberGenerator) -> void:
+	var start := k.v.size()
+	var p := _pt(at.x,at.y)
+	k.box(p-Vector3.UP*8.,Vector3(w,(h+8.)*.5,d),wall)
+	var eave := p+Vector3.UP*h
+	var apex := eave+Vector3.UP*(d*rng.randf_range(.7,1.05))
+	var span := Vector3.RIGHT*(w+2.5)
+	for sd in [-1.,1.]:
+		var edge: Vector3 = eave+Vector3(0,-1.5,(d+3.5)*sd)
+		k.quad(edge-span,edge+span,apex+span,apex-span,roof if sd < 0. else roof.darkened(.06),k.ROOF)
+		var end: Vector3 = Vector3.RIGHT*w*sd
+		k.tri(eave+end+Vector3.BACK*d,eave+end-Vector3.BACK*d,apex+end,wall,k.PLAIN)
+		var cols := maxi(2,int(w/7.))
+		for c in cols:
+			var wx := w*((c+.5)*2./cols-1.)
+			var wpos: Vector3 = p+Vector3(wx,h*.55,(d+.3)*sd)
+			k.quad(wpos+Vector3(-2.6,-3.4,0),wpos+Vector3(2.6,-3.4,0),wpos+Vector3(2.6,3.4,0),wpos+Vector3(-2.6,3.4,0),GLASS,k.GLASS)
+			k.box(wpos+Vector3(0,-4.2,.4*sd),Vector3(3.4,.5,.9),OAK)
+	k.box(p+Vector3(w*.3,-2.,d+.4),Vector3(3.2,6.,.5),OAK)
+	k.box(apex+Vector3(w*.45,-2.,d*.25),Vector3(2.2,7.,2.2),Color("9b5750"))
+	var rot := Basis(Vector3.UP,yaw)
+	for i in range(start,k.v.size()):
+		k.v[i] = p+rot*(k.v[i]-p)
+
+func _tree(at: Vector2, _rng: RandomNumberGenerator) -> void:
+	tree_spots.append(_pt(at.x,at.y))
+
+func _garden(at: Vector2, rng: RandomNumberGenerator) -> void:
+	for t in 2 + rng.randi()%2:
+		_tree(at + Vector2(rng.randf_range(-22.,22.),rng.randf_range(-18.,18.)), rng)
+
+func _square_tower(clock: bool) -> void:
+	var centrepiece := _pt(0.,_street_z(0.)+52.)
 	k.box(centrepiece,Vector3(12.,41.,12.),HONEY)
 	k.cyl(centrepiece+Vector3.UP*82.,18.,4.,8,IRON,k.PLAIN,COPPER,k.ROOF,45. if clock else 12.)
 	if clock:
@@ -204,15 +279,15 @@ func _mill() -> void:
 			var p := _pt(x,155.*float(side))
 			k.box(p-Vector3.UP*19.,Vector3(56,31,112),Color("994e39"))
 			for j in range(-3,4):
-				var a := p+Vector3(0,43,j*32.-16.)
-				var b := a+Vector3(0,16,29)
+				var a := p+Vector3(0,43,j*32.+16.)
+				var b := a+Vector3(0,16,-29)
 				var v := Vector3.RIGHT*57.
-				k.quad(a-v,a+v,b+v,b-v,COPPER,k.ROOF)
-				k.quad(b-v,b+v,b+v-Vector3.UP*16.,b-v-Vector3.UP*16.,GLASS,k.GLASS)
+				k.quad(a-v,a+v,b+v,b-v,[Color("a8483a"),Color("8a5a44"),Color("4f8584")][posmod(col,3)],k.ROOF)
+				k.quad(b-v,b+v,b+v-Vector3.UP*16.,b-v-Vector3.UP*16.,Color("5d7a86"),k.GLASS)
 				for sign_x in [-1.,1.]:
 					var d := v*float(sign_x)
 					k.tri(a+d,b+d,b+d-Vector3.UP*16.,HONEY,k.PLAIN)
-					k.box(a+d+Vector3(0,-22,16),Vector3(1.,7,10.),GLASS,k.GLASS)
+					k.box(a+d+Vector3(0,-22,-16),Vector3(1.,7,10.),GLASS,k.GLASS)
 			for j in range(-3,4):
 				k.box(p+Vector3(14*j,19,-112*side),Vector3(5,8,1),GLASS,k.GLASS)
 		if col%2 == 0:
@@ -226,8 +301,13 @@ func _mill() -> void:
 		else:
 			for j in 3:
 				k.cyl(_pt(x+(j-1)*44.,-321.,-10.),19.,62.,12,HONEY,k.PLAIN,COPPER,k.ROOF,12.)
+	# stores along the yard: small gabled sheds, trees at the fence
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9061
 	for i in 8:
-		k.box(_pt(-245.+68*i,370.,-6.),Vector3(24,13,31),STONE,k.PLAIN,0,TILE,k.ROOF)
+		_cottage(Vector2(-245.+68*i,370.),PI*.5,rng.randf_range(13.,16.),rng.randf_range(22.,28.),rng.randf_range(12.,16.),[STONE,HONEY,Color("c9b49a")][i%3],ROOFS[(i*2+1)%ROOFS.size()],rng)
+	for i in 10:
+		_tree(Vector2(-330.+i*75.+rng.randf_range(-15.,15.),430.+rng.randf_range(-10.,10.)),rng)
 
 func _posthouse() -> void:
 	_strip(Vector2(-318.,0.),Vector2(250.,0.),15.,WHEAT)

@@ -1,6 +1,6 @@
 class_name Fx
 extends Node3D
-## Pooled pixel particles: explosions, smoke trails, sparks, muzzle flashes,
+## Pooled particles: explosions, smoke trails, sparks, muzzle flashes,
 ## afterburner. Structure-of-arrays, swap-remove, zero per-frame allocations.
 
 enum { FIRE, SMOKE, SPARK, FLASH, BURNER, DEBRIS, TRAIL, SPARK_W, CANOPY, WAKE, MIST }

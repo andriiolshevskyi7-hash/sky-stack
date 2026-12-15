@@ -131,7 +131,7 @@ func _draw_main(vs: Vector2) -> void:
 			_badge(r.position + Vector2(r.size.x - 10 * s, 10 * s))
 
 
-## Red "something to claim" dot, pixel style.
+## Red "something to claim" dot.
 func _badge(c: Vector2) -> void:
 	var r := Rect2((c - Vector2(7, 7) * s).round(), (Vector2(14, 14) * s).round())
 	draw_rect(r, Color(0.95, 0.2, 0.15))

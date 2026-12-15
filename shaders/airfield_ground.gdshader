@@ -1,11 +1,9 @@
 // The airfield's ground (Airfield.ground image, a texel a metre): the
 // runway's asphalt and its markings, the apron's concrete slabs, the
-// taxiways and their yellow lines, packed snow, wheel ruts and snow banks
-// - painted with the palette like the terrain under it (the same snow and
-// stone ramps, the light's hard step), a hair above the ground.
-// The image: R the tone (snow: an offset on the snow ramp, stone: its
-// place on the stone ramp), G the kind (0 snow, 0.5 stone, 1 the yellow
-// paint), A where there is anything.
+// taxiways and their yellow lines, the worn grass and ruts beside them -
+// painted in soft summer light like the terrain under it, a hair above
+// the ground. The image: R the tone, G the kind (0 the ground beside the
+// pavement, 0.5 stone, 1 the yellow paint), A where there is anything.
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 

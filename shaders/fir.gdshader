@@ -11,7 +11,7 @@ render_mode unshaded, cull_disabled;
 #include "res://shaders/style_palette.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
-uniform sampler2D tex_needles : filter_nearest_mipmap, repeat_enable;
+uniform sampler2D tex_needles : filter_linear_mipmap, repeat_enable;
 
 varying vec3 wpos;
 varying vec3 lpos;

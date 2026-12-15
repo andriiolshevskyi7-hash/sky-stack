@@ -66,7 +66,7 @@ const ATLAS_PX := 128.0
 ## the materials (COLOR.a)
 const PLAIN := 1.0
 const RIB := 0.9 # corrugated metal: ribs across UV.x every 2.6
-const ROOF := 0.8 # a flat roof: under snow but for patches
+const ROOF := 0.8 # roofs: a little sun sheen on the top faces
 const GLASS := 0.6 # windows: dark by day, warm at dusk and night
 const LAMP := 0.5 # door lamps: as the windows, brighter
 const RED := 0.4 # the mast's warning lights
