@@ -510,7 +510,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// painted grain carried from the cliff texture
 		// (the real sun shapes the big faces; the painted grain and the
 		// gullies' dark streaks run down them)
-		float rock_lit = smoothstep(0.18, 0.55, sun_face) * 0.75 + sun * 0.25;
+		// (farther off the light's edge crisper: the far ranges in clean
+		// lit and shaded planes, as painted)
+		float far_k = smoothstep(1500.0, 6000.0, dist);
+		float rock_lit = smoothstep(mix(0.18, 0.27, far_k), mix(0.55, 0.40, far_k), sun_face) * 0.75 + sun * 0.25;
 		// (the relief painted in: ribs whose finer faces turn to the sun
 		// catch light, the gullies between them fall into shade, with
 		// crisp edges, as a background painter draws a mountain)
@@ -546,6 +549,14 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float cel = smoothstep(0.32, 0.46, lightk);
 		vec3 ice = mix(vec3(0.58,0.68,0.90),vec3(1.0,0.98,0.93),clamp(cel + 0.2*(coul-0.5),0.0,1.0));
 		land *= mix(0.82, 1.05, cel);
+		// Snow caps: the crests and the summits white, a clean edge down
+		// to the rock (the higher, the more of the top under snow)
+		float ec = max(94.0, pxg * 2.0);
+		float crest = H(w.xz) - 0.25 * (H(w.xz + vec2(ec, 0.0)) + H(w.xz - vec2(ec, 0.0)) + H(w.xz + vec2(0.0, ec)) + H(w.xz - vec2(0.0, ec)));
+		crest *= 94.0 / ec;
+		float cap_score = 0.015 * crest + 1.1 * smoothstep(1100.0, 2100.0, h) + 0.2 * (wash - 0.7) + 0.15 * (coul - 0.5) - 0.75;
+		float cap_w = max(0.025, 0.5 * fwidth(cap_score));
+		snow = max(snow, smoothstep(-cap_w, cap_w, cap_score) * smoothstep(1050.0, 1200.0, h));
 		land = mix(land,ice,snow);
 		// Patches of old snow caught on the ledges of the bare rock, the
 		// painted texture's pale flecks along the grain (the near faces;
