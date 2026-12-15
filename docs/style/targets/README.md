@@ -1,6 +1,6 @@
 # Paint-over targets
 
-Real game frames repainted (Gemini Nano Banana) into the look we want. Same
+Part of the style bible (docs/style/STYLE_BIBLE.md). Real game frames repainted (Gemini Nano Banana) into the look we want. Same
 places and composition as the game: compare side by side, change the game
 until it matches. Notes on what differs from the game:
 
