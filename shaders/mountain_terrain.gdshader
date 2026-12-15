@@ -588,7 +588,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			rock_lit = clamp(rock_lit + mix(plate_l * 1.1, (smoothstep(-0.1, 0.1, plate_l) - 0.5) * 0.55, 0.6) * plate_k * sh, 0.0, 1.0);
 		}
 		// warm light beige-grey in the sun, soft blue-grey in the shade
-		vec3 shale = mix(vec3(0.42,0.46,0.55),vec3(0.80,0.79,0.77) * mix(1.0, 0.86, far_k),rock_lit);
+		vec3 shale = mix(vec3(0.35,0.39,0.48),vec3(0.80,0.79,0.77) * mix(1.0, 0.86, far_k),rock_lit);
 		shale *= 1.0 - 0.16 * crease * rib_k;
 		// (the cliff texture's painted cracks and lit flecks, crisper)
 		shale *= mix(1.0, mix(0.84, 1.16, smoothstep(0.36, 0.56, c_cliff.g)), rib_k * (0.4 + 0.6 * rock_lit));
@@ -614,8 +614,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float cel = smoothstep(0.32, 0.46, lightk);
 		// (the snow modelled by the light: white where it faces the sun, a
 		// soft lavender-blue as it turns away)
-		float snow_lit = smoothstep(0.3, 0.8, lightk) * 0.7 + cel * 0.3;
-		vec3 ice = mix(vec3(0.58,0.66,0.88),vec3(1.0,0.98,0.93),clamp(snow_lit + 0.2*(coul-0.5) + 0.6*plate_l*sh,0.0,1.0));
+		float snow_lit = smoothstep(0.22, 0.7, lightk) * 0.7 + cel * 0.3;
+		vec3 ice = mix(vec3(0.64,0.73,0.90),vec3(0.99,0.99,0.97),clamp(snow_lit + 0.2*(coul-0.5) + 0.6*plate_l*sh,0.0,1.0));
 		land *= mix(0.82, 1.05, cel);
 		// (ribs of rock down the big faces, broad enough to read from afar)
 		float rib_far = vnoise(vec2(across / 230.0, h / 520.0) + 41.0) * 0.7 + vnoise(vec2(across / 90.0, h / 260.0) + 7.0) * 0.3;

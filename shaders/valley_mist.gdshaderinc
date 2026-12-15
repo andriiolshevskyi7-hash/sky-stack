@@ -59,7 +59,7 @@ vec3 mist(vec3 col, vec3 w) {
 	float pool = 0.28 * m * smoothstep(650.0, 3000.0, d);
 	// (summer: clear mountain air - the milky veil over the lower slopes
 	// thinned, the far ridges still layered by the aerial haze)
-	float clear_air = 1.0 - 0.6 * alpine_light * clear_day();
+	float clear_air = 1.0 - 0.85 * alpine_light * clear_day();
 	float veil = (m * 0.22 + alpine * (layer + pool) * clamp(haze_k * 1.8, 0.0, 1.0)) * clear_air;
 	// Wind breaks up two layers below the local ridge line. Use the
 	// existing cloud field, skipping the texture lookup on low quality.
