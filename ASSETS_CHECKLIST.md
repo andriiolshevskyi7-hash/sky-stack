@@ -45,17 +45,11 @@
 | `campaign_map.png` | `assets/campaign/` | ✅ уже покладено: це фон екрана кампанії в грі |
 | `map_schematic.png` | `docs/campaign/maps/` | ✅ уже покладено: лише довідка |
 
-## Концепт-арти зон → `docs/concepts/zones/`
-
-| Файл | Папка | Стан |
-|---|---|---|
-| `zone_01*.png` … `zone_07*.png` | `docs/concepts/zones/` | ✅ 7 файлів |
-
 ## Портрети персонажів → `assets/portraits/`
 
 ✅ Усі 22. Портрети навмисно з намальованим тлом (віконце рації), без прозорості. Назва файлу = id мовця в JSON локалізації (`speaker`), тому три файли перейменовано: `portrait_did` → `portrait_ded`, `portrait_inii` → `portrait_iniy`, `portrait_searchlight` → `portrait_searchlight_op`.
 
-У грі лежать копії 288×288: однакова піксельна сітка 144×144, збільшена вдвічі; у кожній клітинці переважний колір оригіналу. Оригінали 1254×1254 — у `docs/art/portraits/`. Додано два силуети-заглушки: `portrait_unknown_radio_voice` і `portrait_reserve_flight`.
+У грі лежать гладко зменшені копії 288×288. Оригінали 1254×1254 — у `docs/art/portraits/`. Додано два силуети-заглушки: `portrait_unknown_radio_voice` і `portrait_reserve_flight`.
 
 | Персонаж | Файл |
 |---|---|

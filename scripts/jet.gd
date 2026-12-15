@@ -100,9 +100,8 @@ var team := 0
 var pilot := "YOU"
 var is_player := true
 var brain: Object = null # BotBrain for bots
-## Aircraft tree: which plane / skin this is and its multipliers.
+## Which plane this is (Planes.LIST) and its multipliers.
 var plane := -1
-var skin := 0
 var speed_mult := 1.0
 var turn_mult := 1.0
 var max_flares := 0
@@ -166,10 +165,9 @@ func boost_speed() -> float:
 	return float(phys.get("vab", 200.0))
 
 
-## Fly plane `p` of the aircraft tree with upgrade levels `lv` and a skin.
-func apply_plane(p: int, lv: Dictionary, p_skin: int) -> void:
+## Fly plane `p` (Planes.LIST) with upgrade levels `lv`.
+func apply_plane(p: int, lv: Dictionary) -> void:
 	plane = p
-	skin = p_skin
 	var st := Planes.stats(p, lv)
 	speed_mult = st["speed_mult"]
 	turn_mult = st["turn_mult"]

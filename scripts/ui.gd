@@ -26,9 +26,9 @@ static var _coins_ms := 0
 
 static func _load_face(path: String) -> FontFile:
 	var f: FontFile = load(path)
-	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	f.hinting = TextServer.HINTING_NONE
-	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	f.hinting = TextServer.HINTING_LIGHT
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
 	f.force_autohinter = false
 	f.multichannel_signed_distance_field = false
 	return f
@@ -37,7 +37,7 @@ static func _load_face(path: String) -> FontFile:
 static func base_font() -> Font:
 	if _base == null:
 		var face := _load_face("res://assets/fonts/RussoOne-Regular.ttf")
-		face.hinting = TextServer.HINTING_NORMAL
+		face.hinting = TextServer.HINTING_LIGHT
 		face.fallbacks = [ThemeDB.fallback_font]
 		_base = face
 	return _base

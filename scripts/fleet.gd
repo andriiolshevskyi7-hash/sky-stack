@@ -51,7 +51,7 @@ func spawn_bot(team: int, skill: float, role: int, pos: Vector3, yaw: float, _mo
 	var lv := {}
 	for k in Planes.UPGRADES:
 		lv[k] = clampi(int(skill * 5.0 + rng.randf_range(-1.0, 1.0)), 0, Planes.MAX_LEVEL)
-	j.apply_plane(pi, lv, Planes.RED_SKIN if team == 1 else 0)
+	j.apply_plane(pi, lv)
 	j.combat = combat
 	j.fx = fx
 	j.cam = cam
@@ -67,22 +67,8 @@ func spawn_bot(team: int, skill: float, role: int, pos: Vector3, yaw: float, _mo
 	return j
 
 
-## Plane for a bot: branch from its role, tier from its skill.
-func pick_plane(role: int, skill: float) -> int:
-	var branch := Planes.LIGHT
-	match role:
-		BotBrain.ATTACKER:
-			branch = Planes.ATTACK
-		BotBrain.INTERCEPTOR:
-			branch = Planes.HEAVY
-		BotBrain.ESCORT:
-			branch = Planes.HEAVY if rng.randf() < 0.6 else Planes.LIGHT
-		_:
-			branch = Planes.LIGHT if rng.randf() < 0.6 else Planes.HEAVY
-	var tier := clampi(1 + int(skill * 4.0 + rng.randf_range(-0.6, 0.6)), 1, 4)
-	for i in Planes.LIST.size():
-		if Planes.LIST[i]["branch"] == branch and int(Planes.LIST[i]["tier"]) == tier:
-			return i
+## Plane for a bot (one type for now: the red touring plane).
+func pick_plane(_role: int, _skill: float) -> int:
 	return 0
 
 

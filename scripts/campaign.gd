@@ -27,7 +27,7 @@ extends RefCounted
 ##   Any objective may carry mark [x, z] for the briefing map.
 
 const DIR := "res://campaign"
-const PLANE_IDS := {"fighter": "vireo", "attacker": "halberd", "bomber": "halberd"}
+const PLANE_IDS := {"fighter": "tourer", "attacker": "tourer", "bomber": "tourer"}
 const PLANE_LABELS := {"fighter": "C_PLANE_FIGHTER", "attacker": "C_PLANE_ATTACKER", "bomber": "C_PLANE_BOMBER"}
 const OBJ_TYPES := ["kill", "destroy", "protect", "reach", "survive"]
 const BONUS_TYPES := ["kill", "destroy", "reach", "hull_above", "time_under"]
@@ -161,7 +161,7 @@ static func _map_known(id: String) -> bool:
 
 
 static func plane_index(m: Dictionary) -> int:
-	var pid: String = PLANE_IDS.get(m.get("plane", "fighter"), "vireo")
+	var pid: String = PLANE_IDS.get(m.get("plane", "fighter"), "tourer")
 	for i in Planes.LIST.size():
 		if Planes.LIST[i]["id"] == pid:
 			return i

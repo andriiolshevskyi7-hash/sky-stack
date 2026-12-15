@@ -912,18 +912,18 @@ func _settings_closed() -> void:
 ## Missiles per load for the mission's plane: its rack scaled by the
 ## settings slider (6 = as designed).
 func plane_missiles() -> int:
-	var p := Campaign.plane_index(Campaign.mission(_camp_id)) if _camp_id != "" else Planes.index_of("vireo")
+	var p := Campaign.plane_index(Campaign.mission(_camp_id)) if _camp_id != "" else Planes.index_of("tourer")
 	var st := Planes.stats(p, Profile.levels(p))
 	return maxi(1, roundi(float(st["missiles"]) * float(Save.settings["missiles"]) / 6.0))
 
 
 ## Put the player in the mission's plane (stats, upgrades, missiles).
 func apply_player_plane() -> void:
-	var p := Planes.index_of("vireo")
+	var p := Planes.index_of("tourer")
 	if _camp_id != "":
 		p = Campaign.plane_index(Campaign.mission(_camp_id))
 	var lv := Profile.levels(p)
-	jet.apply_plane(p, lv, 0)
+	jet.apply_plane(p, lv)
 	var st := Planes.stats(p, lv)
 	missiles.max_missiles = plane_missiles()
 	missiles.ammo = missiles.max_missiles

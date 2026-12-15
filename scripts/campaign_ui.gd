@@ -181,7 +181,7 @@ func _draw_hangar(vs: Vector2) -> void:
 	_txt(Vector2(pr.end.x + 20 * s, lr.position.y + 40 * s), "C_NAME_LIDA_FULL", 24, UI.GOLD)
 	_wrap(Vector2(pr.end.x + 20 * s, lr.position.y + 72 * s), "C_HANGAR_LIDA", 18, UI.TEXT, lr.end.x - pr.end.x - 40 * s, 2)
 	# the campaign's planes
-	var cards := [["fighter", "vireo"], ["attacker", "halberd"]]
+	var cards := [["fighter", "tourer"], ["attacker", "tourer"]]
 	var cw := (w - 16 * s) / 2.0
 	var cy := lr.end.y + 16 * s
 	var ch := vs.y - cy - 150 * s

@@ -1,24 +1,25 @@
 # Valdmark: Pilot (sky-stack)
 
-A pixel-art voxel propeller-plane game: the story campaign «Вальдмарк.
-Пілот» over snowy mountains, built with **Godot 4.7.2 (GDScript, Mobile
+A propeller-plane game painted in an anime landscape style (see
+[`docs/style/STYLE_BIBLE.md`](docs/style/STYLE_BIBLE.md)): the story
+campaign «Вальдмарк. Пілот» over green valleys and snow-capped ridges, built with **Godot 4.7.2 (GDScript, Mobile
 renderer on Vulkan with automatic OpenGL fallback)** for **Android**
 (landscape, fullscreen immersive). No ads, no analytics, no splash — just the
 game. The campaign is the whole game (other modes may come after it).
 
 ## Campaign
 
-* **Main menu**: ВАЛЬДМАРК / «Пілот» over Valdmark's snowy front airfield,
-  the number 7 fighter idling on it. CAMPAIGN (CONTINUE once you have
+* **Main menu**: ВАЛЬДМАРК / «Пілот» over Valdmark's airfield in the
+  valley, the red touring plane idling on it. CAMPAIGN (CONTINUE once you have
   progress), HANGAR (Ліда's workshop; her upgrades come in a later stage),
   SETTINGS.
 * **5 acts, 19 missions** (`campaign/campaign.json`, `campaign/missions/*.json`):
   Дід's briefing board, phases with objectives, bonus objectives, Дід's rating
   1–10 with his comment, retry from a phase. Story: `docs/campaign/`.
-* **Maps**: Winter Front and Frozen Coast (offline-eroded mountains,
-  `scripts/mountain_world.gd`).
-* **Paint**: Valdmark white-blue winter camouflage, Korven sand and brown;
-  the player's plane carries the number 7.
+* **Map**: Valdmark, 64 × 64 km of offline-eroded mountains, valleys, the
+  capital, the harbour and the coast (`scripts/mountain_world.gd`).
+* **Plane**: for now every plane is the red touring plane
+  (`scripts/plane_model.gd`); more types come later.
 * A mission starts with the plane flying level, nose on the first objective,
   the camera right behind it; a short 3-2-1 above the mission title, the
   stick wakes up at "0".
@@ -40,10 +41,10 @@ Every flight and camera number (roll rate, inertia, curve, levelling, camera
 distance and height, the plane's brightness) is in `config/flight_tuning.cfg`
 with comments in Ukrainian.
 
-**Valdmark** uses the painted summer landscape across all 64 × 64 km in
-the menu, campaign, free camera and free flight. The river stays open and
-snow remains on the high peaks. The 720p target respects device quality
-limits and manual pixel overrides. Missions retain their own aircraft and HUD.
+**Valdmark** uses the painted landscape across all 64 × 64 km in the menu,
+campaign, free camera and free flight; snow stays only on the high peaks.
+The world renders at the screen's full resolution on high quality (80 % on
+medium, 60 % on low).
 
 **Free flight** (main menu, a temporary tuning mode): the red touring plane,
 no mission; the *Physics* button opens live sliders for all of those numbers
@@ -115,62 +116,19 @@ persist in `user://save.cfg`; campaign progress in `user://profile.json`.
 
 | Feature | Where |
 | --- | --- |
-| Pixel view (HD voxel: ~720 px tall on high, 540 medium, 400 low; integer scale, nearest) + bloom | `scripts/pixel_view.gd`, `shaders/post.gdshader` |
-| Sprite-stack node, GPU rotation, 64-step angle snapping | `scripts/sprite_stack.gd`, `scripts/stack_batch.gd`, `shaders/stack.gdshader` |
-| Procedural slice sheets + PNG overrides | `scripts/sheet_gen.gd`, `scripts/stack_lib.gd`, [`assets/stacks/README.md`](assets/stacks/README.md) |
-| Collapsed stacks for tall buildings | `shaders/building.gdshader`, `CityGen._box` |
-| Islands heightmap shared by CPU and GPU, infinite terrain shader (ocean, surf, beaches, forest) | `scripts/stack_lib.gd`, `shaders/terrain.gdshader` |
-| City on the islands (districts, parks, port, stadiums, forests) | `scripts/city_gen.gd` |
-| Threaded chunk streaming, ~4 draw calls per chunk | `scripts/chunk_manager.gd` |
-| Perspective camera blending chase / cockpit, shake, dither fade | `scripts/game_camera.gd` |
-| Physical sky: single-scattering atmosphere (Rayleigh, Mie, ozone) on a small game planet — blue day, orange / pink / violet dawn and dusk, horizon dips and curves at altitude, far sea below it; moon, twinkling stars, Milky Way; CPU twin for the haze colours and sunlight tint | `shaders/sky.gdshader`, `scripts/atmo.gd`, `scripts/daynight.gd` |
-| Volumetric clouds you can fly through: one full-screen ray-marched cumulus layer (flat bases, rounded tops, 3D billow erosion), lit by the physical sun (pink at dusk), silver lining, dark bases; writes the cloud front's depth so planes in front stay visible and planes inside are hidden; white-out inside; shadows on the ground from the same coverage field; god rays; a plane deep in a cloud breaks lock-on and loses missiles; bots hide in clouds. Classic sprite puffs on low quality | `shaders/cloud_vol.gdshader`, `scripts/clouds.gd`, `shaders/post.gdshader` |
-| Speed and manoeuvre effects: vapour cone around the fuselage near top speed, vapour sheets over the wings in hard pulls (rolling 3D noise, sun-lit), soft wingtip vortices that brighten with G, engine contrails above ~2 km that spread and break up over 18 s, heat haze behind the nozzles (post distortion) | `scripts/vapor.gd`, `shaders/vapor.gdshader`, `scripts/trails.gd`, `scripts/contrails.gd`, `shaders/ribbon.gdshader` |
-| Water: wave normals (two swells + three octaves of drifting ripples, calmer in the distance and the shallows), Fresnel reflection of the physical sky (a small sky table refreshed by DayNight) and of the clouds above, the sun's glittering path (dimmed in cloud and plane shadows), the moon's path at night; mirrored reflections of planes, ships and boats (depth-correct, rippling); surf rolling in and breaking into lacy foam on the beaches; Kelvin wakes behind ships and boats; spray mist and a wake line under planes skimming the sea | `shaders/common.gdshaderinc`, `shaders/terrain.gdshader`, `shaders/stack_mirror.gdshader`, `scripts/wakes.gd`, `shaders/wake.gdshader`, `scripts/daynight.gd` |
-| Winter Front map (painted pixel-art look): heightmap mountains around a river valley (deep snow, dark conifers poking through, rock strata and snowy ledges close up, snowed-over fields, a dark river), painted cumulus from lit sphere puffs, ~300 px render with an ordered-dither tone pass; every plane is the voxel propeller fighter (7 cm voxels, smooth normals, voxel AO, splinter camo, insignia, see-through canopy with the pilot, outline, spinning propeller, ailerons / elevators / rudder moving with the plane's rotation), voxelised once on a worker thread and cached | `scripts/mountain_world.gd`, `scripts/voxel_plane.gd`, `scripts/voxel_model.gd`, `shaders/mountain_terrain.gdshader`, `shaders/cloud_puff.gdshader`, `shaders/voxel_*.gdshader` |
-| Aerial perspective: exponential height haze coloured like the sky in that direction (horizon / far surface / towards the sun); thin air up high | `shaders/common.gdshaderinc` (`fogged`) |
-| 3D cockpit: low-poly tub (angled consoles, sloped panel under an overhanging glareshield, canopy bows, HUD posts + combiner, keypad, stick between the knees, throttle lever, seat) in its own low-res viewport composited by the post shader; pixel-art textures drawn live into a canvas atlas (radar, colour attitude, moving map, engine page, panoramic page, lit keys, warning lights); sun + ambient + night instrument glow; head look and head motion with G / turbulence | `scripts/cockpit3d.gd`, `scripts/cockpit_art.gd`, `shaders/cockpit.gdshader` |
+| Full-resolution world view (render scale per quality, MSAA on high) + post (bloom, god rays, haze, cockpit composite, G effects) | `scripts/render_view.gd`, `shaders/post.gdshader` |
+| Shared textures: cloud coverage and noise, water normals, the plane's shadow | `scripts/gfx.gd` (autoload `Gfx`) |
+| The plane: the red touring plane's rounded mesh at game scale, parked with its gear on the airfield | `scripts/plane_model.gd`, `scripts/summer_glider.gd`, `shaders/summer_glider.gdshader` |
+| Mountains, valleys, rivers, the sea: baked eroded heightmaps, painted terrain shader (grass, rock plates, snow caps with a light ridge line), painted cumulus puffs | `scripts/mountain_world.gd`, `shaders/mountain_terrain.gdshader`, `shaders/mountain_water.gdshader`, `shaders/cloud_puff.gdshader` |
+| Places: the airfield, the capital, the harbour, groves, meadows, rocks, bridges | `scripts/airfield.gd`, `scripts/valdmark_capital.gd`, `scripts/cold_harbour.gd`, `shaders/*` |
+| Perspective camera blending chase / cockpit, shake | `scripts/game_camera.gd` |
+| Physical sky: single-scattering atmosphere (Rayleigh, Mie, ozone) — blue day, orange / pink dawn and dusk; moon, stars; CPU twin for the haze colours and sunlight tint | `shaders/sky.gdshader`, `scripts/atmo.gd`, `scripts/daynight.gd` |
+| Volumetric clouds you can fly through: a full-screen ray-marched cumulus layer lit by the sun, silver lining, white-out inside, ground shadows from the same coverage field; a plane deep in a cloud breaks lock-on; bots hide in clouds | `shaders/cloud_vol.gdshader`, `scripts/clouds.gd` |
+| Speed and manoeuvre effects: vapour cone and wing sheets, wingtip vortices, contrails above ~2 km | `scripts/vapor.gd`, `shaders/vapor.gdshader`, `scripts/trails.gd`, `scripts/contrails.gd`, `shaders/ribbon.gdshader` |
+| Ground units (tanks, trucks, AA, pillboxes, howitzers) as voxel models | `scripts/voxel_unit.gd`, `scripts/ground_forces.gd`, `shaders/voxel_unit.gdshader` |
+| Aerial perspective: height haze coloured like the sky in that direction | `shaders/common.gdshaderinc` (`fogged`) |
+| 3D cockpit with live-drawn instrument pages (radar, attitude, moving map, engine) | `scripts/cockpit3d.gd`, `scripts/cockpit_art.gd`, `shaders/cockpit.gdshader` |
 | HUD symbology clipped to the projected combiner, helmet target markers | `scripts/cockpit.gd` |
-
-The pixel view: the world renders into a `SubViewport` whose height follows
-the graphics quality (HD voxel on high: up to 720 px, medium 540, low 400 —
-the classic look) and whose width follows the screen aspect, chosen so it
-scales to the screen by a whole number (Pixel 9 Pro XL 2992×1344 → 1496×672
-at 2× on high, 748×336 at 4× on low). The project stretch mode stays
-*disabled*: only the world is pixelated, the HUD and menus are drawn at full
-resolution on top; the cockpit HUD is drawn at a matching UI scale so it keeps
-its size and gets sharper.
-
-**HD voxel.** Every model is twice as fine as the classic art:
-- planes are 128×128 px × 32 slices (the art parameters stay on the 64 grid
-  and are scaled at build time, so panel lines, rivets and edges come out
-  one voxel thin, with round missiles, tanks and bombs);
-- props, vehicles, ships and trees are painted by `Painter` at 2 texels per art
-  pixel (smooth polygons, ellipses and lines) plus a detail pass (bevels at
-  material boundaries, edge rims, grain);
-- facades and roofs (window frames, mullions, sills, bonded brick, sheet
-  ribs) and ground tiles (asphalt grain and cracks, slab joints, grass,
-  ripples, rails) are painted at 2–4× too.
-
-The atlases are cached in `user://cache` (first start ~3 s, later ~0.3 s).
-
-Sprite stacking: each slice is a flat textured quad at its height, rendered by
-a perspective camera with a depth buffer — the camera shifts each slice "up the
-screen" according to its height and scales stacks by distance, and the depth
-test removes all manual sorting. Dynamic stacks draw each slice 2–4 times
-between slice heights so no gaps appear when the camera is close. Dynamic stacks are GPU-instanced (`MultiMesh`, one draw call per sheet)
-and rotated in the vertex shader; static stacks are baked per chunk.
-
-Planes (`scripts/plane_art.gd`) are voxel models, 128×128 px × 32
-slices (HD), built from parametric parts: shaped fuselage stations, bubble canopy
-with frame bows and the pilot's helmet, wings with dihedral, panel lines,
-rivets, flaps, roundels and nav lights, canards, fins with rudders and a
-strobe, intakes with lips and dark ducts, nacelles, booms, nozzles with petals
-and a glowing core, pylons with missiles / tanks / bombs / rocket pods, gun
-ports, stencils, exhaust soot and weathering. The slices store *material
-indices*; the stack shader colours them from a palette (row = skin × class),
-so every skin costs one palette row instead of a texture. The atlas is
-cached in `user://cache` after the first start.
 
 ## Running locally
 
@@ -188,24 +146,10 @@ godot --headless res://tests/test_runner.tscn    # run the tests
 generate a throw-away debug keystore → headless debug export → upload the APK
 artifact (retention 3 days). No keystores or secrets are committed.
 
-## Development steps
-
-1. **Step 1** – SpriteStack node, pixel view, chase camera, jet, streamed city
-   chunks, CI producing the APK.
-2. **Step 2** – infinite city traffic (cars, buses, trains, boats, ships),
-   enemies (drones, jets, bombers, rooftop AA guns) and waves, combat, building
-   damage/destruction.
-3. **Step 3** – day/night cycle (lit windows, street-light pools, neon,
-   sweeping searchlights), layered clouds with matching drifting shadows and
-   fly-through fog, speed lines, hit flash, chimney smoke, synthesized sound.
-
 ### Debug command-line flags (desktop)
 
-`godot --path . -- --play --auto --cam=1 --time=0.0 --wave=4 --shot=out.png --frames=200`
-starts a game on autopilot in chase view (0 overhead, 1 chase, 2 cockpit) at
-midnight on wave 4 and saves a screenshot after 200 frames.
-`--map=N` (0 tropical, 1 desert, 2 snow, 3 night, 4 ocean) switches map,
-`--mode=N` (1 dogfight, 2 base strike, 3 duel) starts a team match, and
-`--at=x,z[,y]` moves the jet, `--plane=i[,skin]` flies plane i without
-touching the profile, `--gallery[=skin]` shows all 12 planes up close
-(`--gallery=-1` one skin each, `--gview=x,y,z` camera offset).
+`godot --path . -- --play --auto --cam=1 --time=0.0 --shot=out.png --frames=200`
+starts the first mission on autopilot in chase view (0 overhead, 1 chase,
+2 cockpit) at midnight and saves a screenshot after 200 frames.
+`--at=x,z[,y]` moves the jet, `--freecam=x,y` opens the free camera at a
+map point (km), `--free=alpine|harbour` starts a free flight there.
