@@ -70,13 +70,13 @@ void fragment() {
 		// only the trees near the snowline keep a dusting.
 		vec3 needles = ramp(b, vec3(0.04,0.20,0.20),vec3(0.07,0.33,0.20),vec3(0.36,0.62,0.19),vec3(1.0));
 		needles *= 0.82 + 0.45 * nl + rnd.y * 0.16;
-		col = mix(col, needles, alpine_light * (1.0 - smoothstep(1500.0,1900.0,wpos.y)));
+		col = mix(col, needles, 1.0 - smoothstep(1500.0,1900.0,wpos.y));
 		col = mix(col, tone(P_FIR, 0.0), under * 0.6);
 	}
 	float bay = 1.0 - smoothstep(2050.0, 3650.0, distance(wpos.xz, vec2(-10240.0,5120.0)));
 	float snow = smoothstep(0.37,0.54,col.g);
 	col *= mix(vec3(1.0), mix(vec3(0.63,0.68,0.76),vec3(0.75,0.79,0.92),snow), bay*(1.0-night));
-	col = mix(col, col * vec3(0.94,0.97,1.0) + vec3(0.0,0.01,0.03), alpine_light);
+	col = col * vec3(0.94,0.97,1.0) + vec3(0.0,0.01,0.03);
 	col = day_tint(col);
 	col = mist(col, wpos);
 	ALBEDO = fogged_q(col, wpos, FOG_STEPS);

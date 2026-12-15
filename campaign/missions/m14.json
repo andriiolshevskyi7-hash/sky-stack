@@ -5,7 +5,7 @@
 	"title": "C_M14",
 	"plane": "attacker",
 	"missiles": "rockets",
-	"map": "winter",
+	"map": "valdmark",
 	"map_wanted": "mountains",
 	"time": "day",
 	"weather": "clear",

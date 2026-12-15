@@ -51,7 +51,7 @@ void fragment() {
 	// darker than its half-lit step, as drawn)
 	float k = .74 + .13*b;
 	vec3 col = dr.rgb * k * (b > 1.5 ? light_tint() : (b > 0.5 ? vec3(1.0) : vec3(0.9, 0.94, 1.08))) * st;
-	if (alpine_light > .5) {
+	{
 		float chalk = smoothstep(.49,.84,dot(dr.rgb,vec3(.30,.58,.12)));
 		vec3 paint = mix(dr.rgb*vec3(1.19,1.14,1.02),vec3(.88,.75,.54),chalk*.85);
 		col = summer_lit(paint*k);

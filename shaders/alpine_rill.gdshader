@@ -17,6 +17,5 @@ void fragment() {
 	float crest = smoothstep(.64,.78,.33*ripple.r+.67*wave+.20*fall+.12*edge);
 	vec3 seam = mix(vec3(.04,.42,.58),vec3(.16,.82,.70),smoothstep(.1,.95,edge+.18*ripple.g));
 	vec3 water = mix(seam,vec3(.92,.98,1.),min(1.,.13*fall+.43*step(.85,fall)+.67*crest));
-	water = mix(vec3(.67,.79,.91),water,alpine_light);
 	ALBEDO = fogged(summer_lit(water),point);
 }

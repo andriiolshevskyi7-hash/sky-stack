@@ -300,7 +300,7 @@ func _ramparts() -> void:
 
 
 func _waterfront() -> void:
-	# Shallow winter channel. Follow the snowfield at each bank.
+	# Shallow town channel. Follow the ground at each bank.
 	var last: Array[Vector3] = []
 	for i in 321:
 		var t := float(i)/320
@@ -464,7 +464,7 @@ func _fits(p: Vector2, r: float) -> bool:
 func _park() -> void:
 	var centre := Vector3(-205,30,248)
 	mass.cyl(centre,59,1,12,STONE)
-	# Flat UVs keep the packed ice free of repeating plank seams.
+	# Flat UVs keep the pond free of repeating plank seams.
 	var ice := centre+Vector3.UP*4
 	for j in 12:
 		var a := Vector3.RIGHT.rotated(Vector3.UP,j*TAU/12)*44
@@ -674,7 +674,7 @@ func _walker_pose(i: int, time: float) -> Transform3D:
 	var p := Vector3(side*(159+sin(phase)*61),76,55+floori(i/2.0)*5)
 	var yaw := -side*signf(cos(phase))*PI/2
 	if i >= 16:
-		# Skaters follow the frozen oval in the western park.
+		# Strollers circle the pond in the western park.
 		phase = time*(0.14+0.035*(i%3))+(i-16)*TAU/8+sin(i*7.0)*0.22
 		var radius := 22.0+7.0*(i%3)
 		p = Vector3(-205+cos(phase)*radius,34,248+sin(phase)*radius*0.83)

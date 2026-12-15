@@ -1,6 +1,6 @@
 class_name GroundForces
 extends Node3D
-## The winter front's ground war in the river valley (MountainWorld): each
+## The mountain front's ground war in the river valley (MountainWorld): each
 ## side has a front line of tanks, concrete pillboxes and AA cannon dug
 ## into trench pits, a howitzer battery, more AA pits around the rear, a
 ## depot and a supply convoy driving the valley road. Every unit is a

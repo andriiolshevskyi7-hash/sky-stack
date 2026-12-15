@@ -9,7 +9,7 @@ varying vec2 variety;
 void vertex() {
 	vec3 base = MODEL_MATRIX[3].xyz;
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0001, INV_VIEW_MATRIX[0].z));
-	float size = INSTANCE_CUSTOM.x * alpine_light;
+	float size = INSTANCE_CUSTOM.x;
 	if (forest_height > 0.0) size = forest_height * INSTANCE_CUSTOM.z;
 	float above = smoothstep(0.35,0.9,normalize(cam_pos-base).y);
 	vec3 up = mix(vec3(0.0,1.0,0.0), INV_VIEW_MATRIX[1].xyz, above);
@@ -31,10 +31,8 @@ void fragment() {
 	if (leaves.a < 0.58) discard;
 	// Suppress the light matte in partially covered mip texels.
 	leaves.rgb *= mix(.70,1.,smoothstep(.58,.94,leaves.a));
-	float frost = smoothstep(.25,.68,leaves.g + .22*(1.-uv.y));
-	leaves.rgb = mix(leaves.rgb,vec3(.71,.81,.90),frost*(1.-alpine_light));
 	vec3 hue = mix(vec3(.79,.95,1.08),vec3(1.12,1.04,.86),variety.y);
-	vec3 canopy = leaves.rgb * mix(vec3(1.),hue,alpine_light);
+	vec3 canopy = leaves.rgb * hue;
 	canopy *= mix(1.04,.70,smoothstep(.48,.98,uv.y));
 	ALBEDO = fogged(summer_lit(canopy * (0.79+0.36*variety.y)),world);
 }

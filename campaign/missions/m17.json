@@ -5,7 +5,7 @@
 	"title": "C_M17",
 	"plane": "fighter",
 	"missiles": "homing",
-	"map": "winter",
+	"map": "valdmark",
 	"map_wanted": "mountains",
 	"time": "day",
 	"weather": "clear",

@@ -5,7 +5,7 @@
 	"title": "C_M02",
 	"plane": "attacker",
 	"missiles": "rockets",
-	"map": "coast",
+	"map": "valdmark",
 	"map_wanted": "harbour",
 	"time": "day",
 	"weather": "clear",

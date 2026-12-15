@@ -10,7 +10,7 @@ void vertex() {
 	float phase = dot(base.xz,vec2(.36,.14));
 	float breeze = sin(phase+TIME*1.7)+.4*sin(phase*1.6+TIME*2.7);
 	float tip = 1.-UV.y;
-	float grow = alpine_light*(1.-smoothstep(185.,320.,distance(base,cam_pos)));
+	float grow = (1.-smoothstep(185.,320.,distance(base,cam_pos)));
 	VERTEX.y = (VERTEX.y+.42)*grow;
 	VERTEX.x += .048*breeze*tip*tip;
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;

@@ -5,7 +5,7 @@ extends Node3D
 ## enemy planes; while a team's radar stands, that team sees enemies on the
 ## minimap. Built from the same collapsed stacks as the city.
 
-## TANK .. HOWITZER: the winter front's ground units (GroundForces).
+## TANK .. HOWITZER: the mountain front's ground units (GroundForces).
 enum { AIRFIELD, AA, RADAR, BUNKER, HANGAR, FUEL, TANK, HEAVY_TANK, TRUCK, JEEP, PILLBOX, HOWITZER }
 const KIND_NAMES := ["AIRFIELD", "AA GUN", "RADAR", "BUNKER", "HANGAR", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "PILLBOX", "HOWITZER"]
 const HP := [90.0, 30.0, 50.0, 40.0, 60.0, 25.0, 30.0, 45.0, 10.0, 6.0, 40.0, 16.0]
@@ -16,7 +16,7 @@ var passive := false
 const TEAM_PAD := [Color(0.86, 0.9, 0.98), Color(0.98, 0.88, 0.86)]
 const NAVAL_NAMES := ["CARRIER", "AA GUN", "RADAR", "FRIGATE", "DESTROYER", "FUEL TANK", "TANK", "HEAVY TANK", "TRUCK", "JEEP", "PILLBOX", "HOWITZER"]
 var naval := false
-## Ground war on the winter map (null until first used).
+## Ground war on the mountain map (null until first used).
 var ground: GroundForces
 
 class Structure:
@@ -73,7 +73,7 @@ func clear() -> void:
 	_scenery.clear()
 
 
-## The winter front: both sides' ground forces along the valley.
+## The mountain front: both sides' ground forces along the valley.
 func build_ground(mw: MountainWorld, seed_v: int) -> void:
 	if ground == null:
 		ground = GroundForces.new()
@@ -317,7 +317,7 @@ func health(team: int) -> float:
 	return hp / mx if mx > 0.0 else 0.0
 
 
-## A team without any radar (the winter front's ground forces) always sees.
+## A team without any radar (the mountain front's ground forces) always sees.
 func radar_up(team: int) -> bool:
 	var has := false
 	for s in structures:

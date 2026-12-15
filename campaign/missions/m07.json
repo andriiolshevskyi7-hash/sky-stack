@@ -5,7 +5,7 @@
 	"title": "C_M07",
 	"plane": "fighter",
 	"missiles": "homing",
-	"map": "winter",
+	"map": "valdmark",
 	"map_wanted": "mountains_capital",
 	"time": "day",
 	"weather": "clear",

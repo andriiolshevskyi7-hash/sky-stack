@@ -82,7 +82,7 @@ func _ready() -> void:
 	test_locale()
 	test_stacks()
 	test_pixel_view()
-	test_winter()
+	test_mountains()
 	test_campaign()
 	await test_launch()
 	print("== %d passed, %d failed ==" % [passes, failures])
@@ -91,44 +91,10 @@ func _ready() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 
-## Winter Front: the mountain heightmap and the voxel propeller fighter.
-func test_winter() -> void:
-	print("[winter]")
-	check(Maps.LIST.size() == 3 and Maps.index_of("winter") == 0 and Maps.index_of("coast") == 1 and Maps.index_of("valdmark") == 2, "the maps: winter front, frozen coast, Valdmark")
-	# the coast map: the same mountains, the sea on the left 30%
-	var cm := MountainWorld.new()
-	cm._seed = 11
-	cm.coast_x = float(Maps.LIST[Maps.index_of("coast")]["coast_x"])
-	cm._load_or_make_heightmap()
-	var half := float(Maps.LIST[Maps.index_of("coast")]["half"])
-	var wet := 0
-	var wet_left := 0
-	var n_left := 0
-	for k in 4000:
-		var p := Vector2(randf_range(-half, half), randf_range(-half, half))
-		var w := cm.is_water(p.x, p.y) and cm.height_raw(p.x, p.y) < MountainWorld.WATER_Y - 40.0
-		if p.x < -half + half * 2.0 * 0.3:
-			n_left += 1
-			if w:
-				wet_left += 1
-		elif w:
-			wet += 1
-	check(float(wet_left) / n_left > 0.7 and wet < 4000 * 0.04, "coast map: the left 30%% is sea (%.0f%% wet), the rest land (%d wet points)" % [100.0 * wet_left / n_left, wet])
-	var bsc := Bases.new()
-	bsc.build_ground(cm, 11)
-	var dry_c := true
-	for u in bsc.ground.units:
-		if cm.height_raw(u.xf.origin.x, u.xf.origin.z) < MountainWorld.WATER_Y + 3.0:
-			dry_c = false
-	for i in 200:
-		for u in bsc.ground.units:
-			if u.convoy:
-				bsc.ground._drive(u, 1.0)
-				if cm.height_raw(u.xf.origin.x, u.xf.origin.z) < MountainWorld.WATER_Y:
-					dry_c = false
-	check(dry_c and bsc.ground.units.size() > 40, "coast map: the ground war and its convoys stay on land")
-	bsc.free()
-	cm.free()
+## The mountain heightmap and the voxel propeller fighter.
+func test_mountains() -> void:
+	print("[mountains]")
+	check(Maps.LIST.size() == 1 and Maps.index_of("valdmark") == 0 and Maps.MAIN == "valdmark", "the one map: Valdmark")
 	var mw := MountainWorld.new()
 	mw._seed = 3
 	mw._load_or_make_heightmap()
@@ -175,7 +141,7 @@ func test_winter() -> void:
 	check(not VoxelUnit.KINDS.has("infantry") and GroundForces.GUNS.has("aa") and GroundForces.GUNS.has("pillbox"), "trenches and pillboxes replace the infantry, both shoot at planes")
 	check(bs.structures.size() == gf.units.size() and bs.has_ground(), "ground units are base structures (targets, minimap, score)")
 	check(bs.centers[0].z > 0.0 and bs.centers[1].z < 0.0, "each side's depot is on its own half")
-	check(bs.radar_up(0) and bs.radar_up(1), "no radar on the winter front: the minimap is not RADAR DOWN")
+	check(bs.radar_up(0) and bs.radar_up(1), "no radar on the mountain front: the minimap is not RADAR DOWN")
 	var cv: GroundForces.Unit = null
 	var jp: GroundForces.Unit = null
 	for u in gf.units:
@@ -275,7 +241,7 @@ func test_campaign_run(main: Node) -> void:
 	await get_tree().process_frame
 	var cr: CampaignRun = main.campaign
 	check(main.state == main.State.PLAY and main.match_rules.mode == Match.CAMPAIGN and cr.active, "mission 4 starts")
-	check(main._summer and main.mountains.forest.painted and main.pv.style_h == 720, "campaign uses painted Valdmark")
+	check(main.mountains.forest.painted and main.pv.style_h == 720, "campaign uses painted Valdmark")
 	check(cr.objs.size() == 1 and int(cr.objs[0]["need"]) >= 4, "its objective: the enemy convoy (%d vehicles)" % (int(cr.objs[0]["need"]) if not cr.objs.is_empty() else 0))
 	var allies := 0
 	for j: Jet in main.fleet.planes:
@@ -1020,7 +986,7 @@ func test_free_cam(main: Node) -> void:
 	check(main.menu.title == "DEV_TITLE", "holding the title opens the hidden developer menu (debug build)")
 	check(await _tap_menu(main, "DEV_ALPINE"), "developer menu starts the alpine approach")
 	await _frames(8)
-	check(main.jet.alive and main._free_flight and main._summer, "alpine approach starts in daylight")
+	check(main.jet.alive and main._free_flight, "alpine approach starts in daylight")
 	check(main.airfield._groves.visible and main.pv.style_h == 720, "airfield loads the painted trees and HD view")
 	check(main.airfield.plane.summer_gear.visible and not main.airfield.plane.parts[0].visible, "rounded summer plane replaces parked voxels")
 	check(main.physics_ui.compact() and main.physics_ui.blocked().is_empty(), "scenic flight leaves the view clear")
@@ -1030,7 +996,7 @@ func test_free_cam(main: Node) -> void:
 	check(main.physics_ui.open and not main.physics_ui.compact(), "tuning restores the detailed instruments")
 	main._to_title()
 	await _frames(3)
-	check(main._summer and main.airfield._groves.visible, "title keeps the summer field")
+	check(main.airfield._groves.visible, "title keeps the summer field")
 	check(main.airfield.plane.summer_gear.visible and not main.airfield.plane.parts[0].visible, "title shows the touring plane")
 	main._open_dev_menu()
 	await _frames(3)
@@ -1091,11 +1057,6 @@ func test_free_cam(main: Node) -> void:
 		var swapped := br.is_ruined(1) and not br.is_ruined(0)
 		br.set_ruined(1, false)
 		check(swapped and not br.is_ruined(1), "a bridge swaps to its ruined model and back (missions 5-6)")
-	main._set_season({"season":"winter"})
-	fc.teleport(Vector2(34,58))
-	await _frames(3)
-	check(not main._summer and main.mountains.forest.painted and not main.pixel_art, "winter stays painted at the harbour")
-	main._set_season({})
 	for q in 3:
 		main.pv.set_quality(q)
 		check(main.pv.low.y == mini(roundi(main.get_viewport().get_visible_rect().size.y),PixelView.QUALITY_MAX_H[q]), "render cap follows quality %d" % q)
@@ -1107,9 +1068,9 @@ func test_free_cam(main: Node) -> void:
 	for grid in [Vector2(12,86),Vector2(88,15),Vector2(65,52)]:
 		fc.teleport(grid)
 		await _frames(3)
-		check(main._summer and main.mountains.forest.painted and main.pv.style_h == 720, "summer across Valdmark at %s" % grid)
+		check(main.mountains.forest.painted and main.pv.style_h == 720, "summer across Valdmark at %s" % grid)
 	fc.teleport(Vector2(62,84))
-	check(main._summer and fc.yaw == 0.0, "free camera frames the alpine runway and summit")
+	check(fc.yaw == 0.0, "free camera frames the alpine runway and summit")
 	# the joystick pushed up flies north, level
 	fc.yaw = 0.0
 	var p0 := fc.pos
@@ -1171,11 +1132,11 @@ func test_free_cam(main: Node) -> void:
 	check(main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "daylight harbour uses the summer sky and HD target")
 	main.daynight.t = 0.02
 	await _frames(3)
-	check(main._summer and main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "harbour keeps summer and HD at night")
+	check(main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "harbour keeps summer and HD at night")
 	fc._apply_time()
 	fc.teleport(Vector2(40, 12))
 	await _frames(3)
-	check(main._summer and main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "summer continues across the northern coast")
+	check(main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "summer continues across the northern coast")
 	check(fc.pos.y >= fc.ground_y()+149.9 and fc.yaw == 0.0, "POINTS: coastal approach to the Citadel")
 	fc.teleport(Vector2(62, 21))
 	check(fc.pos.y >= fc.ground_y()+149.9 and fc.pitch < 0.0, "POINTS: approach to the winding pass")
@@ -1211,12 +1172,12 @@ func test_free_cam(main: Node) -> void:
 	var original_quality := harbour.ambient_quality
 	harbour._set_ambient_quality(0)
 	check(not harbour.water_mist.visible, "low quality omits cascade spray")
-	check(not harbour.flock.visible and not harbour.snowfall.visible, "low quality skips harbour birds and snow")
+	check(not harbour.flock.visible, "low quality skips harbour birds")
 	harbour._set_ambient_quality(1)
-	check(harbour.flock.visible and harbour.snowfall.visible and harbour.snowfall.multimesh.visible_instance_count == 256, "medium quality limits harbour snowfall")
+	check(harbour.flock.visible, "medium quality keeps harbour birds")
 	harbour._set_ambient_quality(2)
 	check(harbour.water_mist.visible and harbour.water_mist.multimesh.instance_count == 48, "spray at four cascade impacts")
-	check(harbour.snowfall.multimesh.visible_instance_count == 768 and harbour.flock.multimesh.instance_count == 12, "high quality enables full harbour batches")
+	check(harbour.flock.multimesh.instance_count == 12, "high quality enables full harbour batches")
 	harbour._set_ambient_quality(original_quality)
 	var occupied := false
 	for berth: Vector4 in harbour.BERTHS:
@@ -2138,11 +2099,6 @@ func _test_village_rail(world: MountainWorld, rail: MountainWorld.Rail) -> void:
 		for marker in reserved:
 			safe_lots = safe_lots and Vector2(lot.x,lot.z).distance_squared_to(marker) > 900.*900.
 	check(safe_lots, "cottage plots stay on open ground outside authored sites")
-	var corners := {}
-	for pos in world.cloud_banks():
-		if minf(absf(pos.x),absf(pos.z)) > 24000.:
-			corners[Vector2(signf(pos.x),signf(pos.z))] = true
-	check(corners.size()==4, "painted clouds reach every corner of the flight map")
 	var centre := rail.global_position
 	var clear := true
 	for z in range(-400,401,8):

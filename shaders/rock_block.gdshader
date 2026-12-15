@@ -124,7 +124,7 @@ void fragment() {
 	float b = steps3(max(dot(n, sd), 0.0) * sh * light_strength());
 	// the palette's tone by the light step (as the ground)
 	col = paint(col, b);
-	if (alpine_light > .5 && wpos.y < 1150.) {
+	if (wpos.y < 1150.) {
 		float moss = smoothstep(.57,.90,n.y);
 		vec3 shale = mix(vec3(.19,.28,.36),vec3(.68,.61,.47),col.g);
 		vec3 grass = mix(vec3(.12,.32,.19),vec3(.54,.65,.26),col.g);

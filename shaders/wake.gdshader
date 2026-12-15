@@ -7,7 +7,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 #include "res://shaders/common.gdshaderinc"
 
-uniform bool winter_foam = false;
+uniform bool harbour_foam = false;
 varying vec3 wpos;
 
 void vertex() {
@@ -36,7 +36,7 @@ void fragment() {
 	float a = max(centre, arm) * COLOR.a;
 	if (a < 0.01) discard;
 	vec3 col = vec3(0.95, 0.98, 1.0) * max(ambient, vec3(0.3)) + sun_col * 0.08 * (1.0 - night);
-	if (winter_foam) {
+	if (harbour_foam) {
 		col = vec3(0.79, 0.85, 0.99) * (1.0 - 0.65 * night);
 		a *= 0.64 + 0.48 * step(0.46, foamn);
 	}

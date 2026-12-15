@@ -12,6 +12,6 @@ vec3 horizon_paint(vec3 d) {
 		paint = mix(seam, paint, smoothstep(0.0,0.08,u));
 	}
 	paint = mix(vec3(0.07,0.35,0.50), paint, smoothstep(0.0,0.10,v));
-	vec3 rim_haze = mix(vec3(.72,.80,.91),vec3(.54,.77,.84),alpine_light);
+	vec3 rim_haze = vec3(.54,.77,.84);
 	return mix(rim_haze, paint, smoothstep(-.014,.058,d.y));
 }

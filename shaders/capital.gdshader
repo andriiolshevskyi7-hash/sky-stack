@@ -62,7 +62,6 @@ void fragment() {
 	} else if (m > .76) {
 		float roof = float(abs(m-.80)<.012);
 		c = wash_surface(c,pos,roof,distance(cam_pos,pos));
-		if (roof > .5) c = mix(c,summer_lit(vec3(.78,.85,.93)),(1.-alpine_light)*smoothstep(.3,.8,n.y));
 	}
 	ALBEDO = fogged(c,pos);
 }

@@ -482,7 +482,7 @@ func _parse_args() -> void:
 			jet.position.y = float(a.substr(6))
 
 
-## --botprobe: two bot pairs dogfight on the winter map, log every second
+## --botprobe: two bot pairs dogfight on the mountain map, log every second
 ## (tuning the bot AI).
 func _bot_probe() -> void:
 	start_campaign("m01")
@@ -542,23 +542,20 @@ var pixel_art := false
 
 
 var _review_tourer: VoxelModel
-var _summer := true
-
-
-func _set_season(mission: Dictionary) -> void:
-	_summer = mission.get("season", "summer") != "winter"
-	RenderingServer.global_shader_parameter_set("alpine_light", float(_summer))
+## Valdmark is always summer: the groves round the airfield and the red
+## touring plane on the parked stands.
+func _set_season() -> void:
 	if airfield != null:
-		airfield.show_groves(_summer)
+		airfield.show_groves(true)
 		for parked in airfield.planes:
-			parked.show_tourer(_summer)
+			parked.show_tourer(true)
 
 
 func _update_landscape_style() -> void:
 	if is_instance_valid(_review_tourer):
-		_review_tourer.show_tourer(_summer)
+		_review_tourer.show_tourer(true)
 	if jet != null and jet.model != null:
-		jet.model.show_tourer(_summer and _free_flight)
+		jet.model.show_tourer(_free_flight)
 
 
 ## The concept style's trims (PROMPT_ART_DIRECTION 5.4: the free camera's
@@ -604,7 +601,7 @@ func apply_art_style() -> void:
 
 
 func set_world_style(def: Dictionary) -> void:
-	_set_season(Campaign.mission(_camp_id) if _in_mission else {})
+	_set_season()
 	var mt: bool = def.get("world", "") == "mountains"
 	if mt and mountains == null:
 		mountains = MountainWorld.new()
@@ -924,7 +921,7 @@ func _update_border(delta: float) -> void:
 ## number 7 fighter parked on it (Airfield). Buttons: the campaign
 ## (CONTINUE once there is progress), the hangar, the settings.
 func _to_title() -> void:
-	_set_season({})
+	_set_season()
 	_leave_free_flight()
 	if free_cam != null and free_cam.active:
 		free_cam.close()
@@ -985,7 +982,7 @@ func start_free_cam(hangar := false) -> void:
 	# the camera looks round the campaign's big map (MAP_SPEC), not the
 	# small ones the missions still fly on
 	world_map.apply(Maps.index_of("valdmark"))
-	_set_season({})
+	_set_season()
 	apply_settings("")
 	free_cam.open(cam.global_position, 0.0, -0.32)
 	free_cam.teleport(Vector2(62, 84))
@@ -1040,9 +1037,9 @@ func _ensure_airfield() -> void:
 	if not airfield.built or (airfield.mw != null and airfield.mw.valdmark != mountains.valdmark):
 		airfield.built = false
 		airfield.build(mountains)
-		airfield.show_groves(_summer)
+		airfield.show_groves(true)
 		for parked in airfield.planes:
-			parked.show_tourer(_summer)
+			parked.show_tourer(true)
 	airfield.visible = true
 	# the bridges over the Siver and the pontoon (Valdmark only)
 	if bridges == null:
@@ -1129,7 +1126,7 @@ func _open_briefing(id: String) -> void:
 	menu.close()
 	var m := Campaign.mission(id)
 	world_map.apply(Campaign.map_index(m))
-	_set_season(m)
+	_set_season()
 	apply_settings("time")
 	campaign_ui.show_page("briefing", {
 		"mission": m, "mw": mountains if mountains != null and mountains.visible else null, "half": world_map.half,
@@ -1148,7 +1145,7 @@ func start_campaign(id: String, from_phase: int = 0) -> void:
 	_camp_phase = from_phase
 	var m := Campaign.mission(id)
 	world_map.apply(Campaign.map_index(m))
-	_set_season(m)
+	_set_season()
 	match_rules.configure()
 	campaign_ui.close()
 	start_match()
@@ -1715,7 +1712,7 @@ func _on_jet_died() -> void:
 
 # ------------------------------------------------------------------ free flight
 
-## «Вільний політ» (main menu, a temporary tuning mode): the winter
+## «Вільний політ» (main menu, a temporary tuning mode): the
 ## mountains, no mission, no enemies (target bots on request), the
 ## «ФІЗИКА» panel and the live data box. Changes made there last until
 ## the flight ends, unless «Застосувати для всієї гри».
@@ -1727,7 +1724,7 @@ func start_free_flight(site := "") -> void:
 	_camp_id = ""
 	_in_mission = false
 	_free_flight = true
-	_set_season({})
+	_set_season()
 	_ff_paused = false
 	_ff_snapshot = FlightTuning.values()
 	if world_map.current()["id"] != Maps.MAIN:

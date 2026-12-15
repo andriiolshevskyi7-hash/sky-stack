@@ -5,7 +5,7 @@
 	"title": "C_M16",
 	"plane": "attacker",
 	"missiles": "rockets",
-	"map": "winter",
+	"map": "valdmark",
 	"map_wanted": "plain",
 	"time": "day",
 	"weather": "clear",

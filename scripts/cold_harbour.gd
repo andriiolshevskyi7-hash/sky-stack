@@ -27,7 +27,6 @@ var chimneys: Array[Vector3] = []
 var travelled := 0.0
 var water_mist: MultiMeshInstance3D
 var flock: MultiMeshInstance3D
-var snowfall: MultiMeshInstance3D
 var wake_elapsed := 0.0
 var ambient_quality := -1
 const SPACING := 162.0
@@ -61,7 +60,7 @@ func _ready() -> void:
 	_traffic()
 	_harbour_air()
 	_cascades()
-	_winter_air()
+	_gulls()
 	_add_mesh(k.commit(), "harbour", Vector3.ZERO, 0, 5400)
 	add_child(railway)
 	railway.position = Rail.CENTRE - Vector3.UP * ORIGIN.y
@@ -532,7 +531,7 @@ func _traffic() -> void:
 	foam.mesh = wash
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/wake.gdshader")
-	mat.set_shader_parameter("winter_foam", true)
+	mat.set_shader_parameter("harbour_foam", true)
 	foam.material_override = mat
 	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(foam)
@@ -568,8 +567,6 @@ func _set_ambient_quality(quality: int) -> void:
 	ambient_quality = quality
 	water_mist.visible = quality > 0
 	flock.visible = quality > 0
-	snowfall.visible = quality > 0
-	snowfall.multimesh.visible_instance_count = 768 if quality >= 2 else 256
 
 
 func _move_boats(refresh_wash := true) -> void:
@@ -735,7 +732,7 @@ func _ambient_batch(shape: Mesh, shader: Shader, samples: Array[Color], bounds: 
 	return node
 
 
-func _winter_air() -> void:
+func _gulls() -> void:
 	var wings := ImmediateMesh.new()
 	wings.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in [-1, 1]:
@@ -752,12 +749,4 @@ func _winter_air() -> void:
 		AABB(Vector3(-115,-8,-115), Vector3(230,16,230)))
 	flock.position = Vector3(76, 52, -62)
 	flock.visibility_range_end = 950
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 702
-	var flakes: Array[Color] = []
-	for i in 768:
-		flakes.append(Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
-	snowfall = _ambient_batch(QuadMesh.new(), preload("res://shaders/harbour_snow.gdshader"), flakes,
-		AABB(Vector3(-810,-32,-810), Vector3(1620,842,1620)))
-	snowfall.visibility_range_end = 1250
 	_set_ambient_quality(int(get_node("/root/Save").settings.get("quality", 2)))

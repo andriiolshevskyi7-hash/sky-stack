@@ -147,8 +147,8 @@ static func record(id: String, rating: int) -> bool:
 
 # ------------------------------------------------------------------ helpers
 
-## (every mission flies on the main map now, Maps.MAIN; its own "map" is
-## the small map it was laid out for, still checked to be a real one)
+## (every mission flies on the main map, Maps.MAIN; its "map" is checked
+## to be a real one)
 static func map_index(_m: Dictionary) -> int:
 	return Maps.index_of(Maps.MAIN)
 

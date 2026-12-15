@@ -5,7 +5,7 @@
 	"title": "C_M18",
 	"plane": "attacker",
 	"missiles": "rockets",
-	"map": "winter",
+	"map": "valdmark",
 	"map_wanted": "citadel",
 	"time": "day",
 	"weather": "clear",

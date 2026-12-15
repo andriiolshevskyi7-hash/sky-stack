@@ -3,7 +3,6 @@
 
 global uniform float night;
 
-global uniform float alpine_light;
 global uniform float gfx_quality;   // 0 low, 1 medium, 2 high
 global uniform vec3 ambient;
 global uniform vec2 sun_shift;      // horizontal shadow offset per unit of height
@@ -145,11 +144,11 @@ vec3 fogged_qd(vec3 col, vec3 w, float q, float d) {
 	// it meets the painted sky's horizon) and bluer looking down.
 	float cd = clear_day();
 	// (the painted sky's own horizon tones, so the land melts into it)
-	vec3 summer_fog = mix(vec3(.72,.80,.91),vec3(.54,.77,.84),alpine_light);
+	vec3 summer_fog = vec3(.54,.77,.84);
 	summer_fog = mix(summer_fog, summer_fog * vec3(0.92, 0.96, 1.04), clamp(-v.y / max(edge, 0.06), 0.0, 1.0) * 0.6);
 	fc = mix(fc, summer_fog, cd);
 	// (clean air on a fine day: the far ridges stay crisp)
-	a = mix(a, max(1.0 - exp(-od * 0.55), smoothstep(fog_far * 0.82, fog_far, d)), cd * alpine_light);
+	a = mix(a, max(1.0 - exp(-od * 0.55), smoothstep(fog_far * 0.82, fog_far, d)), cd);
 	a = clamp(a, 0.0, 0.97);
 	float a_s = a;
 	if (q > 0.0) a = floor(a * q + 0.5) / q;

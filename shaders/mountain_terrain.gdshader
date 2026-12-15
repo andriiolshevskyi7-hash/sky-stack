@@ -1,4 +1,4 @@
-// Winter mountain terrain (MountainWorld) from a heightmap: deep snow,
+// Mountain terrain (MountainWorld) from a heightmap: deep snow,
 // bare rock ribs on the steep faces with snow on the ledges and in the
 // gullies, the valley road and the front trenches; lit by the sun in soft bands with shadows
 // marched across the heightmap, sky fill, cloud shadows, haze.
@@ -22,7 +22,6 @@ uniform float snowline = 950.0;
 uniform float fields_h = 300.0;
 uniform float k = 1.3; // scale of the ground detail
 uniform float top_h = 4600.0; // highest peak: shadow rays stop above it
-uniform bool winter = true; // (the only style this world has)
 // The Valdmark map: rings of detail (odd vertices on a ring's outer edge
 // take their neighbours' average, see MountainWorld._build_rings) and a
 // feature map instead of the old valley formula (no valley road or trenches)
@@ -510,7 +509,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	}
 	// Follow the local folds of the terrain with streaks of snow, exposed
 	// shale and sunlit turf. The higher, cooler ridges recede into haze.
-	if (alpine_light > 0.0) {
+	{
 		// A painted summer landscape: sunlit yellow-green turf, cool
 		// blue-green shade, patchwork farmland on the flats, lilac-grey
 		// shale and cream snow with periwinkle shadows on the heights.
@@ -770,7 +769,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float cs_n = vnoise(cs_p) * 0.65 + vnoise(cs_p * 2.7 + 4.0) * 0.35;
 		float cs = smoothstep(0.64, 0.7, cs_n) * clear_day();
 		land *= mix(vec3(1.0), vec3(0.70,0.77,0.93), cs);
-		col = mix(col,summer_lit(land),alpine_light);
+		col = summer_lit(land);
 	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
 	// them); once a fir is under a few pixels, the ground under the grove
@@ -792,7 +791,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		fc = mix(fc, tone(P_SNOW, 1.0 + b), 0.2 * float(fl <= 0.7));
 		// Dark understory unifies individual crowns into wooded slopes.
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
-		fc = mix(fc,summer_lit(mix(vec3(0.05,0.22,0.17),vec3(0.20,0.44,0.16),clamp(fl*1.2+0.3*b-0.1,0.0,1.0))),alpine_light);
+		fc = summer_lit(mix(vec3(0.05,0.22,0.17),vec3(0.20,0.44,0.16),clamp(fl*1.2+0.3*b-0.1,0.0,1.0)));
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
 	}
 	// Wheel ruts in packed snow. Use the actual crossing axes.
@@ -807,13 +806,6 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			float track = 1.0 - smoothstep(14.0, 18.0, lateral);
 			col *= 1.0 - fade * (track * 0.18 + rut * 0.27);
 		}
-	}
-	if (alpine_light < .5) {
-		float wash = vnoise(w.xz / vec2(73.,38.)) + .24*vnoise(w.xz / vec2(14.,6.));
-		float warmth = clamp(.24 + .64*sun_face*sh + .23*(wash-.62),0.,1.);
-		vec3 powder = mix(vec3(.42,.56,.77),vec3(1.,.96,.88),warmth);
-		float cover = smoothstep(.32,.79,nb.y + .28*(wash-.62));
-		col = mix(col*.78 + vec3(.05,.08,.14),summer_lit(powder),cover);
 	}
 	col = day_tint(col);
 	// The existing horizon ray keeps the sun below each local ridge

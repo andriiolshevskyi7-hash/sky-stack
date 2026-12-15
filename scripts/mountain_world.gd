@@ -1,6 +1,6 @@
 class_name MountainWorld
 extends Node3D
-## The winter mountain map's world (replaces the islands, city and the
+## The mountain map's world (replaces the islands, city and the
 ## volumetric clouds while active): a heightmap of snowy ridges around a
 ## snowed-over valley (shaders/mountain_terrain.gdshader), the sea on a
 ## coast map (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
@@ -61,8 +61,6 @@ var terrain: MeshInstance3D
 var water: MeshInstance3D
 var clouds: MultiMeshInstance3D
 ## Painted cumulus towers cut from the painted skies (Valdmark only).
-var painted_clouds: MultiMeshInstance3D
-const PAINTED_CARDS := false
 var tmat: ShaderMaterial
 var _seed := -1
 ## Coastline x (world units): ocean west of it (the map's left side as the
@@ -194,7 +192,6 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		tmat.set_shader_parameter("fields_h", 330.0)
 		tmat.set_shader_parameter("k", 1.3)
 		tmat.set_shader_parameter("top_h", 4800.0)
-		tmat.set_shader_parameter("winter", true)
 		terrain.material_override = tmat
 		terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		terrain.custom_aabb = AABB(Vector3(-SIZE, -200, -SIZE), Vector3(SIZE * 2, 6000, SIZE * 2))
@@ -230,12 +227,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	wm.set_shader_parameter("size", size)
 	wm.set_shader_parameter("has_feat", valdmark)
 	wm.set_shader_parameter("berths", PackedVector4Array(Harbour.BERTHS))
-	wm.set_shader_parameter("feat", feat_tex)
 	wm.set_shader_parameter("alpine_sky", preload("res://assets/style/alpine_sky.png"))
-	if valdmark:
-		wm.set_shader_parameter("tex_ice", pixel_texture("res://assets/terrain/tex/tex_ice.png"))
-		# MAP_SPEC 14, 15 (tools/gen_valdmark.py ICE_FIELDS), grid cells of 640 m
-		wm.set_shader_parameter("ice_fields", Vector4(-32000.0 + 72.0 * 640.0, -32000.0 + 51.5 * 640.0, -32000.0 + 43.0 * 640.0, -32000.0 + 49.5 * 640.0))
 	water.mesh = _water_mesh()
 	terrain.visible = not valdmark
 	if valdmark and rings.is_empty():
@@ -291,7 +283,6 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		painted_sites.visible = valdmark
 	set_fog_zone()
 	_build_clouds()
-	_build_painted_clouds()
 	print("MountainWorld: built in %d ms" % (Time.get_ticks_msec() - t0))
 
 
@@ -635,63 +626,6 @@ func _build_clouds() -> void:
 	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	clouds.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))
 	add_child(clouds)
-
-
-func cloud_banks() -> Array[Vector4]:
-	var banks: Array[Vector4] = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed * 13 + 5
-	# Stratified, jittered placement keeps the outer ridges and coast
-	# populated as well as the centre, with room for broad patches of blue.
-	const SIDE := 10
-	var n := SIDE * SIDE
-	for i in n:
-		var cell := Vector2(i % SIDE, floori(float(i) / SIDE)) - Vector2.ONE * 4.5
-		var p := cell * 7300.0 + Vector2(rng.randf_range(-2220.,2220.),rng.randf_range(-2220.,2220.))
-		var ground := maxf(height(p.x, p.y), 0.0)
-		var y := maxf(1500.0 + rng.randf() * 900.0, ground + 500.0)
-		var w := rng.randf_range(1950.0, 4980.0)
-		banks.append(Vector4(p.x,y,p.y,w))
-	return banks
-
-
-## Whole painted cloud masses (assets/style/painted_clouds.png) stood up
-## round the map as upright cards, so there are clouds to fly past and under,
-## drawn in the same hand as the painted sky behind them.
-func _build_painted_clouds() -> void:
-	if painted_clouds != null:
-		painted_clouds.queue_free()
-		painted_clouds = null
-	# (off: the cut-out cards read as odd floating half-transparent shapes;
-	# the painted sky alone carries the clouds)
-	if not valdmark or not PAINTED_CARDS:
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed * 23 + 7
-	var banks := cloud_banks()
-	var n := banks.size()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE
-	mm.mesh = q
-	mm.instance_count = n
-	for i in n:
-		var bank := banks[i]
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(bank.x,bank.y,bank.z)))
-		mm.set_instance_custom_data(i, Color(float(rng.randi() % 4), bank.w,
-				1.0 if rng.randf() < 0.5 else -1.0, rng.randf()))
-	painted_clouds = MultiMeshInstance3D.new()
-	painted_clouds.name = "PaintedClouds"
-	painted_clouds.multimesh = mm
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/painted_cloud.gdshader")
-	m.set_shader_parameter("atlas", preload("res://assets/style/painted_clouds.png"))
-	painted_clouds.material_override = m
-	painted_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	painted_clouds.custom_aabb = AABB(Vector3(-1e6, -1e5, -1e6), Vector3(2e6, 2e5, 2e6))
-	add_child(painted_clouds)
 
 
 func _cloud_domes(rng: RandomNumberGenerator, specs: Array, spread: float) -> void:

@@ -5,7 +5,7 @@
 	"title": "C_M09",
 	"plane": "fighter",
 	"missiles": "homing",
-	"map": "coast",
+	"map": "valdmark",
 	"map_wanted": "harbour",
 	"time": "night",
 	"weather": "clear",

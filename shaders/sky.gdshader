@@ -206,7 +206,6 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 // screenshots: the sky (and what lies on it) in pure magenta, a mask for
 // the palette check (--skymask)
 
-global uniform float alpine_light;
 #include "res://shaders/painted_horizon.gdshaderinc"
 uniform bool mask_sky = false;
 
@@ -233,7 +232,6 @@ void sky() {
 		float day = smoothstep(.10,.36,sd.y);
 		if (night < 1.) {
 			vec3 towers = horizon_paint(d);
-			towers = mix(towers * vec3(.90,.95,1.) + vec3(.09,.06,.02), towers, alpine_light);
 			// Carry the painted cloud silhouettes into the evening. Warm
 			// highlights face the moving sun, with violet in the shadows.
 			float glow = pow(max(dot(d,sd),0.),4.);

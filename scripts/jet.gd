@@ -145,7 +145,7 @@ var combat: Node
 var fx: Node
 var trails: Trails
 var vapor: VaporFX
-## Winter map: the mountains under every plane, the propeller-fighter look
+## The mountain map: the mountains under every plane, the propeller-fighter look
 ## and a higher ceiling (set by the main scene).
 static var ground: MountainWorld
 static var voxel_style := false
