@@ -166,6 +166,11 @@ func test_mountains() -> void:
 	check(is_equal_approx(pm.basis.get_scale().x, PlaneModel.SCALE) and absf(PlaneModel.SPAN - 10.44 * PlaneModel.SCALE) < 0.01, "plane drawn at game scale (span %.0f)" % PlaneModel.SPAN)
 	check(PlaneModel.exhausts().size() == 2 and PlaneModel.wingtip().x > 20.0, "exhausts and wingtip for contrails and vapour")
 	pm.free()
+	var fm := PlaneModel.new().setup(1, "fighter")
+	var fb := fm.body.mesh.get_aabb()
+	check(fm.kind == "fighter" and fb.size.x > 9.5 and fb.size.x < 11.0 and fb.position.z < -4.0 and fb.end.z > 4.0, "the Sculta fighter: nose forward, about the tourer's size (%s)" % fb)
+	fm.free()
+	check(Planes.LIST[Planes.index_of("fighter")].get("model", "") == "fighter", "the fighter is in the plane list (the bots fly it)")
 
 
 ## Every script must compile, even ones nothing loads yet.

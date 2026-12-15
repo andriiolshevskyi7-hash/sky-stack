@@ -1,7 +1,8 @@
 class_name Planes
-## The planes: for now just one, the little red touring plane (PlaneModel),
-## with its stats and upgrades. More types come later as new LIST entries
-## (branch: light / heavy / attack decides the flight model and cockpit).
+## The planes, their stats and upgrades: the little red touring plane (the
+## player's for now) and the fighter made in Sculta (the bots'). "model" is
+## the PlaneModel kind (default "tourer"); branch (light / heavy / attack)
+## decides the flight model and cockpit.
 
 enum { LIGHT, HEAVY, ATTACK }
 const BRANCH_NAMES := ["LIGHT FIGHTERS", "HEAVY FIGHTERS", "ATTACKERS"]
@@ -11,6 +12,8 @@ const MAX_LEVEL := 5
 
 const LIST := [
 	{"id": "tourer", "name": "TOURER", "code": "T-1", "branch": LIGHT, "tier": 2, "price": 0, "rank": 0,
+		"speed": 1.02, "turn": 1.18, "hp": 0.9, "gun": 0.95, "missiles": 4, "flares": 3},
+	{"id": "fighter", "name": "FIGHTER", "code": "F-1", "branch": LIGHT, "tier": 2, "price": 0, "rank": 0, "model": "fighter",
 		"speed": 1.02, "turn": 1.18, "hp": 0.9, "gun": 0.95, "missiles": 4, "flares": 3},
 ]
 

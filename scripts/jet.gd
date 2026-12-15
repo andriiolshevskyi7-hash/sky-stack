@@ -177,6 +177,8 @@ func apply_plane(p: int, lv: Dictionary) -> void:
 	max_flares = st["flares"]
 	flares = max_flares
 	set_physics(Planes.physics(p, lv, float(cfg["speed"]) / 130.0))
+	if model != null:
+		model.set_kind(String(Planes.LIST[p].get("model", "tourer")))
 	if vapor != null:
 		vapor.setup(p)
 
