@@ -520,7 +520,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		rock_lit = clamp(rock_lit + (smoothstep(-0.06, 0.10, rib) - 0.5) * 0.45 * rib_k * sh, 0.0, 1.0);
 		float crease = smoothstep(0.08, 0.20, length(n_rib - nb)) * (1.0 - smoothstep(0.0, 0.12, rib));
 		// warm light beige-grey in the sun, soft blue-grey in the shade
-		vec3 shale = mix(vec3(0.41,0.43,0.54),vec3(0.74,0.70,0.64),rock_lit);
+		vec3 shale = mix(vec3(0.42,0.46,0.55),vec3(0.78,0.76,0.72),rock_lit);
 		shale *= 1.0 - 0.16 * crease * rib_k;
 		// (the cliff texture's painted cracks and lit flecks, crisper)
 		shale *= mix(1.0, mix(0.84, 1.16, smoothstep(0.36, 0.56, c_cliff.g)), rib_k * (0.4 + 0.6 * rock_lit));
@@ -541,12 +541,18 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float drift_bias = 160.0 * (broad-.5) + 95.0 * (face-.33);
 		float drift = h - drift_bias + 570.0*(nb.y-0.72) + 220.0*(wash-0.7) + hollow*530.0 + 350.0*(coul-0.5);
 		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
-		float snow = smoothstep(1780.0,1880.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
+		float snow = smoothstep(1660.0,1760.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
 		// soft cel light: two clean tones and a narrow blended edge
 		float cel = smoothstep(0.32, 0.46, lightk);
 		vec3 ice = mix(vec3(0.58,0.68,0.90),vec3(1.0,0.98,0.93),clamp(cel + 0.2*(coul-0.5),0.0,1.0));
 		land *= mix(0.82, 1.05, cel);
 		land = mix(land,ice,snow);
+		// Patches of old snow caught on the ledges of the bare rock, the
+		// painted texture's pale flecks along the grain (the near faces;
+		// far off they settle into the rock's tone)
+		float ledge_snow = smoothstep(0.50, 0.62, c_cliff.g + 0.30 * (n_rib.y - 0.55) + 0.10 * (wash - 0.7) + 0.08 * smoothstep(1100.0, 1700.0, h));
+		ledge_snow *= bare * (1.0 - snow) * smoothstep(650.0, 1100.0, h) * rib_k;
+		land = mix(land, ice, ledge_snow * 0.85);
 		// Patchwork farmland on the flats between the foothills and the Siver.
 		float plain = (1.-smoothstep(260.,620.,h))*smoothstep(.93,.985,nb.y);
 		// (no fields under the capital: its own lawns and lanes)
