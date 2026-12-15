@@ -11,7 +11,6 @@ const HIT_RADIUS := 11.0
 var planes: Array[Jet] = []
 var player: Jet
 var game: Node
-var chunks: ChunkManager
 var combat: Combat
 var fx: Fx
 var missiles: Missiles
@@ -39,7 +38,7 @@ func add_player(j: Jet) -> void:
 	j.died.connect(_on_died.bind(j))
 
 
-func spawn_bot(team: int, skill: float, role: int, pos: Vector3, yaw: float, model: String = "") -> Jet:
+func spawn_bot(team: int, skill: float, role: int, pos: Vector3, yaw: float, _model: String = "") -> Jet:
 	var j := Jet.new()
 	j.is_player = false
 	j.team = team
@@ -53,9 +52,6 @@ func spawn_bot(team: int, skill: float, role: int, pos: Vector3, yaw: float, mod
 	for k in Planes.UPGRADES:
 		lv[k] = clampi(int(skill * 5.0 + rng.randf_range(-1.0, 1.0)), 0, Planes.MAX_LEVEL)
 	j.apply_plane(pi, lv, Planes.RED_SKIN if team == 1 else 0)
-	if model != "":
-		j.sheet_name = model
-	j.chunks = chunks
 	j.combat = combat
 	j.fx = fx
 	j.cam = cam

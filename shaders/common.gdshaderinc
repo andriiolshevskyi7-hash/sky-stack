@@ -16,9 +16,6 @@ global uniform vec2 cloud_offset;
 global uniform float cloud_shadow;
 global uniform float cloud_cover;
 global uniform float cloud_base;
-global uniform float sprite_snap;
-global uniform float fade_radius;
-global uniform sampler2D island_tex;
 global uniform vec3 cam_pos;
 global uniform float fog_far;
 // Sea fog banks (the Valdmark map): alpha of this texture over a
@@ -114,7 +111,7 @@ vec3 lit(vec3 col, vec3 w) {
 }
 
 // Aerial perspective: exponential height haze (dense near the ground, thin
-// up high, so the far islands turn blue and the view from altitude is
+// up high, so the far ridges turn blue and the view from altitude is
 // clearer), coloured like the sky in that direction (horizon, looking down,
 // towards the sun). The world's edge always fades out.
 // `q`: the haze in q hard steps (layers of distance,
@@ -195,40 +192,6 @@ vec3 fogged_q(vec3 col, vec3 w, float q) {
 vec3 fogged(vec3 col, vec3 w) {
 	return fogged_q(col, w, 0.0);
 }
-
-// Island height (manual bilinear, matches CityGen.island_h on the CPU).
-float island_h(vec2 xz) {
-	vec2 u = xz / 24.0 - 0.5;
-	vec2 i = floor(u);
-	vec2 f = u - i;
-	ivec2 a = ivec2(mod(i, 256.0));
-	ivec2 b = ivec2(mod(i + 1.0, 256.0));
-	float h00 = texelFetch(island_tex, ivec2(a.x, a.y), 0).r;
-	float h10 = texelFetch(island_tex, ivec2(b.x, a.y), 0).r;
-	float h01 = texelFetch(island_tex, ivec2(a.x, b.y), 0).r;
-	float h11 = texelFetch(island_tex, ivec2(b.x, b.y), 0).r;
-	return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
-}
-
-// Emission strength from the emission-alpha class (see Painter.gd).
-float emission_strength(float cls, float t, vec3 w) {
-	if (cls > 0.83) return night;
-	if (cls > 0.5) return 1.0;
-	if (cls > 0.16) return step(0.55, fract(t * 0.9 + (w.x + w.z) * 0.013));
-	return 0.0;
-}
-
-// True when this fragment sits between the camera and the jet, close to the
-// jet on screen -> caller discards with an ordered-dither pattern.
-bool fade_hides(vec3 view_pos, mat4 view_m, vec2 frag) {
-	vec3 jv = (view_m * vec4(jet_pos, 1.0)).xyz;
-	if (view_pos.z < jv.z + 3.0) return false;
-	float d = length(view_pos.xy - jv.xy);
-	if (d > fade_radius) return false;
-	float f = 1.0 - smoothstep(fade_radius * 0.55, fade_radius, d);
-	return bayer4(frag) < f * 0.8;
-}
-
 
 // ---- Water -------------------------------------------------------------
 // The sky seen in a reflection: DayNight's table of the physical sky by

@@ -57,9 +57,6 @@ var _lut_t := -1.0
 var _lut_oc := 0.0
 var _fog := [Color(0.62, 0.8, 0.95), Color(0.35, 0.5, 0.7), Color(0.9, 0.85, 0.8)]
 
-var beams: Array[MeshInstance3D] = []
-var _bt := 0.0
-var beam_count := 3 # Night City sweeps 4 searchlights
 ## The painted sky (sky.gdshader painted_style): colour in soft bands,
 ## no white glare round the sun.
 var painted_sky := false
@@ -81,28 +78,6 @@ func _ready() -> void:
 	_write_pal()
 	pal_tex = ImageTexture.create_from_image(_pal_img)
 	RenderingServer.global_shader_parameter_set("style_pal", pal_tex)
-	var m := _beam_mesh()
-	for i in 9:
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.material_override = Stacks.beam_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		add_child(mi)
-		beams.append(mi)
-
-
-func _beam_mesh() -> ArrayMesh:
-	# two crossed tapered quads, origin at the bottom, pointing +Y
-	var mb := MeshBuf.new()
-	var h := 600.0
-	for k in 2:
-		var ax := Vector3(1, 0, 0) if k == 0 else Vector3(0, 0, 1)
-		var w0 := 3.0
-		var w1 := 52.0
-		mb.quad(ax * -w1 + Vector3(0, h, 0), ax * w1 + Vector3(0, h, 0), ax * w0, ax * -w0,
-			Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Color.WHITE)
-	return mb.commit()
 
 
 ## Current ambient light colour (cockpit lighting reads it).
@@ -260,7 +235,6 @@ func _process(delta: float) -> void:
 		_update_lut(sd, LUT_W * LUT_H)
 	else:
 		_update_lut(sd, 8)
-	_update_beams(delta)
 
 
 ## Recompute `n` texels of the reflection sky table (the whole table every
@@ -308,23 +282,3 @@ func sun_shift() -> Vector2:
 	var length := clampf(0.55 + (1.0 - clampf(e, 0.0, 1.0)) * 0.9, 0.55, 1.45)
 	return Vector2(0.55, 0.8).normalized() * length
 
-
-func _update_beams(delta: float) -> void:
-	_bt += delta
-	var on := night > 0.05
-	var grid := 640.0
-	var gx := roundf(focus.x / grid) * grid
-	var gz := roundf(focus.z / grid) * grid
-	var offs := [Vector2(0, 0), Vector2(grid, 0), Vector2(-grid, 0), Vector2(0, grid), Vector2(0, -grid),
-		Vector2(grid, grid) * 0.5, Vector2(-grid, grid) * 0.5, Vector2(grid, -grid) * 0.5, Vector2(-grid, -grid) * 0.5]
-	for i in beams.size():
-		var b := beams[i]
-		b.visible = on and i < beam_count
-		if not b.visible:
-			continue
-		var o: Vector2 = offs[i]
-		var bx := gx + o.x + CityGen.hashf(int(gx + o.x), int(gz + o.y), 5) * 200.0 - 100.0
-		var bz := gz + o.y + CityGen.hashf(int(gx + o.x), int(gz + o.y), 6) * 200.0 - 100.0
-		var sweep := _bt * (0.5 + 0.13 * i) + i * 1.7
-		var tilt := 0.35 + 0.2 * sin(_bt * 0.7 + i)
-		b.global_transform = Transform3D(Basis.from_euler(Vector3(tilt, sweep, 0.0)), Vector3(bx, 0.5, bz))

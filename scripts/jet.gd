@@ -14,7 +14,7 @@ signal trick(name: String)
 
 enum { M_NONE, M_LOOP, M_FRONT }
 
-const ALT := CityGen.JET_ALT
+const ALT := 220.0 # default cruise altitude
 const MIN_ALT := 6.0
 const MAX_ALT := 1500.0
 const MAX_PITCH := 0.62
@@ -89,10 +89,6 @@ var _pitch0 := 0.0
 var _flip_hold := 0.0
 var _eject_hold := 0.0
 
-var lowfly_time := 0.0
-var lowfly_grace := 0.0
-var multiplier := 1
-var near_tall := 999.0
 
 var fire_cd := 0.0
 var gun_side := 1
@@ -104,8 +100,6 @@ var team := 0
 var pilot := "YOU"
 var is_player := true
 var brain: Object = null # BotBrain for bots
-var sheet_name := "jet"
-var tint := Color.WHITE
 ## Aircraft tree: which plane / skin this is and its multipliers.
 var plane := -1
 var skin := 0
@@ -137,40 +131,29 @@ var respawn_t := -1.0
 var flares_active := 0.0 # > 0: flares out, incoming missiles are decoyed
 var flares := 0
 
-var stack: SpriteStack
 var controls: Controls
 var cam: GameCamera
-var chunks: ChunkManager
 var combat: Node
 var fx: Node
 var trails: Trails
 var vapor: VaporFX
-## The mountain map: the mountains under every plane, the propeller-fighter look
-## and a higher ceiling (set by the main scene).
+## The mountain map under every plane and its ceiling (set by the main scene).
 static var ground: MountainWorld
-static var voxel_style := false
 static var ceiling_min := 0.0
-var model: VoxelModel
-## Debug (--vteam=1): the player flies the other side's plane (screenshots).
-static var debug_team := -1
-## Debug (--vkind=<type>): the player's voxel plane type (screenshots).
-static var debug_kind := ""
-var _tip := Vector3(17.0, 3.0, 9.0)
+## The plane's look: the red touring plane (PlaneModel).
+var model: PlaneModel
+var _tip := PlaneModel.wingtip()
 static var _force_vapor := OS.get_cmdline_user_args().has("--vapor")
 
 
 func _ready() -> void:
 	if phys.is_empty():
 		set_physics(Planes.physics(0, {}, float(cfg["speed"]) / 130.0))
-	stack = SpriteStack.new()
-	stack.sheet = sheet_name
-	stack.variant = skin
-	stack.tint = tint
-	add_child(stack)
+	model = PlaneModel.new().setup(team)
+	add_child(model)
 	vapor = VaporFX.new()
 	add_child(vapor)
 	vapor.setup(plane)
-	_tip = PlaneArt.wingtip(plane)
 	position.y = ALT
 
 
@@ -196,14 +179,8 @@ func apply_plane(p: int, lv: Dictionary, p_skin: int) -> void:
 	max_flares = st["flares"]
 	flares = max_flares
 	set_physics(Planes.physics(p, lv, float(cfg["speed"]) / 130.0))
-	sheet_name = Planes.sheet_of(p)
-	tint = Color.WHITE
-	if stack != null:
-		stack.set_sheet(sheet_name, p_skin)
-		stack.tint = tint
 	if vapor != null:
 		vapor.setup(p)
-	_tip = PlaneArt.wingtip(p)
 
 
 ## Derive the drag polar and thrust from the plane's traits so that the
@@ -299,8 +276,6 @@ func reset(pos: Vector3, p_yaw: float) -> void:
 	alive = true
 	visible = true
 	invuln = 1.5
-	multiplier = 1
-	lowfly_time = 0.0
 	turn_rate = 0.0
 	hits.clear()
 	last_hit_by = null
@@ -310,9 +285,7 @@ func reset(pos: Vector3, p_yaw: float) -> void:
 
 ## Wingspan in game units (the chase camera frames the plane by it).
 func span_units() -> float:
-	if model != null and VoxelPlane.CFG.has(model.kind):
-		return float(VoxelPlane.CFG[model.kind]["wing"]["semi"]) * 2.0 * VoxelPlane.SCALE
-	return 44.0
+	return PlaneModel.SPAN
 
 
 func speed_ratio() -> float:
@@ -563,23 +536,6 @@ func step(delta: float) -> void:
 		position.y = floor_y + 1.0
 		if f.y < 0.0:
 			orient = orient.rotated(orient.x, -f.y)
-	if chunks != null:
-		var push := chunks.collide(position.x, position.z, RADIUS * 0.6, position.y - 1.0)
-		if push != Vector2.ZERO:
-			if bool(cfg["crashes"]):
-				crash()
-				return
-			position.x += push.x
-			position.z += push.y
-		near_tall = chunks.nearest_tall(position.x, position.z, position.y - 6.0, 90.0)
-		if position.y < CityGen.LOW_ALT and near_tall < 44.0:
-			lowfly_time += delta
-			lowfly_grace = 1.2
-		else:
-			lowfly_grace -= delta
-			if lowfly_grace <= 0.0:
-				lowfly_time = maxf(0.0, lowfly_time - delta * 3.0)
-		multiplier = 1 + mini(3, int(lowfly_time / 1.2))
 	_guns_and_effects(delta)
 
 
@@ -938,31 +894,15 @@ func _guns_and_effects(delta: float) -> void:
 		elif vk > 0.45 and cam != null and position.distance_squared_to(cam.global_position) < 1400.0 * 1400.0:
 			for sx in [-1.0, 1.0]:
 				fx.spawn(position + vb * Vector3(_tip.x * sx, _tip.y, _tip.z), Vector3.ZERO, 0.5 + vk * 0.5, 1.4, Fx.TRAIL)
-		# jet flame only: the propeller fighters have none
-		if not voxel_style and (is_player or cam == null or position.distance_squared_to(cam.global_position) < 2500.0 * 2500.0):
-			fx.afterburner(position + vb * Vector3(0.0, 2.5, 20.0), forward3(), boosting)
 		# sea spray when skimming the water
-		if position.y < 45.0 and CityGen.is_water_w(position.x, position.z):
-			fx.spray(Vector3(position.x, 0.5, position.z) - forward() * 10.0, 1.0 - position.y / 45.0)
+		if ground != null and ground.is_water(position.x, position.z):
+			var above := position.y - MountainWorld.WATER_Y
+			if above < 45.0:
+				fx.spray(Vector3(position.x, MountainWorld.WATER_Y + 0.5, position.z) - forward() * 10.0, 1.0 - above / 45.0)
 	# ---- visual
-	stack.basis = visual_basis()
-	stack.bank = 0.0
-	var vteam := debug_team if is_player and debug_team >= 0 else team
-	var vkind := debug_kind if is_player and debug_kind != "" else VoxelPlane.kind_for(vteam, plane)
-	if voxel_style and (model != null or VoxelPlane.prepare(vkind)):
-		if model == null:
-			model = VoxelModel.new().setup(vteam, vkind)
-			if is_player:
-				model.add_number("7") # Іній's plane: number 7 on the sides
-			add_child(model)
-			stack.visible = false
-		model.animate(visual_basis(), delta)
-	elif model != null:
-		model.queue_free()
-		model = null
-		stack.visible = true
+	model.animate(visual_basis(), delta)
 	if vapor != null:
-		vapor.basis = stack.basis
+		vapor.basis = visual_basis()
 		var near := is_player or cam == null or position.distance_squared_to(cam.global_position) < 2000.0 * 2000.0
 		var kc := 0.0
 		var kw := 0.0
@@ -976,7 +916,6 @@ func _guns_and_effects(delta: float) -> void:
 				kc = 1.0
 				kw = 1.0
 		vapor.set_k(kc, kw)
-	stack.flash = 0.0
 
 
 ## Destroyed (shot down or crashed): explosion, debris; the pilot ejects.

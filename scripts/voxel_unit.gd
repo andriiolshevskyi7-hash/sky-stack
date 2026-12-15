@@ -1,15 +1,14 @@
 class_name VoxelUnit
 extends RefCounted
-## Voxel ground units for the winter front (same pixel-voxel look as the
-## planes, much coarser - they are seen from the air): a medium and a heavy
+## Voxel ground units (seen from the air): a medium and a heavy
 ## tank, a 6x6 cargo truck, an open jeep, a twin AA cannon dug into a trench
 ## pit, a concrete machine-gun pillbox and a field howitzer. Neutral greys,
 ## no markings.
 ##
 ## Each type is a list of primitives in metres (forward -Z, up +Y, ground at
 ## y = 0), voxelised into three parts: BODY, TURRET (turns about pivot "t")
-## and GUN (turns with the turret, elevates about pivot "g"). Same vertex
-## format as VoxelPlane (UV = face, material; COLOR = shade, AO), drawn by
+## and GUN (turns with the turret, elevates about pivot "g"). Vertex format:
+## UV = face, material; COLOR = shade, AO; drawn by
 ## shaders/voxel_unit.gdshader. Prebuilt into assets/units by
 ## tools/build_voxels.gd (fine + coarse); built on the fly if missing.
 
@@ -17,7 +16,7 @@ const VERSION := 4
 const V := 0.1 # fine voxel (m)
 const V_LO := 0.25 # coarse voxel, far away
 ## World scale: same exaggeration as the planes (a 9.3 m fighter = 40 units).
-const SCALE := VoxelPlane.SCALE
+const SCALE := PlaneModel.SCALE
 
 enum { CAMO_A, CAMO_B, DARK, STEEL, CANVAS, WHEEL, EARTH, CONCRETE, GLASS, SNOW, SAND, EXHAUST, WOOD, LIGHT }
 enum { BODY, TURRET, GUN }

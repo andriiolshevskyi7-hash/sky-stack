@@ -448,12 +448,6 @@ func _avoid_ground() -> void:
 			if q.y < 30.0:
 				danger = true
 				break
-			if fleet.chunks != null and fleet.chunks.nearest_tall(q.x, q.z, q.y - 25.0, 40.0) < 30.0:
-				danger = true
-				break
-			if CityGen.feature != CityGen.FEAT_NONE and CityGen.relief_hw(q.x, q.z) > q.y - 45.0:
-				danger = true
-				break
 			if Jet.ground != null and Jet.ground.height(q.x, q.z) > q.y - 120.0:
 				danger = true
 				break

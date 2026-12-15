@@ -80,7 +80,7 @@ func _ready() -> void:
 		return
 	test_scripts_compile()
 	test_locale()
-	test_stacks()
+	test_gfx()
 	test_render_view()
 	test_mountains()
 	test_campaign()
@@ -160,27 +160,12 @@ func test_mountains() -> void:
 	check(gf.units.is_empty() and bs.structures.is_empty(), "the ground war is cleared between matches")
 	bs.free()
 	mw.free()
-	var ms: Array = VoxelPlane.meshes("bf109")
-	check(ms.size() == VoxelPlane.PARTS, "voxel Bf 109 has %d parts" % ms.size())
-	for vk: String in VoxelPlane.KINDS:
-		var vms: Array = VoxelPlane.meshes(vk)
-		var vt := 0
-		for m: ArrayMesh in vms:
-			vt += m.surface_get_array_len(0) / 3
-		check(vms.size() == VoxelPlane.PARTS and vt > 20000 and vt < 260000, "voxel %s: %d parts, %d triangles" % [vk, vms.size(), vt])
-		check(VoxelPlane.hinges[vk].size() == 4, "%s: ailerons, elevators and rudder have hinges" % vk)
-	check(VoxelPlane.props("pe8").size() == 4 and VoxelPlane.props("il2").size() == 1, "the bomber has four propellers")
-	check(VoxelPlane.kind_for(0, 8) == "il2", "attackers fly the Il-2")
-	var tris := 0
-	for m: ArrayMesh in ms:
-		tris += m.surface_get_array_len(0) / 3
-	check(tris > 10000 and tris < 200000, "voxel fighter: %d triangles" % tris)
-	check(VoxelPlane.kind_for_team(0) == "bf109" and VoxelPlane.kind_for_team(1) == "yak9", "Luftwaffe flies the Bf 109, the VVS the Yak-9")
-	var vm := VoxelModel.new().setup(1)
-	vm.animate(Basis.IDENTITY, 0.016)
-	vm.animate(Basis(Vector3.FORWARD, 0.05), 0.016)
-	check(vm.parts.size() == VoxelPlane.PARTS and vm.parts[VoxelPlane.AIL_L].transform != Transform3D.IDENTITY, "control surfaces move when the plane rolls")
-	vm.free()
+	var pm := PlaneModel.new().setup(0)
+	check(pm.body != null and pm.body.mesh != null, "the red touring plane has its body")
+	pm.animate(Basis(Vector3.FORWARD, 0.3))
+	check(is_equal_approx(pm.basis.get_scale().x, PlaneModel.SCALE) and absf(PlaneModel.SPAN - 10.44 * PlaneModel.SCALE) < 0.01, "plane drawn at game scale (span %.0f)" % PlaneModel.SPAN)
+	check(PlaneModel.exhausts().size() == 2 and PlaneModel.wingtip().x > 20.0, "exhausts and wingtip for contrails and vapour")
+	pm.free()
 
 
 ## Every script must compile, even ones nothing loads yet.
@@ -715,69 +700,17 @@ func test_locale() -> void:
 	TranslationServer.set_locale(prev)
 
 
-func test_stacks() -> void:
-	print("[stacks]")
-	for n in ["jet", "enemy_jet", "drone", "bomber", "car", "tree", "lamp", "antenna", "cloud"]:
-		check(Stacks.sheets.has(n), "sheet '%s' generated" % n)
-	var jet = Stacks.get_sheet("jet")
-	check(jet.uv_rects.size() == jet.n * jet.v, "jet uv rects = slices*variants")
-	check(Stacks.atlas_size.x == 1024 and Stacks.atlas_size.y >= 256, "atlas size %s" % Stacks.atlas_size)
-	var m := Stacks.make_stack_mesh("car")
-	check(m.get_surface_count() == 1 or DisplayServer.get_name() == "headless", "stack mesh built")
-	var mb := MeshBuf.new()
-	mb.add_stack(Stacks.get_sheet("tree"), 1, Vector3(5, 0, 5), 0.3, 1.0, Color.WHITE)
-	check(mb.quad_count() == Stacks.get_sheet("tree").n, "one quad per slice")
-	# atlas rects must not overlap (main atlas and plane atlas separately)
-	for atl in 2:
-		var size: Vector2i = Stacks.atlas_size if atl == 0 else Stacks.PLANE_ATLAS
-		var rects: Array[Rect2i] = []
-		for k in Stacks.sheets:
-			var sh = Stacks.sheets[k]
-			if sh.atlas != atl:
-				continue
-			for vi in sh.v:
-				for s in sh.n:
-					rects.append(Rect2i(sh.cell(s, vi), Vector2i(sh.w, sh.h)))
-		var overlap := false
-		for i in rects.size():
-			if not Rect2i(Vector2i.ZERO, size).encloses(rects[i]):
-				overlap = true
-			for j in range(i + 1, rects.size()):
-				if rects[i].intersects(rects[j]):
-					overlap = true
-		check(not overlap and not rects.is_empty(), "%s atlas cells inside and non-overlapping (%d cells)" % [["main", "plane"][atl], rects.size()])
-	check(Stacks.sheets.has("plane_wren") and Stacks.get_sheet("plane_maul").n == PlaneArt.D, "12 plane sheets, %d slices each" % PlaneArt.D)
-	check(Stacks.plane_palette_tex.get_height() == Planes.SKINS.size() * 3 and Stacks.plane_palette_tex.get_width() == PlaneArt.MATS, "plane palette: a row per skin and class")
-	# every plane: art exists, mirror-symmetric paint, glowing nozzle, canopy
-	var pa := PlaneArt.new()
-	var art_ok := true
-	for pi in Planes.LIST.size():
-		if not PlaneArt.ART.has(Planes.LIST[pi]["id"]):
-			art_ok = false
-			continue
-		pa.build(pi)
-		var n_glow := 0
-		var n_glass := 0
-		var asym := 0
-		var vox := 0
-		for z in PlaneArt.D:
-			for y in PlaneArt.W:
-				for x in PlaneArt.W / 2:
-					var a := pa.get_mat(x, y, z)
-					var b := pa.get_mat(PlaneArt.W - 1 - x, y, z)
-					if a != 0:
-						vox += 1
-					if (a == 0) != (b == 0):
-						asym += 1
-					if a == PlaneArt.GLOW or b == PlaneArt.GLOW:
-						n_glow += 1
-					if a == PlaneArt.GLASS or b == PlaneArt.GLASS:
-						n_glass += 1
-		if n_glow == 0 or n_glass == 0 or asym > 0 or vox < 600:
-			art_ok = false
-			print("  plane %s: glow %d glass %d asym %d vox %d" % [Planes.LIST[pi]["id"], n_glow, n_glass, asym, vox])
-	check(art_ok, "all planes: symmetric voxel art with canopy glass and glowing nozzles")
-	check(Stacks.jet_shadow_tex != null and Stacks.cloud_tex != null, "shadow/cloud textures")
+func test_gfx() -> void:
+	print("[gfx]")
+	check(Gfx.plane_shadow_tex != null and Gfx.cloud_tex != null and Gfx.cloud_cov_tex != null, "shadow and cloud textures")
+	check(Gfx.cloud_noise3d != null and Gfx.water_nrm_tex != null and Gfx.fx_mat != null, "cloud noise, water normals and the fx material")
+	var sh := Gfx.plane_shadow_tex.get_image()
+	var solid := 0
+	for y in sh.get_height():
+		for x in sh.get_width():
+			if sh.get_pixel(x, y).a > 0.5:
+				solid += 1
+	check(solid > 60 and solid < sh.get_width() * sh.get_height() / 2, "plane shadow is the plane's silhouette (%d px)" % solid)
 
 
 func test_render_view() -> void:
@@ -976,7 +909,7 @@ func test_free_cam(main: Node) -> void:
 	await _frames(8)
 	check(main.jet.alive and main._free_flight, "alpine approach starts in daylight")
 	check(main.airfield._groves.visible, "airfield loads the painted trees and HD view")
-	check(main.airfield.plane.summer_gear.visible and not main.airfield.plane.parts[0].visible, "rounded summer plane replaces parked voxels")
+	check(main.airfield.plane is PlaneModel and main.airfield.plane.gear.visible, "the red touring plane is parked with its wheels down")
 	check(main.physics_ui.compact() and main.physics_ui.blocked().is_empty(), "scenic flight leaves the view clear")
 	main._open_free_pause()
 	await _frames(3)
@@ -985,12 +918,12 @@ func test_free_cam(main: Node) -> void:
 	main._to_title()
 	await _frames(3)
 	check(main.airfield._groves.visible, "title keeps the summer field")
-	check(main.airfield.plane.summer_gear.visible and not main.airfield.plane.parts[0].visible, "title shows the touring plane")
+	check(main.airfield.plane.gear.visible, "title shows the touring plane")
 	main._open_dev_menu()
 	await _frames(3)
 	check(await _tap_menu(main, "DEV_HANGAR"), "developer menu opens the hangar view")
 	await _frames(5)
-	check(main.free_cam.ui_hidden and main.airfield.plane.summer_gear.visible, "hangar starts with a clean summer view")
+	check(main.free_cam.ui_hidden and main.airfield.plane.gear.visible, "hangar starts with a clean summer view")
 	main._leave_free_cam()
 	await _frames(3)
 	main._open_dev_menu()
@@ -1705,16 +1638,7 @@ func test_launch() -> void:
 	check(ct.mesh.get_surface_count() == 1 or not j.alive, "contrail ribbon built")
 	j.position = keep
 	ct.queue_free()
-	# water: wakes build a ribbon, the reflection sky table is filled,
-	# plane batches carry a mirrored copy for reflections
-	var wk := Wakes.new()
-	wk.cam = main.cam
-	main.add_child(wk)
-	for i in 6:
-		wk.track(7, main.cam.global_position + Vector3(0, -main.cam.global_position.y, -200.0 - i * 10.0), 5.0, 3.0, 20.0, 1.0)
-		wk._process(0.1)
-	check(wk.mesh.get_surface_count() == 1, "ship wake ribbon built")
-	wk.queue_free()
+	# water: the reflection sky table is filled
 	var lut: Image = main.daynight._lut_img
 	var lc := lut.get_pixel(8, 4)
 	check(lut.get_width() == DayNight.LUT_W and lc.r + lc.g + lc.b > 0.05, "reflection sky table filled (%s)" % lc)

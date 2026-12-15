@@ -83,7 +83,7 @@ func txt(p: Vector2, t: String, col: Color, center: bool = false) -> void:
 
 
 func h01(i: int, j: int, s: int) -> float:
-	return CityGen.hashf(i, j, s)
+	return float(hash(Vector3i(i, j, s)) & 0xFFFFFF) / 16777216.0
 
 
 ## Small hardware: toggle, knob, push button, lamp, guarded switch.
@@ -540,7 +540,7 @@ func _engine(jet: Jet, r: Rect2) -> void:
 	PixFont.draw(self, Vector2(r.end.x - 22, r.end.y - 16), "%.1f" % jet.g_load, YEL if jet.g_load > 7.0 else Color.WHITE, true, 2)
 
 
-## Moving map: terrain colours (sea, land, forest, city, rock) sampled from
+## Moving map: terrain colours (water, meadow, forest, rock, snow) sampled from
 ## the world, grid, bases, contacts, own arrow; refreshed 4x per second.
 func _map(jet: Jet, r: Rect2) -> void:
 	_screen(r)
@@ -557,14 +557,17 @@ func _map(jet: Jet, r: Rect2) -> void:
 			for i in cols:
 				var wx := jet.position.x + (i + 0.5 - cols * 0.5) * cell / sc
 				var wz := jet.position.z + (j + 0.5 - rows * 0.5) * cell / sc
-				var col := Color("1d4f8a")
-				if not CityGen.is_water(wx, wz):
-					col = Color("4f7a3a")
-					if CityGen.relief_hw(wx, wz) > 60.0:
+				var col := Color("4f7a3a")
+				var g: MountainWorld = Jet.ground
+				if g != null:
+					var h := g.height(wx, wz)
+					if g.is_water(wx, wz):
+						col = Color("1d4f8a")
+					elif h > 1800.0:
+						col = Color("d8dde4")
+					elif h > 900.0:
 						col = Color("8a6a46")
-					elif CityGen.city_val(wx, wz) > 0.5:
-						col = Color("8a8a86")
-					elif CityGen.forest_v(wx, wz) > 0.5:
+					elif h > 400.0:
 						col = Color("335a2c")
 				_map_cache[j * cols + i] = col
 	var top := r.position.y + 8
@@ -655,7 +658,7 @@ func _warn(jet: Jet, r: Rect2) -> void:
 	var game: Node = owner3d.game
 	var m: Missiles = game.missiles
 	var warn := [jet.health < jet.max_health * 0.4, m.incoming_t < 3.0, jet.reloading > 0.0 or m.reload > 0.0, jet.boosting,
-		jet.position.y < CityGen.LOW_ALT or jet.stalling, jet.overheated, jet.gloc > 0.1, m.locked]
+		jet.position.y - (Jet.ground.height(jet.position.x, jet.position.z) if Jet.ground != null else 0.0) < 150.0 or jet.stalling, jet.overheated, jet.gloc > 0.1, m.locked]
 	var blink := int(Time.get_ticks_msec() / 180) % 2 == 0
 	draw_rect(r, Color(0.03, 0.03, 0.03))
 	var lw := r.size.x / warn.size()

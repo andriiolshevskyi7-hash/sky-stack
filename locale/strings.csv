@@ -1656,6 +1656,6 @@ HUD_COURSE,COURSE %03d°,КУРС %03d°
 HUD_AB,AB,ФС
 HUD_LOAD,%.1f G    %s,%.1f G    %s
 HUD_DEBUG_FPS,FPS %d   DRAW CALLS %d   OBJECTS %d,КАДР/С %d   ВИКЛИКИ %d   ОБ’ЄКТИ %d
-HUD_DEBUG_VIEW,VIEW %dx%d x%.2f   CHUNKS %d   QUADS %dk,ВИД %dx%d x%.2f   ДІЛЯНКИ %d   ГРАНІ %d тис.
+HUD_DEBUG_VIEW,VIEW %dx%d x%.2f,ВИД %dx%d x%.2f
 HUD_DEBUG_TOUCHES,TOUCHES %d  LAST %s  SCREEN %s,ДОТИКИ %d  ОСТАННІЙ %s  ЕКРАН %s
 HUD_DEBUG_VIS,"VIS %s BL %.2f T %.2f N %.1f  FX %d  BULLETS %d  PLANES %d | JET %d,%d  SPD %d  CAM %s FOV %d","ВИД %s БЛ %.2f Ч %.2f Н %.1f  ЕФ %d  КУЛІ %d  ЛІТАКИ %d | ЛІТАК %d,%d  ШВ %d  КАМ %s КУТ %d"

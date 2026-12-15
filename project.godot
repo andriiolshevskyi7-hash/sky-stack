@@ -19,7 +19,7 @@ config/quit_on_go_back=false
 [autoload]
 
 Save="*res://scripts/save.gd"
-Stacks="*res://scripts/stack_lib.gd"
+Gfx="*res://scripts/gfx.gd"
 Sfx="*res://scripts/sfx.gd"
 Profile="*res://scripts/profile.gd"
 
@@ -127,14 +127,6 @@ cloud_shadow={
 "type": "float",
 "value": 0.3
 }
-sprite_snap={
-"type": "float",
-"value": 0.0
-}
-island_tex={
-"type": "sampler2D",
-"value": ""
-}
 cam_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
@@ -210,8 +202,4 @@ fog_color={
 cloud_cover={
 "type": "float",
 "value": 0.62
-}
-fade_radius={
-"type": "float",
-"value": 26.0
 }

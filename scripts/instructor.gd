@@ -116,8 +116,6 @@ static func _ground_ahead(p: Jet) -> bool:
 		var q: Vector3 = p.position + f * p.speed * t
 		if q.y < 22.0:
 			return true
-		if p.chunks != null and p.chunks.nearest_tall(q.x, q.z, q.y - 20.0, 40.0) < 30.0:
-			return true
-		if CityGen.feature != CityGen.FEAT_NONE and CityGen.relief_hw(q.x, q.z) > q.y - 35.0:
+		if Jet.ground != null and Jet.ground.height(q.x, q.z) > q.y - 35.0:
 			return true
 	return false

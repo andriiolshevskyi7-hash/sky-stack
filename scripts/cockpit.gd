@@ -181,8 +181,6 @@ func _hud(jet: Jet, hr: Rect2, c: Vector2, tier: int) -> void:
 		ptext(Vector2(c.x, _clip.end.y - 14), "STALL", RED, true)
 	if game.missiles.incoming_t < 5.0 and int(Time.get_ticks_msec() / 150) % 2 == 0:
 		ptext(Vector2(c.x, by + 10), "MISSILE", RED, true)
-	if jet.multiplier > 1:
-		ptext(Vector2(c.x, by + 18), "LOW X%d" % jet.multiplier, YEL, true)
 
 
 func _reticle(c: Vector2, tier: int) -> void:

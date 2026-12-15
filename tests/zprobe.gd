@@ -1,7 +1,7 @@
 extends Node
 
 ## Z-fighting probe (local diagnostics, not part of CI). Run with:
-##   godot res://tests/zprobe.tscn -- --pcam=0..2 --pmap=0..4
+##   godot res://tests/zprobe.tscn -- --pcam=0..2 --pmap=0
 ## Freezes the game,
 ## renders, nudges the camera by 2 cm, renders again and counts ground pixels
 ## that changed. Real geometry barely moves; z-fighting pixels flip.
@@ -31,7 +31,6 @@ func _ready() -> void:
 	main.jet.yaw = 0.3
 	for i in 120:
 		await get_tree().process_frame
-	main.chunks.load_all_now()
 	for i in 30:
 		await get_tree().process_frame
 	main.state = main.State.PAUSE # main._process returns early: camera frozen

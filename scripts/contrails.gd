@@ -31,7 +31,7 @@ class Buf:
 		pts[head] = p
 		ts[head] = t
 		len = mini(len + 1, N)
-var _noz := {} # plane index -> Array[Vector3] (outermost nozzles)
+var _noz := {} # cached exhaust points (one plane model for now)
 var _im := ImmediateMesh.new()
 
 
@@ -40,7 +40,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/ribbon.gdshader")
 	m.set_shader_parameter("puff", 1.6)
-	m.set_shader_parameter("noise3d", Stacks.cloud_noise3d)
+	m.set_shader_parameter("noise3d", Gfx.cloud_noise3d)
 	material_override = m
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-1e6, -500, -1e6), Vector3(2e6, 12000, 2e6))
@@ -50,19 +50,10 @@ func clear() -> void:
 	_bufs.clear()
 
 
-func _nozzles(pi: int) -> Array:
-	if not _noz.has(pi):
-		var all: Array[Vector3] = PlaneArt.nozzles(pi)
-		var pick: Array = []
-		if all.size() <= 2:
-			pick = all
-		else:
-			# the two outermost
-			var s := all.duplicate()
-			s.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
-			pick = [s[0], s[s.size() - 1]]
-		_noz[pi] = pick
-	return _noz[pi]
+func _nozzles(_pi: int) -> Array:
+	if not _noz.has(0):
+		_noz[0] = PlaneModel.exhausts()
+	return _noz[0]
 
 
 ## Sample the planes (call once per frame) and rebuild the ribbons.

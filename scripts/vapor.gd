@@ -2,8 +2,8 @@ class_name VaporFX
 extends Node3D
 ## Condensation on one plane (shaders/vapor.gdshader): the vapour cone that
 ## forms around the fuselage close to top speed and the vapour sheets over
-## the wings in hard pulls. Shapes follow the plane's art (canopy, wing
-## planform). Jet drives the two intensities every frame.
+## the wings in hard pulls. Shapes follow the touring plane's body and
+## wing (PlaneModel). Jet drives the two intensities every frame.
 
 var cone: MeshInstance3D
 var wings: MeshInstance3D
@@ -13,36 +13,34 @@ var _kc := 0.0
 var _kw := 0.0
 
 
-func setup(pi: int) -> void:
+func setup(_pi: int = 0) -> void:
 	for c in get_children():
 		c.queue_free()
-	var a: Dictionary = PlaneArt.ART[Planes.LIST[pi]["id"]]
 	var shader: Shader = preload("res://shaders/vapor.gdshader")
 	_mc = ShaderMaterial.new()
 	_mc.shader = shader
-	_mc.set_shader_parameter("noise3d", Stacks.cloud_noise3d)
+	_mc.set_shader_parameter("noise3d", Gfx.cloud_noise3d)
 	_mc.set_shader_parameter("flow", 4.0)
 	_mw = _mc.duplicate()
 	_mw.set_shader_parameter("flow", 2.5)
 	_mc.set_shader_parameter("cone", true)
 	# cone: from the canopy back to behind the wing, around the fuselage
-	var can: Array = a["canopy"]
-	var w: Array = a["wing"]
-	var fus: Array = a["fus"]
-	var cz := float(fus[fus.size() / 2][3])
-	var hw := 0.0
-	for st: Array in fus:
-		hw = maxf(hw, float(st[1]))
-	var y0 := float(can[0]) + (float(can[1]) - float(can[0])) * 0.4
-	var y1 := float(w[1]) + 4.0
-	var p0 := PlaneArt.art_local(0.0, y0, cz)
-	var p1 := PlaneArt.art_local(0.0, y1, cz)
-	var r0 := hw * PlaneArt.WORLD / 64.0 * 1.25
-	var r1 := float(w[2]) * PlaneArt.WORLD / 64.0 * 0.55
+	var p0 := PlaneModel.local(Vector3(0.0, 0.15, -1.8))
+	var p1 := PlaneModel.local(Vector3(0.0, 0.1, 1.6))
+	var r0 := PlaneModel.local(Vector3(0.65 * 1.25, 0, 0)).x
+	var r1 := PlaneModel.local(Vector3(SPAN * 0.55, 0, 0)).x
 	cone = _mesh_node(_cone(p0, p1, r0, r1), _mc)
 	# wing sheets: just above both wings, root to 85 % span, trailing a bit
-	wings = _mesh_node(_wing_sheet(w, hw), _mw)
+	wings = _mesh_node(_wing_sheet(), _mw)
 	set_k(0.0, 0.0)
+
+
+## The touring plane's wing (its own metres): half span, half chord at the
+## root and the tip, the chord's centre along the body.
+const SPAN := 5.22
+const CHORD_ROOT := 1.22
+const CHORD_TIP := 0.6
+const WING_Z := -1.03
 
 
 func _mesh_node(m: Mesh, mat: Material) -> MeshInstance3D:
@@ -83,11 +81,9 @@ func _cone(p0: Vector3, p1: Vector3, r0: float, r1: float) -> ArrayMesh:
 	return st.commit()
 
 
-func _wing_sheet(w: Array, hw: float) -> ArrayMesh:
+func _wing_sheet() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var span := float(w[2])
-	var zt := float(w[5]) + float(w[7]) + 0.8
 	for side in [-1.0, 1.0]:
 		var cols := 6
 		for i in cols:
@@ -96,13 +92,14 @@ func _wing_sheet(w: Array, hw: float) -> ArrayMesh:
 				var pts: Array[Vector3] = []
 				var uvs: Array[Vector2] = []
 				for q in corners:
-					var s := lerpf(hw / span + 0.05, 0.85, q.x / cols)
-					var yf := lerpf(float(w[0]), float(w[3]), s)
-					var yb := lerpf(float(w[1]), float(w[4]), s) + 6.0
+					var s := lerpf(0.17, 0.85, q.x / cols)
+					var x := SPAN * s
+					var hc := lerpf(CHORD_ROOT, CHORD_TIP, s)
 					var t := q.y / 3.0
-					var y := lerpf(yf, yb, t)
-					var z := zt + float(w[6]) * s + t * 0.8
-					pts.append(PlaneArt.art_local(side * span * s, y, z))
+					# from the leading edge back past the trailing edge
+					var z := WING_Z - hc + t * (hc * 2.0 + 1.4)
+					var y := -0.33 + 0.105 * x + 0.22 + t * 0.15
+					pts.append(PlaneModel.local(Vector3(side * x, y, z)))
 					uvs.append(Vector2(s, t))
 				for idx in [0, 1, 2, 0, 2, 3]:
 					st.set_normal(Vector3.UP)

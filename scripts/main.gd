@@ -8,20 +8,15 @@ var state := State.TITLE
 var pv: RenderView
 var world: Node3D
 var cam: GameCamera
-var chunks: ChunkManager
 var jet: Jet
 var fx: Fx
 var combat: Combat
 var daynight: DayNight
-var terrain: MeshInstance3D
-## Terrain plane sits below every flat ground layer (see CityGen.Y_ROAD...).
-const TERRAIN_Y := -0.5
 var world_map: WorldMap
 var border_t := 0.0 # seconds outside the warning line
 var clouds: Clouds
 var speed_lines: SpeedLines
 var flash := 0.0
-var _chim_t := 0.0
 var controls: Controls
 var hud: Hud
 var menu: Menu
@@ -30,12 +25,10 @@ var sky_mat: ShaderMaterial
 var cockpit: Cockpit
 var cockpit3d: Cockpit3D
 var quality := 2 # graphics quality 0 low, 1 medium, 2 high
-var plane_shadows: PlaneShadows
 var music: Music
 var sound: SoundScape
 var trails: Trails
 var contrails: Contrails
-var wakes: Wakes
 var mountains: MountainWorld
 var missiles: Missiles
 var fleet: Fleet
@@ -103,22 +96,6 @@ func _ready() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	cam.environment = env
 
-	terrain = MeshInstance3D.new()
-	terrain.name = "Terrain"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(40000, 40000)
-	terrain.mesh = plane
-	var tmat := ShaderMaterial.new()
-	tmat.shader = preload("res://shaders/terrain.gdshader")
-	terrain.material_override = tmat
-	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	terrain.custom_aabb = AABB(Vector3(-20000, -10, -20000), Vector3(40000, 20, 40000))
-	world.add_child(terrain)
-
-	chunks = ChunkManager.new()
-	chunks.name = "Chunks"
-	world.add_child(chunks)
-
 	jet = Jet.new()
 	jet.name = "Jet"
 	world.add_child(jet)
@@ -134,8 +111,6 @@ func _ready() -> void:
 	world.add_child(missiles)
 	fleet = Fleet.new()
 	fleet.name = "Fleet"
-	plane_shadows = PlaneShadows.new()
-	plane_shadows.name = "PlaneShadows"
 	world.add_child(fleet)
 	bases = Bases.new()
 	bases.name = "Bases"
@@ -160,10 +135,6 @@ func _ready() -> void:
 	world.add_child(clouds)
 	speed_lines = SpeedLines.new()
 	pv.overlay.add_child(speed_lines)
-	plane_shadows.fleet = fleet
-	plane_shadows.player = jet
-	plane_shadows.daynight = daynight
-	world.add_child(plane_shadows)
 	sound = SoundScape.new()
 	sound.name = "SoundScape"
 	sound.game = self
@@ -186,7 +157,6 @@ func _ready() -> void:
 	add_child(controls)
 	jet.controls = controls
 	jet.cam = cam
-	jet.chunks = chunks
 	jet.combat = combat
 	jet.fx = fx
 	trails = Trails.new()
@@ -197,20 +167,14 @@ func _ready() -> void:
 	contrails.name = "Contrails"
 	contrails.cam = cam
 	world.add_child(contrails)
-	wakes = Wakes.new()
-	wakes.name = "Wakes"
-	wakes.cam = cam
-	world.add_child(wakes)
 	jet.trails = trails
 	combat.game = self
 	combat.jet = jet
-	combat.chunks = chunks
 	combat.fx = fx
 	missiles.game = self
 	missiles.jet = jet
 	missiles.fx = fx
 	fleet.game = self
-	fleet.chunks = chunks
 	fleet.combat = combat
 	fleet.fx = fx
 	fleet.missiles = missiles
@@ -297,8 +261,6 @@ func _ready() -> void:
 	apply_player_plane()
 	jet.reset(Vector3.ZERO, 0.0)
 	cam.update_cam(0.016, jet, 0.0)
-	chunks.focus = cam.ground_point()
-	chunks.load_all_now()
 	_to_title()
 	_parse_args()
 
@@ -306,10 +268,7 @@ func _ready() -> void:
 ## Screenshots: a broadside flyby or a rear view for judging landscape scale.
 func _fc_plane_at(dist: float, chase := false) -> void:
 	var team := 0 if chase else 1
-	var k := VoxelPlane.kind_for_team(team)
-	while not VoxelPlane.prepare(k):
-		await get_tree().process_frame
-	var m := VoxelModel.new().setup(team, k)
+	var m := PlaneModel.new().setup(team)
 	world.add_child(m)
 	m.process_mode = Node.PROCESS_MODE_ALWAYS
 	var fwd := -free_cam.basis().z
@@ -322,8 +281,6 @@ func _fc_plane_at(dist: float, chase := false) -> void:
 		m.global_position -= free_cam.basis().y * dist * 0.255
 		b = free_cam.basis().rotated(fwd, -0.07)
 	m.animate(b, 0.0)
-	if chase:
-		_review_tourer = m
 
 
 func _parse_args() -> void:
@@ -362,8 +319,7 @@ func _parse_args() -> void:
 			# camera, flying across the view (--fcplane=metres)
 			_fc_plane_at.call_deferred(float(a.substr(10)))
 		elif a == "--skymask":
-			# screenshots: the sky (and the clouds) as a magenta mask for
-			# the palette check
+			# screenshots: the sky (and the clouds) as a magenta mask
 			daynight.sky_mat.set_shader_parameter("mask_sky", true)
 			if mountains != null and mountains.clouds != null:
 				mountains.clouds.visible = false
@@ -461,10 +417,6 @@ func _parse_args() -> void:
 		elif a.begins_with("--look="):
 			var lv := a.substr(7).split(",")
 			controls.debug_look = Vector2(float(lv[0]), float(lv[1]) if lv.size() > 1 else 0.0)
-		elif a.begins_with("--vkind="):
-			Jet.debug_kind = a.substr(8)
-		elif a.begins_with("--vteam="):
-			Jet.debug_team = int(a.substr(8))
 		elif a == "--nofog":
 			cam.fog_enabled = false
 		elif a == "--nodebug":
@@ -525,23 +477,10 @@ func _fight_tick() -> void:
 	controls.fire = _frame > _shot_frames * 2 / 3
 
 
-## Heat haze behind the nozzles: the player's and the 3 nearest planes on
-## screen, stronger with the afterburner (post shader distortion).
-var _review_tourer: VoxelModel
-## Valdmark is always summer: the groves round the airfield and the red
-## touring plane on the parked stands.
+## Valdmark is always summer: the groves round the airfield.
 func _set_season() -> void:
 	if airfield != null:
 		airfield.show_groves(true)
-		for parked in airfield.planes:
-			parked.show_tourer(true)
-
-
-func _update_landscape_style() -> void:
-	if is_instance_valid(_review_tourer):
-		_review_tourer.show_tourer(true)
-	if jet != null and jet.model != null:
-		jet.model.show_tourer(_free_flight)
 
 
 ## The style's colour trims (the free camera's STYLE sliders, kept in the
@@ -577,25 +516,16 @@ func set_world_style(def: Dictionary) -> void:
 		world.add_child(mountains)
 	if mt:
 		mountains.build(int(def["seed"]), float(def.get("coast_x", -1e9)), str(def.get("kind", "")))
-		VoxelPlane.prepare_all() # start voxelising the fighters in the background
 	if mountains != null:
 		mountains.visible = mt
-	terrain.visible = not mt
-	chunks.visible = not mt
 	Jet.ground = mountains if mt else null
-	Jet.voxel_style = mt
 	Jet.ceiling_min = float(def.get("ceiling", 0.0))
-	StackBatch.no_water = mt
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
 	if mt and sky_mat.get_shader_parameter("alpine_sky") == null:
 		sky_mat.set_shader_parameter("alpine_sky", load("res://assets/style/alpine_sky.png"))
 	if mt and mountains.forest != null:
 		mountains.forest.painted = true
 	daynight.cloud_shadows = bool(def.get("cloud_shadows", true))
-	# searchlights belong to the missions' own places on the ground, not
-	# round the camera (the island maps' night-city beams)
-	if mt:
-		daynight.beam_count = 0
 	daynight.painted_sky = bool(def.get("painted_sky", false))
 	pv.set_post("grain", Save.settings.get("grain", 0.0))
 	apply_art_style()
@@ -605,53 +535,6 @@ func set_world_style(def: Dictionary) -> void:
 		jet.cfg["cruise"] = maxf(float(Save.settings.get("cruise", 220.0)), alt)
 		if fleet != null:
 			fleet.plane_cfg["cruise"] = jet.cfg["cruise"]
-
-
-## Planes skimming the sea drag a line of spray on the surface.
-func _plane_wakes(planes: Array) -> void:
-	if StackBatch.water_frozen:
-		return
-	for p: Jet in planes:
-		if p == null or not is_instance_valid(p) or not p.alive or p.position.y > 40.0:
-			continue
-		if not CityGen.is_water_w(p.position.x, p.position.z):
-			continue
-		var k := 1.0 - p.position.y / 40.0
-		var at := p.position - p.forward() * 12.0
-		wakes.track(p.get_instance_id(), Vector3(at.x, 0.0, at.z), 1.5 + k * 1.5, 1.2 + k * 1.5, 5.0, k)
-
-
-func _update_heat_haze() -> void:
-	var out: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
-	# heat haze behind jet nozzles only (none on the propeller fighters)
-	if quality >= 1 and state != State.TITLE and not Jet.voxel_style:
-		var cands: Array = []
-		for p in fleet.planes:
-			if p.alive and p != jet and p.position.distance_squared_to(cam.global_position) < 700.0 * 700.0:
-				cands.append(p)
-		cands.sort_custom(func(a, b) -> bool: return a.position.distance_squared_to(cam.global_position) < b.position.distance_squared_to(cam.global_position))
-		if jet.alive and cam.cockpit_blend < 0.5:
-			cands.push_front(jet)
-		var focal := (pv.res.y * 0.5) / tan(deg_to_rad(cam.fov) * 0.5)
-		var k := 0
-		for p: Jet in cands:
-			if k >= 4:
-				break
-			var noz: Array[Vector3] = PlaneArt.nozzles(p.plane)
-			var c := Vector3.ZERO
-			for v in noz:
-				c += v
-			c /= noz.size()
-			var wp: Vector3 = p.position + p.visual_basis() * c - p.forward3() * 5.0
-			if cam.is_position_behind(wp):
-				continue
-			var d := cam.global_position.distance_to(wp)
-			var uv: Vector2 = cam.unproject_position(wp) / Vector2(pv.res)
-			var r := 6.0 * focal / maxf(d, 1.0) / float(pv.res.y)
-			var s := 0.5 + 0.5 * (1.0 if p.boosting else 0.0)
-			out[k] = Vector4(uv.x, uv.y, r, s)
-			k += 1
-	pv.set_post("haze", out)
 
 
 func _orbit_cam() -> void:
@@ -809,27 +692,17 @@ func _process(delta: float) -> void:
 	cockpit3d.set_size(pv.res)
 	cockpit3d.update(delta, cockpit.alpha)
 	music.set_mode("battle" if state == State.PLAY or state == State.PAUSE or state == State.OVER else "menu")
-	# main menu: the plane parked on the snowy airfield
+	# main menu: the plane parked on the airfield
 	if state == State.TITLE:
 		_title_scene(delta)
 	pv.post_mat.set_shader_parameter("cockpit_alpha", cockpit.alpha if cockpit3d.active else 0.0)
-	chunks.radius = 2 if quality == 0 else 3
 	var gf := ground_focus()
-	chunks.focus = gf
-	terrain.position = Vector3(snappedf(gf.x, 256.0), TERRAIN_Y, snappedf(gf.z, 256.0))
-	clouds.opacity = lerpf(clouds.opacity, 1.0, 1.0 - exp(-delta * 3.0))
-	clouds.mat.set_shader_parameter("near_fade", 260.0)
 	fx.clear_columns_far(cam.focus, 900.0)
-	_update_landscape_style()
 	daynight.focus = gf
 	daynight.cam_alt = cam.global_position.y
 	RenderingServer.global_shader_parameter_set("px_angle", 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / float(maxi(pv.res.y, 1)))
-	daynight.ground_albedo = Vector3(0.42, 0.46, 0.52) # snow
+	daynight.ground_albedo = Vector3(0.42, 0.46, 0.52) # light bounce under the horizon (keeps the low sky bright)
 	clouds.focus = gf
-	_chim_t -= delta
-	if _chim_t <= 0.0:
-		_chim_t = 1.0
-		chunks.chimney_tops(cam.focus, 450.0, fx.chimneys)
 	# post effects: cloud fog, hit flash, speed lines
 	pv.set_post("fog", clouds.fog_at(jet.position, delta) if jet.alive else 0.0)
 	# god rays towards the sun (high quality, by day, strongest low sun)
@@ -844,8 +717,6 @@ func _process(delta: float) -> void:
 	pv.set_post("rays", ray_k)
 	var all_planes: Array = fleet.planes if fleet.planes.has(jet) else fleet.planes + [jet]
 	contrails.update_planes(all_planes, delta)
-	_plane_wakes(all_planes)
-	_update_heat_haze()
 	flash = maxf(0.0, flash - delta * 2.0)
 	pv.set_post("flash", flash)
 	pv.set_post("gblack", jet.gloc if jet.alive and state == State.PLAY else 0.0)
@@ -1000,8 +871,6 @@ func _ensure_airfield() -> void:
 		airfield.built = false
 		airfield.build(mountains)
 		airfield.show_groves(true)
-		for parked in airfield.planes:
-			parked.show_tourer(true)
 	airfield.visible = true
 	# the bridges over the Siver and the pontoon (Valdmark only)
 	if bridges == null:
@@ -1059,7 +928,6 @@ func apply_player_plane() -> void:
 	missiles.max_missiles = plane_missiles()
 	missiles.ammo = missiles.max_missiles
 	missiles.lock_time = st["lock_time"]
-	Stacks.set_player_shadow(p)
 
 
 # ------------------------------------------------------------------ campaign
@@ -1159,7 +1027,6 @@ func start_match() -> void:
 	jet.autopilot = false
 	trails.clear()
 	contrails.clear()
-	wakes.clear()
 	combat.clear()
 	missiles.clear()
 	Engine.time_scale = 1.0
@@ -1263,7 +1130,7 @@ var _pilot_vel := Vector3.ZERO
 var _eject_t := 0.0
 
 
-var _pilot_stack: SpriteStack
+var _pilot_body: Node3D
 var _ej := {} # ejection cinematic parts: seat, chute, canopy, wreck + velocities
 const EJECT_TIME := 2.6
 
@@ -1281,31 +1148,23 @@ func _on_ejected(at: Vector3) -> void:
 	pilot = Node3D.new() # the pilot (+ chute later); camera follows it
 	world.add_child(pilot)
 	pilot.position = at + up * 3.0
-	_pilot_stack = SpriteStack.new()
-	_pilot_stack.sheet = "pilot"
-	_pilot_stack.visible = false
-	pilot.add_child(_pilot_stack)
-	var seat := SpriteStack.new()
-	seat.sheet = "eseat"
+	_pilot_body = EjectParts.pilot()
+	_pilot_body.visible = false
+	pilot.add_child(_pilot_body)
+	var seat := EjectParts.seat()
 	pilot.add_child(seat)
 	var chute := Node3D.new()
 	chute.position = Vector3(0, 2.0, 0)
 	chute.scale = Vector3(0.05, 0.2, 0.05)
 	chute.visible = false
-	var cs := SpriteStack.new()
-	cs.sheet = "chute"
-	chute.add_child(cs)
+	chute.add_child(EjectParts.chute())
 	pilot.add_child(chute)
-	var canopy := Node3D.new()
-	var cn := SpriteStack.new()
-	cn.sheet = "canopy"
-	canopy.add_child(cn)
+	var canopy := EjectParts.canopy()
 	world.add_child(canopy)
 	canopy.global_transform = Transform3D(jet.orient, at + up * 2.0)
 	var wreck := Node3D.new()
-	var wk := SpriteStack.new()
-	wk.sheet = jet.sheet_name
-	wk.variant = jet.skin
+	var wk := PlaneModel.new().setup(jet.team)
+	wk.animate(Basis.IDENTITY)
 	wreck.add_child(wk)
 	world.add_child(wreck)
 	wreck.global_transform = Transform3D(jet.visual_basis(), at)
@@ -1336,7 +1195,7 @@ func _clear_pilot() -> void:
 	if pilot != null and is_instance_valid(pilot):
 		pilot.queue_free()
 	pilot = null
-	_pilot_stack = null
+	_pilot_body = null
 	cam.override = null
 	cam.override_offset = Vector3(26.0, 10.0, 26.0)
 	cam.override_look = Vector3(0, 4, 0)
@@ -1379,7 +1238,7 @@ func _update_pilot(delta: float) -> void:
 		wreck.basis = (wreck.basis * Basis.from_euler(wsp * delta)).orthonormalized()
 		fx.spawn(wreck.position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), Vector3(0, 6, 0), randf_range(0.3, 0.6), randf_range(2.0, 3.5), Fx.FIRE)
 		fx.spawn(wreck.position, Vector3(0, 10, 0), randf_range(1.2, 2.2), randf_range(2.5, 4.0), Fx.SMOKE)
-		if wreck.position.y < 3.0 or (chunks.collide(wreck.position.x, wreck.position.z, 4.0, wreck.position.y) != Vector2.ZERO):
+		if wreck.position.y < 3.0 or (mountains != null and wreck.position.y < mountains.height(wreck.position.x, wreck.position.z) + 2.0):
 			fx.explosion(wreck.position, 2.0)
 			fx.add_column(Vector3(wreck.position.x, maxf(1.0, wreck.position.y), wreck.position.z), 0.6)
 			Sfx.play_at("big_explode", wreck.position, 0.0)
@@ -1405,7 +1264,7 @@ func _update_pilot(delta: float) -> void:
 			seat.global_transform = sp_world
 			_ej["seat_node"] = seat
 			_ej["seat_v"] = _pilot_vel * 0.6 + Vector3(randf_range(-6, 6), -4, randf_range(-6, 6))
-			_pilot_stack.visible = true
+			_pilot_body.visible = true
 			chute.visible = true
 			# camera: below and to the side, looking up at the chute
 			cam.override_offset = Vector3(62.0, -16.0, 48.0)
@@ -1609,17 +1468,13 @@ func apply_settings(key: String) -> void:
 	clouds.set_layer(float(world_map.current().get("cloud_base", 650.0)), 500.0)
 	# the GPU clouds and their shadows use the volumetric threshold
 	RenderingServer.global_shader_parameter_set("cloud_cover", cover - Clouds.VOL_OFFSET if int(st.get("quality", 2)) >= 1 else cover)
-	RenderingServer.global_shader_parameter_set("jet_shadow_size", float(Stacks.get_sheet("jet").w) if st["jet_shadow"] else 0.0001)
+	RenderingServer.global_shader_parameter_set("jet_shadow_size", float(Gfx.SHADOW_SIZE) if st["jet_shadow"] else 0.0001)
 	# graphics quality: low = no sun shadows / bloom / soft effects,
 	# medium = shadows + bloom, high = soft shadows, richer smoke and water
 	quality = int(st.get("quality", 2))
 	pv.set_quality(quality)
 	clouds.set_quality(quality)
-	chunks.set_shadows(quality >= 1)
-	plane_shadows.enabled = quality >= 1
-	Stacks.shadow_mat.set_shader_parameter("soft", 1.0 if quality >= 2 else 0.0)
 	RenderingServer.global_shader_parameter_set("gfx_quality", float(quality))
-	StackBatch.reflections = quality >= 1
 	fx.quality = quality
 	pv.set_post("bloom", float(st["glow"]) * 0.55 if quality >= 1 else 0.0)
 	pv.set_post("contrast", st["contrast"])
@@ -1696,7 +1551,6 @@ func start_free_flight(site := "") -> void:
 	bases.clear()
 	trails.clear()
 	contrails.clear()
-	wakes.clear()
 	combat.clear()
 	missiles.clear()
 	kill_feed.clear()
@@ -2009,10 +1863,10 @@ func test_hook(t: Node) -> Array:
 	if not sound._p["eng_rumble"].playing or not sound._p["burner"].playing or not sound._p["wind"].playing:
 		errs.append("engine / afterburner / wind sound not playing at full throttle")
 	controls.throttle = Jet.THR_MIL
-	# graphics quality: low turns the sun shadows off, high back on
+	# graphics quality: low, then back to high
 	settings_ui.set_value("quality", 0)
-	if chunks.shadows or quality != 0:
-		errs.append("low quality did not switch shadows off")
+	if quality != 0 or pv.res != RenderView.compute(Vector2i(get_viewport().get_visible_rect().size), 0):
+		errs.append("low quality did not lower the render size")
 	settings_ui.set_value("quality", 2)
 	# --- a crash is fatal: the pilot ejects (close-up), the mission fails
 	test_sandbox()

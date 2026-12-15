@@ -1,4 +1,4 @@
-// Wakes on the water (Wakes): UV.x across the wake (0..1), UV.y = age
+// Wakes on the harbour water: UV.x across the wake (0..1), UV.y = age
 // (0 new .. 1 gone), COLOR.a = strength. A churned white trail in the middle
 // (narrowing and breaking up as it ages) and the two Kelvin arms along the
 // edges with their little cusp waves; broken up by the foam noise.

@@ -627,7 +627,7 @@ func _draw_debug(vs: Vector2) -> void:
 	var objs := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 	var lines := [
 		tr("HUD_DEBUG_FPS") % [fps, dc, objs],
-		tr("HUD_DEBUG_VIEW") % [game.pv.res.x, game.pv.res.y, game.pv.view_scale, game.chunks.chunks.size(), game.chunks.total_quads() / 1000],
+		tr("HUD_DEBUG_VIEW") % [game.pv.res.x, game.pv.res.y, game.pv.view_scale],
 		game.debug_extra(),
 		tr("HUD_DEBUG_TOUCHES") % [game.controls.touch_count, game.controls.last_touch.round(), vs],
 	]

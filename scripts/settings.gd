@@ -33,7 +33,6 @@ const SCHEMA := [
 	["LOOK", "contrast", "Colour depth and contrast", "f", 0.05, 0.0, 1.0, 0.05],
 	["LOOK", "vignette", "Darkened corners", "f", 0.2, 0.0, 1.0, 0.05],
 	["LOOK", "grain", "Film grain", "f", 0.1, 0.0, 1.0, 0.05],
-	["LOOK", "sprite_snap", "Sprite turn: 64 steps", "b", false],
 	["EFFECTS", "flames", "Thruster flames", "c", 0, ["pixel", "realistic"]],
 	["EFFECTS", "afterburner", "Afterburner", "f", 0.75, 0.0, 2.0, 0.05],
 	["EFFECTS", "trails", "Wingtip trails", "b", true],
@@ -305,7 +304,6 @@ func reset_to_defaults() -> void:
 	Save.settings.merge(keep, true)
 	Save.store()
 	changed.emit("")
-	changed.emit("islands")
 
 
 func _press(p: Vector2) -> void:

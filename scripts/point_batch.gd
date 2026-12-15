@@ -20,7 +20,7 @@ func setup(p_capacity: int) -> PointBatch:
 	mm.instance_count = capacity
 	mm.visible_instance_count = 0
 	multimesh = mm
-	material_override = Stacks.fx_mat
+	material_override = Gfx.fx_mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-1e6, -500, -1e6), Vector3(2e6, 2000, 2e6))
 	buf.resize(capacity * STRIDE)

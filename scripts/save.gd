@@ -5,11 +5,6 @@ const PATH := "user://save.cfg"
 const VERSION := 7
 var settings := {}
 
-var sprite_snap: bool:
-	get:
-		return bool(settings.get("sprite_snap", false))
-	set(v):
-		settings["sprite_snap"] = v
 var cam_mode: int:
 	get:
 		return int(settings.get("view", 1))
@@ -64,7 +59,6 @@ func _ready() -> void:
 
 
 func apply() -> void:
-	RenderingServer.global_shader_parameter_set("sprite_snap", 64.0 if sprite_snap else 0.0)
 	apply_language()
 
 

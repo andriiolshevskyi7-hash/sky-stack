@@ -1,9 +1,8 @@
 class_name MountainWorld
 extends Node3D
-## The mountain map's world (replaces the islands, city and the
-## volumetric clouds while active): a heightmap of snowy ridges around a
-## snowed-over valley (shaders/mountain_terrain.gdshader), the sea on a
-## coast map (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
+## The world: a heightmap of green valleys under snow-capped ridges
+## (shaders/mountain_terrain.gdshader), the sea on the coast
+## (shaders/mountain_water.gdshader) and painted cumulus made of lit sphere
 ## puffs (shaders/cloud_puff.gdshader). height() is the ground under a point
 ## for collisions and the AI. The heightmaps are baked offline with droplet
 ## erosion (tools/bake_mountains.gd -> assets/terrain); a map without a baked
@@ -186,7 +185,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		tmat.shader = preload("res://shaders/mountain_terrain.gdshader")
 		# (the autoload looked up at run time: the offline bake tool loads this
 		# script without autoloads)
-		tmat.set_shader_parameter("detail", get_node("/root/Stacks").water_nrm_tex)
+		tmat.set_shader_parameter("detail", get_node("/root/Gfx").water_nrm_tex)
 		tmat.set_shader_parameter("snowline", 1150.0)
 		tmat.set_shader_parameter("fields_h", 330.0)
 		tmat.set_shader_parameter("k", 1.3)

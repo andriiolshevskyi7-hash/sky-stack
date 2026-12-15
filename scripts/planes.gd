@@ -1,7 +1,8 @@
 class_name Planes
 ## The aircraft tree: 3 branches x 4 tiers of ORIGINAL planes (invented names,
 ## no real-world designs), their stats, prices, rank requirements, upgrade
-## costs and skins. The sprite stacks are built by PlaneArt.
+## costs and skins. Every plane is drawn with the red touring plane
+## (PlaneModel) for now.
 
 enum { LIGHT, HEAVY, ATTACK }
 const BRANCH_NAMES := ["LIGHT FIGHTERS", "HEAVY FIGHTERS", "ATTACKERS"]
@@ -9,8 +10,6 @@ const UPGRADES := ["engine", "armor", "guns", "missiles", "flares"]
 const UPGRADE_NAMES := ["ENGINE", "ARMOR", "GUNS", "MISSILES", "FLARES"]
 const MAX_LEVEL := 5
 
-## The look of every plane (fuselage, wings, tails, intakes, stores...) is
-## described in PlaneArt.ART under the same id.
 const LIST := [
 	{"id": "wren", "name": "WREN", "code": "LF-1", "branch": LIGHT, "tier": 1, "price": 0, "rank": 0,
 		"speed": 0.95, "turn": 1.12, "hp": 0.85, "gun": 0.9, "missiles": 4, "flares": 2},
@@ -61,10 +60,6 @@ static func index_of(id: String) -> int:
 		if LIST[i]["id"] == id:
 			return i
 	return 0
-
-
-static func sheet_of(i: int) -> String:
-	return "plane_" + LIST[i]["id"]
 
 
 static func upgrade_cost(plane: int, level: int) -> int:
