@@ -561,12 +561,18 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// their edges; each size fading out before it nears a pixel.
 		float plate_l = 0.0;
 		float plate_crack = 0.0;
-		if (dist < 5200.0 && nb.y < 0.9) {
+		if (dist < 14000.0 && nb.y < 0.9) {
 			vec3 t1 = normalize(vec3(-fd.y, 0.0, fd.x));
 			vec3 t2 = normalize(cross(nb, t1));
 			vec2 pf = vec2(dot(w.xz, vec2(-fd.y, fd.x)), w.y - dot(w.xz, fd));
 			float kb = 1.0 - smoothstep(4.5, 11.0, px);
 			float ks = 1.0 - smoothstep(1.3, 3.2, px);
+			// (the far faces: big plates, the mountain's own planes)
+			float kh = smoothstep(3.0, 9.0, px) * (1.0 - smoothstep(30.0, 60.0, px));
+			if (kh > 0.0) {
+				vec2 fh2 = rock_facets(pf / vec2(120.0, 330.0) + 23.5, nb, t1, t2, sd);
+				plate_l += fh2.x * kh * 1.7;
+			}
 			if (kb > 0.0) {
 				vec2 fb = rock_facets(pf / vec2(30.0, 95.0) + 3.7, nb, t1, t2, sd);
 				plate_l += fb.x * kb;
@@ -578,11 +584,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 				}
 			}
 			// (two clean tones a plate, as painted: lit or in shade)
-			float plate_k = clamp(kb, 0.0, 1.0);
+			float plate_k = clamp(kb + kh, 0.0, 1.0);
 			rock_lit = clamp(rock_lit + mix(plate_l * 1.1, (smoothstep(-0.1, 0.1, plate_l) - 0.5) * 0.55, 0.6) * plate_k * sh, 0.0, 1.0);
 		}
 		// warm light beige-grey in the sun, soft blue-grey in the shade
-		vec3 shale = mix(vec3(0.42,0.46,0.55),vec3(0.80,0.79,0.77),rock_lit);
+		vec3 shale = mix(vec3(0.42,0.46,0.55),vec3(0.80,0.79,0.77) * mix(1.0, 0.86, far_k),rock_lit);
 		shale *= 1.0 - 0.16 * crease * rib_k;
 		// (the cliff texture's painted cracks and lit flecks, crisper)
 		shale *= mix(1.0, mix(0.84, 1.16, smoothstep(0.36, 0.56, c_cliff.g)), rib_k * (0.4 + 0.6 * rock_lit));
@@ -603,11 +609,17 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float drift_bias = 160.0 * (broad-.5) + 95.0 * (face-.33);
 		float drift = h - drift_bias + 570.0*(nb.y-0.72) + 220.0*(wash-0.7) + hollow*530.0 + 350.0*(coul-0.5);
 		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
-		float snow = smoothstep(1780.0,1880.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
+		float snow = smoothstep(1780.0,1880.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.15*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.3*(coul-0.5));
 		// soft cel light: two clean tones and a narrow blended edge
 		float cel = smoothstep(0.32, 0.46, lightk);
-		vec3 ice = mix(vec3(0.58,0.68,0.90),vec3(1.0,0.98,0.93),clamp(cel + 0.2*(coul-0.5) + 0.6*plate_l*sh,0.0,1.0));
+		// (the snow modelled by the light: white where it faces the sun, a
+		// soft lavender-blue as it turns away)
+		float snow_lit = smoothstep(0.3, 0.8, lightk) * 0.7 + cel * 0.3;
+		vec3 ice = mix(vec3(0.58,0.66,0.88),vec3(1.0,0.98,0.93),clamp(snow_lit + 0.2*(coul-0.5) + 0.6*plate_l*sh,0.0,1.0));
 		land *= mix(0.82, 1.05, cel);
+		// (ribs of rock down the big faces, broad enough to read from afar)
+		float rib_far = vnoise(vec2(across / 230.0, h / 520.0) + 41.0) * 0.7 + vnoise(vec2(across / 90.0, h / 260.0) + 7.0) * 0.3;
+		snow *= smoothstep(0.26, 0.38, rib_far + 0.3 * (1.0 - smoothstep(1500.0, 5000.0, dist)));
 		// Snow caps: the crests and the summits white, a clean edge down
 		// to the rock (the higher, the more of the top under snow)
 		float ec = max(94.0, pxg * 2.0);
@@ -616,7 +628,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// (the summits: how far a point stands above the ground ~2 km round
 		// it - a high plateau is not a peak)
 		float above = h - textureLod(hmean, w.xz / hmean_size + 0.5, 6.0).r;
-		float cap_score = 0.0025 * (above - 380.0) + 0.008 * crest + 0.25 * smoothstep(1300.0, 2400.0, h) - 0.1 * (1.0 - smoothstep(0.3, 0.6, nb.y)) + 0.2 * (wash - 0.7) + 0.15 * (coul - 0.5);
+		// (the steep faces under the cap break into dark ribs of rock running
+		// down the fall line, snow in the chutes between them)
+		float cap_score = 0.0025 * clamp(above - 380.0, -400.0, 180.0) + 0.006 * clamp(crest, -60.0, 60.0) + 0.12 * smoothstep(1300.0, 2400.0, h)
+			- 0.6 * (1.0 - smoothstep(0.3, 0.72, nb.y)) + 0.55 * (coul - 0.5) + 0.2 * (wash - 0.7)
+			+ 0.7 * (rib_far - 0.5) * smoothstep(1500.0, 5000.0, dist);
 		float cap_w = max(0.025, 0.5 * fwidth(cap_score));
 		snow = max(snow, smoothstep(-cap_w, cap_w, cap_score) * smoothstep(1050.0, 1200.0, h));
 		land = mix(land,ice,snow);
@@ -626,6 +642,12 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float ledge_snow = smoothstep(0.50, 0.62, c_cliff.g + 0.30 * (n_rib.y - 0.55) + 0.10 * (wash - 0.7) + 0.08 * smoothstep(1100.0, 1700.0, h));
 		ledge_snow *= bare * (1.0 - snow) * smoothstep(650.0, 1100.0, h) * rib_k;
 		land = mix(land, ice, ledge_snow * 0.85);
+		// Farther off the same snow in streaks down the fall line, where
+		// the near ledges' patches would be under a pixel
+		float fs_n = vnoise(vec2(across / 45.0, h / 160.0) + 3.3) * 0.75 + vnoise(vec2(across / 18.0, h / 70.0) + 8.1) * 0.25;
+		float far_snow = smoothstep(0.6, 0.68, fs_n + 0.25 * (nb.y - 0.5) + 0.06 * smoothstep(1100.0, 1700.0, h));
+		far_snow *= bare * (1.0 - snow) * smoothstep(800.0, 1300.0, h) * smoothstep(1500.0, 4000.0, dist) * (1.0 - smoothstep(16.0, 32.0, px));
+		land = mix(land, ice, far_snow * 0.8);
 		// Patchwork farmland on the flats between the foothills and the Siver.
 		float plain = (1.-smoothstep(260.,620.,h))*smoothstep(.93,.985,nb.y);
 		// (no fields under the capital: its own lawns and lanes)
