@@ -565,8 +565,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			vec3 t1 = normalize(vec3(-fd.y, 0.0, fd.x));
 			vec3 t2 = normalize(cross(nb, t1));
 			vec2 pf = vec2(dot(w.xz, vec2(-fd.y, fd.x)), w.y - dot(w.xz, fd));
-			float kb = 1.0 - smoothstep(4.5, 11.0, px);
-			float ks = 1.0 - smoothstep(1.3, 3.2, px);
+			float kb = 1.0 - smoothstep(6.0, 14.0, px);
+			float ks = 1.0 - smoothstep(1.8, 4.0, px);
+			float kt = 1.0 - smoothstep(0.6, 1.4, px);
 			// (the far faces: big plates, the mountain's own planes)
 			float kh = smoothstep(3.0, 9.0, px) * (1.0 - smoothstep(30.0, 60.0, px));
 			if (kh > 0.0) {
@@ -581,6 +582,11 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 					vec2 fs = rock_facets(pf / vec2(9.0, 28.0) + 11.2, nb, t1, t2, sd);
 					plate_l += fs.x * ks * 0.7;
 					plate_crack = max(plate_crack, (1.0 - smoothstep(0.0, max(0.07, px / 9.0 * 1.2), fs.y)) * ks * 0.7);
+					// (close by: the finest chips, a hand's breadth of brush)
+					if (kt > 0.0) {
+						vec2 ft = rock_facets(pf / vec2(3.2, 9.0) + 31.7, nb, t1, t2, sd);
+						plate_l += ft.x * kt * 0.5;
+					}
 				}
 			}
 			// (two clean tones a plate, as painted: lit or in shade)
@@ -745,6 +751,17 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			grassy *= 1.0 - smoothstep(1200.0, 4000.0, dist);
 			vec3 sheen = land * vec3(1.16, 1.15, 0.95) + vec3(0.04, 0.045, 0.02);
 			land = mix(land, sheen, smoothstep(0.55, 0.95, wave) * grassy * 0.75 * (0.5 + 0.5 * cel));
+		}
+		// A thin light rim along the ridgelines where they turn away
+		// against the sky, as a background painter edges a crest
+		{
+			vec3 vv = normalize(cam_pos - w);
+			float nv = dot(n0, vv);
+			float rim = (1.0 - smoothstep(0.06, 0.3, nv)) * step(0.0, nv);
+			rim *= smoothstep(2.0, 14.0, crest) * smoothstep(850.0, 1250.0, h) * clear_day();
+			rim *= 1.0 - smoothstep(9000.0, 16000.0, dist);
+			vec3 rim_col = mix(vec3(0.93, 0.95, 1.0), vec3(1.0, 0.95, 0.84), sun);
+			land = mix(land, max(land, rim_col), rim * 0.85);
 		}
 		vec3 shore = mix(vec3(.93,.86,.66),vec3(.34,.58,.22),bank);
 		land = mix(shore,land,smoothstep(60.,70.,h+wash*2.));
