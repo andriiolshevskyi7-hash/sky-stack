@@ -511,7 +511,19 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// (the real sun shapes the big faces; the painted grain and the
 		// gullies' dark streaks run down them)
 		float rock_lit = smoothstep(0.18, 0.55, sun_face) * 0.75 + sun * 0.25;
-		vec3 shale = mix(vec3(0.26,0.28,0.42),vec3(0.56,0.54,0.57),rock_lit);
+		// (the relief painted in: ribs whose finer faces turn to the sun
+		// catch light, the gullies between them fall into shade, with
+		// crisp edges, as a background painter draws a mountain)
+		vec3 n_rib = normalize(mix(n0, nb, 0.35));
+		float rib = dot(n_rib, sd) - dot(nb, sd);
+		float rib_k = 1.0 - smoothstep(1800.0, 5200.0, dist);
+		rock_lit = clamp(rock_lit + (smoothstep(-0.06, 0.10, rib) - 0.5) * 0.45 * rib_k * sh, 0.0, 1.0);
+		float crease = smoothstep(0.08, 0.20, length(n_rib - nb)) * (1.0 - smoothstep(0.0, 0.12, rib));
+		// warm light beige-grey in the sun, soft blue-grey in the shade
+		vec3 shale = mix(vec3(0.41,0.43,0.54),vec3(0.74,0.70,0.64),rock_lit);
+		shale *= 1.0 - 0.16 * crease * rib_k;
+		// (the cliff texture's painted cracks and lit flecks, crisper)
+		shale *= mix(1.0, mix(0.84, 1.16, smoothstep(0.36, 0.56, c_cliff.g)), rib_k * (0.4 + 0.6 * rock_lit));
 		shale = mix(shale, shale * vec3(0.92,0.98,1.06), smoothstep(1200.0,2600.0,h));
 		shale *= 0.92 + 0.1 * smoothstep(0.2, 0.8, coul);
 		shale += (c_cliff.g - 0.45)*0.08*(0.5+0.5*rock_lit);
