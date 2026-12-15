@@ -206,6 +206,40 @@ vec2 rot2(vec2 p, float a) {
 	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 }
 
+// Painted rock facets: a Voronoi of angular plates on the face's plane,
+// each tilted its own way (so the sun picks some out and leaves others in
+// shade), with a fine crack along their edges. Returns (the plate's light
+// against the broad face's, the distance to its edge in cells).
+vec2 rock_facets(vec2 p, vec3 nb, vec3 t1, vec3 t2, vec3 sd) {
+	vec2 ip = floor(p);
+	vec2 fp = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	vec2 best = ip;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 o = 0.12 + 0.76 * vec2(hash12(ip + g), hash12(ip + g + 17.31));
+			vec2 r = g + o - fp;
+			float d = dot(r, r);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				best = ip + g;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	// (neighbours tilted much alike: the light breaks into broad angular
+	// planes, not a paving of single stones)
+	vec2 tl = vec2(vnoise(best * 0.31 + 2.3), vnoise(best * 0.31 + 8.9)) * 2.4 - 1.2;
+	tl += 0.35 * (vec2(hash12(best + 5.13), hash12(best + 9.71)) * 2.0 - 1.0);
+	// (a little more often turned up to the sky: lit tops, shaded fronts)
+	vec3 fnrm = normalize(nb + 0.8 * (tl.x * t1 + (tl.y + 0.25) * t2));
+	return vec2(dot(fnrm, sd) - dot(nb, sd), sqrt(d2) - sqrt(d1));
+}
+
 vec3 style2_col(vec3 w, float px, float pxg) {
 	float h = w.y;
 	vec2 pu = det_uv(w.xz);
@@ -522,8 +556,33 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float rib_k = 1.0 - smoothstep(1800.0, 5200.0, dist);
 		rock_lit = clamp(rock_lit + (smoothstep(-0.06, 0.10, rib) - 0.5) * 0.45 * rib_k * sh, 0.0, 1.0);
 		float crease = smoothstep(0.08, 0.20, length(n_rib - nb)) * (1.0 - smoothstep(0.0, 0.12, rib));
+		// The rock's texture: angular plates at two sizes, stretched down
+		// the fall line, lit or shaded each by its own tilt, a crack along
+		// their edges; each size fading out before it nears a pixel.
+		float plate_l = 0.0;
+		float plate_crack = 0.0;
+		if (dist < 5200.0 && nb.y < 0.9) {
+			vec3 t1 = normalize(vec3(-fd.y, 0.0, fd.x));
+			vec3 t2 = normalize(cross(nb, t1));
+			vec2 pf = vec2(dot(w.xz, vec2(-fd.y, fd.x)), w.y - dot(w.xz, fd));
+			float kb = 1.0 - smoothstep(4.5, 11.0, px);
+			float ks = 1.0 - smoothstep(1.3, 3.2, px);
+			if (kb > 0.0) {
+				vec2 fb = rock_facets(pf / vec2(30.0, 95.0) + 3.7, nb, t1, t2, sd);
+				plate_l += fb.x * kb;
+				plate_crack = max(plate_crack, (1.0 - smoothstep(0.0, max(0.05, px / 30.0 * 1.2), fb.y)) * kb);
+				if (ks > 0.0) {
+					vec2 fs = rock_facets(pf / vec2(9.0, 28.0) + 11.2, nb, t1, t2, sd);
+					plate_l += fs.x * ks * 0.7;
+					plate_crack = max(plate_crack, (1.0 - smoothstep(0.0, max(0.07, px / 9.0 * 1.2), fs.y)) * ks * 0.7);
+				}
+			}
+			// (two clean tones a plate, as painted: lit or in shade)
+			float plate_k = clamp(kb, 0.0, 1.0);
+			rock_lit = clamp(rock_lit + mix(plate_l * 1.1, (smoothstep(-0.1, 0.1, plate_l) - 0.5) * 0.55, 0.6) * plate_k * sh, 0.0, 1.0);
+		}
 		// warm light beige-grey in the sun, soft blue-grey in the shade
-		vec3 shale = mix(vec3(0.42,0.46,0.55),vec3(0.78,0.76,0.72),rock_lit);
+		vec3 shale = mix(vec3(0.42,0.46,0.55),vec3(0.80,0.79,0.77),rock_lit);
 		shale *= 1.0 - 0.16 * crease * rib_k;
 		// (the cliff texture's painted cracks and lit flecks, crisper)
 		shale *= mix(1.0, mix(0.84, 1.16, smoothstep(0.36, 0.56, c_cliff.g)), rib_k * (0.4 + 0.6 * rock_lit));
@@ -544,17 +603,20 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float drift_bias = 160.0 * (broad-.5) + 95.0 * (face-.33);
 		float drift = h - drift_bias + 570.0*(nb.y-0.72) + 220.0*(wash-0.7) + hollow*530.0 + 350.0*(coul-0.5);
 		float ridge_cut = face_normal.y + (c_cliff.g-0.45)*0.28 + 0.12*(coul-0.5);
-		float snow = smoothstep(1660.0,1760.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
+		float snow = smoothstep(1780.0,1880.0,drift) * smoothstep(0.52,0.61,ridge_cut + 0.255*smoothstep(1190.0,1970.0,h) + 0.26*(wash-0.7) + 0.12*(coul-0.5));
 		// soft cel light: two clean tones and a narrow blended edge
 		float cel = smoothstep(0.32, 0.46, lightk);
-		vec3 ice = mix(vec3(0.58,0.68,0.90),vec3(1.0,0.98,0.93),clamp(cel + 0.2*(coul-0.5),0.0,1.0));
+		vec3 ice = mix(vec3(0.58,0.68,0.90),vec3(1.0,0.98,0.93),clamp(cel + 0.2*(coul-0.5) + 0.6*plate_l*sh,0.0,1.0));
 		land *= mix(0.82, 1.05, cel);
 		// Snow caps: the crests and the summits white, a clean edge down
 		// to the rock (the higher, the more of the top under snow)
 		float ec = max(94.0, pxg * 2.0);
 		float crest = H(w.xz) - 0.25 * (H(w.xz + vec2(ec, 0.0)) + H(w.xz - vec2(ec, 0.0)) + H(w.xz + vec2(0.0, ec)) + H(w.xz - vec2(0.0, ec)));
 		crest *= 94.0 / ec;
-		float cap_score = 0.015 * crest + 1.1 * smoothstep(1100.0, 2100.0, h) + 0.2 * (wash - 0.7) + 0.15 * (coul - 0.5) - 0.75;
+		// (the summits: how far a point stands above the ground ~2 km round
+		// it - a high plateau is not a peak)
+		float above = h - textureLod(hmean, w.xz / hmean_size + 0.5, 6.0).r;
+		float cap_score = 0.0025 * (above - 380.0) + 0.008 * crest + 0.25 * smoothstep(1300.0, 2400.0, h) - 0.1 * (1.0 - smoothstep(0.3, 0.6, nb.y)) + 0.2 * (wash - 0.7) + 0.15 * (coul - 0.5);
 		float cap_w = max(0.025, 0.5 * fwidth(cap_score));
 		snow = max(snow, smoothstep(-cap_w, cap_w, cap_score) * smoothstep(1050.0, 1200.0, h));
 		land = mix(land,ice,snow);
