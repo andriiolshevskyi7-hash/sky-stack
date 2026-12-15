@@ -15,7 +15,7 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/brush.gdshaderinc"
-#include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/style_palette.gdshaderinc"
 
 uniform float lights = 0.0;
 uniform sampler2D tex_s : source_color, filter_linear_mipmap, repeat_disable;

@@ -21,7 +21,7 @@ uniform sampler3D noise3d : filter_linear, repeat_enable;
 uniform float density_k = 1.0;
 uniform float dark = 0.0; // weather: darker, heavier clouds
 uniform float flash = 0.0; // lightning inside the clouds
-uniform bool ordered_jitter = false; // pixel-art look: Bayer pattern instead of grain
+uniform bool ordered_jitter = false; // Bayer pattern instead of grain
 
 varying vec3 ray_cam;
 

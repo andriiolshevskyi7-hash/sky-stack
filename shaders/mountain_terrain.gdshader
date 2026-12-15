@@ -29,7 +29,7 @@ uniform bool rings = false;
 uniform bool has_feat = false;
 uniform sampler2D feat : filter_linear, repeat_disable;
 
-// The pixel-art style (PROMPT_MAP_STYLE) over the whole Valdmark map
+// The painted style (docs/style/STYLE_BIBLE.md) over the whole Valdmark map
 // (`style_rect` x0, z0, x1, z1, faded over `style_fade`): the relief itself
 // makes the cliffs (the detail's broken rock and gorge walls), the shader
 // only colours it in big clean areas from the zone concepts' palette: snow on
@@ -51,14 +51,14 @@ uniform float style_fade = 600.0;
 // The fir groves over the detail's area (MountainWorld.VALDMARK_GROVES,
 // 15.6 m a texel: 1 where firs stand)
 uniform sampler2D grove_tex : filter_linear, repeat_disable;
-// the pixel-art textures (MountainWorld.TEXTURES, mipmapped in code)
+// the ground textures (MountainWorld.TEXTURES, mipmapped in code)
 uniform sampler2D tex_snow : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_snow_rocks : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_cliff : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_slope : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D tex_forest_top : filter_nearest_mipmap, repeat_enable;
 
-#include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/style_palette.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
 // a fir's crown across (FirForest: TREE_H 34 m, the lowest tier 0.33 of it
@@ -185,7 +185,7 @@ float style_w(vec2 xz) {
 	return 1.0 - smoothstep(0.0, style_fade, max(d.x, d.y));
 }
 
-// The pixel-art ground: returns the lit, hazed colour. Pixel-art textures
+// The textured ground: returns the lit, hazed colour. Textures
 // (docs/art/textures, the user's; 128 px, 2.5 m a texel) picked by the
 // slope with crisp, pixel-stepped edges: snow on the gentle ground, snow with
 // stones steeper, a scree band, the cliff texture on the steep (projected on

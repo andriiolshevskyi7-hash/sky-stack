@@ -1,11 +1,11 @@
 extends Node
-## Game root: builds the pixel view, world, HUD and runs the game state machine.
+## Game root: builds the render view, world, HUD and runs the game state machine.
 
 enum State { TITLE, PLAY, PAUSE, OVER, RESULTS, FREECAM }
 
 
 var state := State.TITLE
-var pv: PixelView
+var pv: RenderView
 var world: Node3D
 var cam: GameCamera
 var chunks: ChunkManager
@@ -80,8 +80,8 @@ func _ready() -> void:
 	FlightTuning.apply_globals()
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 60
-	pv = PixelView.new()
-	pv.name = "PixelView"
+	pv = RenderView.new()
+	pv.name = "RenderView"
 	add_child(pv)
 	world = Node3D.new()
 	world.name = "World"
@@ -353,10 +353,6 @@ func _parse_args() -> void:
 					free_cam.yaw = deg_to_rad(float(fv[3]))
 				if fv.size() > 4:
 					free_cam.pitch = deg_to_rad(float(fv[4]))
-		elif a.begins_with("--pixh="):
-			pixel_h_override = int(a.substr(7))
-			if state == State.FREECAM:
-				set_world_style(world_map.current())
 		elif a.begins_with("--fcchase=") and state == State.FREECAM and _shot_path != "":
 			_fc_plane_at.call_deferred(clampf(float(a.substr(10)), 35.0, 300.0), true)
 		elif a == "--fcchase" and state == State.FREECAM and _shot_path != "":
@@ -371,7 +367,6 @@ func _parse_args() -> void:
 			daynight.sky_mat.set_shader_parameter("mask_sky", true)
 			if mountains != null and mountains.clouds != null:
 				mountains.clouds.visible = false
-			pv.set_outline(0.0)
 		elif a == "--afdark":
 			# screenshots: our airfield blacked out (mission 12's enemy field)
 			_ensure_airfield()
@@ -532,15 +527,6 @@ func _fight_tick() -> void:
 
 ## Heat haze behind the nozzles: the player's and the 3 nearest planes on
 ## screen, stronger with the afterburner (post shader distortion).
-## Map art style: the winter mountains (MountainWorld, voxel propeller
-## fighters, painted pixels with a dithered tone pass) or the island world.
-## Developer: the pixel height of the mountain maps' render instead of the
-## map's own (free camera PIX button, --pixh=N), 0 = the map's.
-var pixel_h_override := 0
-## The map is drawn in the pixel-art style (Valdmark): no film grain.
-var pixel_art := false
-
-
 var _review_tourer: VoxelModel
 ## Valdmark is always summer: the groves round the airfield and the red
 ## touring plane on the parked stands.
@@ -558,12 +544,9 @@ func _update_landscape_style() -> void:
 		jet.model.show_tourer(_free_flight)
 
 
-## The concept style's trims (PROMPT_ART_DIRECTION 5.4: the free camera's
-## sliders, kept in the settings as "art"): brightness, saturation,
-## contrast, warmth, the contour's strength, the concepts' grading.
-## (grade 0: the palette is the concepts' own eyedropper colours; the LUT
-## would shift them a second time - PROMPT_PALETTE_MOUNTAINS)
-const ART_DEFAULTS := {"bright": 0.0, "sat": 1.0, "contrast": 0.0, "warm": 0.0, "outline": 0.65, "grade": 0.0}
+## The style's colour trims (the free camera's STYLE sliders, kept in the
+## settings as "art"): brightness, saturation, contrast, warmth.
+const ART_DEFAULTS := {"bright": 0.0, "sat": 1.0, "contrast": 0.0, "warm": 0.0}
 
 
 func art_style() -> Dictionary:
@@ -576,28 +559,13 @@ func art_style() -> Dictionary:
 	return a
 
 
-## The pixel-art maps (Valdmark) get the concept grading, contour and
-## trims; no warm-highlight tint, no extra saturation or S-curve in the
-## tone pass, no global contrast boost.
+## The colour trims of the post pass.
 func apply_art_style() -> void:
 	var a := art_style()
-	var on := pixel_art
-	pv.set_post("grade", float(a["grade"]) if on and pv.has_lut else 0.0)
-	pv.set_post("st_bright", float(a["bright"]) if on else 0.0)
-	pv.set_post("st_sat", float(a["sat"]) if on else 1.0)
-	pv.set_post("st_contrast", float(a["contrast"]) if on else 0.0)
-	pv.set_post("st_warm", float(a["warm"]) if on else 0.0)
-	pv.set_post("tone_tint", 0.0 if on else 1.0)
-	pv.set_post("tone_sat", 1.0 if on else 1.12)
-	pv.set_post("tone_contrast", 0.0 if on else 0.25)
-	if on:
-		pv.set_post("contrast", 0.0)
-	else:
-		pv.set_post("contrast", float(Save.settings.get("contrast", 0.05)))
-	pv.set_outline(float(a["outline"]) if on else 0.0)
-	# the aircraft in the painted world: stepped light from their own
-	# lighter palette (never black in shade)
-	RenderingServer.global_shader_parameter_set("plane_pixel", 1.0 if on else 0.0)
+	pv.set_post("st_bright", float(a["bright"]))
+	pv.set_post("st_sat", float(a["sat"]))
+	pv.set_post("st_contrast", float(a["contrast"]))
+	pv.set_post("st_warm", float(a["warm"]))
 
 
 func set_world_style(def: Dictionary) -> void:
@@ -623,19 +591,13 @@ func set_world_style(def: Dictionary) -> void:
 		sky_mat.set_shader_parameter("alpine_sky", load("res://assets/style/alpine_sky.png"))
 	if mt and mountains.forest != null:
 		mountains.forest.painted = true
-	pv.set_style(int(def.get("pixel_h", 0)) if pixel_h_override <= 0 or not mt else pixel_h_override, int(def.get("msaa", 4)))
-	pv.set_post("tone_levels", 0.0)
 	daynight.cloud_shadows = bool(def.get("cloud_shadows", true))
 	# searchlights belong to the missions' own places on the ground, not
 	# round the camera (the island maps' night-city beams)
 	if mt:
 		daynight.beam_count = 0
-	daynight.pixel_sky = bool(def.get("pixel_sky", false))
-	pixel_art = false
-	if pixel_art:
-		pv.set_post("grain", 0.0)
-	else:
-		pv.set_post("grain", Save.settings.get("grain", 0.0))
+	daynight.painted_sky = bool(def.get("painted_sky", false))
+	pv.set_post("grain", Save.settings.get("grain", 0.0))
 	apply_art_style()
 	# fly over the peaks: start / cruise at the map's altitude
 	var alt := float(def.get("alt", 0.0))
@@ -670,7 +632,7 @@ func _update_heat_haze() -> void:
 		cands.sort_custom(func(a, b) -> bool: return a.position.distance_squared_to(cam.global_position) < b.position.distance_squared_to(cam.global_position))
 		if jet.alive and cam.cockpit_blend < 0.5:
 			cands.push_front(jet)
-		var focal := (pv.low.y * 0.5) / tan(deg_to_rad(cam.fov) * 0.5)
+		var focal := (pv.res.y * 0.5) / tan(deg_to_rad(cam.fov) * 0.5)
 		var k := 0
 		for p: Jet in cands:
 			if k >= 4:
@@ -684,8 +646,8 @@ func _update_heat_haze() -> void:
 			if cam.is_position_behind(wp):
 				continue
 			var d := cam.global_position.distance_to(wp)
-			var uv: Vector2 = cam.unproject_position(wp) / Vector2(pv.low)
-			var r := 6.0 * focal / maxf(d, 1.0) / float(pv.low.y)
+			var uv: Vector2 = cam.unproject_position(wp) / Vector2(pv.res)
+			var r := 6.0 * focal / maxf(d, 1.0) / float(pv.res.y)
 			var s := 0.5 + 0.5 * (1.0 if p.boosting else 0.0)
 			out[k] = Vector4(uv.x, uv.y, r, s)
 			k += 1
@@ -759,7 +721,7 @@ func _shot_tick() -> void:
 			var tn := 0
 			for k in f.tiles:
 				tn += int(f.tiles[k]["n"])
-			print("REVIEW trees=%d tiles=%d in tiles=%d jobs=%d view=%s" % [f.shown(), f.tiles.size(), tn, f._jobs.size(), pv.low])
+			print("REVIEW trees=%d tiles=%d in tiles=%d jobs=%d view=%s" % [f.shown(), f.tiles.size(), tn, f._jobs.size(), pv.res])
 		if mountains != null and mountains.blocks != null:
 			print("REVIEW rock blocks=%d shown=%d" % [mountains.blocks.total, mountains.blocks.shown_n])
 		if airfield != null and airfield.built and airfield.kit_mat != null:
@@ -842,9 +804,9 @@ func _process(delta: float) -> void:
 	jet.visible = jet.alive and cam.cockpit_blend < 0.6 and state != State.FREECAM
 	cockpit.px_k = float(pv.ui_k)
 	cockpit.scale = Vector2(pv.ui_k, pv.ui_k)
-	cockpit.size = Vector2(pv.low) / float(pv.ui_k)
+	cockpit.size = Vector2(pv.res) / float(pv.ui_k)
 	cockpit.alpha = cam.cockpit_blend if state != State.TITLE and state != State.FREECAM else 0.0
-	cockpit3d.set_size(pv.low)
+	cockpit3d.set_size(pv.res)
 	cockpit3d.update(delta, cockpit.alpha)
 	music.set_mode("battle" if state == State.PLAY or state == State.PAUSE or state == State.OVER else "menu")
 	# main menu: the plane parked on the snowy airfield
@@ -861,7 +823,7 @@ func _process(delta: float) -> void:
 	_update_landscape_style()
 	daynight.focus = gf
 	daynight.cam_alt = cam.global_position.y
-	RenderingServer.global_shader_parameter_set("px_angle", 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / float(maxi(pv.low.y, 1)))
+	RenderingServer.global_shader_parameter_set("px_angle", 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / float(maxi(pv.res.y, 1)))
 	daynight.ground_albedo = Vector3(0.42, 0.46, 0.52) # snow
 	clouds.focus = gf
 	_chim_t -= delta
@@ -874,7 +836,7 @@ func _process(delta: float) -> void:
 	var sp: Vector3 = cam.global_position + daynight.sun_dir() * 10000.0
 	var ray_k := 0.0
 	if quality >= 2 and not cam.is_position_behind(sp) and daynight.night < 0.9:
-		var suv: Vector2 = cam.unproject_position(sp) / Vector2(pv.low)
+		var suv: Vector2 = cam.unproject_position(sp) / Vector2(pv.res)
 		pv.set_post("sun_uv", suv)
 		var low_sun := 1.0 - clampf(daynight.sun_dir().y / 0.6, 0.0, 1.0)
 		ray_k = (1.0 - daynight.night) * (0.18 + 0.42 * low_sun)
@@ -888,7 +850,7 @@ func _process(delta: float) -> void:
 	pv.set_post("flash", flash)
 	pv.set_post("gblack", jet.gloc if jet.alive and state == State.PLAY else 0.0)
 	pv.set_post("gred", jet.redout if jet.alive and state == State.PLAY else 0.0)
-	speed_lines.size = Vector2(pv.low)
+	speed_lines.size = Vector2(pv.res)
 	speed_lines.strength = lerpf(speed_lines.strength, 1.0 if jet.boosting else 0.0, 1.0 - exp(-delta * 6.0))
 	RenderingServer.global_shader_parameter_set("jet_pos", jet.global_position if jet.alive else Vector3(0, -1000, 0))
 	RenderingServer.global_shader_parameter_set("jet_yaw", jet.yaw)
@@ -1662,9 +1624,7 @@ func apply_settings(key: String) -> void:
 	pv.set_post("bloom", float(st["glow"]) * 0.55 if quality >= 1 else 0.0)
 	pv.set_post("contrast", st["contrast"])
 	pv.set_post("vignette", st["vignette"])
-	# (no film grain on the pixel-art maps: the tone steps turn it into a
-	# crawling speckle on the flat colours)
-	pv.set_post("grain", 0.0 if pixel_art else st["grain"])
+	pv.set_post("grain", st["grain"])
 	apply_art_style()
 	Save.apply()
 	fx.realistic_flames = int(st["flames"]) == 1
@@ -2008,10 +1968,10 @@ func test_hook(t: Node) -> Array:
 	var hr: Rect2 = hs[0]
 	if not cockpit3d.active or cockpit3d._body.mesh == null or cockpit3d._body.mesh.get_surface_count() == 0:
 		errs.append("3D cockpit not active / no geometry")
-	elif hr.size.x <= 0.0 or hr.size.x > pv.low.x * 0.2 or absf(hr.get_center().x - pv.low.x * 0.5) > 4.0:
-		errs.append("HUD combiner wrong size / place (%s of %s; roll %.2f look %s home %s)" % [hr, pv.low, jet.roll, cam.look, jet.steer_home])
-	elif cockpit3d.lip_y() < pv.low.y * 0.55:
-		errs.append("glareshield too high (%.0f of %d)" % [cockpit3d.lip_y(), pv.low.y])
+	elif hr.size.x <= 0.0 or hr.size.x > pv.res.x * 0.2 or absf(hr.get_center().x - pv.res.x * 0.5) > 4.0:
+		errs.append("HUD combiner wrong size / place (%s of %s; roll %.2f look %s home %s)" % [hr, pv.res, jet.roll, cam.look, jet.steer_home])
+	elif cockpit3d.lip_y() < pv.res.y * 0.55:
+		errs.append("glareshield too high (%.0f of %d)" % [cockpit3d.lip_y(), pv.res.y])
 	controls.debug_look = Vector2(0, 0)
 	jet.stick_override = Vector2(1, 0)
 	await t.get_tree().create_timer(0.2).timeout

@@ -5,12 +5,12 @@ class_name StylePalette
 ## (docs/concepts/palettes_from_concepts.json: k-means clusters of the
 ## sky and the land of each picture). DayNight blends them by the sun and
 ## the weather into the 48 x 1 table the world shaders read (style_pal, see
-## pixel_palette.gdshaderinc for the slots). Light and shade pick a tone
+## style_palette.gdshaderinc for the slots). Light and shade pick a tone
 ## from the set; nothing multiplies them. Display (sRGB) values.
 
 const N := 48
 
-## slot order (see pixel_palette.gdshaderinc):
+## slot order (see style_palette.gdshaderinc):
 const SNOW := 0    # D S M L
 const ROCK := 4    # D S M L: cold in shade, warm in the light
 const FIR := 8     # D S M L

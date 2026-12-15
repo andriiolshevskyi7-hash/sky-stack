@@ -1,7 +1,7 @@
 class_name Cockpit
 extends Node2D
 ## Symbology layer of the cockpit view (the cockpit itself is 3D geometry,
-## see Cockpit3D). Drawn in the low-res view on top of the composited image:
+## see Cockpit3D). Drawn in the world's render on top of the composited image:
 ##  HUD     - green symbology ONLY inside the combiner glass, as projected
 ##            from the 3D cockpit (it moves with the head): heading tape,
 ##            boxed speed and altitude, pitch ladder around the boresight,

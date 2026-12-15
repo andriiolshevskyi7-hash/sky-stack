@@ -1,5 +1,5 @@
-// 3D cockpit (Cockpit3D): pixel-art atlas (CockpitArt canvas) on low-poly
-// meshes, rendered in its own low-res viewport and composited over the world.
+// 3D cockpit (Cockpit3D): painted atlas (CockpitArt canvas) on low-poly
+// meshes, rendered in its own viewport and composited over the world.
 // COLOR.a = 1: lit surface (sun through the canopy + ambient + soft AO
 // towards the floor, green / amber instrument glow at night);
 // COLOR.a = 0: emissive (displays, keypad, warning lights).

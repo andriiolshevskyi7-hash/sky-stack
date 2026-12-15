@@ -7,7 +7,7 @@ extends Node3D
 ## low-poly 3D firs as on zone_01 / zone_06: six ragged tiers with the
 ## user's needles texture and snow on their tops (shaders/fir.gdshader), 64
 ## triangles each (28 past FAR_LOD: three tiers), big (29..39 m) so that
-## they read as trees in the pixel view, as on the concepts. There is no distance where they end: once a fir
+## they read as trees from the air, as on the concepts. There is no distance where they end: once a fir
 ## is under a few pixels the terrain shader lays the grove's average tone
 ## under it, so the woods fade into a patch of colour instead of ending in
 ## a circle. Tiles are worked out on worker threads, a few at a time, over
@@ -58,7 +58,7 @@ func setup(p_mw: MountainWorld, p_area: Rect2) -> void:
 		fir_distant = make_fir_mesh(2, 2)
 		fir_mat = ShaderMaterial.new()
 		fir_mat.shader = preload("res://shaders/fir.gdshader")
-		fir_mat.set_shader_parameter("tex_needles", MountainWorld.pixel_texture("res://assets/terrain/tex/tex_fir_needles.png"))
+		fir_mat.set_shader_parameter("tex_needles", MountainWorld.ground_texture("res://assets/terrain/tex/tex_fir_needles.png"))
 	# the valley haze over the firs too
 	mw.set_detail_params(fir_mat)
 

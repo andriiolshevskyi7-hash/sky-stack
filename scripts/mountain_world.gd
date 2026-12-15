@@ -39,8 +39,7 @@ const GROVES_N := DETAIL_N / 2
 ## the coarse map, smoothed: no ripple from high up)
 const DETAIL_NEAR := 3500.0
 const DETAIL_FAR := 6000.0
-## The pixel-art ground textures (the user's, docs/art/textures, reduced to
-## their real pixel grid, 128 px): shader parameter -> file.
+## The ground textures (128 px): shader parameter -> file.
 const TEXTURES := {
 	"tex_snow": "res://assets/terrain/tex/tex_snow.png",
 	"tex_snow_rocks": "res://assets/terrain/tex/tex_snow_rocks.png",
@@ -104,10 +103,10 @@ var height_tex: ImageTexture
 var valley_mist := 1.0
 
 
-## A pixel-art texture with mipmaps (each level a block's average: far away
+## A ground texture with mipmaps (each level a block's average: far away
 ## the texture turns into its average tone instead of flickering), kept
-## lossless (no VRAM compression on pixel art).
-static func pixel_texture(path: String) -> ImageTexture:
+## lossless (no VRAM compression).
+static func ground_texture(path: String) -> ImageTexture:
 	var img: Image = (load(path) as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
@@ -213,7 +212,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	tmat.set_shader_parameter("style2", valdmark)
 	if valdmark:
 		for k: String in TEXTURES:
-			tmat.set_shader_parameter(k, pixel_texture(TEXTURES[k]))
+			tmat.set_shader_parameter(k, ground_texture(TEXTURES[k]))
 	set_detail_params(tmat)
 	tmat.set_shader_parameter("grove_tex", groves_tex if valdmark else null)
 	# the style: everywhere on the map

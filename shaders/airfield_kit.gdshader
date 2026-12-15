@@ -17,7 +17,7 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/brush.gdshaderinc"
-#include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/style_palette.gdshaderinc"
 
 // 0 dark windows .. 1 lit (Airfield: dusk and night, off for a blackout)
 uniform float lights = 0.0;
@@ -240,7 +240,7 @@ void fragment() {
 		col = mix(base * 0.63, rock, 0.72) * st * (0.78 + 0.19 * b);
 		col *= 0.7 + 0.3 * smoothstep(60.0, 65.0, wpos.y);
 	}
-	// Preserve the painted pixel art, separating shadowed masonry from
+	// Preserve the painted texture, separating shadowed masonry from
 	// the cool highlights on pitched roofs and the warm lantern glass.
 	if (port_lights && night < 1.0) {
 		float lightness = dot(col,vec3(0.3,0.58,0.12));

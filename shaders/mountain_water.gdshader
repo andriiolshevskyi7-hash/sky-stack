@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode unshaded;
 
 #include "res://shaders/common.gdshaderinc"
-#include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/style_palette.gdshaderinc"
 #include "res://shaders/painted_horizon.gdshaderinc"
 
 uniform sampler2D hmap : filter_linear, repeat_disable;

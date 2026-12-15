@@ -34,8 +34,8 @@ func _init() -> void:
 	mi = MeshInstance3D.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/rock_kit.gdshader")
-	mat.set_shader_parameter("tex_cliff", MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_cliff"]))
-	mat.set_shader_parameter("tex_snow", MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_snow"]))
+	mat.set_shader_parameter("tex_cliff", MountainWorld.ground_texture(MountainWorld.TEXTURES["tex_cliff"]))
+	mat.set_shader_parameter("tex_snow", MountainWorld.ground_texture(MountainWorld.TEXTURES["tex_snow"]))
 	mi.material_override = mat
 	root.add_child(mi)
 	for k: String in RockKit.KINDS:

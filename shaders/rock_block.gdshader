@@ -2,7 +2,7 @@
 // shaped anew per block from its seed (INSTANCE_CUSTOM.x) - its corners
 // pulled in and out, the break half way up and the top tilted - flat shaded
 // (one normal a face, the light on each face in its own step, as the
-// terrain's broken rock), the user's pixel-art cliff texture on the faces
+// terrain's broken rock), the cliff texture on the faces
 // (1.25 m a texel, on the face's own upright plane), snow on the top with
 // a ragged lip hanging 1..3 texture pixels down the faces. Shaded by the
 // relief's shadows (marched over the heights), hazed like the ground.
@@ -11,7 +11,7 @@ render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/brush.gdshaderinc"
-#include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/style_palette.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
 uniform sampler2D tex_cliff : filter_linear_mipmap, repeat_enable;

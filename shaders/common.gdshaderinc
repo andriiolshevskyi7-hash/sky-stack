@@ -117,7 +117,7 @@ vec3 lit(vec3 col, vec3 w) {
 // up high, so the far islands turn blue and the view from altitude is
 // clearer), coloured like the sky in that direction (horizon, looking down,
 // towards the sun). The world's edge always fades out.
-// `q`: the haze in q hard steps (the pixel-art style: layers of distance,
+// `q`: the haze in q hard steps (layers of distance,
 // as painted), 0 = smooth (fogged below).
 vec3 fogged_qd(vec3 col, vec3 w, float q, float d) {
 	if (fog_far <= 0.0) return col;

@@ -1,5 +1,5 @@
 // The firs (FirForest), as on zone_01 / zone_06: ragged tiers wearing the
-// user's pixel-art needles texture (tex_fir_needles, 64 px grid), flat
+// needles texture (tex_fir_needles, 64 px grid), flat
 // shaded (one normal a face) with the light in hard steps like the ground,
 // snow lying on the upper part of each tier with a scalloped edge, the
 // trunk dark, the tiers' undersides in shade; hazed like the ground.
@@ -8,7 +8,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 #include "res://shaders/common.gdshaderinc"
-#include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/style_palette.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
 uniform sampler2D tex_needles : filter_nearest_mipmap, repeat_enable;

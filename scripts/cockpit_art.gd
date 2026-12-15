@@ -1,6 +1,6 @@
 class_name CockpitArt
 extends Node2D
-## Pixel-art textures of the 3D cockpit, drawn into one 512x512 canvas
+## Textures of the 3D cockpit, drawn into one 512x512 canvas
 ## (a SubViewport) that the cockpit meshes sample. Two layers:
 ##  STATIC  (redrawn when the plane or the light changes): instrument panel
 ##          with display bezels and soft keys, switch clusters, knobs, labels,

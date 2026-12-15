@@ -58,8 +58,8 @@ func setup(p_mw: MountainWorld) -> void:
 	for c: Vector3 in KEEP_CLEAR:
 		clear.append(Vector3(-32000.0 + c.x * 640.0, -32000.0 + c.y * 640.0, c.z))
 	var shader := preload("res://shaders/rock_kit.gdshader")
-	var cliff := MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_cliff"])
-	var snow := MountainWorld.pixel_texture(MountainWorld.TEXTURES["tex_snow"])
+	var cliff := MountainWorld.ground_texture(MountainWorld.TEXTURES["tex_cliff"])
+	var snow := MountainWorld.ground_texture(MountainWorld.TEXTURES["tex_snow"])
 	for k: String in KINDS:
 		meshes[k] = [RockKit.load_mesh(k, 0), RockKit.load_mesh(k, 1)]
 		var m2 := RockKit.load_mesh(k, 2)

@@ -81,7 +81,7 @@ func _ready() -> void:
 	test_scripts_compile()
 	test_locale()
 	test_stacks()
-	test_pixel_view()
+	test_render_view()
 	test_mountains()
 	test_campaign()
 	await test_launch()
@@ -241,7 +241,7 @@ func test_campaign_run(main: Node) -> void:
 	await get_tree().process_frame
 	var cr: CampaignRun = main.campaign
 	check(main.state == main.State.PLAY and main.match_rules.mode == Match.CAMPAIGN and cr.active, "mission 4 starts")
-	check(main.mountains.forest.painted and main.pv.style_h == 720, "campaign uses painted Valdmark")
+	check(main.mountains.forest.painted, "campaign uses painted Valdmark")
 	check(cr.objs.size() == 1 and int(cr.objs[0]["need"]) >= 4, "its objective: the enemy convoy (%d vehicles)" % (int(cr.objs[0]["need"]) if not cr.objs.is_empty() else 0))
 	var allies := 0
 	for j: Jet in main.fleet.planes:
@@ -455,7 +455,7 @@ func test_flight_feel(main: Node) -> void:
 		for i in 90:
 			await get_tree().physics_frame
 			var sp := cam.unproject_position(j.position)
-			var vs := Vector2(main.pv.low)
+			var vs := Vector2(main.pv.res)
 			if out_at == "" and (cam.is_position_behind(j.position) or not Rect2(vs * 0.05, vs * 0.9).has_point(sp)):
 				out_at = "stick %s, frame %d at %s of %s" % [st, i, sp, vs]
 		# back up to the test height: a teleport, so the camera jumps with it
@@ -467,16 +467,16 @@ func test_flight_feel(main: Node) -> void:
 	await get_tree().create_timer(3.0).timeout
 	var half: float = j.span_units() * 0.5
 	var r := j.orient.x
-	var w := absf(cam.unproject_position(j.position + r * half).x - cam.unproject_position(j.position - r * half).x) / float(main.pv.low.x)
-	var py := cam.unproject_position(j.position).y / float(main.pv.low.y)
+	var w := absf(cam.unproject_position(j.position + r * half).x - cam.unproject_position(j.position - r * half).x) / float(main.pv.res.x)
+	var py := cam.unproject_position(j.position).y / float(main.pv.res.y)
 	print("    camera: wingspan %.2f of the screen width, the plane at %.2f of the height" % [w, py])
 	check(w > 0.22 and w < 0.29, "the plane is about a quarter of the screen wide (%.2f)" % w)
 	check(py > 0.68 and py < 0.78, "the plane sits below the centre, ~73%% down (%.2f)" % py)
 	# the screen centre (the reticle in level flight) is the guns' point ahead of the nose, clear above the plane
 	var ret := cam.unproject_position(j.position + j.forward3() * Combat.CONVERGE)
-	var ctr := Vector2(main.pv.low) * 0.5
+	var ctr := Vector2(main.pv.res) * 0.5
 	var top := cam.unproject_position(j.position + j.orient.y * 4.0)
-	check(ret.distance_to(ctr) < main.pv.low.y * 0.03 and ctr.y < top.y - main.pv.low.y * 0.05, "level flight: the screen centre is the guns' point ahead of the nose, clear above the plane (%s vs %s)" % [ret, ctr])
+	check(ret.distance_to(ctr) < main.pv.res.y * 0.03 and ctr.y < top.y - main.pv.res.y * 0.05, "level flight: the screen centre is the guns' point ahead of the nose, clear above the plane (%s vs %s)" % [ret, ctr])
 	check(cam.global_position.distance_to(j.position) > j.span_units() * 0.8, "the camera stays outside the plane")
 	j.position.y = Jet.ground.height(j.position.x, j.position.z) + 30.0
 	await get_tree().create_timer(0.3).timeout
@@ -594,7 +594,7 @@ func test_flight_wt(main: Node) -> void:
 			t_loop = (i + 1) / 60.0
 			break
 		var sp := cam.unproject_position(j.position)
-		var vs := Vector2(main.pv.low)
+		var vs := Vector2(main.pv.res)
 		if out_at == "" and (cam.is_position_behind(j.position) or not Rect2(vs * 0.03, vs * 0.94).has_point(sp)):
 			out_at = "frame %d at %s" % [i, sp]
 	var dyaw := rad_to_deg(absf(wrapf(j.yaw - yawC, -PI, PI)))
@@ -780,22 +780,10 @@ func test_stacks() -> void:
 	check(Stacks.jet_shadow_tex != null and Stacks.cloud_tex != null, "shadow/cloud textures")
 
 
-func test_pixel_view() -> void:
-	print("[pixel view]")
-	# the map's own pixel height: the nearest whole scale (PIX button)
-	check(PixelView.compute_target(Vector2i(2992, 1344), 450, 720)[1].y == 448 and PixelView.compute_target(Vector2i(2992, 1344), 340, 720)[1].y == 336, "pixel height 448 / 336 on a 1344 px screen")
-	check(PixelView.compute_target(Vector2i(2244, 1008), 450, 720)[1].y == 504 and PixelView.compute_target(Vector2i(2244, 1008), 340, 720)[1].y == 336, "pixel height 504 / 336 on a 1008 px screen (both were 336)")
-	var r: Array = PixelView.compute(Vector2i(2992, 1344))
-	check(r[0] == 4 and r[1] == Vector2i(748, 336), "Pixel 9 Pro XL 2992x1344 -> 748x336 @4x (got %s)" % [r])
-	var hd: Array = PixelView.compute(Vector2i(2992, 1344), PixelView.QUALITY_MAX_H[2])
-	check(hd[0] == 2 and hd[1] == Vector2i(1496, 672), "HD voxel on the Pixel 9 Pro XL -> 1496x672 @2x (got %s)" % [hd])
-	var md: Array = PixelView.compute(Vector2i(2992, 1344), PixelView.QUALITY_MAX_H[1])
-	check(md[0] == 3 and md[1].y == 448, "medium quality -> 448 px @3x (got %s)" % [md])
-	for sz in [Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(1280, 720), Vector2i(1344, 648), Vector2i(3200, 1440), Vector2i(800, 480)]:
-		r = PixelView.compute(sz)
-		var low: Vector2i = r[1]
-		var ok: bool = (low.y <= 400 or r[0] == 1) and low.y >= 280 and low.x * r[0] >= sz.x and low.x * r[0] - sz.x < r[0] and low.y * r[0] <= sz.y
-		check(ok, "%s -> %s @%dx" % [sz, low, r[0]])
+func test_render_view() -> void:
+	print("[render view]")
+	check(RenderView.compute(Vector2i(2992, 1344)) == Vector2i(2992, 1344), "high quality renders at the screen's full resolution")
+	check(RenderView.compute(Vector2i(1920, 1080), 1) == Vector2i(1536, 864) and RenderView.compute(Vector2i(1920, 1080), 0) == Vector2i(1152, 648), "medium / low quality render at 80% / 60%")
 
 
 func _touch(pos: Vector2, pressed: bool, index: int = 0) -> void:
@@ -987,7 +975,7 @@ func test_free_cam(main: Node) -> void:
 	check(await _tap_menu(main, "DEV_ALPINE"), "developer menu starts the alpine approach")
 	await _frames(8)
 	check(main.jet.alive and main._free_flight, "alpine approach starts in daylight")
-	check(main.airfield._groves.visible and main.pv.style_h == 720, "airfield loads the painted trees and HD view")
+	check(main.airfield._groves.visible, "airfield loads the painted trees and HD view")
 	check(main.airfield.plane.summer_gear.visible and not main.airfield.plane.parts[0].visible, "rounded summer plane replaces parked voxels")
 	check(main.physics_ui.compact() and main.physics_ui.blocked().is_empty(), "scenic flight leaves the view clear")
 	main._open_free_pause()
@@ -1059,7 +1047,7 @@ func test_free_cam(main: Node) -> void:
 		check(swapped and not br.is_ruined(1), "a bridge swaps to its ruined model and back (missions 5-6)")
 	for q in 3:
 		main.pv.set_quality(q)
-		check(main.pv.low.y == mini(roundi(main.get_viewport().get_visible_rect().size.y),PixelView.QUALITY_MAX_H[q]), "render cap follows quality %d" % q)
+		check(main.pv.res == RenderView.compute(Vector2i(main.get_viewport().get_visible_rect().size), q), "render size follows quality %d" % q)
 	main.pv.set_quality(main.quality)
 	for point in [Vector2(62,84),Vector2(55,66),Vector2(34,58),Vector2(40,12),Vector2(62,21)]:
 		fc.teleport(point)
@@ -1068,7 +1056,7 @@ func test_free_cam(main: Node) -> void:
 	for grid in [Vector2(12,86),Vector2(88,15),Vector2(65,52)]:
 		fc.teleport(grid)
 		await _frames(3)
-		check(main.mountains.forest.painted and main.pv.style_h == 720, "summer across Valdmark at %s" % grid)
+		check(main.mountains.forest.painted, "summer across Valdmark at %s" % grid)
 	fc.teleport(Vector2(62,84))
 	check(fc.yaw == 0.0, "free camera frames the alpine runway and summit")
 	# the joystick pushed up flies north, level
@@ -1129,14 +1117,14 @@ func test_free_cam(main: Node) -> void:
 	check(is_equal_approx(port_world.height(-10040, 4695), 76.0) and not port_world.is_water(-10040, 4695), "lighthouse pier is above water")
 	check(port_world.is_water(-9940, 5120), "shipping channel stays open")
 	await _frames(3)
-	check(main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "daylight harbour uses the summer sky and HD target")
+	check(main.daynight.painted_sky, "daylight harbour uses the summer sky and HD target")
 	main.daynight.t = 0.02
 	await _frames(3)
-	check(main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "harbour keeps summer and HD at night")
+	check(main.daynight.painted_sky, "harbour keeps summer and HD at night")
 	fc._apply_time()
 	fc.teleport(Vector2(40, 12))
 	await _frames(3)
-	check(main.daynight.pixel_sky and not main.pixel_art and main.pv.style_h == 720, "summer continues across the northern coast")
+	check(main.daynight.painted_sky, "summer continues across the northern coast")
 	check(fc.pos.y >= fc.ground_y()+149.9 and fc.yaw == 0.0, "POINTS: coastal approach to the Citadel")
 	fc.teleport(Vector2(62, 21))
 	check(fc.pos.y >= fc.ground_y()+149.9 and fc.pitch < 0.0, "POINTS: approach to the winding pass")

@@ -1,14 +1,12 @@
-// Post-process INSIDE the low-res view: bloom of bright pixels, cloud fog,
-// hit flash, then snapping to the shared 32-colour palette with ordered dither.
+// Post-process of the world's render: bloom of bright pixels, light shafts,
+// heat haze, cloud fog, the cockpit, hit flash, G effects, then the style's
+// colour trims (brightness, saturation, contrast, warmth).
 shader_type canvas_item;
 
 #include "res://shaders/common.gdshaderinc"
 
 uniform sampler2D src : filter_nearest;
 uniform sampler2D src_lin : filter_linear;
-uniform sampler2D palette : filter_nearest;
-uniform int palette_size = 32;
-uniform float palette_mix = 1.0;
 uniform float bloom = 0.9;
 uniform float res_k = 1.0; // render height / 336: effects keep their screen size
 // god rays: screen position of the sun (UV, may be off screen), strength,
@@ -22,32 +20,16 @@ uniform vec4 haze[4];
 uniform float threshold = 0.8;
 uniform float fog = 0.0;
 uniform float flash = 0.0;
-uniform float dither_amount = 0.02;
 uniform float contrast = 0.15;
 uniform float vignette = 0.3;
 uniform float grain = 0.25;
 uniform float gblack = 0.0; // G-LOC: vision tunnels and greys out
 uniform float gred = 0.0; // negative G: red-out
-// painted pixel-art tone pass (map style): tones per channel (0 = off),
-// ordered dither strength, saturation, S-curve
-uniform float tone_levels = 0.0;
-uniform float tone_dither = 0.6;
-uniform float tone_sat = 1.12;
-uniform float tone_contrast = 0.25;
-// the concepts' grading (PROMPT_ART_DIRECTION 2.3): a 16^3 colour table
-// (tools/make_grade_lut.py, slices of blue side by side: 256 x 16) built so
-// the frame's tones and hues come near the zone concepts', `grade` its
-// strength; then the style's own trims (free camera sliders): brightness,
-// saturation, contrast, warmth
-uniform sampler2D grade_lut : filter_linear, repeat_disable;
-uniform float grade = 0.0;
+// the style's own trims (free camera sliders)
 uniform float st_bright = 0.0;
 uniform float st_sat = 1.0;
 uniform float st_contrast = 0.0;
 uniform float st_warm = 0.0;
-// the tone pass's cool shadows / warm highlights (off on the concept
-// palette: no warm light)
-uniform float tone_tint = 1.0;
 uniform sampler2D cockpit_tex : filter_nearest; // 3D cockpit (premultiplied alpha)
 uniform float cockpit_alpha = 0.0;
 
@@ -60,16 +42,6 @@ vec3 vp_col(vec3 c) {
 #else
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 #endif
-}
-
-vec3 lut16(vec3 c) {
-	c = clamp(c, 0.0, 1.0) * 15.0;
-	float bz = floor(c.b);
-	float fz = c.b - bz;
-	vec2 uv = (vec2(c.r, c.g) + 0.5) / vec2(256.0, 16.0);
-	vec3 a = texture(grade_lut, uv + vec2(bz / 16.0, 0.0)).rgb;
-	vec3 b = texture(grade_lut, uv + vec2(min(bz + 1.0, 15.0) / 16.0, 0.0)).rgb;
-	return mix(a, b, fz);
 }
 
 vec3 bright(vec2 uv) {
@@ -123,7 +95,6 @@ void fragment() {
 		float fall = 1.0 - smoothstep(0.0, 0.9, distance(UV * vec2(1.6, 1.0), sun_uv * vec2(1.6, 1.0)));
 		c += ray_col * illum / 14.0 * rays * fall;
 	}
-	float bay = bayer4(FRAGCOORD.xy);
 	if (fog > 0.0) {
 		c = mix(c, vec3(0.95, 0.97, 1.0) * max(ambient, vec3(0.35)), clamp(fog, 0.0, 1.0));
 	}
@@ -154,35 +125,9 @@ void fragment() {
 	if (gred > 0.0) {
 		c = mix(c, vec3(0.55, 0.04, 0.03) * (0.4 + dot(c, vec3(0.33))), clamp(gred * 0.9, 0.0, 0.9));
 	}
-	if (palette_mix > 0.0) {
-		vec3 cq = c + (bay - 0.5) * dither_amount;
-		vec3 best = vec3(0.0);
-		float bd = 1e9;
-		for (int i = 0; i < palette_size; i++) {
-			vec3 p = texelFetch(palette, ivec2(i, 0), 0).rgb;
-			vec3 d = (cq - p) * vec3(0.30, 0.59, 0.11);
-			float dd = dot(d, d) + dot(cq - p, cq - p) * 0.15;
-			if (dd < bd) {
-				bd = dd;
-				best = p;
-			}
-		}
-		c = mix(c, best, palette_mix);
-	}
-	if (grade > 0.0) c = mix(c, lut16(c), grade);
 	c += st_bright;
 	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, st_sat);
 	c = (c - 0.45) * (1.0 + st_contrast) + 0.45;
 	c += vec3(0.06, 0.01, -0.06) * st_warm;
-	if (tone_levels > 0.5) {
-		float tl = dot(c, vec3(0.299, 0.587, 0.114));
-		c = mix(vec3(tl), c, tone_sat);
-		c = clamp(c, 0.0, 1.0);
-		c = mix(c, c * c * (3.0 - 2.0 * c), tone_contrast);
-		// cool shadows, warm highlights
-		c += mix(vec3(-0.015, 0.0, 0.03), vec3(0.03, 0.015, -0.02), smoothstep(0.2, 0.8, tl)) * tone_tint;
-		float tb = (bay - 0.5) * tone_dither;
-		c = floor(clamp(c, 0.0, 1.0) * (tone_levels - 1.0) + 0.5 + tb) / (tone_levels - 1.0);
-	}
 	COLOR = vec4(c, 1.0);
 }

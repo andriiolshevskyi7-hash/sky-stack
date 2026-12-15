@@ -60,9 +60,9 @@ var _fog := [Color(0.62, 0.8, 0.95), Color(0.35, 0.5, 0.7), Color(0.9, 0.85, 0.8
 var beams: Array[MeshInstance3D] = []
 var _bt := 0.0
 var beam_count := 3 # Night City sweeps 4 searchlights
-## The pixel-art maps' sky (sky.gdshader pixel_style): colour in flat bands,
+## The painted sky (sky.gdshader painted_style): colour in soft bands,
 ## no white glare round the sun.
-var pixel_sky := false
+var painted_sky := false
 ## The concept palette (StylePalette), blended for the time and weather:
 ## a 32 x 1 table, the world shaders' global style_pal.
 var pal := StylePalette.day()
@@ -113,14 +113,14 @@ var amb_color := Color.WHITE
 func sun_dir() -> Vector3:
 	var direction := Vector3(-0.55, maxf(sun_elevation(), -0.25) * 0.95 + 0.01, -0.8)
 	# The evening sun sets downstream along the Siver.
-	if pixel_sky:
+	if painted_sky:
 		direction = direction.rotated(Vector3.UP, smoothstep(0.52, 0.72, fposmod(t, 1.0)) * 1.17)
 	return direction.normalized()
 
 
-## The pixel sky's grading (sky.gdshader, pixel_style): no glare, calmer
+## The painted sky's grading (sky.gdshader, painted_style): no glare, calmer
 ## and a touch of lavender by day.
-static func _pixel_grade(c: Color, sun_amount: float) -> Color:
+static func _painted_grade(c: Color, sun_amount: float) -> Color:
 	var mx := maxf(c.r, maxf(c.g, c.b))
 	var v := Vector3(c.r, c.g, c.b) / maxf(mx, 1e-4) * minf(mx, 0.86)
 	var sl := v.dot(Vector3(0.3, 0.55, 0.15))
@@ -135,7 +135,7 @@ func _write_pal() -> void:
 
 
 ## The painted sky's colour at an elevation (sin; the sky shader's
-## pixel_style gradient, for the reflections).
+## painted_style gradient, for the reflections).
 func pal_sky(el: float) -> Color:
 	if el < 0.0:
 		return pal[22]
@@ -157,8 +157,8 @@ func _update_atmo() -> void:
 	var away := Vector3(-flat.x, 0.0, -flat.y)
 	var side := Vector3(-flat.y, 0.0, flat.x)
 	var el := 0.04
-	if pixel_sky:
-		# (the pixel style: the sky right at the dipped horizon, where the far
+	if painted_sky:
+		# (the painted sky: right at the dipped horizon, where the far
 		# terrain fades into it)
 		el = -sqrt(maxf(1.0 - pow(Atmo.RE / (Atmo.RE + maxf(cam_alt, 2.0)), 2.0), 0.0)) + 0.006
 	var hz := Color(0, 0, 0)
@@ -170,19 +170,19 @@ func _update_atmo() -> void:
 	var dn := (away * sqrt(1.0 - edge * edge) - Vector3(0, maxf(edge, 0.06), 0)).normalized()
 	var low := Atmo.sky(dn, cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
 	var tow := Atmo.sky((Vector3(flat.x, el, flat.y)).normalized(), cam_alt, sd, sa, haze, EXPOSURE, ground_albedo)
-	if pixel_sky:
-		# (graded like the pixel sky itself, sky.gdshader: the far haze is the
+	if painted_sky:
+		# (graded like the painted sky itself, sky.gdshader: the far haze is the
 		# sky's own lavender at the horizon, no blue band where the far
 		# mountains meet it; looking down it stays near the horizon's tone
 		# instead of the far sea's blue)
-		hz = _pixel_grade(hz, sa)
-		low = _pixel_grade(low, sa).lerp(hz, 0.75)
-		tow = _pixel_grade(tow, sa)
+		hz = _painted_grade(hz, sa)
+		low = _painted_grade(low, sa).lerp(hz, 0.75)
+		tow = _painted_grade(tow, sa)
 	pal = StylePalette.blend(sun_elevation(), night, overcast, fposmod(t, 1.0) < 0.5)
 	if _pal_img != null:
 		_write_pal()
 		pal_tex.update(_pal_img)
-	if pixel_sky:
+	if painted_sky:
 		# (the concepts: the far land sinks into the sky's grey-blue near the
 		# horizon, not into a light haze; the time of day is in the palette)
 		hz = pal[22]
@@ -228,13 +228,13 @@ func _process(delta: float) -> void:
 		sky_mat.set_shader_parameter("exposure", EXPOSURE)
 		sky_mat.set_shader_parameter("ground_albedo", ground_albedo)
 		sky_mat.set_shader_parameter("sun_ground", _sun_ground)
-		sky_mat.set_shader_parameter("pixel_style", pixel_sky)
+		sky_mat.set_shader_parameter("painted_style", painted_sky)
 	# haze colours: the atmosphere's, deepened into the night palette
 	var nt := HORIZON_NIGHT
 	var hz: Color = _fog[0]
 	var low: Color = _fog[1]
 	var tow: Color = _fog[2]
-	if not pixel_sky:
+	if not painted_sky:
 		hz = hz.lerp(nt, night)
 		low = low.lerp(nt.darkened(0.3), night)
 		tow = tow.lerp(nt, night)
@@ -250,7 +250,7 @@ func _process(delta: float) -> void:
 	# (the concepts: the far mountains stay readable planes, under a grey sky too)
 	# (PROMPT_PALETTE_MOUNTAINS: the concepts keep their darkest tones -
 	# firs, shade - out to the middle distance; only the far ridges pale)
-	RenderingServer.global_shader_parameter_set("haze_k", haze * (0.45 if pixel_sky else 1.0 + overcast * 0.6))
+	RenderingServer.global_shader_parameter_set("haze_k", haze * (0.45 if painted_sky else 1.0 + overcast * 0.6))
 	RenderingServer.global_shader_parameter_set("overcast", overcast)
 	if env != null:
 		env.background_color = SKY_DAY.lerp(SKY_NIGHT, night)
@@ -280,7 +280,7 @@ func _update_lut(sd: Vector3, n: int) -> void:
 		var f := sf.rotated(az)
 		var h := sqrt(maxf(1.0 - el * el, 0.0))
 		var dir := Vector3(f.x * h, el, f.y * h)
-		if pixel_sky:
+		if painted_sky:
 			_lut_raw[i] = pal_sky(el)
 			if _lut_i == 0:
 				_lut_t = t

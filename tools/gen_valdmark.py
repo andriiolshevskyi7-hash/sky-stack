@@ -602,7 +602,7 @@ class Map:
 
 
 # ------------------------------------------------------------------ detail patch
-# The pixel-art style's trial area (PROMPT_MAP_STYLE): the eastern ridge round
+# The painted style's trial area: the eastern ridge round
 # the Stone Tooth, 8 x 8 km at 7.8 m a texel. Its relief is made for the
 # style: the gorge walls rise sheer from a flat floor to a rim, the slopes
 # break into terraces (benches of snow between cliff bands), groves of firs

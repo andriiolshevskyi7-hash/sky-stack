@@ -16,12 +16,12 @@ uniform float haze = 1.0; // Mie amount (weather)
 uniform vec3 ground_albedo = vec3(0.05, 0.16, 0.3); // far sea / land below the horizon
 uniform float overcast = 0.0; // weather: greys the sky
 uniform vec3 sun_ground = vec3(1.0); // sunlight colour at the surface (CPU, Atmo)
-// The pixel-art maps (Valdmark, as the zone concepts): the glare round a low
+// The painted sky (Valdmark): the glare round a low
 // sun held down to a warm glow instead of burning to white, a crisp sun disc.
-uniform bool pixel_style = false;
+uniform bool painted_style = false;
 
 // the painted sky's palette (StylePalette via DayNight; slots as in
-// pixel_palette.gdshaderinc) and the clouds' drift
+// style_palette.gdshaderinc) and the clouds' drift
 global uniform sampler2D style_pal : filter_nearest, repeat_disable;
 global uniform vec2 cloud_offset;
 
@@ -215,7 +215,7 @@ void sky() {
 	vec3 ro = vec3(0.0, RE + max(POSITION.y, 2.0), 0.0);
 	vec3 trans;
 	bool ground;
-	if (pixel_style) {
+	if (painted_style) {
 		vec3 c = painted(d, sd, max(POSITION.y, 2.0));
 		float dark = night * (1.0 - overcast);
 		if (dark > 0.01 && d.y > -0.05) {
@@ -251,8 +251,8 @@ void sky() {
 	} else {
 	vec3 sun_i = vec3(1.0) * sun_amount;
 	vec3 c = atmosphere(ro, d, sd, trans, ground) * 20.0 * sun_amount;
-	if (ground && pixel_style) {
-		// (the pixel style: below the dipped horizon the haze at the horizon
+	if (ground && painted_style) {
+		// (the painted sky: below the dipped horizon the haze at the horizon
 		// itself, as the far terrain's fog; no band of the far ground's own
 		// colour between the world's edge and the horizon)
 		float yh = -sqrt(max(1.0 - pow(RE / length(ro), 2.0), 0.0)) + 0.004;
@@ -269,7 +269,7 @@ void sky() {
 	} else {
 		// sun disc (reddened by the air it shines through) + glow
 		float sdot = dot(d, sd);
-		if (pixel_style) {
+		if (painted_style) {
 			// a crisp disc, no halo blown out round it
 			c = min(c, vec3(0.35) + c * 0.25);
 			c += trans * vec3(1.0, 0.9, 0.75) * step(0.99965, sdot) * 6.0 * sun_amount;
@@ -283,7 +283,7 @@ void sky() {
 	float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	vec3 hc = min(c * ((1.0 - exp(-lum * exposure)) / max(lum, 1e-6)), vec3(1.0));
 	c = mix(tc, hc, 0.85);
-	if (pixel_style) {
+	if (painted_style) {
 		// keep the colour (no white glare); the gradient stays smooth (the
 		// post pass steps it finely, as the concepts' skies)
 		float mx = max(c.r, max(c.g, c.b));
@@ -307,7 +307,7 @@ void sky() {
 		float dust = n3(d * 9.0) * 0.6 + n3(d * 23.0) * 0.4;
 		float glow = band * (0.55 + 0.6 * dust) * smoothstep(0.38, 0.62, dust + band * 0.3);
 		c += vec3(0.32, 0.34, 0.45) * glow * 0.32 * dark;
-		// stars: still and even (the pixel view turned twinkling and a
+		// stars: still and even (the render turned twinkling and a
 		// second layer finer than its pixels into flicker), more of them in
 		// the band, tinted
 		vec3 q = floor(d * 220.0);

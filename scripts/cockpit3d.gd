@@ -1,7 +1,7 @@
 class_name Cockpit3D
 extends Node
 ## The cockpit as real low-poly 3D geometry around the pilot's eye, textured
-## with pixel art (CockpitArt) and rendered into its own low-res viewport
+## with painted textures (CockpitArt) and rendered into its own viewport
 ## (same size as the world view, near plane 2 cm) that the post shader lays
 ## over the world. True perspective: the tub is wide at the shoulders and
 ## narrows to the nose, side consoles run forward at an angle, the sloped
@@ -122,7 +122,7 @@ func _ready() -> void:
 	_root.add_child(_thr)
 
 
-## Resize with the low-res world view.
+## Resize with the world's render.
 func set_size(s: Vector2i) -> void:
 	if vp.size != s:
 		vp.size = s
@@ -483,7 +483,7 @@ func update(delta: float, alpha: float) -> void:
 	_thr.position = Vector3(-0.42, -0.32, lerpf(0.05, -0.3, jet.throttle))
 
 
-## Screen rect (low-res pixels) of the HUD combiner glass, and the boresight
+## Screen rect (render pixels) of the HUD combiner glass, and the boresight
 ## (the plane's nose at infinity) - for the HUD symbology overlay.
 func hud_screen() -> Array:
 	var pts: Array[Vector2] = []

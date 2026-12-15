@@ -1,6 +1,6 @@
 class_name SpeedLines
 extends Node2D
-## Low-res pixel speed lines drawn inside the post viewport while boosting.
+## Speed lines drawn inside the post viewport while boosting.
 
 const N := 26
 var strength := 0.0

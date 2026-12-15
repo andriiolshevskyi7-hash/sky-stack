@@ -1,4 +1,4 @@
-// The pixel-art palette of the Valdmark map (PROMPT_MAP_STYLE): ramps of
+// The colour palette of the Valdmark map: ramps of
 // shade / half / lit, display values, picked from the zone concepts
 // (docs/concepts/zones): lavender snow, violet-grey granite, blue-green
 // firs. Light falls in three hard steps; the lit step takes the sun's colour

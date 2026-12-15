@@ -627,7 +627,7 @@ func _activity() -> void:
 		for z in [-7,7]:
 			bus.box(Vector3(side*4,0,z),Vector3(0.55,1.45,1.55),DARK)
 	buses = _actors(bus,5,2750)
-	# Chunky coat, boots, scarf and cap keep the silhouette at pixel scale.
+	# Chunky coat, boots, scarf and cap keep the silhouette readable from the air.
 	var person := AirfieldKit.new()
 	for side in [-1,1]:
 		person.box(Vector3(side*0.52,0,side*0.4),Vector3(0.42,0.85,0.55),DARK)

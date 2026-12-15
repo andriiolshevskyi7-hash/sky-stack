@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## Full-resolution HUD drawn on top of the pixel view (stays sharp).
+## Full-resolution HUD drawn on top of the world's render (stays sharp).
 
 var game: Node # main.gd
 var font: Font
@@ -373,7 +373,7 @@ func _mm_dot(c: Vector2, r: float, rng_w: float, cy: float, sy: float, p: Vector
 
 
 func _screen(p: Vector3) -> Vector2:
-	return game.cam.unproject_position(p) * game.pv.pixel_scale + game.pv.display.position
+	return game.cam.unproject_position(p) * game.pv.view_scale + game.pv.display.position
 
 
 ## Lock-on box around the target: white while locking, red when locked.
@@ -627,7 +627,7 @@ func _draw_debug(vs: Vector2) -> void:
 	var objs := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 	var lines := [
 		tr("HUD_DEBUG_FPS") % [fps, dc, objs],
-		tr("HUD_DEBUG_VIEW") % [game.pv.low.x, game.pv.low.y, game.pv.pixel_scale, game.chunks.chunks.size(), game.chunks.total_quads() / 1000],
+		tr("HUD_DEBUG_VIEW") % [game.pv.res.x, game.pv.res.y, game.pv.view_scale, game.chunks.chunks.size(), game.chunks.total_quads() / 1000],
 		game.debug_extra(),
 		tr("HUD_DEBUG_TOUCHES") % [game.controls.touch_count, game.controls.last_touch.round(), vs],
 	]
@@ -641,7 +641,7 @@ func _draw_debug(vs: Vector2) -> void:
 ## Edge-of-screen arrows pointing to off-screen enemies.
 func _draw_arrows(vs: Vector2) -> void:
 	var cam: Camera3D = game.cam
-	var pv: PixelView = game.pv
+	var pv: RenderView = game.pv
 	var margin := 40.0 * s
 	var center := vs * 0.5
 	var objs: Array = []
@@ -651,7 +651,7 @@ func _draw_arrows(vs: Vector2) -> void:
 	for e in objs:
 		var epos: Vector3 = Missiles.tpos(e)
 		var behind := cam.is_position_behind(epos)
-		var sp: Vector2 = cam.unproject_position(epos) * pv.pixel_scale + pv.display.position
+		var sp: Vector2 = cam.unproject_position(epos) * pv.view_scale + pv.display.position
 		if not behind and Rect2(Vector2.ZERO, vs).grow(-10.0).has_point(sp):
 			continue
 		var d := (sp - center).normalized()

@@ -648,7 +648,6 @@ FC_DAWN,DAWN,СВІТАНОК
 FC_DUSK,DUSK,СУТІНКИ
 FC_NIGHT,NIGHT,НІЧ
 FC_OVERCAST,OVERCAST,ПОХМУРО
-FC_PIX,PIXELS %d,ПІКСЕЛЬ %d
 FC_STATS,"FPS %d  TREES %d  TRIS %dk  DC %d  H %d","FPS %d  ДЕРЕВ %d  ТРИК %dk  DC %d  H %d"
 FC_FOG_ON,NORMAL,ЗВИЧАЙНИЙ
 FC_FOG_OFF,OFF,НЕМАЄ
@@ -667,8 +666,6 @@ FC_ST_BRIGHT,Brightness,Яскравість
 FC_ST_SAT,Saturation,Насиченість
 FC_ST_CONTRAST,Contrast,Контраст
 FC_ST_WARM,Warmth,Теплота
-FC_ST_OUTLINE,Contour,Сила контуру
-FC_ST_GRADE,Grading,Сила грейдування
 FC_ST_RESET,RESET,СКИНУТИ
 C_NAME_DED,GRAMPS,ДІД
 C_NAME_INIY,FROST,ІНІЙ
