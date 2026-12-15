@@ -89,7 +89,7 @@
 **Самолёт и полёт:**
 - `plane_model.gd` (`PlaneModel`): модели `tourer` (красный турист игрока,
   меш из `summer_glider.gd`) и `fighter` — **истребитель, сделанный в Sculta**
-  (`tools/models/fighter.sculta` → `assets/planes/fighter.glb` →
+  (`tools/sculta/fighter.sculta` → `assets/models/fighter.glb` →
   `plane_meshes.gd` → шейдер `plane_paint.gdshader`, раскраска Вальдмарка /
   Корвена по `team`). Масштаб `SCALE` = 40/9.3.
 - `planes.gd`: `Planes.LIST` — `tourer` (игрок) и `fighter` (боты; ветка LIGHT, tier 2).
@@ -168,7 +168,7 @@
 ## 6. Следующие шаги (предложение)
 
 1. Новые модели самолётов в Sculta (штурмовик, бомбардировщик) по образцу
-   `tools/models/fighter.sculta` и записи в `Planes.LIST`; решить, на чём
+   `tools/sculta/fighter.sculta` и записи в `Planes.LIST`; решить, на чём
    летит игрок; вернуть роли в `campaign.gd` (`PLANE_IDS`) и `fleet.gd` (`pick_plane`).
 2. Переделать кабину и приборы в нарисованный стиль (по команде пользователя).
 3. Наземная техника в нарисованном стиле вместо вокселей.

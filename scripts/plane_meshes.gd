@@ -1,11 +1,11 @@
 class_name PlaneMeshes
 extends RefCounted
-## Plane meshes made in Sculta (tools/models/*.sculta -> assets/planes/*.glb),
+## Plane meshes made in Sculta (tools/sculta/*.sculta -> assets/models/*.glb),
 ## converted once into the touring plane's frame (nose -z, up +y, span x,
 ## metres) with the part in UV.x and its base colour in COLOR, drawn by
 ## shaders/plane_paint.gdshader.
 
-const PATHS := {"fighter": "res://assets/planes/fighter.glb"}
+const PATHS := {"fighter": "res://assets/models/fighter.glb"}
 ## parts by the Sculta colour name: 0 body, 1 spinner, 2 glass, 3 propeller
 const PARTS := {"rgb_0.85_0.75_0.35": 1, "rgb_0.35_0.62_0.78": 2, "rgb_0.12_0.12_0.12": 3}
 
