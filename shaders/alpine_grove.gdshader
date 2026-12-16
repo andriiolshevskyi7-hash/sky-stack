@@ -44,7 +44,7 @@ void fragment() {
 	float l = dot(canopy, vec3(0.3,0.59,0.11));
 	vec3 pal = mix(vec3(0.05,0.19,0.22), vec3(0.15,0.35,0.24), smoothstep(0.08,0.3,l));
 	pal = mix(pal, vec3(0.50,0.63,0.27), smoothstep(0.3,0.6,l));
-	canopy = mix(canopy, pal, 0.6);
+	canopy = mix(canopy, pal, 0.4);
 	vec3 col = summer_lit(canopy);
 	ALBEDO = fogged(aerial(mist(col, world), world), world);
 }
