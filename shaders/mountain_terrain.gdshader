@@ -689,6 +689,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float shade = 0.42 * smoothstep(12800.0, 18000.0, abs(w.z));
 		fc = summer_lit(mix(vec3(0.05,0.22,0.17),vec3(0.20,0.44,0.16),clamp(fl*1.2+0.3*b-0.1,0.0,1.0)));
 		col = mix(col, fc, grove * mix(shade, 1.0, far));
+		// (close by, the ground under the woods in their cool shade: the
+		// trees sit on the meadow instead of standing on it like stickers)
+		col = mix(col, col * vec3(0.62, 0.74, 0.86), smoothstep(0.35, 0.9, gv) * float(!rock) * (1.0 - far) * clear_day() * 0.7);
 	}
 	// Wheel ruts in packed snow. Use the actual crossing axes.
 	if (bank > 0.0 && h > 67.0 && px < 12.0) {
