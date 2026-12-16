@@ -21,7 +21,7 @@ var _hi: Image
 
 func _init() -> void:
 	for spec: Dictionary in PM.SPECS:
-		_mountain(spec["id"])
+		_mountain(spec)
 	_save_meta()
 	var pm := PM.new()
 	assert(pm.load_fields())
@@ -34,10 +34,13 @@ func _init() -> void:
 
 # ---------------------------------------------------------------- meshes
 
-func _mountain(id: String) -> void:
+func _mountain(spec: Dictionary) -> void:
+	var id: String = spec["id"]
+	var mesh_id := PM.spec_mesh(spec)
+	var sc := PM.spec_scale(spec)
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	var err := doc.append_from_file(ProjectSettings.globalize_path(DIR + "src/%s_light.glb" % id), st)
+	var err := doc.append_from_file(ProjectSettings.globalize_path(DIR + "src/%s_light.glb" % mesh_id), st)
 	assert(err == OK)
 	var by_name := {}
 	for gn: GLTFNode in st.get_nodes():
@@ -51,13 +54,13 @@ func _mountain(id: String) -> void:
 		var a: Array = im.get_surface_arrays(0)
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		ResourceSaver.save(mesh, DIR + "%s_lod%d.res" % [id, k])
+		ResourceSaver.save(mesh, DIR + "%s_lod%d.res" % [mesh_id, k])
 		if k == 0:
 			all_v = a[Mesh.ARRAY_VERTEX]
 			all_i = a[Mesh.ARRAY_INDEX]
 	# the check, on the saved files
 	for k in 3:
-		var m: ArrayMesh = load(DIR + "%s_lod%d.res" % [id, k])
+		var m: ArrayMesh = load(DIR + "%s_lod%d.res" % [mesh_id, k])
 		var a := m.surface_get_arrays(0)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
@@ -67,11 +70,11 @@ func _mountain(id: String) -> void:
 		for c in col:
 			mean += Vector4(c.r, c.g, c.b, c.a)
 		mean /= maxf(col.size(), 1)
-		print("%s LOD%d: tris %d verts %d uv %d uv2 %d colour %d rgba mean (%.3f %.3f %.3f %.3f)" % [id, k,
+		print("%s LOD%d: tris %d verts %d uv %d uv2 %d colour %d rgba mean (%.3f %.3f %.3f %.3f)" % [mesh_id, k,
 			(a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, v.size(), uv.size(), uv2.size(), col.size(),
 			mean.x, mean.y, mean.z, mean.w])
 		assert(uv.size() == v.size() and uv2.size() == v.size() and col.size() == v.size())
-	_field(id, all_v, all_i)
+	_field(id, sc, all_v, all_i)
 
 
 # ---------------------------------------------------------------- collision
@@ -81,14 +84,14 @@ var _dists := {}
 ## The top of the surface over a grid (rasterised triangles; the cells a
 ## triangle grazes take its top), widened by the pad's reach, in metres;
 ## and the distance out from the outline (chamfer) for the bake.
-func _field(id: String, v: PackedVector3Array, idx: PackedInt32Array) -> void:
+func _field(id: String, sc: float, v: PackedVector3Array, idx: PackedInt32Array) -> void:
 	var lo := Vector2(1e9, 1e9)
 	var hi := Vector2(-1e9, -1e9)
 	for p in v:
 		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.z))
 		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.z))
 	var cell := GRID_CELL
-	var m := int(ceil((PM.PAD + 150.0) / (cell * PM.SCALE)))
+	var m := int(ceil((PM.PAD + 150.0) / (cell * sc)))
 	lo -= Vector2.ONE * m * cell
 	var w := int(ceil((hi.x - lo.x) / cell)) + m + 1
 	var h := int(ceil((hi.y - lo.y) / cell)) + m + 1
@@ -126,12 +129,12 @@ func _field(id: String, v: PackedVector3Array, idx: PackedInt32Array) -> void:
 	dist.resize(w * h)
 	var top_max := 0.0
 	for i in w * h:
-		tops[i] = g[i] * PM.SCALE if g[i] > NONE + 1.0 else -1000.0
+		tops[i] = g[i] * sc if g[i] > NONE + 1.0 else -1000.0
 		# (the outline: where the surface stands above the base; the skirt
 		# under the ground is inside, but not the outline)
 		dist[i] = 0.0 if g[i] >= 0.0 else 1e9
 		top_max = maxf(top_max, tops[i])
-	var cm := cell * PM.SCALE
+	var cm := cell * sc
 	var d1 := cm
 	var d2 := cm * sqrt(2.0)
 	for z in range(1, h - 1):
@@ -146,7 +149,7 @@ func _field(id: String, v: PackedVector3Array, idx: PackedInt32Array) -> void:
 		dist[i] = minf(dist[i], 1e5)
 	ResourceSaver.save(Image.create_from_data(w, h, false, Image.FORMAT_RF, tops.to_byte_array()), DIR + id + "_top.res")
 	_dists[id] = dist
-	_meta[id] = {"origin": [lo.x * PM.SCALE, lo.y * PM.SCALE], "cell": cm}
+	_meta[id] = {"origin": [lo.x * sc, lo.y * sc], "cell": cm}
 	print("%s collision grid %d x %d, %.1f m a cell, top %.0f m" % [id, w, h, cm, top_max])
 
 
@@ -175,9 +178,10 @@ func _hill(p, s: Vector2, w: Vector2) -> float:
 	var l: Vector2 = p.to_local2(w.x, w.y)
 	var th := atan2(l.x, l.y)
 	var ph := float(hash(p.id) % 1000) * 0.01
-	var amp := 110.0 + 210.0 * clampf(0.5 + 0.32 * sin(3.0 * th + 1.3 + ph) + 0.22 * sin(7.0 * th + 0.4 + ph) + 0.12 * sin(11.0 * th + 2.2), 0.0, 1.0)
-	var crest := 950.0 + 380.0 * sin(2.0 * th + 2.1 + ph) + 160.0 * sin(5.0 * th + 0.7)
-	var ring := exp(-pow((s.y - crest) / 620.0, 2.0)) * smoothstep(0.0, 380.0, s.y)
+	var k: float = p.scale / PM.SCALE # (a smaller mountain, smaller foothills nearer it)
+	var amp := k * 110.0 + k * 210.0 * clampf(0.5 + 0.32 * sin(3.0 * th + 1.3 + ph) + 0.22 * sin(7.0 * th + 0.4 + ph) + 0.12 * sin(11.0 * th + 2.2), 0.0, 1.0)
+	var crest := k * (950.0 + 380.0 * sin(2.0 * th + 2.1 + ph) + 160.0 * sin(5.0 * th + 0.7))
+	var ring := exp(-pow((s.y - crest) / (620.0 * k), 2.0)) * smoothstep(0.0, 380.0 * k, s.y)
 	var broken := 0.8 + 0.3 * sin(w.x * 0.0023 + 1.7 + sin(w.y * 0.0011) * 1.6) * cos(w.y * 0.0019 - w.x * 0.0007 + 0.4)
 	return amp * ring * broken
 

@@ -1,7 +1,8 @@
 extends Node3D
 ## The painted mountains (assets/painted_mountains: the light pack's meshes
 ## and atlases as they are) standing on the grassland west of the capital,
-## m01 ~2000 m high and m02 ~2300 m north of it (its place provisional).
+## m01 ~2000 m high, m02 ~2300 m north of it and m01s (m01 at half size,
+## ~1000 m) west-south-west of it (their places provisional).
 ## Their shape is never touched:
 ## - three LODs each, the pack's own (24k / 8k / 2.5k triangles), both UVs
 ##   and the vertex colour kept (tools/mountain_test/build_painted_mountains.gd);
@@ -22,12 +23,22 @@ const SINK := 10.0 # metres a model's base (y 0) stands below the levelled groun
 const PAD := 2800.0 # metres over which the foothills blend back into the map
 const LOD_ENDS := [6500.0, 13000.0] # LOD0 to LOD1, LOD1 to LOD2 (from the centre)
 const GRASS_TINT := Color(0.67, 0.84, 0.65) # the grass at the foot, matched to the ground
-## each mountain: its pack id, the world x, z of the model's origin, the
-## yaw (radians: the front, +z, turned towards the airfield)
+## each mountain: its own id, the world x, z of the model's origin, the
+## yaw (radians: the front, +z, turned towards the airfield); optionally the
+## pack model it shows ("mesh", default its id) and its scale (default SCALE)
 const SPECS := [
 	{"id": "m01", "site": Vector2(-5000.0, -6500.0), "yaw": 0.42},
 	{"id": "m02", "site": Vector2(-6500.0, -15000.0), "yaw": 0.37},
+	{"id": "m01s", "mesh": "m01", "scale": SCALE * 0.5, "site": Vector2(-9850.0, -3700.0), "yaw": 0.60},
 ]
+
+
+static func spec_mesh(spec: Dictionary) -> String:
+	return spec.get("mesh", spec["id"])
+
+
+static func spec_scale(spec: Dictionary) -> float:
+	return spec.get("scale", SCALE)
 
 
 ## One mountain: its place and its collision grid (model-local metres,
@@ -35,6 +46,8 @@ const SPECS := [
 ## (-1000 = none); `dists` (out from the outline) only for the offline bake.
 class Peak:
 	var id := ""
+	var mesh := ""
+	var scale := 1.0
 	var site := Vector2.ZERO
 	var yaw := 0.0
 	var fw := 0
@@ -115,6 +128,8 @@ func load_fields() -> bool:
 		var m: Dictionary = meta[id]
 		var p := Peak.new()
 		p.id = id
+		p.mesh = spec_mesh(spec)
+		p.scale = spec_scale(spec)
 		p.site = spec["site"]
 		p.yaw = spec["yaw"]
 		var img: Image = load(DIR + id + "_top.res")
@@ -175,25 +190,27 @@ static func patch_map(img: Image, kind: String) -> void:
 func build(mw: Node3D) -> void:
 	var grass := MountainWorld.ground_texture(DIR + "mat_grass.jpg")
 	var shader := preload("res://shaders/painted_mountain.gdshader")
-	var ranges := [0.0, LOD_ENDS[0], LOD_ENDS[1], 0.0]
 	for p in peaks:
+		var k_s := p.scale / SCALE
+		var ranges := [0.0, LOD_ENDS[0] * k_s, LOD_ENDS[1] * k_s, 0.0]
 		var m := ShaderMaterial.new()
 		m.shader = shader
 		# (as imported: VRAM-compressed with mipmaps, ASTC 4x4 on the phone;
 		# never decompressed, 4096 raw would take ~90 MB a mountain)
-		m.set_shader_parameter("atlas", load(DIR + p.id + "_atlas.jpg"))
+		m.set_shader_parameter("atlas", load(DIR + p.mesh + "_atlas.jpg"))
 		m.set_shader_parameter("tex_grass", grass)
 		m.set_shader_parameter("grass_tint", Vector3(GRASS_TINT.r, GRASS_TINT.g, GRASS_TINT.b))
+		m.set_shader_parameter("grass_scale", 2.5 * k_s) # (the same grass in metres)
 		mw.set_detail_params(m)
 		p.mat = m
 		for k in 3:
 			var mi := MeshInstance3D.new()
 			mi.name = "%s_LOD%d" % [p.id, k]
-			mi.mesh = load(DIR + "%s_lod%d.res" % [p.id, k])
+			mi.mesh = load(DIR + "%s_lod%d.res" % [p.mesh, k])
 			mi.material_override = m
 			mi.position = Vector3(p.site.x, p.base_y, p.site.y)
 			mi.rotation.y = p.yaw
-			mi.scale = Vector3.ONE * SCALE
+			mi.scale = Vector3.ONE * p.scale
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visibility_range_begin = ranges[k]
 			mi.visibility_range_end = ranges[k + 1]
