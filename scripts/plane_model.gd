@@ -1,8 +1,9 @@
 class_name PlaneModel
 extends Node3D
-## The aircraft every plane flies for now: the little red touring plane
-## (SummerGlider's rounded mesh). More types come later as models of their
-## own. Scaled to the game's plane size (GAME_LEN metres nose to tail).
+## A plane's look: the little red touring plane (SummerGlider's rounded
+## mesh) or a model made in Sculta (PlaneMeshes: "fighter"), painted in the
+## team's livery. Scaled to the game's plane size (GAME_LEN metres nose to
+## tail); every model is about the touring plane's size.
 
 const GAME_LEN := 40.0
 const SCALE := GAME_LEN / 9.3
@@ -13,16 +14,28 @@ var body: MeshInstance3D
 ## The parked planes' landing gear (Airfield), shown on the ground.
 var gear: MeshInstance3D
 var team := 0
+var kind := "tourer"
 
 
-func setup(p_team: int = 0) -> PlaneModel:
+func setup(p_team: int = 0, p_kind := "tourer") -> PlaneModel:
 	team = p_team
 	body = MeshInstance3D.new()
 	body.name = "Body"
-	body.mesh = preload("res://scripts/summer_glider.gd").mesh()
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(body)
+	set_kind(p_kind)
 	return self
+
+
+## Switch the model ("tourer" or a PlaneMeshes kind).
+func set_kind(p_kind: String) -> void:
+	kind = p_kind
+	if kind == "tourer" or not PlaneMeshes.PATHS.has(kind):
+		kind = "tourer"
+		body.mesh = preload("res://scripts/summer_glider.gd").mesh()
+	else:
+		body.mesh = PlaneMeshes.mesh(kind)
+		body.set_instance_shader_parameter("team", team)
 
 
 ## Call every frame after setting this node's basis (unscaled orientation).

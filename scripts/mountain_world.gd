@@ -551,6 +551,11 @@ func grove(x: float, z: float) -> float:
 
 
 const SIVER_CROSSINGS := [0.0, 9600.0, 19200.0]
+## How far the Siver drops below WATER_Y at each crossing. The west one
+## (the trial gorge, STYLE_BIBLE 6) sits deep between rock walls.
+const SIVER_DROPS := [48.0, 24.0, 24.0]
+## the top of the gorge's walls (the floodplain round the crossings)
+const SIVER_CREST := 71.0
 
 
 func water_level(x: float) -> float:
@@ -559,10 +564,10 @@ func water_level(x: float) -> float:
 	# Lower the Siver at the three fixed crossings. Keep the pontoon,
 	# landing fields and estuary at their authored elevations.
 	var drop := 0.0
-	for center: float in SIVER_CROSSINGS:
-		var dx := absf(x - center)
+	for k in SIVER_CROSSINGS.size():
+		var dx := absf(x - float(SIVER_CROSSINGS[k]))
 		if dx < 3350.0:
-			drop = 24.0 * (1.0 - smoothstep(900.0, 3350.0, dx))
+			drop = float(SIVER_DROPS[k]) * (1.0 - smoothstep(900.0, 3350.0, dx))
 			break
 	return WATER_Y - drop
 

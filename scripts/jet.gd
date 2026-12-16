@@ -177,6 +177,8 @@ func apply_plane(p: int, lv: Dictionary) -> void:
 	max_flares = st["flares"]
 	flares = max_flares
 	set_physics(Planes.physics(p, lv, float(cfg["speed"]) / 130.0))
+	if model != null:
+		model.set_kind(String(Planes.LIST[p].get("model", "tourer")))
 	if vapor != null:
 		vapor.setup(p)
 
@@ -894,9 +896,11 @@ func _guns_and_effects(delta: float) -> void:
 				fx.spawn(position + vb * Vector3(_tip.x * sx, _tip.y, _tip.z), Vector3.ZERO, 0.5 + vk * 0.5, 1.4, Fx.TRAIL)
 		# sea spray when skimming the water
 		if ground != null and ground.is_water(position.x, position.z):
-			var above := position.y - MountainWorld.WATER_Y
+			# (the Siver lies lower at its crossings)
+			var wy := ground.water_level(position.x)
+			var above := position.y - wy
 			if above < 45.0:
-				fx.spray(Vector3(position.x, MountainWorld.WATER_Y + 0.5, position.z) - forward() * 10.0, 1.0 - above / 45.0)
+				fx.spray(Vector3(position.x, wy + 0.5, position.z) - forward() * 10.0, 1.0 - above / 45.0)
 	# ---- visual
 	model.animate(visual_basis(), delta)
 	if vapor != null:

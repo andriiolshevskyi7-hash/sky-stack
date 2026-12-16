@@ -648,7 +648,8 @@ FC_DAWN,DAWN,СВІТАНОК
 FC_DUSK,DUSK,СУТІНКИ
 FC_NIGHT,NIGHT,НІЧ
 FC_OVERCAST,OVERCAST,ПОХМУРО
-FC_STATS,"FPS %d  TREES %d  TRIS %dk  DC %d  H %d","FPS %d  ДЕРЕВ %d  ТРИК %dk  DC %d  H %d"
+FC_STATS,"FPS %d   FRAME %.1f ms   LONGEST %.1f ms","FPS %d   КАДР %.1f мс   НАЙДОВШИЙ %.1f мс"
+FC_STATS2,"TREES %d  BEHIND HILLS %d  TRIS %dk  DC %d  H %d","ДЕРЕВ %d  ЗА ГОРАМИ %d  ТРИК %dk  DC %d  H %d"
 FC_FOG_ON,NORMAL,ЗВИЧАЙНИЙ
 FC_FOG_OFF,OFF,НЕМАЄ
 FC_FOG_THICK,THICK,ГУСТИЙ

@@ -159,6 +159,18 @@ vec2 rock_facets(vec2 p, vec3 nb, vec3 t1, vec3 t2, vec3 sd) {
 	return vec2(dot(fnrm, sd) - dot(nb, sd), sqrt(d2) - sqrt(d1));
 }
 
+const float WATER_Y = 60.0; // MountainWorld.WATER_Y
+// The Siver's level at x (MountainWorld.water_level: lower round the
+// crossings, the west one deepest).
+float siver_level(float x) {
+	float drop = 0.0;
+	float dx = abs(x);
+	if (dx < 3350.0) drop = 48.0 * (1.0 - smoothstep(900.0, 3350.0, dx));
+	else if (abs(x - 9600.0) < 3350.0) drop = 24.0 * (1.0 - smoothstep(900.0, 3350.0, abs(x - 9600.0)));
+	else if (abs(x - 19200.0) < 3350.0) drop = 24.0 * (1.0 - smoothstep(900.0, 3350.0, abs(x - 19200.0)));
+	return WATER_Y - drop;
+}
+
 vec3 style2_col(vec3 w, float px, float pxg) {
 	float h = w.y;
 	vec2 pu = det_uv(w.xz);
@@ -541,6 +553,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			float stroke = vnoise(cut / vec2(2.2,8.5)) + .2*flecks;
 			shale += vec3(.15,.13,.12)*(smoothstep(.28,.72,stroke)-.5)*(1.-smoothstep(180.,760.,dist));
 		}
+		// (the Siver's gorge walls keep the mountains' rock, lower down)
+		vec3 gorge_rock = shale;
 		// (low down the bare ground is earth and gravel, not mountain rock)
 		vec3 earth = mix(vec3(0.30,0.36,0.24), vec3(0.62,0.56,0.38), rock_lit);
 		shale = mix(earth, shale, smoothstep(380.0, 900.0, h));
@@ -659,7 +673,25 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			land = mix(land, max(land, rim_col), rim * 0.85);
 		}
 		vec3 shore = mix(vec3(.93,.86,.66),vec3(.34,.58,.22),bank);
-		land = mix(shore,land,smoothstep(60.,70.,h+wash*2.));
+		// The Siver's gorge (the trial at the west crossing, STYLE_BIBLE 6):
+		// rock walls between the meadows and the water, grass on the
+		// ledges, dark wet stone with moss at the waterline.
+		float gorge = bank * step(-3350.0, w.x) * step(w.x, 3350.0) * smoothstep(1.0, 12.0, WATER_Y - siver_level(w.x));
+		land = mix(shore,land,max(smoothstep(60.,70.,h+wash*2.), gorge));
+		if (gorge > 0.0) {
+			float lvl = siver_level(w.x);
+			// the walls by the texel's own normal (the ledges are narrow)
+			float wall = 1.0 - smoothstep(0.66, 0.84, mix(n0.y, nb.y, 0.3) + 0.06 * (wash - 0.7));
+			vec3 ledge = mix(turf, turf * vec3(0.85, 0.95, 1.0), 0.3);
+			vec3 g = mix(ledge, gorge_rock * mix(0.92, 1.04, cel), wall);
+			// green moss in the cracks and on the lower, damp rock
+			float moss = smoothstep(0.55, 0.75, vnoise(vec2(w.x + w.z, h) / vec2(9.0, 4.0)) + 0.25 * (1.0 - smoothstep(lvl + 2.0, lvl + 18.0, h)));
+			g = mix(g, mix(vec3(0.16,0.36,0.27), vec3(0.42,0.58,0.26), sun), moss * wall * 0.55);
+			// the waterline: wet dark stone, a pale tide mark of dry rock
+			float wet = 1.0 - smoothstep(lvl + 0.6, lvl + 2.8 + 1.5 * wash, h);
+			g = mix(g, mix(vec3(0.17,0.24,0.28), vec3(0.33,0.38,0.38), sun), wet * 0.85);
+			land = mix(land, g, gorge);
+		}
 		// drifting shadows of fair-weather clouds, cool and soft-edged
 		vec2 cs_p = (w.xz + cloud_offset * 1.6) / 2900.0;
 		float cs_n = vnoise(cs_p) * 0.65 + vnoise(cs_p * 2.7 + 4.0) * 0.35;

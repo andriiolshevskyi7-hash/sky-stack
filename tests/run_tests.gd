@@ -166,6 +166,11 @@ func test_mountains() -> void:
 	check(is_equal_approx(pm.basis.get_scale().x, PlaneModel.SCALE) and absf(PlaneModel.SPAN - 10.44 * PlaneModel.SCALE) < 0.01, "plane drawn at game scale (span %.0f)" % PlaneModel.SPAN)
 	check(PlaneModel.exhausts().size() == 2 and PlaneModel.wingtip().x > 20.0, "exhausts and wingtip for contrails and vapour")
 	pm.free()
+	var fm := PlaneModel.new().setup(1, "fighter")
+	var fb := fm.body.mesh.get_aabb()
+	check(fm.kind == "fighter" and fb.size.x > 9.5 and fb.size.x < 11.0 and fb.position.z < -4.0 and fb.end.z > 4.0, "the Sculta fighter: nose forward, about the tourer's size (%s)" % fb)
+	fm.free()
+	check(Planes.LIST[Planes.index_of("fighter")].get("model", "") == "fighter", "the fighter is in the plane list (the bots fly it)")
 
 
 ## Every script must compile, even ones nothing loads yet.
@@ -957,13 +962,20 @@ func test_free_cam(main: Node) -> void:
 			if i < 3:
 				check(surface < MountainWorld.WATER_Y and deck.y < 75.0,
 					"fixed bridge %d crosses a lowered river at floodplain height" % i)
+				# (a deep crossing runs in a gorge: walls all along, no
+				# gentle reach - STYLE_BIBLE 6)
+				var deep := float(MountainWorld.SIVER_DROPS[i]) > 30.0
 				for side in [-1, 1]:
 					var run := _bank_run(br.mw, deck.x, deck.z, side)
 					var gentle := 0.0
 					for offset in range(400, 961, 80):
 						gentle = maxf(gentle, _bank_run(br.mw, deck.x + offset, deck.z, side))
-					check(run > 0.0 and run < 45.0 and gentle > 55.0,
-						"bridge %d bank %d has a cliff and a gentle reach (%.0f / %.0f m)" % [i, side, run, gentle])
+					if deep:
+						check(run > 0.0 and run < 45.0 and gentle < 80.0,
+							"bridge %d bank %d stands on the gorge's wall (%.0f / %.0f m)" % [i, side, run, gentle])
+					else:
+						check(run > 0.0 and run < 45.0 and gentle > 55.0,
+							"bridge %d bank %d has a cliff and a gentle reach (%.0f / %.0f m)" % [i, side, run, gentle])
 					var end := base.transform * Vector3(side * float(s["len"]) * 0.5, 0, 0)
 					var bank := br.mw.height(end.x, end.z)
 					check(absf(deck.y - bank) < 6.0, "bridge %d meets bank %d within six metres (%.1f)" % [i, side, bank])
@@ -1163,6 +1175,21 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	check(tris < 200000, "the rings: %d triangles, 7 levels down to the 7.8 m detail (the old map's single plane had 524 288)" % tris)
 	var fir := mw.forest.fir_distant
 	check(fir.surface_get_array_len(0) == 24 and fir.get_aabb().size.y >= FirForest.TREE_H, "distant firs keep their full silhouette in eight triangles")
+	# woods behind a mountain: a made-up horizon rising 1 in 10 all round
+	var fo := mw.forest
+	var hz_keep := [fo._hz, fo._hz_r, fo._hz_eye]
+	fo._hz_r = FirForest.horizon_steps(6512.0)
+	fo._hz = PackedFloat32Array()
+	fo._hz.resize(FirForest.HZ_BINS * fo._hz_r.size())
+	fo._hz.fill(0.1)
+	fo._hz_eye = Vector3(0, 1000, 0)
+	var far_tile := Rect2(2000, -256, 512, 512)
+	check(fo._behind_horizon(far_tile, 1100.0) and not fo._behind_horizon(far_tile, 1300.0)
+		and not fo._behind_horizon(Rect2(300, -256, 512, 512), 1000.0),
+		"firs under the horizon are hidden, firs over it and near the eye are drawn")
+	fo._hz = hz_keep[0]
+	fo._hz_r = hz_keep[1]
+	fo._hz_eye = hz_keep[2]
 	# the sea (x 0..30) and the sea missions' points
 	var sea := true
 	for p in [[8, 28], [14, 60], [24, 53], [10, 5], [20, 90]]:

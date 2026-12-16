@@ -265,16 +265,23 @@ func _ready() -> void:
 	_parse_args()
 
 
-## Screenshots: a broadside flyby or a rear view for judging landscape scale.
+## Screenshots: the fighter's livery for --fcplane (--fcteam=0 Valdmark, 1 Korven)
+var _fc_team := 1
+## Screenshots: the fighter's bank for --fcplane (degrees, --fcbank=)
+var _fc_bank := 20.0
+
+
+## Screenshots: a fighter flying across the view, or the player's touring
+## plane from behind (chase) for judging landscape scale.
 func _fc_plane_at(dist: float, chase := false) -> void:
-	var team := 0 if chase else 1
-	var m := PlaneModel.new().setup(team)
+	var team := 0 if chase else _fc_team
+	var m := PlaneModel.new().setup(team, "tourer" if chase else "fighter")
 	world.add_child(m)
 	m.process_mode = Node.PROCESS_MODE_ALWAYS
 	var fwd := -free_cam.basis().z
 	m.global_position = free_cam.pos + fwd * dist
 	var dir := Vector3(fwd.z, 0.0, -fwd.x).normalized() # across the view
-	var b := Basis.looking_at(dir, Vector3.UP).rotated(dir, 0.35)
+	var b := Basis.looking_at(dir, Vector3.UP).rotated(dir, deg_to_rad(_fc_bank))
 	if chase:
 		# Optional scale reference in free-camera stills. Use the actual
 		# player model, aligned with the view rather than broadside.
@@ -287,6 +294,10 @@ func _parse_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			_shot_path = a.substr(7)
+		elif a.begins_with("--fcbank="):
+			_fc_bank = float(a.substr(9))
+		elif a.begins_with("--fcteam="):
+			_fc_team = int(a.substr(9))
 		elif a.begins_with("--frames="):
 			_shot_frames = int(a.substr(9))
 		elif a == "--play":
@@ -318,6 +329,10 @@ func _parse_args() -> void:
 			# screenshots: an enemy fighter this far in front of the free
 			# camera, flying across the view (--fcplane=metres)
 			_fc_plane_at.call_deferred(float(a.substr(10)))
+		elif a == "--nohills":
+			# screenshots: draw the woods behind mountains too (to compare)
+			if mountains != null and mountains.forest != null:
+				mountains.forest.occlusion = false
 		elif a == "--skymask":
 			# screenshots: the sky (and the clouds) as a magenta mask
 			daynight.sky_mat.set_shader_parameter("mask_sky", true)

@@ -67,9 +67,9 @@ func spawn_bot(team: int, skill: float, role: int, pos: Vector3, yaw: float, _mo
 	return j
 
 
-## Plane for a bot (one type for now: the red touring plane).
+## Plane for a bot: the fighter (the only combat type for now).
 func pick_plane(_role: int, _skill: float) -> int:
-	return 0
+	return Planes.index_of("fighter")
 
 
 ## Spawn a pair (leader + wingman) that fight together.
