@@ -14,6 +14,9 @@ For each peak:
         simplification (pyfqmr) to at most MAX_TRIS: many triangles stay on
         ridges and rock, few on smooth meadows; per-corner normals keep every
         edge sharper than CREASE_DEG hard; a skirt hangs from the border,
+  * zones for colouring: <key>_near_zone.png (8 m, RGB: normal x, z averaged
+    over ~120 m, concavity), the near normal map from heights with the
+    finest ripple (< NORMAL_SIGMA_M) taken out; the mesh keeps every edge,
   * far: FAR_M square of GLO-30 reprojected to the same LV95 grid (25 m) for
     the mountains around, with the near data averaged in where they overlap.
 
@@ -40,7 +43,7 @@ from pyproj import Transformer
 from rasterio.merge import merge
 from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
-from scipy.ndimage import map_coordinates, zoom
+from scipy.ndimage import gaussian_filter, map_coordinates, zoom
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import prepare_dem as pd  # noqa: E402
@@ -61,6 +64,9 @@ SEARCH_M = 1500.0
 MAX_TRIS = 600_000
 CREASE_DEG = 30.0
 SKIRT_M = 150.0
+NORMAL_SIGMA_M = 3.0     # stage 2B: the finest ripple out of the normal map (mesh untouched)
+ZONE_CELL = 8.0          # zone map: slope averaged over ~120 m, concavity at ~50 m
+ZONE_SLOPE_SIGMA_M = 60.0
 STAC = "https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items"
 OUT = pd.OUT
 TO_WGS = Transformer.from_crs(2056, 4326, always_xy=True)
@@ -249,7 +255,7 @@ def process(key, title, lat, lon, cache):
     # 4 m working grid: 2 x 2 means; normals from the full 2 m grid
     m = NEAR_N
     rel4 = rel2[: 2 * m, : 2 * m].reshape(m, 2, m, 2).mean((1, 3))
-    n2 = normals(rel2, 2.0)
+    n2 = normals(gaussian_filter(rel2, NORMAL_SIGMA_M / 2.0), 2.0)
     n4 = n2[: 2 * m, : 2 * m].reshape(m, 2, m, 2, 3).mean((1, 3))
     n4 /= np.linalg.norm(n4, axis=-1, keepdims=True)
     # far grid takes the near heights where they overlap (for AO, camera)
@@ -298,6 +304,13 @@ def process(key, title, lat, lon, cache):
         fh.write(nrm.astype("<f4").tobytes())
         fh.write(f.astype("<u4").tobytes())
     unpack_rgb(n4, ao_near).save(os.path.join(OUT, key + "_near_nao.png"))
+    # zones (for colours): slope averaged over ~120 m, concavity (gullies > 0.5)
+    zm = int(NEAR_M / ZONE_CELL)
+    rel8 = rel4[: zm * 2, : zm * 2].reshape(zm, 2, zm, 2).mean((1, 3))
+    nz_ = normals(gaussian_filter(rel8, ZONE_SLOPE_SIGMA_M / ZONE_CELL), ZONE_CELL)
+    conc = gaussian_filter(rel8, 50.0 / ZONE_CELL) - gaussian_filter(rel8, 10.0 / ZONE_CELL)
+    zrgb = np.stack([nz_[..., 0] * 0.5 + 0.5, nz_[..., 2] * 0.5 + 0.5, np.clip(0.5 + conc / 40.0, 0, 1)], -1)
+    Image.fromarray(np.round(zrgb * 255).astype(np.uint8), "RGB").save(os.path.join(OUT, key + "_near_zone.png"))
     unpack_rgb(nf, ao_far).save(os.path.join(OUT, key + "_far_nao.png"))
     qf = np.clip(np.round(relf / top * 65535.0), 0, 65535).astype("<u2")
     qf.tofile(os.path.join(OUT, key + "_far.r16"))
@@ -308,7 +321,7 @@ def process(key, title, lat, lon, cache):
         "summit_lv95": [round(se, 1), round(sn, 1)], "summit_m": round(ph, 1), "base_m": round(base, 1),
         "exaggeration": EXAGGERATION, "height_m": top,
         "near_size_m": NEAR_M, "near_cell_m": CELL, "near_grid": m,
-        "near_vertices": len(v), "near_triangles": len(f), "crease_deg": CREASE_DEG, "skirt_m": SKIRT_M,
+        "near_vertices": len(v), "near_triangles": len(f), "crease_deg": CREASE_DEG, "normal_sigma_m": NORMAL_SIGMA_M, "zone_cell_m": ZONE_CELL, "skirt_m": SKIRT_M,
         "size_m": FAR_M, "grid": FAR_N, "far_cell_m": FAR_CELL,
         "format": "near.mesh: float32 xyz * V, float32 normal * V, uint32 index * 3T; x east, y up, z south; "
                   "far.r16: uint16 LE, row 0 = north, height = v/65535*height_m; *_nao.png: RGB normal x, z, AO",

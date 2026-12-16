@@ -10,11 +10,11 @@ var near_mi: MeshInstance3D
 
 
 func _ready() -> void:
-	_build_env()
-	sun.shadow_normal_bias = 2.0
-	sun.directional_shadow_max_distance = 40000.0
 	cam_dmin = 3000.0
 	cam_dmax = 8000.0
+	_build_env()  # (a stage script may change the camera range here)
+	sun.shadow_normal_bias = 2.0
+	sun.directional_shadow_max_distance = 40000.0
 	load_mountain(mountain)
 	frame_view(bearing_deg)
 

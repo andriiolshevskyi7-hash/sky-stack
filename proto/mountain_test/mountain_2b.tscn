@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://proto/mountain_test/mountain_2b.gd" id="1"]
+
+[node name="Mountain2B" type="Node3D"]
+script = ExtResource("1")
+mountain = "bietschhorn"
+bearing_deg = 225.0

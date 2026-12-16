@@ -22,6 +22,7 @@ var summit := Vector3.ZERO
 var sun_elevation := 14.0
 var cam_dmin := 5500.0  # camera distance from the summit, metres
 var cam_dmax := 9500.0
+var cam_lift := 150.0  # camera height above the ground under it
 var sun_side := 90.0  # degrees between the view and the sun (90 = from the right)
 
 var terrain: MeshInstance3D
@@ -148,7 +149,7 @@ func frame_view(bearing: float) -> void:
 		var d := cam_dmin
 		while d <= cam_dmax:
 			var g := height_at(out.x * d, out.z * d)
-			var e := Vector3(out.x * d, g + 150.0, out.z * d)
+			var e := Vector3(out.x * d, g + cam_lift, out.z * d)
 			var s_ang := atan2(summit.y - e.y, d)
 			# the mountain shows above whatever stands in the near half
 			var fg := maxf(_ridge_angle(e, -out, 150.0, d * 0.6), 0.0)

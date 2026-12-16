@@ -17,6 +17,8 @@
  "near_vertices": 705578,
  "near_triangles": 599992,
  "crease_deg": 30.0,
+ "normal_sigma_m": 3.0,
+ "zone_cell_m": 8.0,
  "skirt_m": 150.0,
  "size_m": 40000.0,
  "grid": 1600,
