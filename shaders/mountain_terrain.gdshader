@@ -42,6 +42,12 @@ uniform sampler2D tex_snow_rocks : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_cliff : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_slope : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tex_forest_top : filter_linear_mipmap, repeat_enable;
+// the painted ground set (assets/terrain/tex/painted): the meadows in sun
+// and shade, the wheat, the grassy slopes
+uniform sampler2D tex_meadow_sun : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_meadow_shade : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_wheat : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_grass_slope : filter_linear_mipmap, repeat_enable;
 
 #include "res://shaders/style_palette.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
@@ -168,8 +174,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	// the textures: from above on the ground, on the face on the walls
 	vec2 tg = w.xz / TEX_TILE;
 	vec2 hd = normalize(nb.xz + 1e-4);
-	vec3 c_snow = texture(tex_snow, tg).rgb;
-	vec3 c_rocks = texture(tex_snow_rocks, tg).rgb;
+	// (the painted snow: a ~40 m patch, laid at about 110 m)
+	vec2 tsn = w.xz / 110.0;
+	vec3 c_snow = texture(tex_snow, tsn).rgb;
+	vec3 c_rocks = texture(tex_snow_rocks, tsn).rgb;
 	// the scree band: its stripes turned to run across the fall line (in
 	// eight steps, so they stay whole over a slope)
 	float ang = round(atan(hd.y, hd.x) / (PI * 0.25)) * (PI * 0.25);
@@ -439,6 +447,13 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		vec3 grass_shade = mix(vec3(0.11,0.34,0.31), vec3(0.18,0.40,0.28), smoothstep(0.3,0.8,broad));
 		vec3 turf = mix(grass_shade, grass_lit, sun);
 		turf += vec3(0.06,0.05,0.0) * (step(0.68, wash + 0.23*flecks) - 0.3) * sun;
+		// the painted grass: each meadow read twice, at another scale and
+		// turn, so its tile does not show; the broad drifts kept over it
+		vec2 gq = w.xz / 70.0;
+		vec3 g_sun = mix(texture(tex_meadow_sun, gq).rgb, texture(tex_meadow_sun, rot2(gq, 1.1) * 0.43 + 0.37).rgb, 0.45);
+		vec3 g_shade = mix(texture(tex_meadow_shade, gq * 0.9 + 0.5).rgb, texture(tex_meadow_shade, rot2(gq, -0.8) * 0.47).rgb, 0.45);
+		vec3 g_paint = mix(g_shade, g_sun, sun) * mix(0.9, 1.08, smoothstep(0.3, 0.8, broad));
+		turf = mix(turf, g_paint, 0.8);
 		if (dist < 520.0) {
 			// brush-stroke blades and specks of wildflowers close by
 			float blade = vnoise(w.xz * vec2(1.8, 3.5)) + 0.24*flecks;
@@ -451,7 +466,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		}
 		// upper pastures: cooler and shorter grass towards the rock
 		float ridge = smoothstep(700.0,1500.0,h);
-		turf = mix(turf, mix(vec3(0.17,0.40,0.36), vec3(0.47,0.62,0.33), sun), ridge*0.55);
+		vec3 g_slope = mix(texture(tex_grass_slope, w.xz / 90.0).rgb, texture(tex_grass_slope, rot2(w.xz / 90.0, 0.9) * 0.45).rgb, 0.4);
+		turf = mix(turf, g_slope * mix(vec3(0.52, 0.72, 0.9), vec3(1.0), sun), ridge*0.55);
 		// lilac-grey shale with a warm lit face
 		// rock: violet-blue in shade, warm pale grey in the sun, its
 		// painted grain carried from the cliff texture
@@ -596,6 +612,12 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			else if (crop < 0.5) field = vec3(0.55,0.72,0.30);   // young wheat
 			else if (crop < 0.66) field = vec3(0.27,0.53,0.25);  // pasture
 			else if (crop < 0.74) field = vec3(0.70,0.58,0.42);  // ploughed
+			// the painted wheat's strokes in every crop (its rows along the
+			// field's own), and the ripe ones the painted wheat itself
+			vec2 wq = rot2(farm, crop * 6.0) / 55.0;
+			vec3 wt = texture(tex_wheat, wq).rgb;
+			field *= mix(1.0, dot(wt, vec3(0.3, 0.59, 0.11)) / 0.72, 0.55);
+			if (crop < 0.2) field = mix(field, wt, 0.6);
 			// each field's own light: no two quite alike
 			field *= 0.9 + 0.2 * hash12(cell + 9.0);
 			// rows in the crop while they are a few pixels apart

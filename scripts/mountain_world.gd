@@ -38,13 +38,18 @@ const GROVES_N := DETAIL_N / 2
 ## the coarse map, smoothed: no ripple from high up)
 const DETAIL_NEAR := 3500.0
 const DETAIL_FAR := 6000.0
-## The ground textures (128 px): shader parameter -> file.
+## The ground textures (the painted set, 1024 px, and the scree band, 128 px):
+## shader parameter -> file.
 const TEXTURES := {
-	"tex_snow": "res://assets/terrain/tex/tex_snow.png",
-	"tex_snow_rocks": "res://assets/terrain/tex/tex_snow_rocks.png",
-	"tex_cliff": "res://assets/terrain/tex/tex_cliff.png",
+	"tex_snow": "res://assets/terrain/tex/painted/snow.jpg",
+	"tex_snow_rocks": "res://assets/terrain/tex/painted/snow_rocks.jpg",
+	"tex_cliff": "res://assets/terrain/tex/painted/cliff.jpg",
 	"tex_slope": "res://assets/terrain/tex/tex_slope.png",
-	"tex_forest_top": "res://assets/terrain/tex/tex_forest_top.png",
+	"tex_forest_top": "res://assets/terrain/tex/painted/forest_top.jpg",
+	"tex_meadow_sun": "res://assets/terrain/tex/painted/meadow_sun.jpg",
+	"tex_meadow_shade": "res://assets/terrain/tex/painted/meadow_shade.jpg",
+	"tex_wheat": "res://assets/terrain/tex/painted/wheat.jpg",
+	"tex_grass_slope": "res://assets/terrain/tex/painted/grass_slope.jpg",
 }
 ## Rings: RING_N cells a side each, the finest RING_S0 apart (the detail's
 ## texel), each level twice as coarse and twice as wide (1 .. 64 km).
