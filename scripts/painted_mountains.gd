@@ -30,6 +30,7 @@ const SPECS := [
 	{"id": "m01", "site": Vector2(-5000.0, -6500.0), "yaw": 0.42},
 	{"id": "m02", "site": Vector2(-6500.0, -15000.0), "yaw": 0.37},
 	{"id": "m01s", "mesh": "m01", "scale": SCALE * 0.5, "site": Vector2(-9850.0, -3700.0), "yaw": 0.60},
+	{"id": "m03", "scale": 755.0, "site": Vector2(7000.0, -7500.0), "yaw": 0.02}, # (from tools/mountain_kit; 2.78 units -> ~2100 m)
 ]
 
 
