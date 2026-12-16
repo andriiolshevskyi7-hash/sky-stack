@@ -74,7 +74,6 @@ func _init() -> void:
 				v.size(), uv.size(), uv2.size(), col.size(), _v4(mean), _v4(lo), _v4(hi)])
 			assert(uv.size() == v.size() and uv2.size() == v.size() and col.size() == v.size())
 		print("LOD%d triangles %d" % [k, tris])
-	M01.grass_texture().get_image().save_png(DIR + "grass_tile.png")
 	var hg := _height_grid(all_v, all_i)
 	_field(hg)
 	_pads()

@@ -250,6 +250,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(rocks)
 	if valdmark and Mountain01.ENABLED and mountain01 == null:
 		var m01 := Mountain01.new()
+		m01.process_mode = Node.PROCESS_MODE_ALWAYS # (the free camera pauses the game)
 		if m01.load_field():
 			m01.name = "Mountain01"
 			add_child(m01)

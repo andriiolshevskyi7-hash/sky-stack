@@ -5,10 +5,10 @@ extends Node3D
 ## - three LODs (LOD0 = the pack's geometry; LOD1/LOD2 = Godot's
 ##   meshoptimizer chain, borders locked: tools/mountain_test/build_mountain_01.gd),
 ##   both UVs and all four vertex colour channels kept;
-## - the pack's material (mountain_v3.gdshader: the picture chosen by the
-##   camera's direction in the model's own frame, rock detail, the ground's
-##   grass at the foot) plus the game's aerial haze and valley mist
-##   (shaders/mountain_01.gdshader);
+## - the pack's picture choice (mountain_v3.gdshader: by the camera's
+##   direction in the model's own frame) with the painted rock, snow and
+##   grass textures (mat_*.jpg) over the stretched faces and the foot, plus
+##   the game's aerial haze and valley mist (shaders/mountain_01.gdshader);
 ## - the ground round it: the map's height, detail and groves patched by the
 ##   offline bake (levelled under the mountain, its skirt sunk into the
 ##   ground, an uneven ring of foothills 100-350 m, the forest on them
@@ -29,7 +29,7 @@ const PARTS := {
 }
 ## the grass's tint (shaders/mountain_01.gdshader), matched to the ground
 ## round the foot
-const GRASS_TINT := Color(0.74, 0.81, 1.0)
+const GRASS_TINT := Color(0.67, 0.84, 0.65)
 
 ## the collision grid (model-local metres, aligned with the model): the top
 ## of the surface above the model's base (-1000 = no mountain); `dists`
@@ -133,8 +133,9 @@ func build(mw: Node3D) -> void:
 	var tex := {}
 	for t in ["tex_front", "tex_back", "tex_left", "tex_right"]:
 		tex[t] = MountainWorld.ground_texture(DIR + t + ".jpg")
-	var detail := MountainWorld.ground_texture(DIR + "rock_detail.png")
-	var grass := MountainWorld.ground_texture(DIR + "grass_tile.png")
+	var mat := {}
+	for t in ["mat_rock", "mat_snow", "mat_grass"]:
+		mat[t] = MountainWorld.ground_texture(DIR + t + ".jpg")
 	var meshes: Array[ArrayMesh] = []
 	for k in 3:
 		meshes.append(load(DIR + "mountain_01_lod%d.res" % k))
@@ -145,8 +146,11 @@ func build(mw: Node3D) -> void:
 		m.shader = shader
 		m.set_shader_parameter("tex_main", tex[PARTS[part][0]])
 		m.set_shader_parameter("tex_side", tex[PARTS[part][1]])
-		m.set_shader_parameter("tex_detail", detail)
-		m.set_shader_parameter("tex_grass", grass)
+		m.set_shader_parameter("tex_rock", mat["mat_rock"])
+		m.set_shader_parameter("tex_snow", mat["mat_snow"])
+		m.set_shader_parameter("tex_grass", mat["mat_grass"])
+		m.set_shader_parameter("rock_mean", _mean(mat["mat_rock"]))
+		m.set_shader_parameter("snow_mean", _mean(mat["mat_snow"]))
 		m.set_shader_parameter("grass_tint", Vector3(GRASS_TINT.r, GRASS_TINT.g, GRASS_TINT.b))
 		mw.set_detail_params(m)
 		mats.append(m)
@@ -169,32 +173,23 @@ func build(mw: Node3D) -> void:
 		lods.append(mi)
 
 
-## The ground's grass as a tile (tex_grass; baked by the tool into
-## grass_tile.png): the terrain shader's meadow
-## (shaders/mountain_terrain.gdshader: emerald to lime in broad drifts,
-## a wash of lighter and darker patches, short brush strokes), periodic.
-static func grass_texture() -> ImageTexture:
-	const N := 256
-	var img := Image.create(N, N, false, Image.FORMAT_RGB8)
-	var lit_a := Color(0.34, 0.60, 0.21)
-	var lit_b := Color(0.58, 0.71, 0.27)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var ph := []
-	for i in 12:
-		ph.append(rng.randf() * TAU)
-	for y in N:
-		for x in N:
-			var u := TAU * x / N
-			var v := TAU * y / N
-			var broad := 0.5 + 0.25 * sin(u + ph[0]) * cos(v + ph[1]) + 0.25 * sin(2.0 * u + v + ph[2])
-			var wash := 0.5 + 0.2 * sin(5.0 * u + ph[3]) * sin(4.0 * v + ph[4]) + 0.15 * sin(9.0 * u - 7.0 * v + ph[5])
-			var blade := sin(37.0 * u + 3.0 * sin(5.0 * v + ph[6]) + ph[7]) * sin(23.0 * v + 2.0 * sin(7.0 * u) + ph[8])
-			var c := lit_a.lerp(lit_b, smoothstep(0.3, 0.8, broad))
-			c = c * (0.9 + 0.2 * wash) + Color(0.06, 0.05, 0.0) * (0.6 * blade)
-			img.set_pixel(x, y, c.clamp())
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+## A texture's mean colour (its 1 x 1 reduction).
+static func _mean(t: Texture2D) -> Vector3:
+	var img := t.get_image()
+	img.clear_mipmaps()
+	img.resize(1, 1, Image.INTERPOLATE_BILINEAR)
+	var c := img.get_pixel(0, 0)
+	return Vector3(c.r, c.g, c.b)
+
+
+## The camera in the model's frame for the picture choice, once a frame.
+func _process(_delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or lods.is_empty():
+		return
+	var p := lods[0].global_transform.affine_inverse() * cam.global_position
+	for m in mats:
+		m.set_shader_parameter("cam_model", p)
 
 
 func triangles() -> Array:
