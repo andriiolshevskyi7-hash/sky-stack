@@ -452,7 +452,18 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		vec2 gq = w.xz / 380.0;
 		vec3 g_sun = mix(texture(tex_meadow_sun, gq).rgb, texture(tex_meadow_sun, rot2(gq, 1.1) * 0.43 + 0.37).rgb, 0.45);
 		vec3 g_shade = mix(texture(tex_meadow_shade, gq * 0.9 + 0.5).rgb, texture(tex_meadow_shade, rot2(gq, -0.8) * 0.47).rgb, 0.45);
-		vec3 g_paint = mix(g_shade, g_sun, sun) * mix(0.9, 1.08, smoothstep(0.3, 0.8, broad));
+		// graded to the reference's palette: the textures give the strokes
+		// (their light against their own mean), the palette the colour -
+		// juicy yellow-green where the sun falls (yellower in broad
+		// drifts), deep blue-green in the shade, a clear soft edge between
+		float l_sun = dot(g_sun, vec3(0.3, 0.59, 0.11)) / 0.633;
+		float l_shade = dot(g_shade, vec3(0.3, 0.59, 0.11)) / 0.41;
+		vec3 pal_sun = mix(vec3(0.50, 0.75, 0.24), vec3(0.74, 0.82, 0.32), smoothstep(0.35, 0.8, broad));
+		vec3 pal_shade = mix(vec3(0.09, 0.33, 0.33), vec3(0.15, 0.40, 0.30), smoothstep(0.3, 0.8, broad));
+		g_sun = mix(pal_sun * l_sun, g_sun, 0.25);
+		g_shade = mix(pal_shade * l_shade, g_shade * vec3(0.8, 0.95, 1.1), 0.25);
+		float g_lit = smoothstep(0.3, 0.5, lightk);
+		vec3 g_paint = mix(g_shade, g_sun, g_lit);
 		// (the painted grass is the ground now: the old procedural strokes,
 		// blades and specks of flowers taken off)
 		turf = mix(turf, g_paint, 0.95);
