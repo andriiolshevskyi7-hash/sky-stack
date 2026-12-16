@@ -459,10 +459,13 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float l_sun = dot(g_sun, vec3(0.3, 0.59, 0.11)) / 0.633;
 		float l_shade = dot(g_shade, vec3(0.3, 0.59, 0.11)) / 0.41;
 		vec3 pal_sun = mix(vec3(0.45, 0.65, 0.27), vec3(0.68, 0.74, 0.36), smoothstep(0.35, 0.8, broad));
-		vec3 pal_shade = mix(vec3(0.09, 0.33, 0.33), vec3(0.15, 0.40, 0.30), smoothstep(0.3, 0.8, broad));
+		vec3 pal_shade = mix(vec3(0.13, 0.36, 0.36), vec3(0.19, 0.43, 0.33), smoothstep(0.3, 0.8, broad));
 		g_sun = mix(pal_sun * l_sun, g_sun, 0.25);
 		g_shade = mix(pal_shade * l_shade, g_shade * vec3(0.8, 0.95, 1.1), 0.25);
-		float g_lit = smoothstep(0.3, 0.5, lightk);
+		// (the meadow's light by the broad normal alone: by the local one
+		// every 8 m hollow of the detail turned to a dark blue-green stain)
+		float lk_b = clamp((dot(nb, sd) + 0.15 * (wash - 0.7)) * 0.8 + 0.25, 0.0, 1.0) * (0.55 + 0.45 * sh);
+		float g_lit = smoothstep(0.26, 0.5, lk_b);
 		vec3 g_paint = mix(g_shade, g_sun, g_lit);
 		// (the painted grass is the ground now: the old procedural strokes,
 		// blades and specks of flowers taken off)
@@ -541,7 +544,10 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// (low down the bare ground is earth and gravel, not mountain rock)
 		vec3 earth = mix(vec3(0.30,0.36,0.24), vec3(0.62,0.56,0.38), rock_lit);
 		shale = mix(earth, shale, smoothstep(380.0, 900.0, h));
-		float bare = smoothstep(0.17,0.25,1.0-nb.y + 0.15*ridge + 0.35*smoothstep(1500.0,2300.0,h) + (broad-0.5)*0.1);
+		// (low down only a real bank is bare: the meadow's steeper humps
+		// stay grass - as earth they were dark stains over the farmland)
+		float lowland = 1.0 - smoothstep(450.0, 1000.0, h);
+		float bare = smoothstep(0.17 + 0.2 * lowland, 0.25 + 0.25 * lowland, 1.0-nb.y + 0.15*ridge + 0.35*smoothstep(1500.0,2300.0,h) + (broad-0.5)*0.1);
 		vec3 land = mix(turf,shale,bare);
 		// Fingers of snow follow the gullies down from the sunlit crest.
 		float drift_bias = 160.0 * (broad-.5) + 95.0 * (face-.33);
@@ -657,8 +663,8 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// drifting shadows of fair-weather clouds, cool and soft-edged
 		vec2 cs_p = (w.xz + cloud_offset * 1.6) / 2900.0;
 		float cs_n = vnoise(cs_p) * 0.65 + vnoise(cs_p * 2.7 + 4.0) * 0.35;
-		float cs = smoothstep(0.6, 0.76, cs_n) * clear_day();
-		land *= mix(vec3(1.0), vec3(0.70,0.77,0.93), cs);
+		float cs = smoothstep(0.56, 0.8, cs_n) * clear_day();
+		land *= mix(vec3(1.0), vec3(0.74,0.82,0.95), cs);
 		col = summer_lit(land);
 	}
 	// the fir groves: the trees themselves are FirForest's (3D, all of
