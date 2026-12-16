@@ -179,7 +179,9 @@ func build(mw: Node3D) -> void:
 	for p in peaks:
 		var m := ShaderMaterial.new()
 		m.shader = shader
-		m.set_shader_parameter("atlas", MountainWorld.ground_texture(DIR + p.id + "_atlas.jpg"))
+		# (as imported: VRAM-compressed with mipmaps, ASTC 4x4 on the phone;
+		# never decompressed, 4096 raw would take ~90 MB a mountain)
+		m.set_shader_parameter("atlas", load(DIR + p.id + "_atlas.jpg"))
 		m.set_shader_parameter("tex_grass", grass)
 		m.set_shader_parameter("grass_tint", Vector3(GRASS_TINT.r, GRASS_TINT.g, GRASS_TINT.b))
 		mw.set_detail_params(m)

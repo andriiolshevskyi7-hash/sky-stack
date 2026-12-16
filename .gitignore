@@ -15,3 +15,4 @@ locale/*.translation
 .env
 __pycache__/
 assets/mountain_test/.cache/
+!assets/painted_mountains/*.import
