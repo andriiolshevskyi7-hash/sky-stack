@@ -453,17 +453,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		vec3 g_sun = mix(texture(tex_meadow_sun, gq).rgb, texture(tex_meadow_sun, rot2(gq, 1.1) * 0.43 + 0.37).rgb, 0.45);
 		vec3 g_shade = mix(texture(tex_meadow_shade, gq * 0.9 + 0.5).rgb, texture(tex_meadow_shade, rot2(gq, -0.8) * 0.47).rgb, 0.45);
 		vec3 g_paint = mix(g_shade, g_sun, sun) * mix(0.9, 1.08, smoothstep(0.3, 0.8, broad));
-		turf = mix(turf, g_paint, 0.8);
-		if (dist < 520.0) {
-			// brush-stroke blades and specks of wildflowers close by
-			float blade = vnoise(w.xz * vec2(1.8, 3.5)) + 0.24*flecks;
-			float nearf = 1.0-smoothstep(90.0,520.0,dist);
-			turf += vec3(0.10,0.09,0.02) * (step(0.56,blade)-0.5) * nearf;
-			vec2 fcell = floor(w.xz / 1.6);
-			float bloom = step(0.93, hash12(fcell)) * step(0.45, vnoise(w.xz / 60.0)) * sun;
-			vec3 petal = hash12(fcell + 3.1) > 0.5 ? vec3(1.0,0.86,0.22) : vec3(0.98,0.97,0.92);
-			turf = mix(turf, petal, bloom * nearf * 0.9);
-		}
+		// (the painted grass is the ground now: the old procedural strokes,
+		// blades and specks of flowers taken off)
+		turf = mix(turf, g_paint, 0.95);
 		// upper pastures: cooler and shorter grass towards the rock
 		float ridge = smoothstep(700.0,1500.0,h);
 		vec3 g_slope = mix(texture(tex_grass_slope, w.xz / 90.0).rgb, texture(tex_grass_slope, rot2(w.xz / 90.0, 0.9) * 0.45).rgb, 0.4);
@@ -625,71 +617,19 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 			float rows = sin(dot(farm, rowd) * 0.9) * (1.0 - smoothstep(0.6, 2.0, pxg));
 			field *= 1.0 + 0.05 * rows;
 			field *= mix(0.86, 1.04, cel) * (0.96 + 0.08*(wash-0.65));
-			field = mix(field,vec3(.84,.74,.54),path*.79);
-			field = mix(field, vec3(0.07,0.26,0.16), hedge*0.85);
+			field = mix(field,vec3(.84,.74,.54),path*.35);
+			field = mix(field, field * vec3(0.7, 0.8, 0.75), hedge*0.5);
+			// (the green crops and the pasture: the painted grass, tinted)
+			if (crop >= 0.3 && crop < 0.66) field = mix(field, g_paint * (field / vec3(0.45, 0.65, 0.27)), 0.7);
 			// from high up the patchwork settles into its average greens
 			float settle = smoothstep(6.0, 22.0, pxg);
 			field = mix(field, mix(field, vec3(0.42,0.62,0.25), 0.55), settle);
-			land = mix(land,field,plain*0.92);
+			// (farmland only in broad patches of the plain, not all of it)
+			float farmland = smoothstep(0.5, 0.68, vnoise(w.xz / 3400.0 + 3.0));
+			land = mix(land,field,plain*0.92*farmland);
 		}
-		// Brushwork, as in a painted background: the turf and the fields
-		// laid in with soft dabs - warm, lighter strokes where the sun
-		// falls, cool blue-green ones in the shade - at two sizes, each
-		// fading before it nears a pixel, plus a broad wash across fields.
-		{
-			// Warp the stroke field locally. Rotating by a varying angle
-			// around the map origin shrank brush marks at the far borders.
-			vec2 sp = rot2(w.xz, .78) + vec2(91.*broad,42.*wash);
-			float wash2 = vnoise(w.xz / 150.0) * 0.6 + vnoise(w.xz / 47.0) * 0.4;
-			land *= 1.0 + (0.2 * wash2 - 0.1) * (1.0 - snow);
-			float big = vnoise(sp / vec2(46.0, 13.0)) * 0.75 + vnoise(sp / vec2(11.0, 4.0)) * 0.25;
-			float small = vnoise(sp / vec2(9.0, 2.6)) * 0.7 + vnoise(w.xz / 2.2) * 0.3;
-			// (on grass and fields only: on steep rock the ground-plane
-			// strokes stretched into streaks down the wall)
-			float turf_k = (1.0 - snow) * (1.0 - bare) * smoothstep(0.8, 0.92, nb.y);
-			float k_big = (1.0 - smoothstep(5.0, 16.0, pxg)) * turf_k;
-			float k_small = (1.0 - smoothstep(0.8, 3.2, pxg)) * turf_k;
-			// (wide, soft ramps: a hard threshold on the noise drew its
-			// contour lines as rings across the fields)
-			float dab = max(smoothstep(0.45, 0.85, big) * k_big, smoothstep(0.45, 0.85, small) * k_small * 0.7);
-			float hollow_dab = max((1.0-smoothstep(0.2, 0.55, big)) * k_big, (1.0-smoothstep(0.2, 0.55, small)) * k_small * 0.7) * 0.5;
-			vec3 warm_dab = land * vec3(1.14, 1.12, 0.9) + vec3(0.03, 0.03, 0.0);
-			vec3 cool_dab = land * vec3(0.84, 0.95, 1.1);
-			land = mix(land, mix(cool_dab, warm_dab, cel), dab * 0.55);
-			land = mix(land, land * vec3(0.86, 0.93, 1.02), hollow_dab * (1.0 - cel * 0.5));
-		}
-		// Wildflower meadows: drifts of white daisies and buttercups on the
-		// gentle pasture, a stipple close up that settles into a soft
-		// cream-and-gold tint farther off.
-		{
-			float meadow = smoothstep(0.62, 0.74, vnoise(w.xz / 140.0 + 21.0) * 0.7 + vnoise(w.xz / 37.0) * 0.3);
-			meadow *= (1.0 - bare) * (1.0 - snow) * smoothstep(0.9, 0.97, nb.y) * (1.0 - smoothstep(900.0, 1400.0, h)) * (1.0 - 0.85 * plain);
-			if (meadow > 0.0) {
-				float kind = step(0.5, vnoise(w.xz / 260.0 + 7.0));
-				vec3 petal = mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.85, 0.2), kind);
-				float cellsz = 1.3;
-				vec2 fcell = floor(w.xz / cellsz);
-				float dots = step(0.55, hash12(fcell + 17.0));
-				vec2 fo = fract(w.xz / cellsz) - 0.5;
-				dots *= 1.0 - smoothstep(0.18, 0.32, length(fo));
-				float near_k = 1.0 - smoothstep(1.0, 2.5, pxg);
-				vec3 tinted = mix(land, petal, 0.28 * (0.6 + 0.4 * cel));
-				land = mix(land, mix(tinted, mix(land, petal, dots), near_k), meadow);
-			}
-		}
-		// The wind across the grass: bright rolling waves where the blades
-		// bend and show their pale undersides, travelling downwind.
-		{
-			vec2 wd = normalize(vec2(0.8, 0.6));
-			float along = dot(w.xz, wd);
-			float gust = vnoise(w.xz / 260.0 + vec2(TIME * 0.05, 0.0));
-			float wave = sin(along / 38.0 - TIME * 1.7 + gust * 7.0) * 0.5 + 0.5;
-			wave *= smoothstep(0.35, 0.75, vnoise(w.xz / 180.0 - wd * TIME * 0.18));
-			float grassy = (1.0 - bare) * (1.0 - snow) * smoothstep(0.85, 0.95, nb.y) * (1.0 - smoothstep(1100.0, 1600.0, h));
-			grassy *= 1.0 - smoothstep(1200.0, 4000.0, dist);
-			vec3 sheen = land * vec3(1.16, 1.15, 0.95) + vec3(0.04, 0.045, 0.02);
-			land = mix(land, sheen, smoothstep(0.55, 0.95, wave) * grassy * 0.75 * (0.5 + 0.5 * cel));
-		}
+		// (the old procedural brushwork, wildflower stipple and wind sheen
+		// are gone: the painted textures carry the strokes)
 		// A thin light rim along the ridgelines where they turn away
 		// against the sky, as a background painter edges a crest
 		{
@@ -706,7 +646,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// drifting shadows of fair-weather clouds, cool and soft-edged
 		vec2 cs_p = (w.xz + cloud_offset * 1.6) / 2900.0;
 		float cs_n = vnoise(cs_p) * 0.65 + vnoise(cs_p * 2.7 + 4.0) * 0.35;
-		float cs = smoothstep(0.64, 0.7, cs_n) * clear_day();
+		float cs = smoothstep(0.6, 0.76, cs_n) * clear_day();
 		land *= mix(vec3(1.0), vec3(0.70,0.77,0.93), cs);
 		col = summer_lit(land);
 	}
