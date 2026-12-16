@@ -19,6 +19,8 @@ var size_m := 20000.0
 var height_m := 1.0
 var heights := PackedFloat32Array()  # 0..1, row 0 = north
 var summit := Vector3.ZERO
+var sun_elevation := 14.0
+var sun_side := 90.0  # degrees between the view and the sun (90 = from the right)
 
 var terrain: MeshInstance3D
 var cam: Camera3D
@@ -165,7 +167,10 @@ func frame_view(bearing: float) -> void:
 	cam.position = eye
 	var target := eye + Vector3(look.x, tan(pitch), look.z) * 1000.0
 	cam.look_at(target, Vector3.UP)
-	# sun: 90 degrees to the right of the view, 14 degrees up
+	# sun: sun_side degrees to the right of the view, sun_elevation degrees up
 	var right := look.cross(Vector3.UP).normalized()
-	var to_sun := (right * cos(deg_to_rad(14.0)) + Vector3.UP * sin(deg_to_rad(14.0))).normalized()
+	var el := deg_to_rad(sun_elevation)
+	var az := deg_to_rad(sun_side)
+	var flat_dir := (right * sin(az) - look * cos(az)).normalized()
+	var to_sun := (flat_dir * cos(el) + Vector3.UP * sin(el)).normalized()
 	sun.look_at_from_position(Vector3.ZERO, -to_sun, Vector3.UP)
