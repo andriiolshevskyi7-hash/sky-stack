@@ -25,12 +25,6 @@ const EARTH := Color(0.5, 0.48, 0.58, BridgeKit.PLAIN)
 const BOOTH_ROOF := Color(0.9, 0.9, 0.97, BridgeKit.PLAIN)
 const BOOTH_WOOD := Color(0.5, 0.36, 0.3, BridgeKit.PLAIN)
 
-## the stone viaduct (tools/sculta/stone_viaduct.sculta): whole, ruined;
-## its length and its deck's height over the water as modelled
-const VIADUCT_GLB := ["res://assets/models/stone_viaduct.glb", "res://assets/models/stone_viaduct_ruined.glb"]
-const VIADUCT_LEN := 580.0
-const VIADUCT_DECK := 59.0
-
 var mw: MountainWorld
 var daynight: DayNight
 var built := false
@@ -134,20 +128,13 @@ func _build_site(s: Dictionary) -> Dictionary:
 	var c: Vector2 = cr[0]
 	var d: Vector2 = cr[1]
 	var span: float = cr[2]
-	# (the deck level with the banks: higher over a crossing whose water
-	# lies deep in its gorge)
-	var deck := BridgeKit.deck_y(type) if type == "pont" else maxf(35.0, MountainWorld.SIVER_CREST - mw.water_level(c.x))
+	var deck := BridgeKit.deck_y(type) if type == "pont" else 35.0
 	# Keep the drawing's aspect ratio. Add whole spans to reach each bank.
 	var wide := deck / BridgeKit.deck_y(type)
 	var n := BridgeKit.units_for(type, (span + 16.0) / wide)
 	while type != "pont" and BridgeKit.length(type,n)*wide < span+100.0:
 		n += 1
 	var length := BridgeKit.length(type, n) * wide
-	# A crossing deep in its gorge takes the stone viaduct modelled in
-	# Sculta (tools/sculta) instead of the sheet's bridge.
-	var viaduct := type == "stone" and deck > VIADUCT_DECK - 4.0
-	if viaduct:
-		length = maxf(VIADUCT_LEN, span + 120.0)
 	var node := Node3D.new()
 	node.name = String(s["name"]).capitalize() + "Bridge"
 	var xa := Vector3(d.x, 0.0, d.y)
@@ -167,26 +154,7 @@ func _build_site(s: Dictionary) -> Dictionary:
 		var ru: Array = BridgeKit.TYPES[type]["ruin"]
 		rn = maxi(1, roundi(float(ru[1] - ru[0]) * BridgeKit.K / BridgeKit.unit_len(type)))
 	var ri := maxi(0, (n - rn) / 2)
-	if viaduct:
-		var vmat := ShaderMaterial.new()
-		vmat.shader = preload("res://shaders/stone_viaduct.gdshader")
-		vmat.set_shader_parameter("water_y", mw.water_level(c.x))
-		mw.set_detail_params(vmat)
-		for k in 2:
-			var mi := MeshInstance3D.new()
-			mi.mesh = _glb_mesh(VIADUCT_GLB[k])
-			# (the model's deck at its y = 0, its bed 66 m below; stretched
-			# along the bridge to reach both banks)
-			mi.position.y = deck
-			mi.scale = Vector3(length / VIADUCT_LEN, deck / VIADUCT_DECK, 1.0)
-			mi.material_override = vmat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = float(LOD_END[2])
-			(whole if k == 0 else ruined).add_child(mi)
-			if k == 0:
-				for l in 3:
-					tris[l] += mi.mesh.get_faces().size() / 3
-	for l in (0 if viaduct else 3):
+	for l in 3:
 		for k in 2:
 			var m := BridgeKit.mesh(type, n, -1 if k == 0 else ri, l)
 			var mi := MeshInstance3D.new()
@@ -368,17 +336,3 @@ func _process(_delta: float) -> void:
 	var on := 1.0 if daynight.night > 0.3 or (e < 0.2 and daynight.t > 0.5) else 0.0
 	for type: String in ["stone", "conc", "truss", "pont"]:
 		BridgeKit.material(type).set_shader_parameter("lights", on)
-
-
-## The first mesh in an imported .glb scene.
-static func _glb_mesh(path: String) -> Mesh:
-	var root := (load(path) as PackedScene).instantiate()
-	var found: Mesh = null
-	var stack: Array[Node] = [root]
-	while not stack.is_empty() and found == null:
-		var nd: Node = stack.pop_back()
-		if nd is MeshInstance3D:
-			found = (nd as MeshInstance3D).mesh
-		stack.append_array(nd.get_children())
-	root.free()
-	return found

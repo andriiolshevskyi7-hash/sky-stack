@@ -12,7 +12,6 @@ func shape_relief(coarse: Image, detail: PackedByteArray) -> Array[Image]:
 	_carve_siver()
 	_shape_harbour()
 	_shape_siver_banks()
-	_siver_boulders()
 	_harbour_ledge()
 	var result := Image.create_from_data(hn, hn, false, Image.FORMAT_RF, hmap.to_byte_array())
 	result.convert(Image.FORMAT_RH)
@@ -116,9 +115,7 @@ func _shape_siver_banks() -> void:
 	for k in SIVER_CROSSINGS.size():
 		var cx: float = SIVER_CROSSINGS[k]
 		var mid := roundi((cx + DETAIL_SIZE * 0.5) / DETAIL_T)
-		# (a deep crossing shapes its gorge as far as the water stays low)
-		var half := 430 if float(SIVER_DROPS[k]) > 30.0 else 200
-		for col in range(mid - half, mid + half):
+		for col in range(mid - 200, mid + 200):
 			var x := (col + 0.5) * DETAIL_T - DETAIL_SIZE * 0.5
 			var dx := x - cx
 			var level := water_level(x)
@@ -142,18 +139,11 @@ func _shape_siver_banks() -> void:
 func _siver_profile(col: int, x: float, edge: float, side: float, dx: float,
 		level: float, noise: FastNoiseLite) -> void:
 	var reach := absf(dx)
+	var weight := 1.0 - smoothstep(980.0, 1500.0, reach)
 	var rough := noise.get_noise_2d(x, edge)
 	var spur := noise.get_noise_2d(x * 3.8, edge * 0.5)
-	# A deep crossing: the river runs in a gorge between rock walls, with
-	# a narrow shelf of rock at the water and two or three ledges up the
-	# wall (STYLE_BIBLE 6; the reference: a mountain river under an arch).
-	var gorge := smoothstep(30.0, 42.0, WATER_Y - level)
-	var weight := maxf(1.0 - smoothstep(980.0, 1500.0, reach), gorge)
-	var cliff := maxf(maxf(1.0 - smoothstep(175.0, 345.0, reach),
-		smoothstep(-0.15, 0.32, rough + 0.18 * spur)), gorge)
-	var ledge_n := 3.0 if spur > 0.05 else 2.0
-	var shelf := 4.0 + 5.0 * (0.5 + 0.5 * rough)
-	var wall_w := 34.0 + 16.0 * rough + 8.0 * spur
+	var cliff := maxf(1.0 - smoothstep(175.0, 345.0, reach),
+		smoothstep(-0.15, 0.32, rough + 0.18 * spur))
 	var start := roundi((edge + DETAIL_SIZE * 0.5) / DETAIL_T - 0.5)
 	for j in range(1, 25):
 		var row := start + j * int(side)
@@ -163,70 +153,7 @@ func _siver_profile(col: int, x: float, edge: float, side: float, dx: float,
 		var influence := weight * (1.0 - smoothstep(112.0, 182.0, d))
 		var ramp := smoothstep(-8.0, 144.0 + rough * 40.0, d)
 		var wall := smoothstep(5.0 + spur * 7.0, 31.0 + spur * 13.0, d)
-		var crest := SIVER_CREST + cliff * (5.0 * rough + 6.0 * spur) * smoothstep(40.0, 145.0, reach)
+		var crest := 71.0 + cliff * (5.0 * rough + 6.0 * spur) * smoothstep(40.0, 145.0, reach)
 		var target := lerpf(level, crest, lerpf(ramp, wall, cliff))
-		if gorge > 0.0:
-			# steep risers between flat ledges, the lowest a rock shelf a
-			# couple of metres above the water
-			var t := clampf((d - shelf) / wall_w, 0.0, 1.0) * ledge_n
-			var step_k := (floorf(t) + smoothstep(0.2, 0.7, fposmod(t, 1.0))) / ledge_n
-			if t >= ledge_n:
-				step_k = 1.0
-			var drop_k := 0.05 if d > 0.0 else 0.0
-			var cut := lerpf(level, crest, maxf(drop_k, step_k))
-			target = lerpf(target, cut, gorge)
 		var i := row * DETAIL_N + col
 		det[i] = clampi(det[i] + roundi((target - old) * influence), 0, 255)
-
-
-# Boulders in the bed of a deep crossing's gorge: rounded blocks, a few
-# metres above the water or just under it, many along the banks and on the
-# rapids where the water falls, few in the deep middle. In the detail map,
-# so the water foams round them and they collide.
-func _siver_boulders() -> void:
-	var cells := FastNoiseLite.new()
-	cells.noise_type = FastNoiseLite.TYPE_CELLULAR
-	cells.seed = 4117
-	cells.frequency = 1.0 / 34.0
-	cells.cellular_jitter = 0.9
-	cells.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
-	var vals := cells.duplicate() as FastNoiseLite
-	vals.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
-	var origins := [640.0, 1280.0, 0.0]
-	for k in SIVER_CROSSINGS.size():
-		if float(SIVER_DROPS[k]) <= 30.0:
-			continue
-		var cx: float = SIVER_CROSSINGS[k]
-		var mid := Vector2i(roundi((cx + DETAIL_SIZE * 0.5) / DETAIL_T), roundi((float(origins[k]) + DETAIL_SIZE * 0.5) / DETAIL_T))
-		var new_h := {}
-		for col in range(mid.x - 430, mid.x + 430):
-			var x := (col + 0.5) * DETAIL_T - DETAIL_SIZE * 0.5
-			var level := water_level(x)
-			var deep := smoothstep(20.0, 36.0, WATER_Y - level)
-			if deep <= 0.0:
-				continue
-			# the rapids: where the water surface falls
-			var fall := absf(water_level(x + 40.0) - water_level(x - 40.0)) / 80.0
-			var rapid := smoothstep(0.004, 0.018, fall)
-			for row in range(mid.y - 200, mid.y + 200):
-				var z := (row + 0.5) * DETAIL_T - DETAIL_SIZE * 0.5
-				var old := _terrain_height(x, z)
-				var depth := level - old
-				if depth < 0.5:
-					continue
-				var v := vals.get_noise_2d(x, z)
-				# (along the banks and on the rapids most cells hold a boulder)
-				var need := lerpf(0.15, 0.82, smoothstep(2.0, 9.0, depth)) - 0.45 * rapid
-				if v < need:
-					continue
-				var dist := cells.get_noise_2d(x, z) + 1.0
-				var r := 0.42 + 0.22 * fposmod(v * 7.31, 1.0)
-				if dist >= r:
-					continue
-				var top := level + lerpf(-1.5, 4.5, fposmod(v * 13.7, 1.0)) * deep
-				var size := 9.0 + 9.0 * fposmod(v * 3.9, 1.0)
-				var dome := top - size * (1.0 - sqrt(maxf(0.0, 1.0 - (dist / r) * (dist / r))))
-				if dome > old:
-					new_h[row * DETAIL_N + col] = roundi(dome - old)
-		for i: int in new_h:
-			det[i] = clampi(det[i] + int(new_h[i]), 0, 255)
