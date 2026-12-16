@@ -1,0 +1,25 @@
+{
+ "title": "Eiger",
+ "source": "near: swissALTI3D 2 m (c) swisstopo; far: Copernicus GLO-30 (c) ESA / DLR / Airbus",
+ "summit_lat": 46.577643,
+ "summit_lon": 8.005492,
+ "summit_lv95": [
+  2643452.0,
+  1158642.0
+ ],
+ "summit_m": 3967.2,
+ "base_m": 548.0,
+ "exaggeration": 1.2,
+ "height_m": 4331.6148042512905,
+ "near_size_m": 10000.0,
+ "near_cell_m": 4.0,
+ "near_grid": 2500,
+ "near_vertices": 731398,
+ "near_triangles": 599984,
+ "crease_deg": 30.0,
+ "skirt_m": 150.0,
+ "size_m": 40000.0,
+ "grid": 1600,
+ "far_cell_m": 25.0,
+ "format": "near.mesh: float32 xyz * V, float32 normal * V, uint32 index * 3T; x east, y up, z south; far.r16: uint16 LE, row 0 = north, height = v/65535*height_m; *_nao.png: RGB normal x, z, AO"
+}

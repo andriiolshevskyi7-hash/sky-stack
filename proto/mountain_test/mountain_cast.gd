@@ -20,6 +20,8 @@ var height_m := 1.0
 var heights := PackedFloat32Array()  # 0..1, row 0 = north
 var summit := Vector3.ZERO
 var sun_elevation := 14.0
+var cam_dmin := 5500.0  # camera distance from the summit, metres
+var cam_dmax := 9500.0
 var sun_side := 90.0  # degrees between the view and the sun (90 = from the right)
 
 var terrain: MeshInstance3D
@@ -129,7 +131,7 @@ func _ridge_angle(eye: Vector3, dir: Vector3, d0: float, d1: float) -> float:
 
 
 ## Camera on compass bearing `bearing` (degrees, 0 = north of the summit),
-## a little above the valley, picked among 5.5-9.5 km so the nearer ridges
+## a little above the valley, picked among cam_dmin..cam_dmax so the nearer ridges
 ## hide as little of the mountain as possible; sun low on the camera's right.
 func frame_view(bearing: float) -> void:
 	bearing_deg = bearing
@@ -139,19 +141,19 @@ func frame_view(bearing: float) -> void:
 	var dist := 0.0
 	var a_s := 0.0
 	var a_b := 0.0
-	# a fan of +-20 degrees around the bearing, 5.5-9.5 km out
+	# a fan of +-20 degrees around the bearing, cam_dmin..cam_dmax out
 	for k in range(-4, 5):
 		var b := deg_to_rad(bearing + k * 5.0)
 		var out := Vector3(sin(b), 0, -cos(b))  # from summit towards the camera
-		var d := 5500.0
-		while d <= 9500.0:
+		var d := cam_dmin
+		while d <= cam_dmax:
 			var g := height_at(out.x * d, out.z * d)
 			var e := Vector3(out.x * d, g + 150.0, out.z * d)
 			var s_ang := atan2(summit.y - e.y, d)
 			# the mountain shows above whatever stands in the near half
 			var fg := maxf(_ridge_angle(e, -out, 150.0, d * 0.6), 0.0)
 			var span := rad_to_deg(s_ang - fg)
-			var score := span - 0.004 * e.y - 0.0004 * absf(d - 8000.0) - 0.05 * absf(k * 5.0)
+			var score := span - 0.004 * e.y - 0.0004 * absf(d - (cam_dmin + cam_dmax) * 0.5 - 500.0) - 0.05 * absf(k * 5.0)
 			if score > best:
 				best = score
 				eye = e
