@@ -254,7 +254,9 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 			m01.name = "Mountain01"
 			add_child(m01)
 			m01.build(self)
-			mountain01 = m01 # (its collision from here on: after its mist lay on the ground)
+			mountain01 = m01 # (its collision from here on)
+			var nf: Array = m01.meta.get("no_fields", [0, 0, 0, 0])
+			tmat.set_shader_parameter("no_fields", Vector4(nf[0], nf[1], nf[2], nf[3]))
 		else:
 			m01.free()
 	if mountain01 != null:
@@ -262,7 +264,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 	if rocks != null:
 		rocks.setup(self)
 		if mountain01 != null and valdmark:
-			rocks.clear.append(Vector3(Mountain01.SITE.x, Mountain01.SITE.y, 3400.0))
+			rocks.clear.append(Vector3(Mountain01.SITE.x, Mountain01.SITE.y, 4300.0))
 	if valdmark and capital == null:
 		capital = Capital.new()
 		capital.name = "ValdmarkCapital"

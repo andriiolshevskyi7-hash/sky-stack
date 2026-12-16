@@ -30,6 +30,10 @@ const THICK_FOG := 3500.0
 ## The style sliders: settings key, label, range, step shown.
 const STYLE := [["bright", "FC_ST_BRIGHT", -0.2, 0.2], ["sat", "FC_ST_SAT", 0.0, 1.6],
 	["contrast", "FC_ST_CONTRAST", -0.5, 0.5], ["warm", "FC_ST_WARM", -1.0, 1.0]]
+## the layers panel: each part of the scene on or off, the 3D resolution
+const LAYERS := [["mountain", "FC_L_MOUNTAIN"], ["trees", "FC_L_TREES"], ["water", "FC_L_WATER"],
+	["sky", "FC_L_SKY"], ["shadows", "FC_L_SHADOWS"], ["fog", "FC_L_FOG"]]
+const RES3D := [1.0, 0.75, 0.5]
 const LOOK_K := 0.0045 # radians per screen pixel (at 720 px tall)
 
 var game: Node
@@ -41,6 +45,10 @@ var speed_k := 0.45 # slider 0..1, log scale
 var ui_hidden := false
 var points_open := false
 var style_open := false
+var layers_open := false
+var layers := {"mountain": true, "trees": true, "water": true, "sky": true, "shadows": true, "fog": true}
+var res3d_i := 0
+var _cloud_sh0 := false # the map's own cloud shadows (put back on close)
 var time_i := 0
 var fog_i := 0
 var stick := Vector2.ZERO # -1..1, y + = back
@@ -74,6 +82,7 @@ func open(at: Vector3, p_yaw: float, p_pitch: float) -> void:
 	stick = Vector2.ZERO
 	_up = false
 	_down = false
+	_cloud_sh0 = game.daynight.cloud_shadows
 	_map_fog = game.cam.fog_far_override if game.cam.fog_far_override > 0.0 else 15000.0
 	_apply_time()
 
@@ -82,6 +91,12 @@ func close() -> void:
 	active = false
 	visible = false
 	_fingers.clear()
+	# (the layers back as they were: the switches are for looking only)
+	for k: String in layers:
+		layers[k] = true
+	res3d_i = 0
+	layers_open = false
+	_apply_layers()
 
 
 func speed() -> float:
@@ -150,7 +165,7 @@ func step(delta: float) -> void:
 	cam.focus = pos
 	cam.cam_yaw = yaw
 	var fog := _map_fog
-	if fog_i == 1:
+	if fog_i == 1 or not layers["fog"]:
 		fog = 0.0
 	elif fog_i == 2:
 		fog = THICK_FOG
@@ -201,6 +216,7 @@ func rects() -> Dictionary:
 	r["fog"] = Rect2(vs.x - 24.0 * s - bw * 2.0, y, bw * 2.0, bh)
 	r["time"] = Rect2(vs.x - 24.0 * s - bw * 4.0 - g, y, bw * 2.0, bh)
 	r["style"] = Rect2(vs.x - 24.0 * s - bw * 4.0 - g, y + bh + g, bw * 2.0, bh)
+	r["layers"] = Rect2(vs.x - 24.0 * s - bw * 2.0, y + bh + g, bw * 2.0, bh)
 	var ub := 104.0 * s
 	r["up"] = Rect2(vs.x - 24.0 * s - ub, vs.y - 2.0 * ub - 44.0 * s, ub, ub)
 	r["down"] = Rect2(vs.x - 24.0 * s - ub, vs.y - ub - 24.0 * s, ub, ub)
@@ -234,6 +250,47 @@ func _style_set(k: int, p: Vector2) -> void:
 	art[d[0]] = v
 	Save.settings["art"] = art
 	game.apply_art_style()
+
+
+## The layers panel: a switch a row (LAYERS), then the 3D resolution.
+func layer_rects() -> Array:
+	_scale()
+	var w := 300.0 * s
+	var h := 46.0 * s
+	var g := 8.0 * s
+	# (left of the up/down column)
+	var x := _vs().x - 24.0 * s - 104.0 * s - 16.0 * s - w
+	var y := 24.0 * s + 3.0 * (58.0 * s + 10.0 * s) + 10.0 * s
+	var out: Array = []
+	for k in LAYERS.size() + 1:
+		out.append(Rect2(x, y + k * (h + g), w, h))
+	return out
+
+
+## The layers as switched: the mountain, the firs, the water, the sky and
+## the clouds, the shadows (the relief's, the clouds', the plane's), the
+## haze (in step()), the 3D render's resolution.
+func _apply_layers() -> void:
+	var mw = game.mountains
+	if mw != null:
+		if mw.mountain01 != null:
+			mw.mountain01.visible = layers["mountain"]
+		if mw.forest != null:
+			mw.forest.visible = layers["trees"]
+		if mw.water != null:
+			mw.water.visible = layers["water"]
+		if mw.clouds != null:
+			mw.clouds.visible = layers["sky"]
+		if mw.tmat != null:
+			mw.tmat.set_shader_parameter("relief_shadows", layers["shadows"])
+	game.env.background_mode = Environment.BG_SKY if layers["sky"] else Environment.BG_COLOR
+	game.env.background_color = Color(0.55, 0.62, 0.7)
+	game.daynight.cloud_shadows = layers["shadows"] and _cloud_sh0
+	var jet_sh: bool = layers["shadows"] and bool(Save.settings.get("jet_shadow", true))
+	RenderingServer.global_shader_parameter_set("jet_shadow_size", float(Gfx.SHADOW_SIZE) if jet_sh else 0.0001)
+	if game.clouds is Node3D:
+		game.clouds.visible = layers["sky"]
+	game.pv.set_res_scale(RES3D[res3d_i] if res3d_i > 0 else 0.0)
 
 
 ## The point list: three columns in the middle of the screen.
@@ -328,6 +385,18 @@ func _touch(i: int, p: Vector2, pressed: bool) -> void:
 					game.apply_art_style()
 					Save.store()
 				return
+	if layers_open and not ui_hidden:
+		var lr := layer_rects()
+		for k in lr.size():
+			if (lr[k] as Rect2).has_point(p):
+				Sfx.play("ui")
+				if k < LAYERS.size():
+					var id: String = LAYERS[k][0]
+					layers[id] = not layers[id]
+				else:
+					res3d_i = (res3d_i + 1) % RES3D.size()
+				_apply_layers()
+				return
 	if points_open and not ui_hidden:
 		var pr := point_rects()
 		var pts := MapGrid.points()
@@ -404,9 +473,15 @@ func _button(b: String) -> void:
 		"points":
 			points_open = not points_open
 			style_open = false
+			layers_open = false
 		"style":
 			style_open = not style_open
 			points_open = false
+			layers_open = false
+		"layers":
+			layers_open = not layers_open
+			points_open = false
+			style_open = false
 		"time":
 			time_i = (time_i + 1) % TIMES.size()
 			_apply_time()
@@ -487,14 +562,14 @@ func _draw() -> void:
 	var labels := {
 		"exit": tr("FC_EXIT"), "photo": tr("FC_PHOTO"), "hide": tr("FC_HIDE"), "points": tr("FC_POINTS"),
 		"time": tr("FC_TIME") + ": " + tr(TIMES[time_i][0]), "fog": tr("FC_FOG") + ": " + tr(FOGS[fog_i]),
-		"style": tr("FC_STYLE"),
+		"style": tr("FC_STYLE"), "layers": tr("FC_LAYERS"),
 		"up": tr("FC_UP"), "down": tr("FC_DOWN"),
 	}
 	for id: String in labels:
 		var kind := UI.NORMAL
 		if id == "exit":
 			kind = UI.PRIMARY
-		elif (id == "points" and points_open) or (id == "style" and style_open) or (id == "up" and _up) or (id == "down" and _down):
+		elif (id == "points" and points_open) or (id == "style" and style_open) or (id == "layers" and layers_open) or (id == "up" and _up) or (id == "down" and _down):
 			kind = UI.SELECTED
 		UI.button(self, r[id], labels[id], s, kind, 18, "fc_" + id)
 	# the speed slider
@@ -510,6 +585,20 @@ func _draw() -> void:
 		_draw_points()
 	if style_open:
 		_draw_style()
+	if layers_open:
+		_draw_layers()
+
+
+func _draw_layers() -> void:
+	var lr := layer_rects()
+	var top: Rect2 = lr[0]
+	var last: Rect2 = lr[lr.size() - 1]
+	UI.panel(self, Rect2(top.position - Vector2(12, 12) * s, Vector2(top.size.x + 24 * s, last.end.y - top.position.y + 24 * s)), s, Color(0.03, 0.05, 0.12, 0.8))
+	for k in LAYERS.size():
+		var id: String = LAYERS[k][0]
+		var on: bool = layers[id]
+		UI.button(self, lr[k], tr(LAYERS[k][1]) + ": " + tr("FC_ON" if on else "FC_OFF"), s, UI.SELECTED if on else UI.NORMAL, 16, "fc_l_" + id)
+	UI.button(self, last, tr("FC_RES3D") % roundi(RES3D[res3d_i] * 100.0), s, UI.NORMAL, 16, "fc_l_res")
 
 
 func _draw_style() -> void:

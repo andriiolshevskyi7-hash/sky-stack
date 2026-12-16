@@ -19,6 +19,8 @@ var view_scale := 1.0
 ## The render's size in pixels.
 var res := Vector2i(1280, 720)
 var _quality := 2
+## the free camera's 3D resolution (fraction of the screen; 0 = the quality's)
+var res_scale := 0.0
 ## UI scale for overlays drawn in render pixels (cockpit HUD): 2 at 720p.
 var ui_k := 1
 
@@ -73,6 +75,8 @@ func _ready() -> void:
 func _relayout() -> void:
 	var screen := Vector2i(get_viewport().get_visible_rect().size)
 	res = compute(screen, _quality)
+	if res_scale > 0.0:
+		res = Vector2i(maxi(1, roundi(screen.x * res_scale)), maxi(1, roundi(screen.y * res_scale)))
 	view_scale = float(screen.y) / maxi(1, res.y)
 	# smooth edges on high quality
 	world_vp.msaa_3d = Viewport.MSAA_2X if _quality >= 2 else Viewport.MSAA_DISABLED
@@ -90,6 +94,13 @@ func set_quality(q: int) -> void:
 	q = clampi(q, 0, 2)
 	if q != _quality:
 		_quality = q
+		_relayout()
+
+
+## The free camera's 3D resolution (0: back to the graphics quality's).
+func set_res_scale(k: float) -> void:
+	if k != res_scale:
+		res_scale = k
 		_relayout()
 
 

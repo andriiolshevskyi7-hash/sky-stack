@@ -667,6 +667,16 @@ FC_ST_SAT,Saturation,Насиченість
 FC_ST_CONTRAST,Contrast,Контраст
 FC_ST_WARM,Warmth,Теплота
 FC_ST_RESET,RESET,СКИНУТИ
+FC_LAYERS,LAYERS,ШАРИ
+FC_L_MOUNTAIN,Mountain,Гора
+FC_L_TREES,Trees,Дерева
+FC_L_WATER,Water,Вода
+FC_L_SKY,Sky,Небо
+FC_L_SHADOWS,Shadows,Тіні
+FC_L_FOG,Fog,Туман
+FC_ON,ON,ТАК
+FC_OFF,OFF,НІ
+FC_RES3D,3D resolution %d%%,Роздільність 3D %d%%
 C_NAME_DED,GRAMPS,ДІД
 C_NAME_INIY,FROST,ІНІЙ
 C_NAME_PELMEN,DUMPLING,ПЕЛЬМЕНЬ

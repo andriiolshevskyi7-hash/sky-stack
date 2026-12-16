@@ -336,6 +336,16 @@ func _parse_args() -> void:
 					bridges.set_ruined(i, true)
 		elif a == "--fcstyle":
 			free_cam.style_open = true
+		elif a.begins_with("--fclayers"):
+			# screenshots: the layers panel open; =off,list switches layers off
+			# (mountain, trees, water, sky, shadows, fog), res=75|50
+			free_cam.layers_open = true
+			for v in a.substr(11).split(",", false):
+				if v.begins_with("res="):
+					free_cam.res3d_i = maxi(0, free_cam.RES3D.find(float(v.substr(4)) / 100.0))
+				elif free_cam.layers.has(v):
+					free_cam.layers[v] = false
+			free_cam._apply_layers()
 		elif a == "--fcpoints":
 			free_cam.points_open = true
 		elif a.begins_with("--fctime="):

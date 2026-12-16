@@ -16,6 +16,10 @@ uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
 uniform float size = 24000.0;
 uniform float hn = 1024.0; uniform float k = 1.3; // scale of the ground detail
 uniform float top_h = 4600.0; // highest peak: shadow rays stop above it
+// the sun's shadows of the relief (the free camera's layer switch)
+uniform bool relief_shadows = true;
+// no farmland round mountain_01's rock: centre x, z, inner and outer radius
+uniform vec4 no_fields = vec4(0.0);
 // Rings of detail (odd vertices on a ring's outer edge take their
 // neighbours' average, see MountainWorld._build_rings) and the feature map
 uniform bool rings = false;
@@ -331,7 +335,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	int samples = gfx_quality < 0.5 ? 14 : (gfx_quality < 1.5 ? 21 : 28);
 	float stride = samples == 14 ? 1.51 : (samples == 21 ? 1.31 : 1.22);
 	for (int i = 0; i < 28; i++) {
-		if (facing <= 0.0 || i >= samples) break;
+		if (facing <= 0.0 || i >= samples || !relief_shadows) break;
 		vec3 q = p + sd * t;
 		if (q.y > top_h) break;
 		if (q.y < H(q.xz)) {
@@ -567,6 +571,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float plain = (1.-smoothstep(260.,620.,h))*smoothstep(.93,.985,nb.y);
 		// (no fields under the capital: its own lawns and lanes)
 		plain *= smoothstep(900.0, 1300.0, length(w.xz - vec2(3200.0, 10240.0)));
+		if (no_fields.w > 0.0) plain *= smoothstep(no_fields.z, no_fields.w, length(w.xz - no_fields.xy));
 		if (plain > 0.) {
 			vec2 farm = mat2(vec2(.96,.28),vec2(-.28,.96))*w.xz;
 			vec2 block = (farm+90.*broad)/vec2(760.,430.);
