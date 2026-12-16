@@ -11,7 +11,9 @@ extends Control
 ##  - POINTS: the MAP_SPEC key points (campaign/map_points.json), a tap
 ##    teleports there (the camera looks at the point from the south)
 ##  - TIME (day / dawn / dusk / night / overcast) and FOG (normal / off / thick)
-##  - the readout shows FPS, firs, triangles, the render's height
+##  - the readout shows FPS with the mean and the longest frame of the last
+##    second, the firs in view and those hidden behind mountains,
+##    triangles, draw calls, the render's height
 ##  - STYLE: sliders for the colour trims: brightness, saturation,
 ##    contrast, warmth;
 ##    the numbers show on each slider, kept in the settings ("art")
@@ -64,6 +66,8 @@ func _ready() -> void:
 
 func open(at: Vector3, p_yaw: float, p_pitch: float) -> void:
 	active = true
+	_ft.clear()
+	_ft_last = 0
 	visible = true
 	pos = at
 	yaw = p_yaw
@@ -131,6 +135,7 @@ func _frame_site(at: Vector2, height: float, heading: float, tilt: float) -> voi
 func step(delta: float) -> void:
 	if not active:
 		return
+	_time_frame()
 	_toast_t -= delta
 	var b := Basis(Vector3.UP, yaw)
 	var fwd := -b.z
@@ -477,9 +482,9 @@ func _draw() -> void:
 		tr("FC_ALT") % roundi(pos.y),
 		tr("FC_AGL") % roundi(pos.y - gy),
 		tr("FC_SPEED") % roundi(speed()),
-		stats_line(),
 	]
-	var pr := Rect2(24 * s, 24 * s, 560 * s, (22.0 + 34.0 * lines.size()) * s)
+	lines.append_array(stats_lines())
+	var pr := Rect2(24 * s, 24 * s, 640 * s, (22.0 + 34.0 * lines.size()) * s)
 	UI.panel(self, pr, s)
 	for k in lines.size():
 		UI.text(self, pr.position + Vector2(16 * s, (44.0 + 34.0 * k) * s), lines[k], (24 if k == 0 else 18) * s, UI.GOLD if k == 0 else UI.TEXT)
@@ -531,15 +536,40 @@ func _draw_style() -> void:
 	UI.button(self, last, tr("FC_ST_RESET"), s, UI.PRIMARY, 15, "fc_st_reset")
 
 
-## Performance readout: frames a second, firs in view, triangles and draw
-## calls of the last frame, the render's pixel height.
-func stats_line() -> String:
+## Performance readout: frames a second with the mean and the longest
+## frame of the last second (wall clock, so a hitch shows even when the
+## count still reads 60); firs in the camera's view and firs in range but
+## hidden behind mountains; triangles and draw calls of the last frame; the
+## render's pixel height.
+func stats_lines() -> Array:
 	var trees := 0
+	var hidden := 0
 	if game.mountains != null and game.mountains.forest != null:
 		trees = game.mountains.forest.shown()
+		hidden = game.mountains.forest.hidden_n
 	var tris := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-	return tr("FC_STATS") % [Engine.get_frames_per_second(), trees, tris / 1000, dc, game.pv.res.y]
+	var sum := 0.0
+	var worst := 0.0
+	for f: Array in _ft:
+		sum += f[1]
+		worst = maxf(worst, f[1])
+	var mean := sum / _ft.size() if not _ft.is_empty() else 0.0
+	return [tr("FC_STATS") % [Engine.get_frames_per_second(), mean, worst],
+		tr("FC_STATS2") % [trees, hidden, tris / 1000, dc, game.pv.res.y]]
+
+
+var _ft: Array = [] # [ticks usec, frame ms] over the last second
+var _ft_last := 0
+
+
+func _time_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if _ft_last > 0:
+		_ft.append([now, (now - _ft_last) / 1000.0])
+	_ft_last = now
+	while not _ft.is_empty() and _ft[0][0] < now - 1000000:
+		_ft.pop_front()
 
 
 func _draw_points() -> void:

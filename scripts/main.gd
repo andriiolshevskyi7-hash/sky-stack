@@ -329,6 +329,10 @@ func _parse_args() -> void:
 			# screenshots: an enemy fighter this far in front of the free
 			# camera, flying across the view (--fcplane=metres)
 			_fc_plane_at.call_deferred(float(a.substr(10)))
+		elif a == "--nohills":
+			# screenshots: draw the woods behind mountains too (to compare)
+			if mountains != null and mountains.forest != null:
+				mountains.forest.occlusion = false
 		elif a == "--skymask":
 			# screenshots: the sky (and the clouds) as a magenta mask
 			daynight.sky_mat.set_shader_parameter("mask_sky", true)

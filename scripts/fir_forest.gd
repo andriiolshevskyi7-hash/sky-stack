@@ -12,6 +12,10 @@ extends Node3D
 ## under it, so the woods fade into a patch of colour instead of ending in
 ## a circle. Tiles are worked out on worker threads, a few at a time, over
 ## the whole battle area (`area`), and freed again past DROP.
+## Woods behind a mountain are not drawn: a worker thread looks round the
+## eye along HZ_BINS rays over the heightmap and keeps, for each ray, the
+## steepest rise of the ground so far (the horizon); a tile whose highest
+## tree top stays under that horizon in every ray it spans is hidden.
 
 const TILE := 512.0
 const SPACING := 22.0 # metres between tree spots (jittered grid)
@@ -22,10 +26,15 @@ const TREE_H := 34.0 # height of a fir at scale 1
 const MAX_JOBS := 4
 const FAR_LOD := 1100.0 # metres: past it a tile's firs take the cheap mesh
 const RANGES := [3800.0, 4900.0, NEAR] # also passed to the terrain for its grove blend
+const TOP := 50.0 # a fir's top over its foot at the largest scale
+const HZ_BINS := 256 # rays round the eye
+const HZ_NEAR := 700.0 # tiles nearer than this are always drawn
+const HZ_MOVE := 25.0 # metres the eye moves before the horizon is looked over again
+const HZ_RISE := 40.0 # the horizon is taken from this much over the eye (margin while it is stale)
 
 var mw: MountainWorld
 var area := Rect2()
-var tiles := {} # Vector2i -> {"mi": MultiMeshInstance3D, "n": int, "y": float}
+var tiles := {} # Vector2i -> {"mi": MultiMeshInstance3D, "n": int, "y": float, "lo": float, "top": float}
 var _jobs := {} # Vector2i -> task id
 var _done := {} # Vector2i -> [buffer, count, mean y] (filled by the workers)
 var _mutex := Mutex.new()
@@ -37,8 +46,21 @@ var painted := false
 var _painted_mesh := QuadMesh.new()
 var _painted_mat: ShaderMaterial
 var fir_mat: ShaderMaterial
-## Firs drawn this frame (debug readout).
+## Firs in the camera's view and not behind a mountain (debug readout).
 var shown_n := 0
+## Firs handed to the renderer (in range and not behind a mountain).
+var drawn_n := 0
+## Firs in range but hidden behind a mountain.
+var hidden_n := 0
+## The horizon round `_hz_eye`: for ray b and distance step i,
+## `_hz[b * _hz_r.size() + i]` is the steepest rise (dy / distance) of the
+## ground along the ray up to `_hz_r[i]`.
+var _hz := PackedFloat32Array()
+var _hz_r := PackedFloat32Array()
+var _hz_eye := Vector3(INF, INF, INF)
+var _hz_job := -1
+var _hz_new: Array = [] # [eye, horizon, steps] from the worker
+var occlusion := true
 var _frame := 0
 var _last_radius := 0.0
 
@@ -68,6 +90,9 @@ func _clear() -> void:
 		WorkerThreadPool.wait_for_task_completion(_jobs[k])
 	_jobs.clear()
 	_done.clear()
+	_wait_horizon()
+	_hz = PackedFloat32Array()
+	_hz_eye = Vector3(INF, INF, INF)
 	for k in tiles:
 		if tiles[k]["mi"] != null:
 			tiles[k]["mi"].queue_free()
@@ -78,6 +103,14 @@ func _exit_tree() -> void:
 	for k in _jobs:
 		WorkerThreadPool.wait_for_task_completion(_jobs[k])
 	_jobs.clear()
+	_wait_horizon()
+
+
+func _wait_horizon() -> void:
+	if _hz_job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_hz_job)
+		_hz_job = -1
+	_hz_new = []
 
 
 ## Grove 0..1 at a world point (bilinear); a tree stands where it is over
@@ -139,6 +172,8 @@ func _make_tile(key: Vector2i) -> void:
 	var buf := PackedFloat32Array()
 	var count := 0
 	var ysum := 0.0
+	var lo := INF
+	var hi := -INF
 	for gz in range(g0.y, g1.y):
 		for gx in range(g0.x, g1.x):
 			var x := (gx + 0.15 + 0.7 * _h(gx, gz, 1)) * SPACING
@@ -164,9 +199,11 @@ func _make_tile(key: Vector2i) -> void:
 				_h(gx, gz, 6), _h(gx, gz, 7), s, 0.0])
 			count += 1
 			ysum += y
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
 	_mutex.lock()
 	var c := o + Vector2.ONE * TILE * 0.5
-	_done[key] = [buf, count, ysum / count if count > 0 else mw.height(c.x, c.y)]
+	_done[key] = [buf, count, ysum / count if count > 0 else mw.height(c.x, c.y), lo - 2.0, hi + TOP]
 	_mutex.unlock()
 
 
@@ -188,11 +225,16 @@ func _process(_delta: float) -> void:
 		_jobs.erase(key)
 		var r: Array = ready[key]
 		tiles[key] = _tile_nodes(r[0], r[1], r[2])
+		tiles[key]["lo"] = r[3]
+		tiles[key]["top"] = r[4]
+	var fresh := _horizon_step(cp)
 	# (the tiles round the eye looked over every few frames, or at once when
-	# new ones came in)
+	# new ones came in or the horizon changed)
 	_frame += 1
-	if _frame % 4 != 0 and ready.is_empty():
+	if _frame % 4 != 0 and ready.is_empty() and not fresh:
 		return
+	var planes := cam.get_frustum()
+	var use_hz := occlusion and not _hz.is_empty()
 	var quality := clampi(int(get_node("/root/Save").settings.get("quality", 2)), 0, 2)
 	var radius: float = RANGES[quality]
 	if radius != _last_radius:
@@ -212,6 +254,8 @@ func _process(_delta: float) -> void:
 			tiles[key]["mi"].queue_free()
 		tiles.erase(key)
 	shown_n = 0
+	drawn_n = 0
+	hidden_n = 0
 	# tiles to work out: the nearest missing ones within reach
 	var reach := radius + TILE
 	var k0 := Vector2i(floor((cp.x - reach) / TILE), floor((cp.z - reach) / TILE))
@@ -228,9 +272,14 @@ func _process(_delta: float) -> void:
 				if t["mi"] == null:
 					continue
 				var d := _dist(rect, cp, t["y"])
-				t["mi"].visible = d < radius
 				if d >= radius:
+					t["mi"].visible = false
 					continue
+				if use_hz and _behind_horizon(rect, t["top"]):
+					t["mi"].visible = false
+					hidden_n += int(t["n"])
+					continue
+				t["mi"].visible = true
 				var alpine := smoothstep(12800.0, 18000.0, absf(rect.get_center().y))
 				var lod_dist := (FAR_LOD - 230.0 * alpine) * (0.65 + 0.175 * quality)
 				var want: Mesh = fir_mesh if d < lod_dist else fir_far
@@ -249,7 +298,9 @@ func _process(_delta: float) -> void:
 					t["mi"].material_override = _painted_mat if painted else fir_mat
 					t["mi"].extra_cull_margin = 45.0 if painted else 0.0
 					t["mi"].multimesh.mesh = want
-				shown_n += int(t["n"])
+				drawn_n += int(t["n"])
+				if _in_view(planes, rect, t["lo"], t["top"]):
+					shown_n += int(t["n"])
 			elif not _jobs.has(key) and _jobs.size() < MAX_JOBS:
 				# Reject corners and tiles outside the nearest job slots
 				# before doing the bilinear terrain height lookup.
@@ -300,9 +351,126 @@ func _tile_nodes(buf: PackedFloat32Array, count: int, y: float) -> Dictionary:
 	return {"mi": mi, "n": count, "y": y}
 
 
-## Firs in view now.
+## Firs in the camera's view now (in range, not behind a mountain).
 func shown() -> int:
 	return shown_n
+
+
+## Firs handed to the renderer now, in view or not.
+func drawn() -> int:
+	return drawn_n
+
+
+# ------------------------------------------------------------ the horizon
+
+## Starts a new horizon when the eye has moved HZ_MOVE, takes a finished
+## one in. True when a new horizon came in.
+func _horizon_step(cp: Vector3) -> bool:
+	var fresh := false
+	if _hz_job >= 0 and WorkerThreadPool.is_task_completed(_hz_job):
+		WorkerThreadPool.wait_for_task_completion(_hz_job)
+		_hz_job = -1
+		_mutex.lock()
+		var got := _hz_new
+		_hz_new = []
+		_mutex.unlock()
+		if got.size() == 3:
+			_hz_eye = got[0]
+			_hz = got[1]
+			_hz_r = got[2]
+			fresh = true
+	var eye := cp + Vector3.UP * HZ_RISE
+	# Under the ground (the free camera passes through mountains): draw all.
+	if mw._terrain_height(cp.x, cp.z) > cp.y - 1.0:
+		if not _hz.is_empty():
+			_hz = PackedFloat32Array()
+			fresh = true
+		_hz_eye = Vector3(INF, INF, INF)
+		return fresh
+	if _hz_job < 0 and (_hz.is_empty() or Vector2(eye.x - _hz_eye.x, eye.z - _hz_eye.z).length() > HZ_MOVE or absf(eye.y - _hz_eye.y) > HZ_MOVE):
+		_hz_job = WorkerThreadPool.add_task(_make_horizon.bind(eye, RANGES[2] + TILE))
+	return fresh
+
+
+## The distances the horizon rays are sampled at: every 25 m near the eye,
+## then 3.5 % further each step.
+static func horizon_steps(reach: float) -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	var d := 50.0
+	while d < reach:
+		r.append(d)
+		d += maxf(25.0, d * 0.035)
+	return r
+
+
+## (worker) The horizon round `eye`. The heightmap is read without the
+## water and between its points, which can only put the horizon lower
+## than the true ground: a hidden tile is always truly hidden.
+func _make_horizon(eye: Vector3, reach: float) -> void:
+	var r := horizon_steps(reach)
+	var n := r.size()
+	var hz := PackedFloat32Array()
+	hz.resize(HZ_BINS * n)
+	for b in HZ_BINS:
+		var a := (b + 0.5) * TAU / HZ_BINS
+		var dx := sin(a)
+		var dz := -cos(a)
+		var best := -INF
+		for i in n:
+			var d := r[i]
+			best = maxf(best, (mw._terrain_height(eye.x + dx * d, eye.z + dz * d) - eye.y) / d)
+			hz[b * n + i] = best
+	_mutex.lock()
+	_hz_new = [eye, hz, r]
+	_mutex.unlock()
+
+
+## Is every tree top of the tile under the horizon in each ray over it?
+func _behind_horizon(rect: Rect2, top: float) -> bool:
+	var e := Vector2(_hz_eye.x, _hz_eye.z)
+	var q := Vector2(clampf(e.x, rect.position.x, rect.end.x), clampf(e.y, rect.position.y, rect.end.y))
+	var near := e.distance_to(q)
+	if near < HZ_NEAR:
+		return false
+	var far := 0.0
+	var ac := _azimuth(rect.get_center() - e)
+	var lo := 0.0
+	var hi := 0.0
+	for c in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		far = maxf(far, e.distance_to(c))
+		var da := wrapf(_azimuth(c - e) - ac, -PI, PI)
+		lo = minf(lo, da)
+		hi = maxf(hi, da)
+	var rise := (top - _hz_eye.y) / (near if top > _hz_eye.y else far)
+	var n := _hz_r.size()
+	# the last horizon step short of the tile's nearest point
+	var i := _hz_r.bsearch(near * 0.97) - 1
+	if i < 0:
+		return false
+	# (and one ray either side: a ridge can dip between two rays)
+	var b0 := floori((ac + lo) / TAU * HZ_BINS) - 1
+	var b1 := floori((ac + hi) / TAU * HZ_BINS) + 1
+	for b in range(b0, b1 + 1):
+		if rise >= _hz[posmod(b, HZ_BINS) * n + i]:
+			return false
+	return true
+
+
+## Compass angle of a ground direction: 0 = north (-z), clockwise.
+static func _azimuth(v: Vector2) -> float:
+	return fposmod(atan2(v.x, -v.y), TAU)
+
+
+## Does the tile's box touch the camera's view?
+static func _in_view(planes: Array[Plane], rect: Rect2, lo: float, top: float) -> bool:
+	for pl: Plane in planes:
+		# the box corner furthest against the plane's normal
+		var p := Vector3(rect.position.x if pl.normal.x > 0.0 else rect.end.x,
+			lo if pl.normal.y > 0.0 else top,
+			rect.position.y if pl.normal.z > 0.0 else rect.end.y)
+		if pl.distance_to(p) > 0.0:
+			return false
+	return true
 
 
 # ------------------------------------------------------------ the fir
