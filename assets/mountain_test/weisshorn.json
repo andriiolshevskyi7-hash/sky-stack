@@ -1,0 +1,14 @@
+{
+ "title": "Weisshorn",
+ "source": "Copernicus GLO-30 DEM (c) ESA / DLR / Airbus",
+ "summit_lat": 46.101947,
+ "summit_lon": 7.716253,
+ "summit_m": 4429.2,
+ "min_m": 1053.7,
+ "size_m": 20000.0,
+ "grid": 1024,
+ "step_m": 19.550342130987293,
+ "exaggeration": 1.3,
+ "height_m": 4388.173831157266,
+ "format": "r16: raw uint16 LE, row 0 = north, col 0 = west; height = v/65535*height_m"
+}
