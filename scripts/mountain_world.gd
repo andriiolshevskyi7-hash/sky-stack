@@ -81,6 +81,10 @@ const ValleyLife := preload("res://scripts/valley_life.gd")
 var villages: ValleyLife
 const PaintedSites := preload("res://scripts/painted_sites.gd")
 var painted_sites: PaintedSites
+const Mountain01 := preload("res://scripts/mountain_01.gd")
+## the supplied painted mountain (scripts/mountain_01.gd); its top is part
+## of height()
+var mountain01: Mountain01
 const Rail := preload("res://scripts/village_rail.gd")
 const Harbour := preload("res://scripts/cold_harbour.gd")
 var harbour: Node3D
@@ -148,6 +152,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		size = VALDMARK_SIZE
 		hn = VALDMARK_HN
 		var img: Image = load(VALDMARK_HEIGHT)
+		Mountain01.patch_map(img, "height")
 		var cpu := img.duplicate() as Image
 		cpu.convert(Image.FORMAT_RF)
 		hmap = cpu.get_data().to_float32_array()
@@ -161,9 +166,11 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		mimg.generate_mipmaps()
 		hmean_tex = ImageTexture.create_from_image(mimg)
 		var dimg: Image = load(VALDMARK_DETAIL)
+		Mountain01.patch_map(dimg, "detail")
 		det = dimg.get_data()
 		det_tex = ImageTexture.create_from_image(dimg)
 		var gimg: Image = load(VALDMARK_GROVES)
+		Mountain01.patch_map(gimg, "groves")
 		groves = gimg.get_data()
 		groves_tex = ImageTexture.create_from_image(gimg)
 	else:
@@ -241,8 +248,21 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		rocks.name = "RockField"
 		rocks.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(rocks)
+	if valdmark and Mountain01.ENABLED and mountain01 == null:
+		var m01 := Mountain01.new()
+		if m01.load_field():
+			m01.name = "Mountain01"
+			add_child(m01)
+			m01.build(self)
+			mountain01 = m01 # (its collision from here on: after its mist lay on the ground)
+		else:
+			m01.free()
+	if mountain01 != null:
+		mountain01.visible = valdmark
 	if rocks != null:
 		rocks.setup(self)
+		if mountain01 != null and valdmark:
+			rocks.clear.append(Vector3(Mountain01.SITE.x, Mountain01.SITE.y, 3400.0))
 	if valdmark and capital == null:
 		capital = Capital.new()
 		capital.name = "ValdmarkCapital"
@@ -554,7 +574,10 @@ func height(x: float, z: float) -> float:
 		return 0.0
 	if valdmark and x < -9300.0 and x > -10120.0 and Harbour.on_deck(x, z):
 		return WATER_Y + Harbour.DECK
-	return maxf(_terrain_height(x,z), water_level(x))
+	var h := maxf(_terrain_height(x,z), water_level(x))
+	if mountain01 != null and valdmark:
+		h = maxf(h, mountain01.top(x, z))
+	return h
 
 
 # Bilinear terrain before the water clamp, including submerged slopes.
@@ -585,7 +608,10 @@ func height_raw(x: float, z: float) -> float:
 		return WATER_Y + Harbour.DECK
 	var u := clampi(int((x / size + 0.5) * hn), 0, hn - 1)
 	var v := clampi(int((z / size + 0.5) * hn), 0, hn - 1)
-	return hmap[v * hn + u] + detail_res(x, z)
+	var h := hmap[v * hn + u] + detail_res(x, z)
+	if mountain01 != null and valdmark:
+		h = maxf(h, mountain01.top(x, z))
+	return h
 
 
 # ------------------------------------------------------------ clouds
