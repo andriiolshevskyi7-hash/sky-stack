@@ -449,7 +449,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		turf += vec3(0.06,0.05,0.0) * (step(0.68, wash + 0.23*flecks) - 0.3) * sun;
 		// the painted grass: each meadow read twice, at another scale and
 		// turn, so its tile does not show; the broad drifts kept over it
-		vec2 gq = w.xz / 70.0;
+		vec2 gq = w.xz / 380.0;
 		vec3 g_sun = mix(texture(tex_meadow_sun, gq).rgb, texture(tex_meadow_sun, rot2(gq, 1.1) * 0.43 + 0.37).rgb, 0.45);
 		vec3 g_shade = mix(texture(tex_meadow_shade, gq * 0.9 + 0.5).rgb, texture(tex_meadow_shade, rot2(gq, -0.8) * 0.47).rgb, 0.45);
 		vec3 g_paint = mix(g_shade, g_sun, sun) * mix(0.9, 1.08, smoothstep(0.3, 0.8, broad));
