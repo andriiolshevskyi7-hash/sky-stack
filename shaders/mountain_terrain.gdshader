@@ -19,7 +19,7 @@ uniform float top_h = 4600.0; // highest peak: shadow rays stop above it
 // the sun's shadows of the relief (the free camera's layer switch)
 uniform bool relief_shadows = true;
 // no farmland round mountain_01's rock: centre x, z, inner and outer radius
-uniform vec4 no_fields = vec4(0.0);
+uniform vec4 no_fields[4];
 // Rings of detail (odd vertices on a ring's outer edge take their
 // neighbours' average, see MountainWorld._build_rings) and the feature map
 uniform bool rings = false;
@@ -571,7 +571,9 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		float plain = (1.-smoothstep(260.,620.,h))*smoothstep(.93,.985,nb.y);
 		// (no fields under the capital: its own lawns and lanes)
 		plain *= smoothstep(900.0, 1300.0, length(w.xz - vec2(3200.0, 10240.0)));
-		if (no_fields.w > 0.0) plain *= smoothstep(no_fields.z, no_fields.w, length(w.xz - no_fields.xy));
+		for (int i = 0; i < 4; i++) {
+			if (no_fields[i].w > 0.0) plain *= smoothstep(no_fields[i].z, no_fields[i].w, length(w.xz - no_fields[i].xy));
+		}
 		if (plain > 0.) {
 			vec2 farm = mat2(vec2(.96,.28),vec2(-.28,.96))*w.xz;
 			vec2 block = (farm+90.*broad)/vec2(760.,430.);

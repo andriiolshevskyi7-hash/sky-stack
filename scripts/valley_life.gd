@@ -26,8 +26,8 @@ func build(mw: Node3D) -> void:
 			var pos := Vector2(column,row)*1750.0
 			candidates.append(pos+Vector2(rng.randf_range(-670,670),rng.randf_range(-670,670)))
 	for p: Vector2 in candidates:
-		if MountainWorld.Mountain01.ENABLED and p.distance_to(MountainWorld.Mountain01.SITE) < 5600.0:
-			continue # (mountain_01 stands there)
+		if MountainWorld.PaintedMountains.near_site(p, 5600.0):
+			continue # (a painted mountain stands there)
 		var h: float = mw.height(p.x,p.y)
 		if h < 85. or h > 810. or mw.grove(p.x,p.y) > .42:
 			continue

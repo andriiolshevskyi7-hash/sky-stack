@@ -273,8 +273,8 @@ func layer_rects() -> Array:
 func _apply_layers() -> void:
 	var mw = game.mountains
 	if mw != null:
-		if mw.mountain01 != null:
-			mw.mountain01.visible = layers["mountain"]
+		if mw.painted != null:
+			mw.painted.visible = layers["mountain"]
 		if mw.forest != null:
 			mw.forest.visible = layers["trees"]
 		if mw.water != null:

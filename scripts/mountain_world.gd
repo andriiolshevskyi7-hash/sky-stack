@@ -81,10 +81,10 @@ const ValleyLife := preload("res://scripts/valley_life.gd")
 var villages: ValleyLife
 const PaintedSites := preload("res://scripts/painted_sites.gd")
 var painted_sites: PaintedSites
-const Mountain01 := preload("res://scripts/mountain_01.gd")
+const PaintedMountains := preload("res://scripts/painted_mountains.gd")
 ## the supplied painted mountain (scripts/mountain_01.gd); its top is part
 ## of height()
-var mountain01: Mountain01
+var painted: PaintedMountains
 const Rail := preload("res://scripts/village_rail.gd")
 const Harbour := preload("res://scripts/cold_harbour.gd")
 var harbour: Node3D
@@ -152,7 +152,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		size = VALDMARK_SIZE
 		hn = VALDMARK_HN
 		var img: Image = load(VALDMARK_HEIGHT)
-		Mountain01.patch_map(img, "height")
+		PaintedMountains.patch_map(img, "height")
 		var cpu := img.duplicate() as Image
 		cpu.convert(Image.FORMAT_RF)
 		hmap = cpu.get_data().to_float32_array()
@@ -166,11 +166,11 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		mimg.generate_mipmaps()
 		hmean_tex = ImageTexture.create_from_image(mimg)
 		var dimg: Image = load(VALDMARK_DETAIL)
-		Mountain01.patch_map(dimg, "detail")
+		PaintedMountains.patch_map(dimg, "detail")
 		det = dimg.get_data()
 		det_tex = ImageTexture.create_from_image(dimg)
 		var gimg: Image = load(VALDMARK_GROVES)
-		Mountain01.patch_map(gimg, "groves")
+		PaintedMountains.patch_map(gimg, "groves")
 		groves = gimg.get_data()
 		groves_tex = ImageTexture.create_from_image(gimg)
 	else:
@@ -248,24 +248,29 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		rocks.name = "RockField"
 		rocks.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(rocks)
-	if valdmark and Mountain01.ENABLED and mountain01 == null:
-		var m01 := Mountain01.new()
-		m01.process_mode = Node.PROCESS_MODE_ALWAYS # (the free camera pauses the game)
-		if m01.load_field():
-			m01.name = "Mountain01"
-			add_child(m01)
-			m01.build(self)
-			mountain01 = m01 # (its collision from here on)
-			var nf: Array = m01.meta.get("no_fields", [0, 0, 0, 0])
-			tmat.set_shader_parameter("no_fields", Vector4(nf[0], nf[1], nf[2], nf[3]))
+	if valdmark and PaintedMountains.ENABLED and painted == null:
+		var pm := PaintedMountains.new()
+		pm.process_mode = Node.PROCESS_MODE_ALWAYS # (the free camera pauses the game)
+		if pm.load_fields():
+			pm.name = "PaintedMountains"
+			add_child(pm)
+			pm.build(self)
+			painted = pm # (their collision from here on)
+			var nf: Array = pm.no_fields()
+			nf.resize(4)
+			for i in 4:
+				if nf[i] == null:
+					nf[i] = Vector4.ZERO
+			tmat.set_shader_parameter("no_fields", nf)
 		else:
-			m01.free()
-	if mountain01 != null:
-		mountain01.visible = valdmark
+			pm.free()
+	if painted != null:
+		painted.visible = valdmark
 	if rocks != null:
 		rocks.setup(self)
-		if mountain01 != null and valdmark:
-			rocks.clear.append(Vector3(Mountain01.SITE.x, Mountain01.SITE.y, 4300.0))
+		if painted != null and valdmark:
+			for p in painted.peaks:
+				rocks.clear.append(Vector3(p.site.x, p.site.y, 4300.0))
 	if valdmark and capital == null:
 		capital = Capital.new()
 		capital.name = "ValdmarkCapital"
@@ -578,8 +583,8 @@ func height(x: float, z: float) -> float:
 	if valdmark and x < -9300.0 and x > -10120.0 and Harbour.on_deck(x, z):
 		return WATER_Y + Harbour.DECK
 	var h := maxf(_terrain_height(x,z), water_level(x))
-	if mountain01 != null and valdmark:
-		h = maxf(h, mountain01.top(x, z))
+	if painted != null and valdmark:
+		h = maxf(h, painted.top(x, z))
 	return h
 
 
@@ -612,8 +617,8 @@ func height_raw(x: float, z: float) -> float:
 	var u := clampi(int((x / size + 0.5) * hn), 0, hn - 1)
 	var v := clampi(int((z / size + 0.5) * hn), 0, hn - 1)
 	var h := hmap[v * hn + u] + detail_res(x, z)
-	if mountain01 != null and valdmark:
-		h = maxf(h, mountain01.top(x, z))
+	if painted != null and valdmark:
+		h = maxf(h, painted.top(x, z))
 	return h
 
 
