@@ -130,14 +130,6 @@ persist in `user://save.cfg`; campaign progress in `user://profile.json`.
 | 3D cockpit with live-drawn instrument pages (radar, attitude, moving map, engine) | `scripts/cockpit3d.gd`, `scripts/cockpit_art.gd`, `shaders/cockpit.gdshader` |
 | HUD symbology clipped to the projected combiner, helmet target markers | `scripts/cockpit.gd` |
 
-## Credits and data licences
-
-* **swissALTI3D** heights (mountain test, `assets/mountain_test/`) — the
-  game's credits must show **«© swisstopo»**.
-* **Copernicus GLO-30** heights — © DLR e.V. 2010–2014 and © Airbus Defence
-  and Space GmbH 2014–2018, provided under COPERNICUS by the European Union
-  and ESA; all rights reserved.
-
 ## Running locally
 
 Open the folder in Godot 4.7.2 and press Play, or:
