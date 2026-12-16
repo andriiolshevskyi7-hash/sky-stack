@@ -43,6 +43,6 @@ void fragment() {
 		c = mix(c, textureGrad(tex_grass, guv, gdx, gdy).rgb * grass_tint, ground);
 	}
 	c *= mix(vec3(1.0), vec3(0.3, 0.36, 0.6), night); // the pack's tint: white by day, dark blue at night
-	c = mist(c, wpos);
+	c = aerial(mist(c, wpos), wpos);
 	ALBEDO = fogged_q(c, wpos, FOG_STEPS);
 }

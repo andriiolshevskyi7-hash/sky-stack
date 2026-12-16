@@ -79,3 +79,17 @@ vec3 mist(vec3 col, vec3 w) {
 	veil = mix(veil, 0.83, bank);
 	return mix(col, mc, veil * valley_mist);
 }
+
+// Clear-day aerial perspective (the references' blue distance): the land
+// cools and pales toward the sky's horizon blue with the distance, the
+// near meadows untouched. Shared by the terrain and the painted mountains
+// so the two recede alike.
+vec3 aerial(vec3 col, vec3 w) {
+	float d = length(w - cam_pos);
+	float ak = smoothstep(1200.0, 16000.0, d);
+	ak = ak * (2.0 - ak) * 0.5 * clear_day() * (1.0 - night);
+	vec3 air = mix(vec3(0.56, 0.72, 0.90), fog_color, 0.3);
+	// the far greens first lose their yellow, then fade into the air
+	col = mix(col, col * vec3(0.82, 0.95, 1.15), smoothstep(0.0, 0.5, ak));
+	return mix(col, air, ak);
+}

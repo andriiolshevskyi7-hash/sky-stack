@@ -458,7 +458,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 		// drifts), deep blue-green in the shade, a clear soft edge between
 		float l_sun = dot(g_sun, vec3(0.3, 0.59, 0.11)) / 0.633;
 		float l_shade = dot(g_shade, vec3(0.3, 0.59, 0.11)) / 0.41;
-		vec3 pal_sun = mix(vec3(0.50, 0.75, 0.24), vec3(0.74, 0.82, 0.32), smoothstep(0.35, 0.8, broad));
+		vec3 pal_sun = mix(vec3(0.45, 0.65, 0.27), vec3(0.68, 0.74, 0.36), smoothstep(0.35, 0.8, broad));
 		vec3 pal_shade = mix(vec3(0.09, 0.33, 0.33), vec3(0.15, 0.40, 0.30), smoothstep(0.3, 0.8, broad));
 		g_sun = mix(pal_sun * l_sun, g_sun, 0.25);
 		g_shade = mix(pal_shade * l_shade, g_shade * vec3(0.8, 0.95, 1.1), 0.25);
@@ -706,7 +706,7 @@ vec3 style2_col(vec3 w, float px, float pxg) {
 	vec3 blush = mix(vec3(0.96,0.58,0.46), vec3(1.0,0.82,0.66), nb.y);
 	col *= mix(vec3(1.0), vec3(0.84,0.88,1.0), sunset_k * (1.0-exposed));
 	col = mix(col, blush, sunset_k * exposed * (rock ? 0.29 : 0.56));
-	col = mist(col, w);
+	col = aerial(mist(col, w), w);
 	return fogged(col, w);
 }
 
