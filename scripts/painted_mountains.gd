@@ -29,6 +29,10 @@ const SATURATION := 1.08
 const SPECS := [
 	{"id": "m02", "site": Vector2(-6500.0, -15000.0), "yaw": 0.37},
 	{"id": "m03", "scale": 378.0, "site": Vector2(7000.0, -7500.0), "yaw": 0.02}, # (from tools/mountain_kit; 2.78 units -> ~1050 m)
+	# test places on the southern hills west of the capital (not their final places)
+	{"id": "m04", "scale": 455.0, "site": Vector2(-4000.0, 17500.0), "yaw": 0.0}, # the long ridge: 1.94 units -> ~880 m, 3.5 x 1.9 km
+	{"id": "m05", "scale": 350.0, "site": Vector2(2500.0, 16000.0), "yaw": 0.0}, # green, no snow: 1.80 -> ~630 m
+	{"id": "m06", "scale": 330.0, "site": Vector2(-3500.0, 11500.0), "yaw": 0.0}, # green, two summits: 1.94 -> ~640 m
 ]
 
 
