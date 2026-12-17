@@ -37,6 +37,11 @@ detail, no clouds, no trees in front, 16:9.*
 
 **m08, снігова вершина:** one big alpine peak, its snow cap covering the top third; a slightly rounded snowy summit dome a little left of centre in the FRONT view; a long, gently sloping snowfield on the left shoulder; a dark rock rib (arête) running straight down the middle of the front face from the summit, splitting the snow; a lower sharp rocky secondary peak with only a little snow on the right of the FRONT view; a small hanging glacier with blue ice cracks under the summit on the front face; below the snow, grey cliff bands and then wide green grassy slopes down to the foot.
 
+**m09, широкий сніговий масив:** one huge wide snowy massif, about three times wider than it is tall, running left to right across the FRONT view; four snowy summits along one long crest, the second from the left the highest and broad, the rightmost a sharp rocky horn; a wide snowfield (glacier) spread across the upper front face, broken by dark rock ribs running down; a deep snowy col (notch) between the highest summit and the next one; below the snow, a long band of grey cliffs, then wide green grassy slopes down to the foot; in RIGHT SIDE and LEFT SIDE the massif is seen end-on, so it looks narrower and steeper, the summits one behind another, the rocky horn nearest in RIGHT SIDE.
+(Бічні види були збільшені ~1.4 раза: зведені до висоти FRONT, оригінали `*_orig`. Лівий бік не зовсім дзеркальний правому, 13%: на кадрах швів не видно.)
+
+Далі за планом: низький скелястий хребет-перемичка 400–500 м; гострий ріг; ще одна зелена гора (столова).
+
 ## Південь: перша спроба розстановки (2026-12-17)
 
 Схема: `south_layout.png` (сітка MAP_SPEC; червона лінія — межа поля бою; жовті — проходи).
