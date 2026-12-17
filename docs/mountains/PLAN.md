@@ -36,3 +36,24 @@ detail, no clouds, no trees in front, 16:9.*
 **m07, другий хребет:** one long mountain ridge, about four times wider than it is tall, running left to right across the FRONT view; its crest is a row of many small jagged rock teeth; a deep wide U-shaped grassy pass in the middle of the ridge, its floor at about one third of the ridge's height; the highest point is a massive square-topped rock tower at the right end of the FRONT view; the left end slopes down in a long, gentle grassy tail with a few rock ribs; the front face is steep grey cliffs with grassy ledges, the back face (BACK view) is mostly long grassy slopes with only a few rock bands; a small patch of old snow only in the shaded corner under the rock tower; in RIGHT SIDE and LEFT SIDE the ridge is seen end-on, so it looks narrow and steep, a tall triangular profile with the rock tower nearest in RIGHT SIDE and the grassy tail nearest in LEFT SIDE.
 
 **m08, снігова вершина:** one big alpine peak, its snow cap covering the top third; a slightly rounded snowy summit dome a little left of centre in the FRONT view; a long, gently sloping snowfield on the left shoulder; a dark rock rib (arête) running straight down the middle of the front face from the summit, splitting the snow; a lower sharp rocky secondary peak with only a little snow on the right of the FRONT view; a small hanging glacier with blue ice cracks under the summit on the front face; below the snow, grey cliff bands and then wide green grassy slopes down to the foot.
+
+## Південь: перша спроба розстановки (2026-12-17)
+
+Схема: `south_layout.png` (сітка MAP_SPEC; червона лінія — межа поля бою; жовті — проходи).
+Північ (m02, m03) поки не чіпаємо.
+
+- 20 гір з 7 моделей (кожна 2–4 рази, повернута й іншого розміру):
+  - передній ряд уздовж межі (сітка y ≈ 94–101), фасадом на північ;
+  - зелені гори перед ним (y ≈ 76–90), осторонь заходів на смуги аеродромів;
+  - задній ряд за межею (y ≈ 103–106): його видно, але туди не долетіти.
+- Проходи: x ≈ 47, x ≈ 62 (на південь від нашого аеродрому), x ≈ 81.
+- Чого бракує для повної картини:
+  - гори стоять «зубцями» на рівному плато: між ними немає спільної основи
+    (нижчих передгір'їв-перемичок, на яких стоїть ланцюг);
+  - за межею поле тягнеться до самого обрію: немає далекого фону гір;
+  - моделей мало (7), повтори з часом стануть помітні;
+  - скелі й стіни ущелин у проходах (тип F).
+
+Як влаштовано (для коду): модель стоїть у кількох місцях (`mesh` у SPECS);
+сітка зіткнень одна на модель (у її одиницях); земля під горами печеться
+шматками — один на кожну групу гір, що стоять поряд (`pad_<вид>_<n>.res`).

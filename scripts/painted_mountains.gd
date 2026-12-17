@@ -1,7 +1,8 @@
 extends Node3D
 ## The painted mountains (assets/painted_mountains: the light pack's meshes
-## and atlases as they are) standing on the grassland west of the capital,
-## m02 ~1150 m and m03 ~1050 m (their places provisional).
+## and atlases as they are): m02 and m03 in the north (their places
+## provisional), the chain along the south edge (SPECS); each model shown
+## in several places, turned and sized apart.
 ## Their shape is never touched:
 ## - three LODs each, the pack's own (24k / 8k / 2.5k triangles), both UVs
 ##   and the vertex colour kept (tools/mountain_test/build_painted_mountains.gd);
@@ -23,19 +24,44 @@ const PAD := 1800.0 # metres over which the foothills blend back into the map
 const LOD_ENDS := [4000.0, 8000.0] # LOD0 to LOD1, LOD1 to LOD2 (from the centre)
 const CONTRAST := 1.18 # the painting's contrast round its middle grey (1 = as painted)
 const SATURATION := 1.08
-## each mountain: its own id, the world x, z of the model's origin, the
-## yaw (radians: the front, +z, turned towards the airfield); optionally the
-## pack model it shows ("mesh", default its id) and its scale (default SCALE)
+## each mountain: its own id, the pack model it shows ("mesh", default its
+## id), the world x, z of the model's origin, the yaw (radians: the front,
+## +z, turned towards where the player mostly sees it from) and its scale
+## (default SCALE); a model stands in several places, turned and sized apart
 const SPECS := [
+	# the north (provisional places, not yet laid out)
 	{"id": "m02", "site": Vector2(-6500.0, -15000.0), "yaw": 0.37},
 	{"id": "m03", "scale": 378.0, "site": Vector2(7000.0, -7500.0), "yaw": 0.02}, # (from tools/mountain_kit; 2.78 units -> ~1050 m)
-	# test places on the southern hills west of the capital (not their final places)
-	{"id": "m04", "scale": 455.0, "site": Vector2(-4000.0, 17500.0), "yaw": 0.0, "side_foot": 0.24}, # the long ridge: 1.94 units -> ~880 m, 3.5 x 1.9 km (its side pictures end in a grey cut: grass there)
-	{"id": "m05", "scale": 350.0, "site": Vector2(2500.0, 16000.0), "yaw": 0.0}, # green, no snow: 1.80 -> ~630 m
-	{"id": "m06", "scale": 330.0, "site": Vector2(-3500.0, 11500.0), "yaw": 0.0}, # green, two summits: 1.94 -> ~640 m
-	{"id": "m07", "scale": 470.0, "site": Vector2(-3000.0, 23500.0), "yaw": 0.0}, # the second ridge (a pass in the middle): 1.80 -> ~850 m, 3.5 x 2 km
-	{"id": "m08", "scale": 560.0, "site": Vector2(3500.0, 24500.0), "yaw": 0.0}, # a snow peak: 1.97 -> ~1100 m
+	# the south, a first try (docs/mountains/south_layout.png): a chain along
+	# the battle area's south edge (grid y 100), the fronts turned north, with
+	# three passes (grid x ~47, 62 south of our airfield, 81); lower green
+	# mountains in front of it, off the runways' approaches
+	{"id": "s_w1", "mesh": "m02", "scale": 430.0, "site": Vector2(-8562.6, 29737.6), "yaw": 2.64}, # snow ~1090 m by the sea
+	{"id": "s_w2", "mesh": "m07", "scale": 470.0, "site": Vector2(-5046.4, 32514.1), "yaw": 3.39}, # ridge ~850 m
+	{"id": "g_w1", "mesh": "m06", "scale": 320.0, "site": Vector2(-5936.4, 24470.5), "yaw": 3.84}, # green ~620 m
+	{"id": "g_w2", "mesh": "m06", "scale": 300.0, "site": Vector2(-4040.7, 16876.6), "yaw": 2.74}, # green ~580 m
+	{"id": "g_m1", "mesh": "m05", "scale": 340.0, "site": Vector2(183.8, 25508.6), "yaw": 3.64}, # green ~610 m
+	{"id": "s_m1", "mesh": "m08", "scale": 540.0, "site": Vector2(3459.7, 30055.7), "yaw": 2.84}, # snow ~1060 m
+	{"id": "s_e1", "mesh": "m04", "scale": 455.0, "site": Vector2(12049.6, 29458.2), "yaw": 3.04}, # ridge ~880 m
+	{"id": "s_e2", "mesh": "m03", "scale": 400.0, "site": Vector2(16298.0, 32665.7), "yaw": 4.04}, # snow ~1110 m
+	{"id": "g_e1", "mesh": "m06", "scale": 310.0, "site": Vector2(13639.8, 25469.7), "yaw": 4.14}, # green ~600 m
+	{"id": "g_e2", "mesh": "m05", "scale": 330.0, "site": Vector2(15742.3, 18222.8), "yaw": 2.54}, # green ~590 m
+	{"id": "s_f1", "mesh": "m08", "scale": 590.0, "site": Vector2(24573.7, 30745.5), "yaw": 3.59}, # snow ~1160 m
+	{"id": "s_f2", "mesh": "m07", "scale": 450.0, "site": Vector2(28275.0, 28278.2), "yaw": 2.94}, # ridge ~810 m
+	{"id": "g_f1", "mesh": "m05", "scale": 360.0, "site": Vector2(28071.3, 23521.0), "yaw": 5.14}, # green ~650 m
+	{"id": "s_f3", "mesh": "m02", "scale": 480.0, "site": Vector2(32639.0, 32870.1), "yaw": 3.94}, # snow ~1220 m past the corner
+	# the row behind, past the edge (seen, never reached): the chain unbroken
+	# from afar, a peak at the end of each pass
+	{"id": "b_1", "mesh": "m08", "scale": 520.0, "site": Vector2(-6101.7, 35258.7), "yaw": 4.44}, # snow ~1020 m
+	{"id": "b_2", "mesh": "m03", "scale": 420.0, "site": Vector2(-341.1, 34851.4), "yaw": 2.24}, # snow ~1170 m
+	{"id": "b_3", "mesh": "m02", "scale": 500.0, "site": Vector2(7415.9, 35444.8), "yaw": 3.29}, # snow ~1270 m behind the airfield's pass
+	{"id": "b_4", "mesh": "m08", "scale": 560.0, "site": Vector2(13114.1, 34172.8), "yaw": 1.74}, # snow ~1100 m
+	{"id": "b_5", "mesh": "m04", "scale": 480.0, "site": Vector2(20370.5, 34924.1), "yaw": 3.26}, # ridge ~930 m
+	{"id": "b_6", "mesh": "m03", "scale": 430.0, "site": Vector2(27220.3, 34590.1), "yaw": 5.34}, # snow ~1200 m
 ]
+## a model's side pictures ending in a grey cut: that much of its height
+## in grass there too
+const SIDE_FOOT := {"m04": 0.24}
 
 
 static func spec_mesh(spec: Dictionary) -> String:
@@ -46,9 +72,11 @@ static func spec_scale(spec: Dictionary) -> float:
 	return spec.get("scale", SCALE)
 
 
-## One mountain: its place and its collision grid (model-local metres,
-## aligned with the model): the top of the surface above the model's base
-## (-1000 = none); `dists` (out from the outline) only for the offline bake.
+## One mountain: its place and its collision grid, its model's (model
+## units, aligned with the model: the top of the surface above the model's
+## base, -1000 = none; shared by every mountain showing that model), read
+## in metres through its scale; `dists` (out from the outline, model units)
+## only for the offline bake.
 class Peak:
 	var id := ""
 	var mesh := ""
@@ -57,15 +85,23 @@ class Peak:
 	var yaw := 0.0
 	var fw := 0
 	var fh := 0
-	var f_origin := Vector2.ZERO
-	var f_cell := 1.0
-	var tops := PackedFloat32Array()
-	var dists := PackedFloat32Array()
+	var f_origin := Vector2.ZERO # metres
+	var f_cell := 1.0 # metres
+	var tops := PackedFloat32Array() # model units
+	var dists := PackedFloat32Array() # model units
 	var foot := 0.0 # world y of the levelled ground at the foot
 	var base_y := 0.0 # world y of the model's base
 	var reach := 0.0
 	var lods: Array[MeshInstance3D] = []
 	var mat: ShaderMaterial
+
+	func set_grid(img: Image, origin_u: Vector2, cell_u: float) -> void:
+		fw = img.get_width()
+		fh = img.get_height()
+		tops = img.get_data().to_float32_array()
+		f_origin = origin_u * scale
+		f_cell = cell_u * scale
+		reach = (Vector2(fw, fh) * f_cell * 0.5 + (f_origin + Vector2(fw, fh) * f_cell * 0.5).abs()).length()
 
 	func to_local2(x: float, z: float) -> Vector2:
 		var d := Vector2(x, z) - site
@@ -78,9 +114,10 @@ class Peak:
 		var s := sin(yaw)
 		return site + Vector2(l.x * c + l.y * s, -l.x * s + l.y * c)
 
-	## (top above the base or -1000, distance out from the outline) at a
-	## world point; the top the highest of the four cells round it,
-	## eased towards the bilinear one (conservative, for the collision)
+	## (top above the base in metres or -1000, distance out from the outline
+	## in metres) at a world point; the top the highest of the four cells
+	## round it, eased towards the bilinear one (conservative, for the
+	## collision)
 	func sample(x: float, z: float) -> Vector2:
 		var l := to_local2(x, z)
 		var u := (l.x - f_origin.x) / f_cell
@@ -95,9 +132,12 @@ class Peak:
 		var t := maxf(maxf(tops[i], tops[i + 1]), maxf(tops[i + fw], tops[i + fw + 1]))
 		var dd := 1e9
 		if not dists.is_empty():
-			dd = lerpf(lerpf(dists[i], dists[i + 1], fx), lerpf(dists[i + fw], dists[i + fw + 1], fx), fy)
+			dd = lerpf(lerpf(dists[i], dists[i + 1], fx), lerpf(dists[i + fw], dists[i + fw + 1], fx), fy) * scale
+		if t <= -999.0:
+			return Vector2(-1000.0, dd)
+		t *= scale
 		if tops[i] > -999.0 and tops[i + 1] > -999.0 and tops[i + fw] > -999.0 and tops[i + fw + 1] > -999.0:
-			var b := lerpf(lerpf(tops[i], tops[i + 1], fx), lerpf(tops[i + fw], tops[i + fw + 1], fx), fy)
+			var b := lerpf(lerpf(tops[i], tops[i + 1], fx), lerpf(tops[i + fw], tops[i + fw + 1], fx), fy) * scale
 			t = minf(t, b + 0.5 * (t - b) + 4.0)
 		return Vector2(t, dd)
 
@@ -123,29 +163,27 @@ static func read_meta() -> Dictionary:
 ## The mountains' places and collision grids (false: not baked yet).
 func load_fields() -> bool:
 	meta = read_meta()
-	if meta.is_empty():
+	if meta.is_empty() or not meta.has("mesh"):
 		return false
 	peaks.clear()
+	var grids := {}
 	for spec: Dictionary in SPECS:
 		var id: String = spec["id"]
-		if not meta.has(id) or not ResourceLoader.exists(DIR + id + "_top.res"):
+		var mid := spec_mesh(spec)
+		if not meta["mesh"].has(mid) or not meta["foot"].has(id) or not ResourceLoader.exists(DIR + mid + "_top.res"):
 			return false
-		var m: Dictionary = meta[id]
+		if not grids.has(mid):
+			grids[mid] = load(DIR + mid + "_top.res")
+		var m: Dictionary = meta["mesh"][mid]
 		var p := Peak.new()
 		p.id = id
-		p.mesh = spec_mesh(spec)
+		p.mesh = mid
 		p.scale = spec_scale(spec)
 		p.site = spec["site"]
 		p.yaw = spec["yaw"]
-		var img: Image = load(DIR + id + "_top.res")
-		p.fw = img.get_width()
-		p.fh = img.get_height()
-		p.tops = img.get_data().to_float32_array()
-		p.f_origin = Vector2(m["origin"][0], m["origin"][1])
-		p.f_cell = m["cell"]
-		p.foot = m.get("foot", 0.0)
+		p.set_grid(grids[mid], Vector2(m["origin"][0], m["origin"][1]), m["cell"])
+		p.foot = meta["foot"][id]
 		p.base_y = p.foot - SINK
-		p.reach = (Vector2(p.fw, p.fh) * p.f_cell * 0.5 + (p.f_origin + Vector2(p.fw, p.fh) * p.f_cell * 0.5).abs()).length()
 		peaks.append(p)
 	return true
 
@@ -176,20 +214,23 @@ func no_fields() -> Array:
 	return out
 
 
-## Blits the offline patch over one of the map's images ("height",
-## "detail", "groves"), before it is uploaded and read back for the CPU.
+## Blits the offline patches over one of the map's images ("height",
+## "detail", "groves"), before it is uploaded and read back for the CPU
+## (one patch for each group of mountains standing together).
 static func patch_map(img: Image, kind: String) -> void:
-	var path := DIR + "pad_%s.res" % kind
-	if not ENABLED or img == null or not ResourceLoader.exists(path):
+	if not ENABLED or img == null:
 		return
-	var at: Array = read_meta().get("pad_" + kind, [])
-	if at.is_empty():
-		return
-	var patch: Image = load(path)
-	if patch.get_format() != img.get_format():
-		patch = patch.duplicate()
-		patch.convert(img.get_format())
-	img.blit_rect(patch, Rect2i(Vector2i.ZERO, patch.get_size()), Vector2i(int(at[0]), int(at[1])))
+	var pads: Array = read_meta().get("pads", [])
+	for i in pads.size():
+		var path := DIR + "pad_%s_%d.res" % [kind, i]
+		if not ResourceLoader.exists(path):
+			continue
+		var at: Array = pads[i][kind]
+		var patch: Image = load(path)
+		if patch.get_format() != img.get_format():
+			patch = patch.duplicate()
+			patch.convert(img.get_format())
+		img.blit_rect(patch, Rect2i(Vector2i.ZERO, patch.get_size()), Vector2i(int(at[0]), int(at[1])))
 
 
 func build(mw: Node3D) -> void:
@@ -212,9 +253,7 @@ func build(mw: Node3D) -> void:
 		# that much of its height in the side picture too)
 		var lod0: Mesh = load(DIR + "%s_lod0.res" % p.mesh)
 		m.set_shader_parameter("model_h", lod0.get_aabb().end.y)
-		for spec: Dictionary in SPECS:
-			if spec["id"] == p.id:
-				m.set_shader_parameter("side_foot", spec.get("side_foot", 0.0))
+		m.set_shader_parameter("side_foot", SIDE_FOOT.get(p.mesh, 0.0))
 		mw.set_detail_params(m)
 		p.mat = m
 		for k in 3:

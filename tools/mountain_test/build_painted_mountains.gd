@@ -19,14 +19,31 @@ const NONE := -1000.0
 var _meta := {}
 var _hi: Image
 
+var _wide := {} # mesh -> [widened tops Image, origin (units), dists (units)]
+var _box := {} # peak id -> its widened grid's world Rect2
+
 func _init() -> void:
+	var meshes := {}
 	for spec: Dictionary in PM.SPECS:
-		_mountain(spec)
+		var mid := PM.spec_mesh(spec)
+		meshes[mid] = minf(meshes.get(mid, 1e9), PM.spec_scale(spec))
+	_meta = {"mesh": {}, "foot": {}}
+	for mid: String in meshes:
+		_mountain(mid, meshes[mid])
+	for spec: Dictionary in PM.SPECS:
+		_meta["foot"][spec["id"]] = 0.0
 	_save_meta()
 	var pm := PM.new()
 	assert(pm.load_fields())
+	# (the bake on the widened grids: the foothills reach out past the rock)
 	for p in pm.peaks:
-		p.dists = _dists[p.id]
+		var wd: Array = _wide[p.mesh]
+		p.set_grid(wd[0], wd[1], GRID_CELL)
+		p.dists = wd[2]
+		var r := Rect2(p.to_world2(p.f_origin), Vector2.ZERO)
+		for c in [Vector2(p.fw, 0), Vector2(0, p.fh), Vector2(p.fw, p.fh)]:
+			r = r.expand(p.to_world2(p.f_origin + c * p.f_cell))
+		_box[p.id] = r
 	_pads(pm)
 	pm.free()
 	quit()
@@ -34,10 +51,9 @@ func _init() -> void:
 
 # ---------------------------------------------------------------- meshes
 
-func _mountain(spec: Dictionary) -> void:
-	var id: String = spec["id"]
-	var mesh_id := PM.spec_mesh(spec)
-	var sc := PM.spec_scale(spec)
+## One model: its LODs, and its collision grid (`sc` the smallest scale it
+## is shown at: the widening reaches the pad's metres at every scale).
+func _mountain(mesh_id: String, sc: float) -> void:
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
 	var err := doc.append_from_file(ProjectSettings.globalize_path(DIR + "src/%s_light.glb" % mesh_id), st)
@@ -74,16 +90,15 @@ func _mountain(spec: Dictionary) -> void:
 			(a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, v.size(), uv.size(), uv2.size(), col.size(),
 			mean.x, mean.y, mean.z, mean.w])
 		assert(uv.size() == v.size() and uv2.size() == v.size() and col.size() == v.size())
-	_field(id, sc, all_v, all_i)
+	_field(mesh_id, sc, all_v, all_i)
 
 
 # ---------------------------------------------------------------- collision
 
-var _dists := {}
-
-## The top of the surface over a grid (rasterised triangles; the cells a
-## triangle grazes take its top), widened by the pad's reach, in metres;
-## and the distance out from the outline (chamfer) for the bake.
+## The top of the surface over a grid in model units (rasterised
+## triangles; the cells a triangle grazes take its top): for the game only
+## the rock's cells, for the bake widened by the pad's reach, with the
+## distance out from the outline (chamfer).
 func _field(id: String, sc: float, v: PackedVector3Array, idx: PackedInt32Array) -> void:
 	var lo := Vector2(1e9, 1e9)
 	var hi := Vector2(-1e9, -1e9)
@@ -128,15 +143,19 @@ func _field(id: String, sc: float, v: PackedVector3Array, idx: PackedInt32Array)
 	tops.resize(w * h)
 	dist.resize(w * h)
 	var top_max := 0.0
+	var c0 := Vector2i(w, h)
+	var c1 := Vector2i(-1, -1)
 	for i in w * h:
-		tops[i] = g[i] * sc if g[i] > NONE + 1.0 else -1000.0
+		tops[i] = g[i] if g[i] > NONE + 1.0 else -1000.0
 		# (the outline: where the surface stands above the base; the skirt
 		# under the ground is inside, but not the outline)
 		dist[i] = 0.0 if g[i] >= 0.0 else 1e9
 		top_max = maxf(top_max, tops[i])
-	var cm := cell * sc
-	var d1 := cm
-	var d2 := cm * sqrt(2.0)
+		if tops[i] > -999.0:
+			c0 = c0.min(Vector2i(i % w, i / w))
+			c1 = c1.max(Vector2i(i % w, i / w))
+	var d1 := cell
+	var d2 := cell * sqrt(2.0)
 	for z in range(1, h - 1):
 		for x in range(1, w - 1):
 			var i := z * w + x
@@ -146,11 +165,16 @@ func _field(id: String, sc: float, v: PackedVector3Array, idx: PackedInt32Array)
 			var i := z * w + x
 			dist[i] = minf(dist[i], minf(minf(dist[i + 1] + d1, dist[i + w] + d1), minf(dist[i + w + 1] + d2, dist[i + w - 1] + d2)))
 	for i in w * h:
-		dist[i] = minf(dist[i], 1e5)
-	ResourceSaver.save(Image.create_from_data(w, h, false, Image.FORMAT_RF, tops.to_byte_array()), DIR + id + "_top.res")
-	_dists[id] = dist
-	_meta[id] = {"origin": [lo.x * sc, lo.y * sc], "cell": cm}
-	print("%s collision grid %d x %d, %.1f m a cell, top %.0f m" % [id, w, h, cm, top_max])
+		dist[i] = minf(dist[i], 1e3)
+	var wide := Image.create_from_data(w, h, false, Image.FORMAT_RF, tops.to_byte_array())
+	_wide[id] = [wide, lo, dist]
+	# the game's grid: only the rock's cells, a cell round them
+	c0 = (c0 - Vector2i.ONE).max(Vector2i.ZERO)
+	c1 = (c1 + Vector2i.ONE).min(Vector2i(w - 1, h - 1))
+	var crop := wide.get_region(Rect2i(c0, c1 - c0 + Vector2i.ONE))
+	ResourceSaver.save(crop, DIR + id + "_top.res")
+	_meta["mesh"][id] = {"origin": [lo.x + c0.x * cell, lo.y + c0.y * cell], "cell": cell}
+	print("%s collision grid %d x %d (widened %d x %d), %.4f units a cell, top %.3f units" % [id, crop.get_width(), crop.get_height(), w, h, cell, top_max])
 
 
 func _save_meta() -> void:
@@ -191,6 +215,8 @@ func _hill(p, s: Vector2, w: Vector2) -> float:
 func _ground(pm, w: Vector2, t: float) -> float:
 	var g := t
 	for p in pm.peaks:
+		if not _box[p.id].has_point(w):
+			continue
 		var s: Vector2 = p.sample(w.x, w.y)
 		if s.x > -999.0:
 			return p.foot if s.x < 60.0 else minf(maxf(g, p.foot - 40.0), p.foot + s.x - 60.0)
@@ -204,6 +230,8 @@ func _ground(pm, w: Vector2, t: float) -> float:
 func _nearest(pm, w: Vector2) -> Array:
 	var best := [Vector2(-1000.0, 1e9), null]
 	for p in pm.peaks:
+		if not _box[p.id].has_point(w):
+			continue
 		var s: Vector2 = p.sample(w.x, w.y)
 		if s.x > -999.0:
 			return [s, p]
@@ -225,44 +253,83 @@ func _pads(pm) -> void:
 	_hi = hi
 	var hn := hi.get_width()
 	var hs := 80000.0
-	var bmin := Vector2(1e9, 1e9)
-	var bmax := -bmin
-	var nf := []
+	var by_foot := []
 	for p in pm.peaks:
 		# the foot: the median of the map's height under the outline's rim
 		var rim := []
 		for z in p.fh:
 			for x in p.fw:
-				var t: float = p.tops[z * p.fw + x]
+				var t: float = p.tops[z * p.fw + x] * p.scale
 				if t >= 0.0 and t < 25.0:
 					rim.append(_map_h(p.to_world2(p.f_origin + Vector2(x, z) * p.f_cell)))
 		rim.sort()
 		p.foot = rim[rim.size() / 2]
 		p.base_y = p.foot - PM.SINK
-		_meta[p.id]["foot"] = p.foot
-		print("%s foot (rim median) %.1f m, rim p10 %.1f p90 %.1f" % [p.id, p.foot, rim[rim.size() / 10], rim[rim.size() * 9 / 10]])
-		for c in [Vector2(0, 0), Vector2(p.fw, 0), Vector2(0, p.fh), Vector2(p.fw, p.fh)]:
-			var w: Vector2 = p.to_world2(p.f_origin + c * p.f_cell)
-			bmin = bmin.min(w)
-			bmax = bmax.max(w)
+		_meta["foot"][p.id] = p.foot
+		print("%s (%s) foot (rim median) %.1f m, rim p10 %.1f p90 %.1f" % [p.id, p.mesh, p.foot, rim[rim.size() / 10], rim[rim.size() * 9 / 10]])
 		var cl: Vector2 = p.to_world2(p.f_origin + Vector2(p.fw, p.fh) * p.f_cell * 0.5)
-		nf.append([cl.x, cl.y, 4600.0, 6000.0])
-	_meta["no_fields"] = nf
-	# height (2560, 31.25 m)
-	var r := _texels(bmin, bmax, -hs * 0.5, hs / hn, hn)
+		by_foot.append([p.foot, [cl.x, cl.y, 4600.0, 6000.0]])
+	# (the terrain shader keeps the farmland off four: the lowest, the only
+	# ones with farmland round them; the south's plateau has none)
+	by_foot.sort_custom(func(a, b): return a[0] < b[0])
+	_meta["no_fields"] = by_foot.slice(0, 4).map(func(a): return a[1])
+	# the patches: one for each group of mountains whose grids overlap
+	var groups := []
+	for p in pm.peaks:
+		groups.append(_box[p.id])
+	var merged := true
+	while merged:
+		merged = false
+		for i in groups.size():
+			for j in range(i + 1, groups.size()):
+				var a: Rect2 = groups[i]
+				var b: Rect2 = groups[j]
+				var u := a.merge(b)
+				if u.get_area() <= (a.get_area() + b.get_area()) * 1.1:
+					groups[i] = u
+					groups.remove_at(j)
+					merged = true
+					break
+			if merged:
+				break
+	var di: Image = load("res://assets/terrain/valdmark_detail.res")
+	var gi: Image = load("res://assets/terrain/valdmark_groves.res")
+	var pads := []
+	for gidx in groups.size():
+		var box: Rect2 = groups[gidx]
+		var near: Array = pm.peaks.filter(func(p): return _box[p.id].intersects(box))
+		var sub = PM.new()
+		sub.peaks.assign(near)
+		var at := {}
+		at["height"] = _pad_height(sub, box, hi, hs, hn, fmt, gidx)
+		at["detail"] = _pad_detail(sub, box, di, gidx)
+		at["groves"] = _pad_groves(sub, box, gi, gidx)
+		pads.append(at)
+		print("pad %d: %s .. %s, %d mountains" % [gidx, box.position, box.end, near.size()])
+		sub.peaks.clear()
+		sub.free()
+	_meta["pads"] = pads
+	_save_meta()
+
+
+# height (2560, 31.25 m)
+func _pad_height(pm, box: Rect2, hi: Image, hs: float, hn: int, fmt: int, gidx: int) -> Array:
+	var r := _texels(box.position, box.end, -hs * 0.5, hs / hn, hn)
 	var ph := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RF)
 	for y in r.size.y:
 		for x in r.size.x:
 			var w := Vector2(-hs * 0.5 + (r.position.x + x + 0.5) * hs / hn, -hs * 0.5 + (r.position.y + y + 0.5) * hs / hn)
 			ph.set_pixel(x, y, Color(_ground(pm, w, hi.get_pixel(r.position.x + x, r.position.y + y).r), 0, 0))
 	ph.convert(fmt)
-	ResourceSaver.save(ph, DIR + "pad_height.res")
-	_meta["pad_height"] = [r.position.x, r.position.y]
-	# detail (8192, 7.8 m over the 64 km battle area): the residual faded
-	var di: Image = load("res://assets/terrain/valdmark_detail.res")
+	ResourceSaver.save(ph, DIR + "pad_height_%d.res" % gidx)
+	return [r.position.x, r.position.y]
+
+
+# detail (8192, 7.8 m over the 64 km battle area): the residual faded
+func _pad_detail(pm, box: Rect2, di: Image, gidx: int) -> Array:
 	var dn := di.get_width()
 	var ds := 64000.0
-	r = _texels(bmin, bmax, -ds * 0.5, ds / dn, dn)
+	var r := _texels(box.position, box.end, -ds * 0.5, ds / dn, dn)
 	var pd := Image.create(r.size.x, r.size.y, false, di.get_format())
 	for y in r.size.y:
 		for x in r.size.x:
@@ -271,12 +338,15 @@ func _pads(pm) -> void:
 			var k := 1.0 if s.x > -999.0 else (1.0 - smoothstep(0.0, PM.PAD, s.y)) * (0.65 if s.y > 250.0 else 1.0)
 			var d := di.get_pixel(r.position.x + x, r.position.y + y).r * 255.0
 			pd.set_pixel(x, y, Color((128.0 + (d - 128.0) * (1.0 - k)) / 255.0, 0, 0))
-	ResourceSaver.save(pd, DIR + "pad_detail.res")
-	_meta["pad_detail"] = [r.position.x, r.position.y]
-	# groves (4096, 15.6 m)
-	var gi: Image = load("res://assets/terrain/valdmark_groves.res")
+	ResourceSaver.save(pd, DIR + "pad_detail_%d.res" % gidx)
+	return [r.position.x, r.position.y]
+
+
+# groves (4096, 15.6 m)
+func _pad_groves(pm, box: Rect2, gi: Image, gidx: int) -> Array:
 	var gn := gi.get_width()
-	r = _texels(bmin, bmax, -ds * 0.5, ds / gn, gn)
+	var ds := 64000.0
+	var r := _texels(box.position, box.end, -ds * 0.5, ds / gn, gn)
 	var pg := Image.create(r.size.x, r.size.y, false, gi.get_format())
 	for y in r.size.y:
 		for x in r.size.x:
@@ -298,7 +368,5 @@ func _pads(pm) -> void:
 				var f := clampf((n * 1.25 - 0.1) * (0.15 + 0.85 * thin) * near, 0.0, 0.92)
 				gv = lerpf(o, f, zone)
 			pg.set_pixel(x, y, Color(gv, 0, 0))
-	ResourceSaver.save(pg, DIR + "pad_groves.res")
-	_meta["pad_groves"] = [r.position.x, r.position.y]
-	_save_meta()
-	print("pads %s .. %s" % [bmin, bmax])
+	ResourceSaver.save(pg, DIR + "pad_groves_%d.res" % gidx)
+	return [r.position.x, r.position.y]
