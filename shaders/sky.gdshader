@@ -211,15 +211,16 @@ uniform bool mask_sky = false;
 
 // The far ranges past the battle area's south edge (Valdmark): a painted
 // strip of distant mountains standing on the horizon over the south half,
-// in the horizon's own haze (assets/style/far_range.png: a tile 60 deg
-// across, 5.4 deg up from the horizon (painted 4.5: stretched); seen from anywhere at the same
-// bearings, being that far).
+// in the horizon's own haze (assets/style/far_range.png, tools/
+// make_far_range.py: a tile FAR_TILE deg across, FAR_UP deg up from the
+// horizon, as painted; seen from anywhere at the same bearings, being that
+// far).
 uniform sampler2D far_range : filter_linear_mipmap, repeat_enable; // (as painted, like alpine_sky)
 uniform bool far_range_on = false;
-uniform float far_haze = 0.5; // the horizon's tone over the paint (more at the foot)
-uniform float far_lod = 1.0; // (the tile's ~68 px a degree to the screen's)
-const float FAR_TILE = 60.0;
-const float FAR_UP = 5.4;
+uniform float far_haze = 0.3; // the horizon's tone over the paint (more at the foot)
+uniform float far_lod = 1.4; // (the tile's ~95 px a degree to a phone's ~35)
+const float FAR_TILE = 41.65;
+const float FAR_UP = 4.8;
 
 vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	float a = degrees(atan(d.x, d.z)); // 0 = south, + towards the east
@@ -236,7 +237,6 @@ vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	vec3 hz = sky8(mix(5.0, 7.0, pow(max(dot(df, sf), 0.0), 4.0)));
 	// (by day the painted horizon's own haze, horizon_paint's rim)
 	hz = mix(hz, vec3(.54,.77,.84), smoothstep(.10,.36,sd.y) * (1.0 - overcast));
-	m.rgb *= vec3(0.9, 0.97, 1.05);
 	float k = far_haze + (1.0 - far_haze) * 0.55 * (1.0 - smoothstep(0.0, 2.2, el));
 	vec3 col = mix(m.rgb * mix(vec3(1.0), sun_ground, 0.35), hz, k);
 	col *= 1.0 - 0.7 * night;

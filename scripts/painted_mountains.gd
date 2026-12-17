@@ -267,8 +267,8 @@ func build(mw: Node3D) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visibility_range_begin = ranges[k]
 			mi.visibility_range_end = ranges[k + 1]
-			mi.visibility_range_begin_margin = 150.0 if k > 0 else 0.0
-			mi.visibility_range_end_margin = 150.0 if k < 2 else 0.0
+			# (no margins: with them, a camera starting inside the margin of a
+			# switch found both LODs hidden, the mountain gone)
 			add_child(mi)
 			p.lods.append(mi)
 
