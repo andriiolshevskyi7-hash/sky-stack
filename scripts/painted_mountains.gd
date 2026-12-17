@@ -33,6 +33,8 @@ const SPECS := [
 	{"id": "m04", "scale": 455.0, "site": Vector2(-4000.0, 17500.0), "yaw": 0.0, "side_foot": 0.24}, # the long ridge: 1.94 units -> ~880 m, 3.5 x 1.9 km (its side pictures end in a grey cut: grass there)
 	{"id": "m05", "scale": 350.0, "site": Vector2(2500.0, 16000.0), "yaw": 0.0}, # green, no snow: 1.80 -> ~630 m
 	{"id": "m06", "scale": 330.0, "site": Vector2(-3500.0, 11500.0), "yaw": 0.0}, # green, two summits: 1.94 -> ~640 m
+	{"id": "m07", "scale": 470.0, "site": Vector2(-3000.0, 23500.0), "yaw": 0.0}, # the second ridge (a pass in the middle): 1.80 -> ~850 m, 3.5 x 2 km
+	{"id": "m08", "scale": 560.0, "site": Vector2(3500.0, 24500.0), "yaw": 0.0}, # a snow peak: 1.97 -> ~1100 m
 ]
 
 
