@@ -26,3 +26,9 @@
 Шаблон: *Makoto Shinkai anime painting of a single [TYPE], full view including its base,
 isolated on a plain white background, soft sunlight from the upper left, crisp painted
 detail, no clouds, no trees in front, 16:9.*
+
+## Перші дві нові гори (рядок THE MOUNTAIN для промпту 1 з tools/mountain_kit/README.md)
+
+**m04, довгий хребет:** one long mountain ridge, about four times wider than it is tall, running left to right across the FRONT view; three rocky summits along its crest, the middle one the highest, the left one a blunt flat-topped block, the right one a sharp tooth; two deep grassy saddles (notches) between the summits; a thin patch of old snow only in a shaded gully just below the middle summit; long grassy slopes and bands of grey rock on the front face; in RIGHT SIDE and LEFT SIDE the ridge is seen end-on, so it looks narrow and steep, a tall triangular profile with the summits one behind another.
+
+**m05, зелена гора без снігу:** one rounded green mountain, lower and broader than an alpine peak, no snow at all; a broad grassy dome summit with a small rocky crown on top; one long gentle grassy shoulder stepping down on the left of the FRONT view; a steep grey rock wall with ledges on the right of the FRONT view; a wide grassy hollow (meadow bowl) on the front face below the summit; most slopes covered in bright summer grass with scattered bare rock outcrops.
