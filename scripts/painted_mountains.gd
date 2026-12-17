@@ -18,19 +18,20 @@ extends Node3D
 ##   MountainWorld.height() (the planes crash on them).
 const DIR := "res://assets/painted_mountains/"
 const ENABLED := true
-const SCALE := 910.0 # model units -> metres (m01: 2.196 units high -> ~2000 m)
+const SCALE := 455.0 # model units -> metres (m01: 2.196 units high -> ~1000 m)
 const SINK := 10.0 # metres a model's base (y 0) stands below the levelled ground
-const PAD := 2800.0 # metres over which the foothills blend back into the map
-const LOD_ENDS := [6500.0, 13000.0] # LOD0 to LOD1, LOD1 to LOD2 (from the centre)
-const GRASS_TINT := Color(0.67, 0.84, 0.65) # the grass at the foot, matched to the ground
+const PAD := 1800.0 # metres over which the foothills blend back into the map
+const LOD_ENDS := [4000.0, 8000.0] # LOD0 to LOD1, LOD1 to LOD2 (from the centre)
+const CONTRAST := 1.18 # the painting's contrast round its middle grey (1 = as painted)
+const SATURATION := 1.08
 ## each mountain: its own id, the world x, z of the model's origin, the
 ## yaw (radians: the front, +z, turned towards the airfield); optionally the
 ## pack model it shows ("mesh", default its id) and its scale (default SCALE)
 const SPECS := [
 	{"id": "m01", "site": Vector2(-5000.0, -6500.0), "yaw": 0.42},
 	{"id": "m02", "site": Vector2(-6500.0, -15000.0), "yaw": 0.37},
-	{"id": "m01s", "mesh": "m01", "scale": SCALE * 0.5, "site": Vector2(-9850.0, -3700.0), "yaw": 0.60},
-	{"id": "m03", "scale": 755.0, "site": Vector2(7000.0, -7500.0), "yaw": 0.02}, # (from tools/mountain_kit; 2.78 units -> ~2100 m)
+	{"id": "m01s", "mesh": "m01", "scale": SCALE * 0.7, "site": Vector2(-9850.0, -3700.0), "yaw": 0.60},
+	{"id": "m03", "scale": 378.0, "site": Vector2(7000.0, -7500.0), "yaw": 0.02}, # (from tools/mountain_kit; 2.78 units -> ~1050 m)
 ]
 
 
@@ -189,7 +190,6 @@ static func patch_map(img: Image, kind: String) -> void:
 
 
 func build(mw: Node3D) -> void:
-	var grass := MountainWorld.ground_texture(DIR + "mat_grass.jpg")
 	var shader := preload("res://shaders/painted_mountain.gdshader")
 	for p in peaks:
 		var k_s := p.scale / SCALE
@@ -199,9 +199,12 @@ func build(mw: Node3D) -> void:
 		# (as imported: VRAM-compressed with mipmaps, ASTC 4x4 on the phone;
 		# never decompressed, 4096 raw would take ~90 MB a mountain)
 		m.set_shader_parameter("atlas", load(DIR + p.mesh + "_atlas.jpg"))
-		m.set_shader_parameter("tex_grass", grass)
-		m.set_shader_parameter("grass_tint", Vector3(GRASS_TINT.r, GRASS_TINT.g, GRASS_TINT.b))
-		m.set_shader_parameter("grass_scale", 2.5 * k_s) # (the same grass in metres)
+		# (the foot in the ground's own painted meadows, the same textures
+		# at the same world scale as the terrain, so the two meet unseen)
+		m.set_shader_parameter("tex_meadow_sun", mw.tmat.get_shader_parameter("tex_meadow_sun"))
+		m.set_shader_parameter("tex_meadow_shade", mw.tmat.get_shader_parameter("tex_meadow_shade"))
+		m.set_shader_parameter("contrast", CONTRAST)
+		m.set_shader_parameter("saturation", SATURATION)
 		mw.set_detail_params(m)
 		p.mat = m
 		for k in 3:

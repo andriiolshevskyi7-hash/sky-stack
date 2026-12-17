@@ -178,7 +178,7 @@ func _hill(p, s: Vector2, w: Vector2) -> float:
 	var l: Vector2 = p.to_local2(w.x, w.y)
 	var th := atan2(l.x, l.y)
 	var ph := float(hash(p.id) % 1000) * 0.01
-	var k: float = p.scale / PM.SCALE # (a smaller mountain, smaller foothills nearer it)
+	var k: float = p.scale / 910.0 # (a smaller mountain, smaller foothills nearer it)
 	var amp := k * 110.0 + k * 210.0 * clampf(0.5 + 0.32 * sin(3.0 * th + 1.3 + ph) + 0.22 * sin(7.0 * th + 0.4 + ph) + 0.12 * sin(11.0 * th + 2.2), 0.0, 1.0)
 	var crest := k * (950.0 + 380.0 * sin(2.0 * th + 2.1 + ph) + 160.0 * sin(5.0 * th + 0.7))
 	var ring := exp(-pow((s.y - crest) / (620.0 * k), 2.0)) * smoothstep(0.0, 380.0 * k, s.y)
