@@ -13,6 +13,8 @@ func shape_relief(coarse: Image, detail: PackedByteArray) -> Array[Image]:
 	_shape_harbour()
 	_shape_siver_banks()
 	_harbour_ledge()
+	# the old ranges pressed into green hills (mountains stage 2)
+	preload("res://tools/soften_ridges.gd").apply(hmap, hn, size, det, DETAIL_N, DETAIL_SIZE)
 	var result := Image.create_from_data(hn, hn, false, Image.FORMAT_RF, hmap.to_byte_array())
 	result.convert(Image.FORMAT_RH)
 	return [result, Image.create_from_data(DETAIL_N, DETAIL_N, false, Image.FORMAT_R8, det)]

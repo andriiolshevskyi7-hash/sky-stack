@@ -533,9 +533,15 @@ func _gully_road() -> void:
 		var x := 100.*smoothstep(-36.,277.,-z)
 		_strip(Vector2(x,z),Vector2(100.*smoothstep(-36.,277.,-z-15.),z+15.),10.,WHEAT,2.)
 
-	_arch(Vector3(0,1017,0),138.,112.,18.,21.)
+	# The stone arch spans the ravine from wall to wall. The old ranges are
+	# gone for now (tools/soften_ridges.gd): the gully is shallow, so the
+	# arch waits for the new gorge (mountains stage: rocks and gorges).
+	var deck := maxf(_pt(-158.,0.).y,_pt(158.,0.).y)+15.
+	if deck-_pt(0.,0.).y < 140.:
+		return
+	_arch(Vector3(0,deck,0),138.,112.,18.,21.)
 	for side in [-1.,1.]:
-		var p := Vector3(158.*float(side),1017,0)
+		var p := Vector3(158.*float(side),deck,0)
 		var q := _pt(332.*float(side),0.,1.5)
 		var d := Vector3.BACK*18.
 		k.quad(p+d,p-d,q-d,q+d,WHEAT,k.PLAIN)
