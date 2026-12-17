@@ -88,6 +88,9 @@ void fragment() {
 	// laid a thin wash over rock the rock showed through it - drawn as the
 	// ground's meadow instead, in the painting's light and shade
 	float grass = smoothstep(grass_lo, grass_hi, min(c.g - 0.5 * (c.r + c.b), c.g - c.r + 0.12));
+	// (not the pale ice of a glacier: its blue over its green, and lighter
+	// than the shaded grass, which can be as blue; measured on the views)
+	grass *= 1.0 - smoothstep(0.46, 0.54, lum) * smoothstep(0.93, 1.0, c.b / max(c.g, 0.01));
 	// a little more contrast and colour, round a middle grey
 	c = mix(vec3(lum), c, saturation);
 	c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
