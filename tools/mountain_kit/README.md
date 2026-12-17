@@ -94,14 +94,16 @@ The attached image is a 2x2 turnaround sheet of one mountain for my game: top le
 
 Take ONLY the FRONT view and output it as one separate 16:9 image in the highest resolution you can, on a plain white background.
 
-Keep it exactly the same picture: the same outline, summit, shoulders, ridges, cliffs, snow shapes, grass ledges, light direction, shadows and colours. The mountain keeps the same size and position in the frame as in its cell of the sheet: centred, with the same white margin around it. Do not move, rotate, rescale, crop, redesign or add anything.
+Keep it exactly the same picture: the same outline, summit, shoulders, ridges, cliffs, snow shapes, grass ledges, light direction, shadows and colours. Do not rotate, crop, redesign or add anything.
+
+SIZE (very important, the same for all four views): the mountain is centred left to right; its highest point is at 25% of the image height from the top and its base line is at 78% of the image height from the top, so the mountain is about half as tall as the image. Do not zoom in, even if the view is narrow: a narrow view simply has more white space on the left and right.
 
 Improve only the painting quality, staying in the same hand-painted Makoto Shinkai anime background style (my saved style): crisp chiselled rock blocks with flat faces, ledges and fine cracks, clean colour shapes, deliberate visible brush strokes, sharp clean edges. It must still look hand-painted: no photographic texture, no noise, no smudgy or muddy AI detail, no over-sharpening halos, no blur.
 
 Remove any trees and bushes and fill their place with the same grass and rock. No sky, mist, ground, text or frames.
 ```
 
-Наступні повідомлення: `Now do exactly the same for the RIGHT SIDE view.` і так само для BACK і LEFT SIDE.
+Наступні повідомлення: `Now do exactly the same for the RIGHT SIDE view, with exactly the same SIZE rule.` і так само для BACK і LEFT SIDE.
 
 Готові 4 малюнки: `python3 make_mountain.py --name m03 --front f.png --right r.png --back b.png --left l.png --out out`.
 
