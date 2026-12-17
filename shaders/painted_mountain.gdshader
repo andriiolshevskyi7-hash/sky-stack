@@ -82,7 +82,7 @@ void fragment() {
 	// muddy and washed out next to the ground's, and where the painting
 	// laid a thin wash over rock the rock showed through it - drawn as the
 	// ground's meadow instead, in the painting's light and shade
-	float grass = smoothstep(grass_lo, grass_hi, min(c.g - 0.5 * (c.r + c.b), c.g - c.r + 0.06));
+	float grass = smoothstep(grass_lo, grass_hi, min(c.g - 0.5 * (c.r + c.b), c.g - c.r + 0.12));
 	// a little more contrast and colour, round a middle grey
 	c = mix(vec3(lum), c, saturation);
 	c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
