@@ -548,6 +548,11 @@ func set_world_style(def: Dictionary) -> void:
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
 	if mt and sky_mat.get_shader_parameter("alpine_sky") == null:
 		sky_mat.set_shader_parameter("alpine_sky", load("res://assets/style/alpine_sky.png"))
+	# (the far ranges past the south edge: Valdmark only)
+	var far := mt and str(def.get("kind", "")) == "valdmark"
+	if far and sky_mat.get_shader_parameter("far_range") == null:
+		sky_mat.set_shader_parameter("far_range", load("res://assets/style/far_range.png"))
+	sky_mat.set_shader_parameter("far_range_on", far)
 	if mt and mountains.forest != null:
 		mountains.forest.painted = true
 	daynight.cloud_shadows = bool(def.get("cloud_shadows", true))

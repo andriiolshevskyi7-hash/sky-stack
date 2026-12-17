@@ -209,6 +209,40 @@ vec3 painted(vec3 d, vec3 sd, float alt) {
 #include "res://shaders/painted_horizon.gdshaderinc"
 uniform bool mask_sky = false;
 
+// The far ranges past the battle area's south edge (Valdmark): a painted
+// strip of distant mountains standing on the horizon over the south half,
+// in the horizon's own haze (assets/style/far_range.png: a tile 60 deg
+// across, 5.4 deg up from the horizon (painted 4.5: stretched); seen from anywhere at the same
+// bearings, being that far).
+uniform sampler2D far_range : filter_linear_mipmap, repeat_enable; // (as painted, like alpine_sky)
+uniform bool far_range_on = false;
+uniform float far_haze = 0.5; // the horizon's tone over the paint (more at the foot)
+uniform float far_lod = 1.0; // (the tile's ~68 px a degree to the screen's)
+const float FAR_TILE = 60.0;
+const float FAR_UP = 5.4;
+
+vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
+	float a = degrees(atan(d.x, d.z)); // 0 = south, + towards the east
+	float sector = 1.0 - smoothstep(100.0, 125.0, abs(a));
+	if (sector <= 0.0) return c;
+	float yh = -sqrt(max(1.0 - pow(RE / (RE + alt), 2.0), 0.0));
+	float el = degrees(asin(clamp(d.y, -1.0, 1.0)) - asin(yh));
+	if (el > FAR_UP || el < -0.6) return c;
+	vec4 m = textureLod(far_range, vec2(a / FAR_TILE + 0.37, clamp(1.0 - el / FAR_UP, 0.03, 0.995)), far_lod);
+	// (the foot sunk in the haze along the horizon)
+	m.a *= smoothstep(-0.5, 0.6, el) * sector * (1.0 - 0.6 * overcast);
+	vec2 df = normalize(d.xz + vec2(1e-5));
+	vec2 sf = normalize(sd.xz + vec2(1e-5));
+	vec3 hz = sky8(mix(5.0, 7.0, pow(max(dot(df, sf), 0.0), 4.0)));
+	// (by day the painted horizon's own haze, horizon_paint's rim)
+	hz = mix(hz, vec3(.54,.77,.84), smoothstep(.10,.36,sd.y) * (1.0 - overcast));
+	m.rgb *= vec3(0.9, 0.97, 1.05);
+	float k = far_haze + (1.0 - far_haze) * 0.55 * (1.0 - smoothstep(0.0, 2.2, el));
+	vec3 col = mix(m.rgb * mix(vec3(1.0), sun_ground, 0.35), hz, k);
+	col *= 1.0 - 0.7 * night;
+	return mix(c, col, m.a);
+}
+
 void sky() {
 	vec3 d = EYEDIR;
 	vec3 sd = normalize(sun_dir);
@@ -247,6 +281,7 @@ void sky() {
 			float strength = mix(.62,1.,day)*(1.-night)*(1.-.52*overcast);
 			c = mix(c,bank,strength*(1.-smoothstep(.998,.9998,dot(d,sd))*(1.-day)));
 		}
+		if (far_range_on) c = far_ranges(c, d, sd, max(POSITION.y, 2.0));
 		COLOR = mask_sky ? vec3(1.0, 0.0, 1.0) : c;
 	} else {
 	vec3 sun_i = vec3(1.0) * sun_amount;
