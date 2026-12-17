@@ -30,7 +30,7 @@ const SPECS := [
 	{"id": "m02", "site": Vector2(-6500.0, -15000.0), "yaw": 0.37},
 	{"id": "m03", "scale": 378.0, "site": Vector2(7000.0, -7500.0), "yaw": 0.02}, # (from tools/mountain_kit; 2.78 units -> ~1050 m)
 	# test places on the southern hills west of the capital (not their final places)
-	{"id": "m04", "scale": 455.0, "site": Vector2(-4000.0, 17500.0), "yaw": 0.0}, # the long ridge: 1.94 units -> ~880 m, 3.5 x 1.9 km
+	{"id": "m04", "scale": 455.0, "site": Vector2(-4000.0, 17500.0), "yaw": 0.0, "side_foot": 0.24}, # the long ridge: 1.94 units -> ~880 m, 3.5 x 1.9 km (its side pictures end in a grey cut: grass there)
 	{"id": "m05", "scale": 350.0, "site": Vector2(2500.0, 16000.0), "yaw": 0.0}, # green, no snow: 1.80 -> ~630 m
 	{"id": "m06", "scale": 330.0, "site": Vector2(-3500.0, 11500.0), "yaw": 0.0}, # green, two summits: 1.94 -> ~640 m
 ]
@@ -206,6 +206,13 @@ func build(mw: Node3D) -> void:
 		m.set_shader_parameter("tex_meadow_shade", mw.tmat.get_shader_parameter("tex_meadow_shade"))
 		m.set_shader_parameter("contrast", CONTRAST)
 		m.set_shader_parameter("saturation", SATURATION)
+		# (the bottom of the model in the ground's sunny meadow; "side_foot":
+		# that much of its height in the side picture too)
+		var lod0: Mesh = load(DIR + "%s_lod0.res" % p.mesh)
+		m.set_shader_parameter("model_h", lod0.get_aabb().end.y)
+		for spec: Dictionary in SPECS:
+			if spec["id"] == p.id:
+				m.set_shader_parameter("side_foot", spec.get("side_foot", 0.0))
 		mw.set_detail_params(m)
 		p.mat = m
 		for k in 3:

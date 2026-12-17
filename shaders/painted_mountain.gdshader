@@ -34,10 +34,14 @@ uniform float sharpen = 0.55; // the paint's edges drawn out against its own blu
 uniform float grass_lo = 0.03; // how grassy a painted pixel is to turn to meadow
 uniform float grass_hi = 0.07;
 uniform vec3 cam_model = vec3(0.0, 0.0, 1.0); // the camera in the model's frame (front +Z)
+uniform float model_h = 2.0; // the model's height (its units; the base at 0)
+uniform float low_foot = 0.13; // the bottom of every mountain, a share of its height, in the ground's sunny meadow
+uniform float side_foot = 0.0; // the same in the side picture only (where it ends in a painted grey cut)
 
 varying float pick;
 varying float ground;
 varying vec3 wpos;
+varying float hy;
 
 float vn(vec2 p) {
 	vec2 i = floor(p);
@@ -62,6 +66,7 @@ void vertex() {
 	pick = (COLOR.r - 0.5) * stretch_k + smoothstep(0.5, 0.9, s2);
 	ground = COLOR.b; // into the ground at the foot
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	hy = VERTEX.y / model_h;
 }
 
 void fragment() {
@@ -89,7 +94,13 @@ void fragment() {
 	// the foot: the ground's meadow (terrain shader, style2_col), opaque
 	// behind a ragged edge broken by two scales of noise
 	float edge = ground + (vn(wpos.xz / 70.0) - 0.5) * 0.35 + (vn(wpos.xz / 17.0) - 0.5) * 0.15;
-	float g = max(smoothstep(0.42, 0.56, edge), grass);
+	// the bottom: the ground's meadow up to a ragged line, in the ground's
+	// own sun (the shaded side's dark painted grass met the sunlit ground
+	// in a hard ring), and the side picture's grey cut
+	float hn = hy + (vn(wpos.xz / 55.0) - 0.5) * 0.07 + (vn(wpos.xz / 14.0) - 0.5) * 0.03;
+	float low = 1.0 - smoothstep(low_foot * 0.45, low_foot, hn);
+	float sidef = w * (1.0 - smoothstep(side_foot * 0.75, side_foot, hn));
+	float g = max(max(smoothstep(0.42, 0.56, edge), grass), max(low, sidef));
 	if (g > 0.001) {
 		vec2 gq = wpos.xz / 380.0;
 		vec3 g_sun = mix(texture(tex_meadow_sun, gq).rgb, texture(tex_meadow_sun, rot(gq, 1.1) * 0.43 + 0.37).rgb, 0.45);
@@ -103,10 +114,11 @@ void fragment() {
 		g_shade = mix(pal_shade * l_shade, g_shade * vec3(0.8, 0.95, 1.1), 0.25);
 		// (lit as the painting under it is, so the painted sun stays
 		// one sun; right at the bottom the ground's own sunny meadow)
-		float gl = mix(lit, 0.85, smoothstep(0.85, 1.0, ground));
-		// (a touch darker and greener than the open meadow: it read
-		// brighter and yellower than the ground next to it)
-		vec3 meadow = mix(g_shade, g_sun, gl) * vec3(0.9, 0.95, 0.95);
+		float sunfoot = max(smoothstep(0.6, 1.0, ground), 1.0 - smoothstep(low_foot * 0.2, low_foot * 0.9, hn));
+		float gl = mix(lit, 0.92, sunfoot);
+		// (higher up a touch darker and greener than the open meadow: it
+		// read brighter and yellower than the ground next to it)
+		vec3 meadow = mix(g_shade, g_sun, gl) * mix(vec3(0.9, 0.95, 0.95), vec3(0.98, 1.02, 0.92), sunfoot); // (at the bottom the ground's own green: measured on both sides of the line)
 		c = mix(c, meadow, g);
 	}
 	c *= mix(vec3(1.0), vec3(0.3, 0.36, 0.6), night); // the pack's tint: white by day, dark blue at night
