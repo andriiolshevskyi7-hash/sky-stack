@@ -212,15 +212,17 @@ uniform bool mask_sky = false;
 // The far ranges past the battle area's south edge (Valdmark): a painted
 // strip of distant mountains standing on the horizon over the south half,
 // in the horizon's own haze (assets/style/far_range.png, tools/
-// make_far_range.py: a tile FAR_TILE deg across, FAR_UP deg up from the
-// horizon, as painted; seen from anywhere at the same bearings, being that
-// far).
-uniform sampler2D far_range : filter_linear_mipmap, repeat_enable; // (as painted, like alpine_sky)
+// make_far_range.py: one strip FAR_TILE deg across, folded into two rows
+// of the texture, FAR_UP deg up from the horizon, as painted; seen from
+// anywhere at the same bearings, being that far).
+uniform sampler2D far_range : filter_linear_mipmap, repeat_disable; // (as painted, like alpine_sky)
 uniform bool far_range_on = false;
 uniform float far_haze = 0.3; // the horizon's tone over the paint (more at the foot)
-uniform float far_lod = 1.4; // (the tile's ~95 px a degree to a phone's ~35)
-const float FAR_TILE = 41.65;
-const float FAR_UP = 4.8;
+uniform float far_lod = 1.0; // (the strip's ~71 px a degree to a phone's ~35)
+const float FAR_TILE = 114.81;
+const float FAR_UP = 4.96;
+const float FAR_ROW = 354.0 / 724.0; // a row's height in the texture, the gap after it
+const float FAR_GAP = 16.0 / 724.0;
 
 vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	float a = degrees(atan(d.x, d.z)); // 0 = south, + towards the east
@@ -229,7 +231,10 @@ vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	float yh = -sqrt(max(1.0 - pow(RE / (RE + alt), 2.0), 0.0));
 	float el = degrees(asin(clamp(d.y, -1.0, 1.0)) - asin(yh));
 	if (el > FAR_UP || el < -0.6) return c;
-	vec4 m = textureLod(far_range, vec2(a / FAR_TILE + 0.37, clamp(1.0 - el / FAR_UP, 0.03, 0.995)), far_lod);
+	float t = fract(a / FAR_TILE + 0.37) * 2.0;
+	float row = floor(t);
+	float v = (row * (FAR_ROW + FAR_GAP) + clamp(1.0 - el / FAR_UP, 0.02, 0.99) * FAR_ROW);
+	vec4 m = textureLod(far_range, vec2(clamp(fract(t), 0.0005, 0.9995), v), far_lod);
 	// (the foot sunk in the haze along the horizon)
 	m.a *= smoothstep(-0.5, 0.6, el) * sector * (1.0 - 0.6 * overcast);
 	vec2 df = normalize(d.xz + vec2(1e-5));
