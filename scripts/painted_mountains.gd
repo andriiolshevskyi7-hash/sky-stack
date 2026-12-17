@@ -1,8 +1,8 @@
 extends Node3D
 ## The painted mountains (assets/painted_mountains: the light pack's meshes
 ## and atlases as they are) standing on the grassland west of the capital,
-## m01 ~2000 m high, m02 ~2300 m north of it and m01s (m01 at half size,
-## ~1000 m) west-south-west of it (their places provisional).
+## m02 ~1150 m and m03 ~1050 m (m01 and m01s off for now; their places
+## provisional).
 ## Their shape is never touched:
 ## - three LODs each, the pack's own (24k / 8k / 2.5k triangles), both UVs
 ##   and the vertex colour kept (tools/mountain_test/build_painted_mountains.gd);
@@ -28,9 +28,9 @@ const SATURATION := 1.08
 ## yaw (radians: the front, +z, turned towards the airfield); optionally the
 ## pack model it shows ("mesh", default its id) and its scale (default SCALE)
 const SPECS := [
-	{"id": "m01", "site": Vector2(-5000.0, -6500.0), "yaw": 0.42},
+	# (m01 and m01s off: m01's side pictures are of another mountain, its
+	# sides fall apart; back once they are painted again)
 	{"id": "m02", "site": Vector2(-6500.0, -15000.0), "yaw": 0.37},
-	{"id": "m01s", "mesh": "m01", "scale": SCALE * 0.7, "site": Vector2(-9850.0, -3700.0), "yaw": 0.60},
 	{"id": "m03", "scale": 378.0, "site": Vector2(7000.0, -7500.0), "yaw": 0.02}, # (from tools/mountain_kit; 2.78 units -> ~1050 m)
 ]
 

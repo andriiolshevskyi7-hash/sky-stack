@@ -13,6 +13,7 @@ VIEWS = ('front', 'right', 'back', 'left')
 W, H = 1344, 756                  # робочий розмір: усі числа нижче в цих пікселях
 TH = math.radians(13)             # нахил камери на малюнках («трохи згори»)
 S = 1 / 200.                      # пікселі -> одиниці моделі (ширина гори близько 6 одиниць)
+CROP = {}                         # прямокутник гори на кожному малюнку (u0, u1, y0, y1 у частках): в атлас іде тільки він, без білих полів
 ss = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1))
 
 # ---------- 1. малюнки ----------
@@ -45,6 +46,21 @@ def measure(m):                   # вершина і рівень землі (�
     k = max(8, len(xs) // 60)
     return dict(xs=xs, top=top, bot=bot, xc=int(xs[np.argmin(top)]), Y0=float((np.median(top[:k]) + np.median(bot[:k]) + np.median(top[-k:]) + np.median(bot[-k:])) / 4 + 2))
 
+HARMONY = (.45, .6)                # наскільки зближувати яскравість (L) і колір (a, b) чотирьох малюнків
+
+def harmonize(src, V, k):         # світло й колір кожного виду наполовину до спільного: інакше на стику двох малюнків стрибок (тіньовий бік синій і блідий)
+    st = {}
+    for v in VIEWS:
+        m = cv2.resize(V[v]['m'], (src[v].shape[1], src[v].shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        lab = cv2.cvtColor(src[v], cv2.COLOR_BGR2LAB).astype('f4'); st[v] = (lab, m, lab[m].mean(0), lab[m].std(0) + 1e-3)
+    mt = np.mean([st[v][2] for v in VIEWS], 0); sd = np.mean([st[v][3] for v in VIEWS], 0); kk = np.array([k[0], k[1], k[1]], 'f4')
+    for v in VIEWS:
+        lab, m, mu, sg = st[v]; t_m = mu + (mt - mu) * kk; t_s = sg + (sd - sg) * kk
+        out = lab.copy(); out[m] = (lab[m] - mu) / sg * t_s + t_m
+        src[v] = cv2.cvtColor(out.clip(0, 255).astype('u1'), cv2.COLOR_LAB2BGR)
+        V[v]['im'] = cv2.resize(src[v], (W, H), interpolation=cv2.INTER_AREA if src[v].shape[1] > W else cv2.INTER_CUBIC)
+        print(f'Світло {v}: L {mu[0]:.0f}->{t_m[0]:.0f}, контраст {sg[0]:.0f}->{t_s[0]:.0f}')
+
 # ---------- 2. рельєф з одного малюнка ----------
 def relief(v):
     d, m, Y0, xc = v['d'], v['m'], v['Y0'], v['xc']; d = (d - d[m > 0].min()) / np.ptp(d[m > 0])
@@ -71,7 +87,7 @@ def fit(D, Z, T):                 # підганяємо бічний конту
 
 # ---------- 3. бокова проєкція та її якість ----------
 def side_uv(v, sg, A, x, y, z):
-    c = np.where(v['m'].any(0))[0]; xs = np.arange(c[0] + 14, c[-1] - 13); top = np.array([np.argmax(v['m'][:, q]) for q in xs]) + 5.
+    c = np.where(v['m'].any(0))[0]; xs = np.arange(c[0] + 14, c[-1] - 13); top = np.array([np.argmax(v['m'][:, q]) for q in xs]) + 9.
     bot = H - 1 - np.array([np.argmax(v['m'][::-1, q]) for q in xs]) - 6.; xc = xs[np.argmin(top)]; top = g1(top, 3); bot = np.maximum(g1(bot, 25), top + 5)
     h = sg * A[1]; up = A[2] * math.cos(TH) - sg * A[0] * math.sin(TH); vis = sg * A[0] > -40; n = 200; e = np.linspace(h.min(), h.max(), n + 1)
     k = np.clip(np.digitize(h, e) - 1, 0, n - 1); T = np.full(n, -1e9); np.maximum.at(T, k, up); L = np.full(n, 1e9); np.minimum.at(L, k[vis], up[vis])
@@ -93,7 +109,7 @@ def build(V):
     Df = fit(Df, Zf, .475 * (profile(R, True) + profile(L, False))); Db = fit(Db, Zb, .475 * (profile(R, False) + profile(L, True)))
     parts = [(Xf, -Df, Zf, uf, vf, 'front'), (Xb, Db, Zb, ub, vb, 'back')]; A = [np.concatenate([p[k].ravel() for p in parts]) for k in range(3)]
     P, U1, U2, C, I = [], [], [], [], []; off = 0
-    cell = {'front': (0, 0), 'right': (1, 0), 'back': (0, 1), 'left': (1, 1)}; at = lambda u, v, n: np.stack([(np.clip(u, .004, .996) + cell[n][0]) / 2, (np.clip(1 - v, .004, .996) + cell[n][1]) / 2], -1)
+    cell = {'front': (0, 0), 'right': (1, 0), 'back': (0, 1), 'left': (1, 1)}; at = lambda u, v, n: np.stack([(np.clip((u - CROP[n][0]) / (CROP[n][1] - CROP[n][0]), .004, .996) + cell[n][0]) / 2, (np.clip((1 - v - CROP[n][2]) / (CROP[n][3] - CROP[n][2]), .004, .996) + cell[n][1]) / 2], -1)
     for X, Y, Z, u, v, n in parts:
         N = (lambda Q: np.cross(np.gradient(Q, axis=1), np.gradient(Q, axis=0)))(np.stack([gaussian_filter(a, 3) for a in (X, Y, Z)], -1)); N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-9
         out = -1 if n == 'front' else 1; flip = np.sign(N[..., 1].mean()) != out; nx = (-N if flip else N)[..., 0]; sg = gaussian_filter(nx, (9, 9)) + 1.1 * np.clip(X / 260, -1, 1); s1 = stretch(X, Y, Z, u, v)
@@ -139,7 +155,7 @@ def write_glb(path, P, U1, U2, C, lods):
 
 # ---------- 5. текстура ----------
 def fill(im, m):                  # біле тло замінюємо найближчим кольором гори, щоб на краях не було білої кайми
-    m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); k = max(3, round(7 * im.shape[1] / W)) | 1
+    m = cv2.resize(m, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST); k = max(3, round(13 * im.shape[1] / W)) | 1   # (з обводкою контуру: вона 3-4 px)
     _, (i, j) = edt(cv2.erode(m, np.ones((k, k))) == 0, return_indices=True); return im[i, j]
 
 # ---------- 6. картинка для перевірки ----------
@@ -183,11 +199,15 @@ def main():
         im = cv2.resize(src[v], (W, H), interpolation=cv2.INTER_AREA if src[v].shape[1] > W else cv2.INTER_CUBIC); m = mask_of(im); V[v] = dict(im=im, m=m, d=depth_of(im, sess), **measure(m)); q = V[v]
         if m[:, :3].any() or m[:, -3:].any() or m[:3].any() or m[-3:].any(): warn.append(f'{v}: гора торкається краю малюнка, її могло обрізати')
     del sess
+    harmonize(src, V, HARMONY)
     ht = {v: V[v]['Y0'] - V[v]['top'].min() for v in VIEWS}; print('Висота гори на малюнках, px:', {k: round(x) for k, x in ht.items()})
     if max(ht.values()) / min(ht.values()) > 1.15: warn.append(f'висоти на малюнках відрізняються більш ніж на 15%: { {k: round(x) for k, x in ht.items()} }')
     for p, r in (('front', 'back'), ('right', 'left')):      # протилежні боки мають бути дзеркальні за контуром
         g = np.linspace(-1, 1, 121); pr = [np.interp(g, *(lambda q, s: (np.sort(s * (q['xs'] - q['xc']) / (len(q['xs']) / 2)), ((q['Y0'] - q['top']) / ht[v])[:: s]))(V[v], s)) for v, s in ((p, 1), (r, -1))]; e = np.abs(pr[0] - pr[1]).mean(); print(f'Контур {p}/{r}: розбіжність {e * 100:.1f}% висоти')
         if e > .08: warn.append(f'{p} і {r} не дзеркальні за контуром ({e * 100:.0f}%), можливі шви')
+    for v in VIEWS:                                            # рамка гори з полем 2 %
+        ys, xs = np.where(V[v]['m'] > 0); mx, my = .02 * W, .02 * H
+        CROP[v] = (max(xs.min() - mx, 0) / W, min(xs.max() + mx, W) / W, max(ys.min() - my, 0) / H, min(ys.max() + my, H) / H)
     P, U1, U2, C, I = build(V); lods = simplify(P, U1, U2, C, I, [int(t) for t in a.lods.split(',')]); write_glb(os.path.join(a.out, a.name + '.glb'), P, U1, U2, C, lods); print('Трикутники:', len(I), '->', [len(f) for _, f in lods])
     if not a.no_sr:
         from sharpen import load_net, upscale, detail; net = load_net(os.path.join(a.models, 'RealESRGAN_x4plus_anime_6B.pth'))
@@ -198,6 +218,7 @@ def main():
             if not big: print(f'Чіткість: {v} (1–3 хв)...', flush=True); im = upscale(net, im)
             else: im = cv2.resize(im, (5376, 3024), interpolation=cv2.INTER_CUBIC)
             im = detail(im, 10 * k + 1)
+        hh, ww = im.shape[:2]; cr = CROP[v]; im = im[int(cr[2] * hh):int(round(cr[3] * hh)), int(cr[0] * ww):int(round(cr[1] * ww))]
         A[y * n:y * n + n, x * n:x * n + n] = cv2.resize(im, (n, n), interpolation=cv2.INTER_AREA if im.shape[1] > n else cv2.INTER_CUBIC)
     cv2.imwrite(os.path.join(a.out, a.name + '_atlas.jpg'), A, [1, 92, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); preview(os.path.join(a.out, a.name + '_preview.jpg'), (P, U1, U2, C), lods, A)
     lo, hi = P.min(0), P.max(0); rep = dict(name=a.name, width=round(float(hi[0] - lo[0]), 3), depth=round(float(hi[2] - lo[2]), 3), height=round(float(hi[1]), 3), lod_triangles=[len(f) for _, f in lods], atlas=a.atlas, warnings=warn); json.dump(rep, open(os.path.join(a.out, a.name + '_report.json'), 'w'), ensure_ascii=False, indent=1)

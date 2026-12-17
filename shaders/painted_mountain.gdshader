@@ -4,14 +4,18 @@
 // by the camera's direction in the model's frame and the vertex colour's
 // red - then the game's air over it: the valley mist and the aerial haze
 // (lighter and bluer with the distance), like the ground and the firs.
-// Changes from the pack's file: the camera in the model's frame comes once
-// a frame from the script (the pack inverted MODEL_MATRIX in every vertex);
-// the painting a little more contrasted (it read washed out, soapy); the
-// foot (COLOR.b) turns into the ground's own painted meadow - the same
-// textures, palette and world scale as the terrain shader, so the two meet
-// unseen - opaque behind a ragged edge (a soft blend let the painted rock
-// show through the grass), its light taken from the painting under it;
-// the night tint follows the game.
+// Changes from the pack's file:
+// - the camera in the model's frame comes once a frame from the script
+//   (the pack inverted MODEL_MATRIX in every vertex);
+// - the picture chosen more by the paint's stretch than by the camera's
+//   side, with a wide cross-fade (no dark strip at 45 degrees);
+// - crisper: anisotropic filtering, the paint drawn out against its blur
+//   two mips up, a little more contrast and colour (it read soapy);
+// - the painted grass and the foot (COLOR.b) drawn as the ground's own
+//   meadow (the terrain's textures, palette and world scale), in the
+//   painting's light and shade, opaque behind a ragged edge (a thin
+//   painted wash let the rock show through the grass);
+// - the night tint follows the game.
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
@@ -19,15 +23,16 @@ render_mode unshaded, cull_back, shadows_disabled;
 #include "res://shaders/style_palette.gdshaderinc"
 #include "res://shaders/valley_mist.gdshaderinc"
 
-uniform sampler2D atlas : filter_linear_mipmap, repeat_disable; // the mountain's atlas
+uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable; // the mountain's atlas (anisotropic: its steep faces are seen at a slant)
 uniform sampler2D tex_meadow_sun : filter_linear_mipmap, repeat_enable; // the terrain's meadows
 uniform sampler2D tex_meadow_shade : filter_linear_mipmap, repeat_enable;
 uniform float contrast = 1.18;
 uniform float saturation = 1.08;
-uniform float stretch_k = 1.6; // how much the paint's stretch (COLOR.r) outweighs the camera's side
-uniform float pick_soft = 0.05; // half width of the cross-fade between the two pictures
-uniform float grass_lo = 0.012; // how grassy a painted pixel is to turn to meadow
-uniform float grass_hi = 0.06;
+uniform float stretch_k = 3.0; // how much the paint's stretch (COLOR.r) outweighs the camera's side
+uniform float pick_soft = 0.15; // half width of the cross-fade between the two pictures
+uniform float sharpen = 0.55; // the paint's edges drawn out against its own blur (a mip above)
+uniform float grass_lo = 0.03; // how grassy a painted pixel is to turn to meadow
+uniform float grass_hi = 0.07;
 uniform vec3 cam_model = vec3(0.0, 0.0, 1.0); // the camera in the model's frame (front +Z)
 
 varying float pick;
@@ -50,24 +55,34 @@ vec2 rot(vec2 p, float a) {
 void vertex() {
 	float s2 = cam_model.x * cam_model.x / max(cam_model.x * cam_model.x + cam_model.z * cam_model.z, 0.0001);
 	// the main picture or the side one: by the camera's side, but where one
-	// picture's paint is badly stretched (COLOR.r far from 0.5) the other
+	// picture's paint is stretched (COLOR.r far from 0.5) the other - the
+	// stretch outweighing the side (at 45 degrees the pack's own formula
+	// kept the main picture everywhere, its flank a thin dark strip drawn
+	// out across the face)
 	pick = (COLOR.r - 0.5) * stretch_k + smoothstep(0.5, 0.9, s2);
 	ground = COLOR.b; // into the ground at the foot
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec3 c = mix(texture(atlas, UV).rgb, texture(atlas, UV2).rgb, smoothstep(0.5 - pick_soft, 0.5 + pick_soft, pick));
-	// (a narrow cross-fade: a wide one laid the two pictures over each other,
-	// the rock of one showing through the grass of the other)
+	// (a narrow cross-fade laid the two pictures over each other; a wide
+	// one, picked by the stretch the pack measured on each vertex, hides
+	// the seam where a flank at 45 degrees passes from one to the other)
+	float w = smoothstep(0.5 - pick_soft, 0.5 + pick_soft, pick);
+	vec3 t1 = texture(atlas, UV).rgb;
+	vec3 t2 = texture(atlas, UV2).rgb;
+	vec3 c = mix(t1, t2, w);
+	// crisper paint: drawn out against its own blur, two mips up
+	vec3 blur = mix(texture(atlas, UV, 2.0).rgb, texture(atlas, UV2, 2.0).rgb, w);
+	c = clamp(c + sharpen * (c - blur), 0.0, 1.0);
 	float lum = dot(c, vec3(0.3, 0.59, 0.11));
 	// the painting's light, read before the grading (the foot's grass takes it)
 	float lit = smoothstep(0.30, 0.55, lum);
-	// the painted grass (green or yellow-green: well over blue, not under red): its own colour
+	// the painted grass (greener than its red and blue together, not under its red: a green-grey wash over rock too): its own colour
 	// muddy and washed out next to the ground's, and where the painting
 	// laid a thin wash over rock the rock showed through it - drawn as the
 	// ground's meadow instead, in the painting's light and shade
-	float grass = smoothstep(grass_lo, grass_hi, min(c.g - c.b - 0.07, c.g - c.r + 0.05));
+	float grass = smoothstep(grass_lo, grass_hi, min(c.g - 0.5 * (c.r + c.b), c.g - c.r + 0.06));
 	// a little more contrast and colour, round a middle grey
 	c = mix(vec3(lum), c, saturation);
 	c = clamp((c - 0.5) * contrast + 0.5, 0.0, 1.0);
@@ -89,7 +104,10 @@ void fragment() {
 		// (lit as the painting under it is, so the painted sun stays
 		// one sun; right at the bottom the ground's own sunny meadow)
 		float gl = mix(lit, 0.85, smoothstep(0.85, 1.0, ground));
-		c = mix(c, mix(g_shade, g_sun, gl), g);
+		// (a touch darker and greener than the open meadow: it read
+		// brighter and yellower than the ground next to it)
+		vec3 meadow = mix(g_shade, g_sun, gl) * vec3(0.9, 0.95, 0.95);
+		c = mix(c, meadow, g);
 	}
 	c *= mix(vec3(1.0), vec3(0.3, 0.36, 0.6), night); // the pack's tint: white by day, dark blue at night
 	c = aerial(mist(c, wpos), wpos);
