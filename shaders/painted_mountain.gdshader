@@ -41,6 +41,10 @@ uniform float side_foot = 0.0; // the same in the side picture only (where it en
 // darker and cooler, those turned to it a touch warmer (by day; the
 // pictures were painted each lit from its own side)
 uniform float sun_shade = 0.22;
+// the painted snow kept only on the top of the mountain (this share of its
+// height; 0: none, on the lower ones): lower down it turns to the rock it
+// lies on (most views were painted snowy all over, a winter look)
+uniform float snow_cap = 0.15;
 
 varying float pick;
 varying float ground;
@@ -87,6 +91,22 @@ void fragment() {
 	vec3 blur = mix(texture(atlas, UV, 2.0).rgb, texture(atlas, UV2, 2.0).rgb, w);
 	c = clamp(c + sharpen * (c - blur), 0.0, 1.0);
 	float lum = dot(c, vec3(0.3, 0.59, 0.11));
+	{
+		// painted snow: light and grey or blue-white (not green, not warm)
+		float sat = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
+		float snow = smoothstep(0.50, 0.66, lum) * (1.0 - smoothstep(0.12, 0.24, sat - 0.5 * max(c.b - c.r, 0.0)));
+		snow *= 1.0 - smoothstep(0.0, 0.06, c.g - 0.5 * (c.r + c.b));
+		float sl = 1.0 - snow_cap + (vn(wpos.xz / 160.0) - 0.5) * 0.08;
+		float above = snow_cap <= 0.0 ? 0.0 : smoothstep(sl - 0.04, sl + 0.04, hy);
+		float k = snow * (1.0 - above);
+		if (k > 0.001) {
+			float bl = dot(blur, vec3(0.3, 0.59, 0.11));
+			vec3 rock = mix(vec3(0.36, 0.39, 0.47), vec3(0.74, 0.72, 0.69), smoothstep(0.5, 0.95, lum));
+			rock *= 0.92 + 1.4 * (lum - bl);
+			c = mix(c, clamp(rock, 0.0, 1.0), k);
+			lum = dot(c, vec3(0.3, 0.59, 0.11));
+		}
+	}
 	// the painting's light, read before the grading (the foot's grass takes it)
 	float lit = smoothstep(0.30, 0.55, lum);
 	// the painted grass (greener than its red and blue together, not under its red: a green-grey wash over rock too): its own colour
