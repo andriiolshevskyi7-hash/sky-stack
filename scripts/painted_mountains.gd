@@ -33,7 +33,7 @@ const SATURATION := 1.08
 ## Written by tools/mountain_test/layout_mountains.py.
 const SPECS := [
 	# LAYOUT BEGIN (written by tools/mountain_test/layout_mountains.py)
-	# the south (165)
+	# the south (162)
 	{"id": "s1", "mesh": "m04", "scale": 460.0, "site": Vector2(-14465.5, 27075.5), "yaw": 0.21, "mirror": true}, # ~892 m R
 	{"id": "s2", "mesh": "m08", "scale": 544.0, "site": Vector2(-13407.3, 24194.1), "yaw": 1.51, "mirror": true, "snow": 0.16}, # ~1072 m S
 	{"id": "s3", "mesh": "m08", "scale": 741.0, "site": Vector2(-13142.5, 29518.0), "yaw": 1.59, "mirror": true, "snow": 0.30}, # ~1461 m S+
@@ -78,127 +78,124 @@ const SPECS := [
 	{"id": "s42", "mesh": "m10", "scale": 411.0, "site": Vector2(-3785.5, 7908.6), "yaw": 2.86}, # ~531 m G
 	{"id": "s43", "mesh": "m02", "scale": 435.0, "site": Vector2(-3501.4, 29505.0), "yaw": 6.12, "mirror": true, "snow": 0.18}, # ~1105 m S
 	{"id": "s44", "mesh": "m10", "scale": 476.0, "site": Vector2(-3641.8, 12417.7), "yaw": 2.97}, # ~615 m G
-	{"id": "s45", "mesh": "m11", "scale": 398.0, "site": Vector2(-3139.6, 25102.9), "yaw": 1.63, "mirror": true, "snow": 0.18}, # ~1060 m S
-	{"id": "s46", "mesh": "m10", "scale": 487.0, "site": Vector2(-3255.8, 21144.9), "yaw": 2.85}, # ~630 m G
-	{"id": "s47", "mesh": "m06", "scale": 302.0, "site": Vector2(-3231.3, 10535.3), "yaw": 6.27, "mirror": true}, # ~585 m G
-	{"id": "s48", "mesh": "m02", "scale": 376.0, "site": Vector2(-2554.9, 19062.3), "yaw": 4.56}, # ~956 m R
-	{"id": "s49", "mesh": "m07", "scale": 573.0, "site": Vector2(-3281.2, 15243.7), "yaw": 5.95, "mirror": true}, # ~1033 m R
-	{"id": "s50", "mesh": "m10", "scale": 469.0, "site": Vector2(-1804.9, 8085.9), "yaw": 0.03, "mirror": true}, # ~606 m G
-	{"id": "s51", "mesh": "m05", "scale": 300.0, "site": Vector2(-1673.1, 17798.9), "yaw": 1.84, "mirror": true}, # ~540 m G
-	{"id": "s52", "mesh": "m05", "scale": 336.0, "site": Vector2(-1416.2, 13341.3), "yaw": 0.18, "mirror": true}, # ~604 m G
-	{"id": "s53", "mesh": "m12", "scale": 390.0, "site": Vector2(-901.8, 21763.5), "yaw": 3.25}, # ~631 m G
-	{"id": "s54", "mesh": "m06", "scale": 300.0, "site": Vector2(-560.6, 11681.9), "yaw": 4.51}, # ~581 m G
-	{"id": "s55", "mesh": "m06", "scale": 300.0, "site": Vector2(-71.7, 9050.7), "yaw": 6.18, "mirror": true}, # ~581 m G
-	{"id": "s56", "mesh": "m07", "scale": 532.0, "site": Vector2(-748.4, 19162.6), "yaw": 0.16, "mirror": true}, # ~959 m R
-	{"id": "s57", "mesh": "m05", "scale": 300.0, "site": Vector2(132.3, 12952.4), "yaw": 0.22, "mirror": true}, # ~540 m G
-	{"id": "s58", "mesh": "m08", "scale": 516.0, "site": Vector2(439.2, 27647.6), "yaw": 1.48, "mirror": true, "snow": 0.18}, # ~1017 m S
-	{"id": "s59", "mesh": "m03", "scale": 517.0, "site": Vector2(781.1, 29886.4), "yaw": 4.99, "mirror": true, "snow": 0.28}, # ~1438 m S+
-	{"id": "s60", "mesh": "m07", "scale": 578.0, "site": Vector2(-106.0, 15276.2), "yaw": 5.94, "mirror": true}, # ~1043 m R
-	{"id": "s61", "mesh": "m08", "scale": 520.0, "site": Vector2(1318.9, 25092.0), "yaw": 1.40, "mirror": true, "snow": 0.16}, # ~1024 m S
-	{"id": "s62", "mesh": "m12", "scale": 363.0, "site": Vector2(1843.0, 13336.7), "yaw": 0.09, "mirror": true}, # ~588 m G
-	{"id": "s63", "mesh": "m03", "scale": 311.0, "site": Vector2(1864.8, 20054.7), "yaw": 4.76}, # ~865 m R
-	{"id": "s64", "mesh": "m03", "scale": 388.0, "site": Vector2(2996.0, 28438.2), "yaw": 4.60, "snow": 0.17}, # ~1078 m S
-	{"id": "s65", "mesh": "m09", "scale": 626.0, "site": Vector2(2860.0, 31151.2), "yaw": 3.29, "mirror": true, "snow": 0.20}, # ~1094 m S
-	{"id": "s66", "mesh": "m02", "scale": 429.0, "site": Vector2(3950.2, 23354.8), "yaw": 3.49, "snow": 0.16}, # ~1089 m S
-	{"id": "s67", "mesh": "m02", "scale": 401.0, "site": Vector2(4134.7, 26513.5), "yaw": 6.07, "mirror": true, "snow": 0.20}, # ~1018 m S
-	{"id": "s68", "mesh": "m12", "scale": 331.0, "site": Vector2(5136.4, 17708.9), "yaw": 4.88}, # ~536 m G
-	{"id": "s69", "mesh": "m05", "scale": 354.0, "site": Vector2(5385.3, 19500.7), "yaw": 4.85, "mirror": true}, # ~636 m G
-	{"id": "s70", "mesh": "m06", "scale": 300.0, "site": Vector2(5245.7, 16077.6), "yaw": 6.27, "mirror": true}, # ~581 m G
-	{"id": "s71", "mesh": "m02", "scale": 439.0, "site": Vector2(5599.5, 28974.9), "yaw": 6.09, "mirror": true, "snow": 0.16}, # ~1115 m S
-	{"id": "s72", "mesh": "m11", "scale": 387.0, "site": Vector2(5872.2, 24959.8), "yaw": 3.52, "mirror": true, "snow": 0.20}, # ~1030 m S
-	{"id": "s73", "mesh": "m02", "scale": 439.0, "site": Vector2(5841.8, 31043.2), "yaw": 4.33, "snow": 0.17}, # ~1116 m S
-	{"id": "s74", "mesh": "m08", "scale": 506.0, "site": Vector2(5959.6, 14184.4), "yaw": 4.46, "mirror": true}, # ~997 m R
-	{"id": "s75", "mesh": "m10", "scale": 489.0, "site": Vector2(5793.2, 8190.7), "yaw": 0.26, "mirror": true}, # ~632 m G
-	{"id": "s76", "mesh": "m12", "scale": 346.0, "site": Vector2(6388.0, 10226.1), "yaw": 1.60}, # ~560 m G
-	{"id": "s77", "mesh": "m10", "scale": 485.0, "site": Vector2(6431.0, 12254.5), "yaw": 2.96}, # ~626 m G
-	{"id": "s78", "mesh": "m12", "scale": 313.0, "site": Vector2(7025.6, 15572.6), "yaw": 4.54}, # ~506 m G
-	{"id": "s79", "mesh": "m04", "scale": 534.0, "site": Vector2(7433.3, 17984.4), "yaw": 3.51, "mirror": true}, # ~1036 m R
-	{"id": "s80", "mesh": "m10", "scale": 405.0, "site": Vector2(7772.3, 8751.1), "yaw": 2.97}, # ~523 m G
-	{"id": "s81", "mesh": "m05", "scale": 361.0, "site": Vector2(8450.6, 13892.8), "yaw": 4.44, "mirror": true}, # ~649 m G
-	{"id": "s82", "mesh": "m03", "scale": 356.0, "site": Vector2(8354.8, 16093.5), "yaw": 3.08, "mirror": true}, # ~990 m R
-	{"id": "s83", "mesh": "m10", "scale": 472.0, "site": Vector2(8906.5, 10778.6), "yaw": 0.36, "mirror": true}, # ~610 m G
-	{"id": "s84", "mesh": "m05", "scale": 332.0, "site": Vector2(9545.7, 12523.3), "yaw": 3.50, "mirror": true}, # ~597 m G
-	{"id": "s85", "mesh": "m03", "scale": 365.0, "site": Vector2(9451.1, 31122.7), "yaw": 0.00, "mirror": true, "snow": 0.16}, # ~1015 m S
-	{"id": "s86", "mesh": "m03", "scale": 376.0, "site": Vector2(9544.8, 28419.6), "yaw": 4.77, "mirror": true, "snow": 0.19}, # ~1046 m S
-	{"id": "s87", "mesh": "m12", "scale": 305.0, "site": Vector2(10088.6, 19620.8), "yaw": 6.03, "mirror": true}, # ~493 m G
-	{"id": "s88", "mesh": "m06", "scale": 335.0, "site": Vector2(9660.7, 8505.5), "yaw": 6.17, "mirror": true}, # ~649 m G
-	{"id": "s89", "mesh": "m09", "scale": 496.0, "site": Vector2(10489.6, 14156.5), "yaw": 6.21, "mirror": true}, # ~868 m R
-	{"id": "s90", "mesh": "m11", "scale": 399.0, "site": Vector2(10446.9, 26156.6), "yaw": 0.32, "mirror": true, "snow": 0.20}, # ~1061 m S
-	{"id": "s91", "mesh": "m04", "scale": 470.0, "site": Vector2(10583.0, 17147.4), "yaw": 3.16, "mirror": true}, # ~911 m R
-	{"id": "s92", "mesh": "m12", "scale": 352.0, "site": Vector2(11416.7, 9793.2), "yaw": 4.42}, # ~570 m G
-	{"id": "s93", "mesh": "m03", "scale": 392.0, "site": Vector2(11260.9, 27973.6), "yaw": 5.89, "mirror": true, "snow": 0.17}, # ~1089 m S
-	{"id": "s94", "mesh": "m05", "scale": 351.0, "site": Vector2(11231.4, 11466.4), "yaw": 0.32, "mirror": true}, # ~632 m G
-	{"id": "s95", "mesh": "m11", "scale": 402.0, "site": Vector2(11858.0, 24549.2), "yaw": 0.35, "mirror": true, "snow": 0.16}, # ~1069 m S
-	{"id": "s96", "mesh": "m05", "scale": 347.0, "site": Vector2(12503.5, 17045.7), "yaw": 4.58, "mirror": true}, # ~624 m G
-	{"id": "s97", "mesh": "m04", "scale": 454.0, "site": Vector2(12542.4, 19517.2), "yaw": 2.87, "mirror": true}, # ~881 m R
-	{"id": "s98", "mesh": "m07", "scale": 560.0, "site": Vector2(11613.1, 15078.7), "yaw": 0.32, "mirror": true}, # ~1009 m R
-	{"id": "s99", "mesh": "m02", "scale": 588.0, "site": Vector2(12804.1, 30140.7), "yaw": 6.04, "mirror": true, "snow": 0.27}, # ~1494 m S+
-	{"id": "s100", "mesh": "m10", "scale": 420.0, "site": Vector2(12609.2, 8597.3), "yaw": 0.21, "mirror": true}, # ~543 m G
-	{"id": "s101", "mesh": "m12", "scale": 354.0, "site": Vector2(13242.4, 12406.1), "yaw": 2.94}, # ~573 m G
-	{"id": "s102", "mesh": "m12", "scale": 347.0, "site": Vector2(14120.7, 9957.7), "yaw": 6.22, "mirror": true}, # ~562 m G
-	{"id": "s103", "mesh": "m03", "scale": 372.0, "site": Vector2(13957.0, 25689.2), "yaw": 3.17, "mirror": true, "snow": 0.16}, # ~1034 m S
-	{"id": "s104", "mesh": "m08", "scale": 556.0, "site": Vector2(14171.6, 28058.6), "yaw": 1.55, "mirror": true, "snow": 0.17}, # ~1095 m S
-	{"id": "s105", "mesh": "m06", "scale": 316.0, "site": Vector2(13981.4, 7696.2), "yaw": 6.27, "mirror": true}, # ~612 m G
-	{"id": "s106", "mesh": "m08", "scale": 472.0, "site": Vector2(14457.6, 16370.3), "yaw": 4.66, "mirror": true}, # ~930 m R
-	{"id": "s107", "mesh": "m06", "scale": 308.0, "site": Vector2(14521.2, 20243.5), "yaw": 4.87}, # ~597 m G
-	{"id": "s108", "mesh": "m02", "scale": 406.0, "site": Vector2(15122.4, 24114.4), "yaw": 6.16, "mirror": true, "snow": 0.20}, # ~1033 m S
-	{"id": "s109", "mesh": "m09", "scale": 510.0, "site": Vector2(14797.6, 14167.2), "yaw": 3.10, "mirror": true}, # ~891 m R
-	{"id": "s110", "mesh": "m06", "scale": 300.0, "site": Vector2(15139.7, 11859.9), "yaw": 5.99, "mirror": true}, # ~581 m G
-	{"id": "s111", "mesh": "m12", "scale": 311.0, "site": Vector2(16249.7, 22621.9), "yaw": 6.19, "mirror": true}, # ~503 m G
-	{"id": "s112", "mesh": "m02", "scale": 400.0, "site": Vector2(16243.2, 25716.2), "yaw": 2.94, "snow": 0.18}, # ~1016 m S
-	{"id": "s113", "mesh": "m12", "scale": 357.0, "site": Vector2(16008.8, 10287.9), "yaw": 1.31}, # ~578 m G
-	{"id": "s114", "mesh": "m10", "scale": 421.0, "site": Vector2(16081.5, 8424.6), "yaw": 6.10, "mirror": true}, # ~544 m G
-	{"id": "s115", "mesh": "m04", "scale": 538.0, "site": Vector2(16178.1, 19244.1), "yaw": 0.08, "mirror": true}, # ~1043 m R
-	{"id": "s116", "mesh": "m03", "scale": 512.0, "site": Vector2(16415.9, 30446.5), "yaw": 0.12, "mirror": true, "snow": 0.23}, # ~1424 m S+
-	{"id": "s117", "mesh": "m05", "scale": 344.0, "site": Vector2(16555.8, 15296.6), "yaw": 5.93, "mirror": true}, # ~619 m G
-	{"id": "s118", "mesh": "m08", "scale": 576.0, "site": Vector2(17093.2, 27565.0), "yaw": 4.96, "mirror": true, "snow": 0.19}, # ~1134 m S
-	{"id": "s119", "mesh": "m06", "scale": 300.0, "site": Vector2(17152.3, 12570.4), "yaw": 5.04, "mirror": true}, # ~581 m G
-	{"id": "s120", "mesh": "m10", "scale": 374.0, "site": Vector2(17508.9, 17125.1), "yaw": 6.13, "mirror": true}, # ~483 m G
-	{"id": "s121", "mesh": "m08", "scale": 452.0, "site": Vector2(17635.3, 22143.9), "yaw": 5.02, "mirror": true}, # ~890 m R
-	{"id": "s122", "mesh": "m10", "scale": 374.0, "site": Vector2(17618.7, 10827.6), "yaw": 0.32, "mirror": true}, # ~484 m G
-	{"id": "s123", "mesh": "m05", "scale": 300.0, "site": Vector2(17939.4, 14240.9), "yaw": 4.86, "mirror": true}, # ~540 m G
-	{"id": "s124", "mesh": "m02", "scale": 445.0, "site": Vector2(18068.9, 24292.5), "yaw": 0.00, "mirror": true, "snow": 0.15}, # ~1130 m S
-	{"id": "s125", "mesh": "m10", "scale": 472.0, "site": Vector2(18657.4, 8045.9), "yaw": 2.90}, # ~610 m G
-	{"id": "s126", "mesh": "m08", "scale": 465.0, "site": Vector2(18935.2, 15626.6), "yaw": 1.83, "mirror": true}, # ~916 m R
-	{"id": "s127", "mesh": "m12", "scale": 347.0, "site": Vector2(19256.9, 12560.1), "yaw": 3.34}, # ~562 m G
-	{"id": "s128", "mesh": "m05", "scale": 342.0, "site": Vector2(19428.8, 18723.8), "yaw": 4.97, "mirror": true}, # ~616 m G
-	{"id": "s129", "mesh": "m07", "scale": 495.0, "site": Vector2(19154.9, 20539.7), "yaw": 6.12, "mirror": true}, # ~893 m R
-	{"id": "s130", "mesh": "m06", "scale": 300.0, "site": Vector2(20129.4, 14160.7), "yaw": 3.40}, # ~581 m G
-	{"id": "s131", "mesh": "m10", "scale": 428.0, "site": Vector2(20268.8, 9996.7), "yaw": 3.14}, # ~553 m G
-	{"id": "s132", "mesh": "m06", "scale": 300.0, "site": Vector2(20621.4, 16448.1), "yaw": 4.95}, # ~581 m G
-	{"id": "s133", "mesh": "m12", "scale": 336.0, "site": Vector2(21001.8, 7818.3), "yaw": 5.04}, # ~544 m G
-	{"id": "s134", "mesh": "m10", "scale": 408.0, "site": Vector2(21047.3, 22402.7), "yaw": 5.91, "mirror": true}, # ~527 m G
-	{"id": "s135", "mesh": "m03", "scale": 322.0, "site": Vector2(21228.0, 18533.2), "yaw": 2.87, "mirror": true}, # ~896 m R
-	{"id": "s136", "mesh": "m12", "scale": 316.0, "site": Vector2(21617.5, 12479.4), "yaw": 2.97}, # ~512 m G
-	{"id": "s137", "mesh": "m06", "scale": 300.0, "site": Vector2(21745.0, 13872.5), "yaw": 4.58, "mirror": true}, # ~581 m G
-	{"id": "s138", "mesh": "m02", "scale": 428.0, "site": Vector2(22267.0, 25499.4), "yaw": 4.62, "snow": 0.17}, # ~1087 m S
-	{"id": "s139", "mesh": "m05", "scale": 300.0, "site": Vector2(22669.7, 8331.5), "yaw": 1.81, "mirror": true}, # ~540 m G
-	{"id": "s140", "mesh": "m03", "scale": 494.0, "site": Vector2(22977.1, 30665.6), "yaw": 3.28, "mirror": true, "snow": 0.28}, # ~1374 m S+
-	{"id": "s141", "mesh": "m02", "scale": 565.0, "site": Vector2(23601.9, 27704.6), "yaw": 1.60, "snow": 0.29}, # ~1436 m S+
-	{"id": "s142", "mesh": "m05", "scale": 332.0, "site": Vector2(24159.2, 13073.5), "yaw": 6.15, "mirror": true}, # ~597 m G
-	{"id": "s143", "mesh": "m06", "scale": 300.0, "site": Vector2(24556.9, 19829.6), "yaw": 4.58, "mirror": true}, # ~581 m G
-	{"id": "s144", "mesh": "m02", "scale": 335.0, "site": Vector2(24649.8, 14732.8), "yaw": 1.92}, # ~852 m R
-	{"id": "s145", "mesh": "m05", "scale": 300.0, "site": Vector2(24798.2, 9835.2), "yaw": 3.06, "mirror": true}, # ~540 m G
-	{"id": "s146", "mesh": "m12", "scale": 354.0, "site": Vector2(25075.9, 22303.7), "yaw": 5.98, "mirror": true}, # ~573 m G
-	{"id": "s147", "mesh": "m12", "scale": 354.0, "site": Vector2(25098.2, 10905.1), "yaw": 0.03, "mirror": true}, # ~573 m G
-	{"id": "s148", "mesh": "m08", "scale": 572.0, "site": Vector2(25108.9, 24484.4), "yaw": 1.37, "mirror": true, "snow": 0.18}, # ~1127 m S
-	{"id": "s149", "mesh": "m02", "scale": 556.0, "site": Vector2(25570.6, 30028.3), "yaw": 1.74, "snow": 0.25}, # ~1412 m S+
-	{"id": "s150", "mesh": "m07", "scale": 494.0, "site": Vector2(24908.1, 18421.4), "yaw": 6.08, "mirror": true}, # ~891 m R
-	{"id": "s151", "mesh": "m08", "scale": 507.0, "site": Vector2(26965.6, 21568.5), "yaw": 4.56, "mirror": true}, # ~999 m R
-	{"id": "s152", "mesh": "m02", "scale": 546.0, "site": Vector2(27158.2, 27681.3), "yaw": 1.25, "snow": 0.26}, # ~1387 m S+
-	{"id": "s153", "mesh": "m05", "scale": 353.0, "site": Vector2(27895.3, 16767.1), "yaw": 4.42, "mirror": true}, # ~634 m G
-	{"id": "s154", "mesh": "m09", "scale": 608.0, "site": Vector2(27882.6, 23567.4), "yaw": 2.75, "mirror": true, "snow": 0.19}, # ~1063 m S
-	{"id": "s155", "mesh": "m02", "scale": 553.0, "site": Vector2(28549.4, 31154.8), "yaw": 1.84, "snow": 0.23}, # ~1406 m S+
-	{"id": "s156", "mesh": "m12", "scale": 301.0, "site": Vector2(28325.4, 19208.0), "yaw": 1.23}, # ~487 m G
-	{"id": "s157", "mesh": "m06", "scale": 301.0, "site": Vector2(28364.7, 21021.5), "yaw": 6.26, "mirror": true}, # ~582 m G
-	{"id": "s158", "mesh": "m06", "scale": 307.0, "site": Vector2(29211.7, 17355.4), "yaw": 4.82}, # ~595 m G
-	{"id": "s159", "mesh": "m03", "scale": 364.0, "site": Vector2(29385.6, 26403.4), "yaw": 0.27, "mirror": true, "snow": 0.17}, # ~1013 m S
-	{"id": "s160", "mesh": "m06", "scale": 300.0, "site": Vector2(29768.0, 22717.7), "yaw": 3.50}, # ~581 m G
-	{"id": "s161", "mesh": "m03", "scale": 376.0, "site": Vector2(30298.8, 24717.0), "yaw": 4.74, "mirror": true, "snow": 0.20}, # ~1045 m S
-	{"id": "s162", "mesh": "m07", "scale": 513.0, "site": Vector2(29373.1, 20426.3), "yaw": 0.24, "mirror": true}, # ~925 m R
-	{"id": "s163", "mesh": "m06", "scale": 300.0, "site": Vector2(30486.8, 17243.3), "yaw": 4.87, "mirror": true}, # ~581 m G
-	{"id": "s164", "mesh": "m08", "scale": 748.0, "site": Vector2(30952.0, 28559.9), "yaw": 4.54, "mirror": true, "snow": 0.24}, # ~1475 m S+
-	{"id": "s165", "mesh": "m11", "scale": 410.0, "site": Vector2(31302.6, 31068.5), "yaw": 2.87, "mirror": true, "snow": 0.18}, # ~1090 m S
+	{"id": "s45", "mesh": "m06", "scale": 302.0, "site": Vector2(-3231.3, 10535.3), "yaw": 6.27, "mirror": true}, # ~585 m G
+	{"id": "s46", "mesh": "m02", "scale": 376.0, "site": Vector2(-2554.9, 19062.3), "yaw": 4.56}, # ~956 m R
+	{"id": "s47", "mesh": "m07", "scale": 573.0, "site": Vector2(-3281.2, 15243.7), "yaw": 5.95, "mirror": true}, # ~1033 m R
+	{"id": "s48", "mesh": "m10", "scale": 469.0, "site": Vector2(-1804.9, 8085.9), "yaw": 0.03, "mirror": true}, # ~606 m G
+	{"id": "s49", "mesh": "m05", "scale": 300.0, "site": Vector2(-1673.1, 17798.9), "yaw": 1.84, "mirror": true}, # ~540 m G
+	{"id": "s50", "mesh": "m05", "scale": 336.0, "site": Vector2(-1416.2, 13341.3), "yaw": 0.18, "mirror": true}, # ~604 m G
+	{"id": "s51", "mesh": "m06", "scale": 300.0, "site": Vector2(-560.6, 11681.9), "yaw": 4.51}, # ~581 m G
+	{"id": "s52", "mesh": "m06", "scale": 300.0, "site": Vector2(-71.7, 9050.7), "yaw": 6.18, "mirror": true}, # ~581 m G
+	{"id": "s53", "mesh": "m07", "scale": 532.0, "site": Vector2(-748.4, 19162.6), "yaw": 0.16, "mirror": true}, # ~959 m R
+	{"id": "s54", "mesh": "m05", "scale": 300.0, "site": Vector2(132.3, 12952.4), "yaw": 0.22, "mirror": true}, # ~540 m G
+	{"id": "s55", "mesh": "m08", "scale": 516.0, "site": Vector2(439.2, 27647.6), "yaw": 1.48, "mirror": true, "snow": 0.18}, # ~1017 m S
+	{"id": "s56", "mesh": "m03", "scale": 517.0, "site": Vector2(781.1, 29886.4), "yaw": 4.99, "mirror": true, "snow": 0.28}, # ~1438 m S+
+	{"id": "s57", "mesh": "m07", "scale": 578.0, "site": Vector2(-106.0, 15276.2), "yaw": 5.94, "mirror": true}, # ~1043 m R
+	{"id": "s58", "mesh": "m08", "scale": 520.0, "site": Vector2(1318.9, 25092.0), "yaw": 1.40, "mirror": true, "snow": 0.16}, # ~1024 m S
+	{"id": "s59", "mesh": "m12", "scale": 363.0, "site": Vector2(1843.0, 13336.7), "yaw": 0.09, "mirror": true}, # ~588 m G
+	{"id": "s60", "mesh": "m03", "scale": 311.0, "site": Vector2(1864.8, 20054.7), "yaw": 4.76}, # ~865 m R
+	{"id": "s61", "mesh": "m03", "scale": 388.0, "site": Vector2(2996.0, 28438.2), "yaw": 4.60, "snow": 0.17}, # ~1078 m S
+	{"id": "s62", "mesh": "m09", "scale": 626.0, "site": Vector2(2860.0, 31151.2), "yaw": 3.29, "mirror": true, "snow": 0.20}, # ~1094 m S
+	{"id": "s63", "mesh": "m02", "scale": 429.0, "site": Vector2(3950.2, 23354.8), "yaw": 3.49, "snow": 0.16}, # ~1089 m S
+	{"id": "s64", "mesh": "m02", "scale": 401.0, "site": Vector2(4134.7, 26513.5), "yaw": 6.07, "mirror": true, "snow": 0.20}, # ~1018 m S
+	{"id": "s65", "mesh": "m12", "scale": 331.0, "site": Vector2(5136.4, 17708.9), "yaw": 4.88}, # ~536 m G
+	{"id": "s66", "mesh": "m05", "scale": 354.0, "site": Vector2(5385.3, 19500.7), "yaw": 4.85, "mirror": true}, # ~636 m G
+	{"id": "s67", "mesh": "m06", "scale": 300.0, "site": Vector2(5245.7, 16077.6), "yaw": 6.27, "mirror": true}, # ~581 m G
+	{"id": "s68", "mesh": "m02", "scale": 439.0, "site": Vector2(5599.5, 28974.9), "yaw": 6.09, "mirror": true, "snow": 0.16}, # ~1115 m S
+	{"id": "s69", "mesh": "m11", "scale": 387.0, "site": Vector2(5872.2, 24959.8), "yaw": 3.52, "mirror": true, "snow": 0.20}, # ~1030 m S
+	{"id": "s70", "mesh": "m02", "scale": 439.0, "site": Vector2(5841.8, 31043.2), "yaw": 4.33, "snow": 0.17}, # ~1116 m S
+	{"id": "s71", "mesh": "m08", "scale": 506.0, "site": Vector2(5959.6, 14184.4), "yaw": 4.46, "mirror": true}, # ~997 m R
+	{"id": "s72", "mesh": "m10", "scale": 489.0, "site": Vector2(5793.2, 8190.7), "yaw": 0.26, "mirror": true}, # ~632 m G
+	{"id": "s73", "mesh": "m12", "scale": 346.0, "site": Vector2(6388.0, 10226.1), "yaw": 1.60}, # ~560 m G
+	{"id": "s74", "mesh": "m10", "scale": 485.0, "site": Vector2(6431.0, 12254.5), "yaw": 2.96}, # ~626 m G
+	{"id": "s75", "mesh": "m12", "scale": 313.0, "site": Vector2(7025.6, 15572.6), "yaw": 4.54}, # ~506 m G
+	{"id": "s76", "mesh": "m04", "scale": 534.0, "site": Vector2(7433.3, 17984.4), "yaw": 3.51, "mirror": true}, # ~1036 m R
+	{"id": "s77", "mesh": "m10", "scale": 405.0, "site": Vector2(7772.3, 8751.1), "yaw": 2.97}, # ~523 m G
+	{"id": "s78", "mesh": "m05", "scale": 361.0, "site": Vector2(8450.6, 13892.8), "yaw": 4.44, "mirror": true}, # ~649 m G
+	{"id": "s79", "mesh": "m03", "scale": 356.0, "site": Vector2(8354.8, 16093.5), "yaw": 3.08, "mirror": true}, # ~990 m R
+	{"id": "s80", "mesh": "m10", "scale": 472.0, "site": Vector2(8906.5, 10778.6), "yaw": 0.36, "mirror": true}, # ~610 m G
+	{"id": "s81", "mesh": "m05", "scale": 332.0, "site": Vector2(9545.7, 12523.3), "yaw": 3.50, "mirror": true}, # ~597 m G
+	{"id": "s82", "mesh": "m03", "scale": 365.0, "site": Vector2(9451.1, 31122.7), "yaw": 0.00, "mirror": true, "snow": 0.16}, # ~1015 m S
+	{"id": "s83", "mesh": "m03", "scale": 376.0, "site": Vector2(9544.8, 28419.6), "yaw": 4.77, "mirror": true, "snow": 0.19}, # ~1046 m S
+	{"id": "s84", "mesh": "m12", "scale": 305.0, "site": Vector2(10088.6, 19620.8), "yaw": 6.03, "mirror": true}, # ~493 m G
+	{"id": "s85", "mesh": "m06", "scale": 335.0, "site": Vector2(9660.7, 8505.5), "yaw": 6.17, "mirror": true}, # ~649 m G
+	{"id": "s86", "mesh": "m09", "scale": 496.0, "site": Vector2(10489.6, 14156.5), "yaw": 6.21, "mirror": true}, # ~868 m R
+	{"id": "s87", "mesh": "m11", "scale": 399.0, "site": Vector2(10446.9, 26156.6), "yaw": 0.32, "mirror": true, "snow": 0.20}, # ~1061 m S
+	{"id": "s88", "mesh": "m04", "scale": 470.0, "site": Vector2(10583.0, 17147.4), "yaw": 3.16, "mirror": true}, # ~911 m R
+	{"id": "s89", "mesh": "m12", "scale": 352.0, "site": Vector2(11416.7, 9793.2), "yaw": 4.42}, # ~570 m G
+	{"id": "s90", "mesh": "m03", "scale": 392.0, "site": Vector2(11260.9, 27973.6), "yaw": 5.89, "mirror": true, "snow": 0.17}, # ~1089 m S
+	{"id": "s91", "mesh": "m05", "scale": 351.0, "site": Vector2(11231.4, 11466.4), "yaw": 0.32, "mirror": true}, # ~632 m G
+	{"id": "s92", "mesh": "m11", "scale": 402.0, "site": Vector2(11858.0, 24549.2), "yaw": 0.35, "mirror": true, "snow": 0.16}, # ~1069 m S
+	{"id": "s93", "mesh": "m05", "scale": 347.0, "site": Vector2(12503.5, 17045.7), "yaw": 4.58, "mirror": true}, # ~624 m G
+	{"id": "s94", "mesh": "m04", "scale": 454.0, "site": Vector2(12542.4, 19517.2), "yaw": 2.87, "mirror": true}, # ~881 m R
+	{"id": "s95", "mesh": "m07", "scale": 560.0, "site": Vector2(11613.1, 15078.7), "yaw": 0.32, "mirror": true}, # ~1009 m R
+	{"id": "s96", "mesh": "m02", "scale": 588.0, "site": Vector2(12804.1, 30140.7), "yaw": 6.04, "mirror": true, "snow": 0.27}, # ~1494 m S+
+	{"id": "s97", "mesh": "m10", "scale": 420.0, "site": Vector2(12609.2, 8597.3), "yaw": 0.21, "mirror": true}, # ~543 m G
+	{"id": "s98", "mesh": "m12", "scale": 354.0, "site": Vector2(13242.4, 12406.1), "yaw": 2.94}, # ~573 m G
+	{"id": "s99", "mesh": "m12", "scale": 347.0, "site": Vector2(14120.7, 9957.7), "yaw": 6.22, "mirror": true}, # ~562 m G
+	{"id": "s100", "mesh": "m03", "scale": 372.0, "site": Vector2(13957.0, 25689.2), "yaw": 3.17, "mirror": true, "snow": 0.16}, # ~1034 m S
+	{"id": "s101", "mesh": "m08", "scale": 556.0, "site": Vector2(14171.6, 28058.6), "yaw": 1.55, "mirror": true, "snow": 0.17}, # ~1095 m S
+	{"id": "s102", "mesh": "m06", "scale": 316.0, "site": Vector2(13981.4, 7696.2), "yaw": 6.27, "mirror": true}, # ~612 m G
+	{"id": "s103", "mesh": "m08", "scale": 472.0, "site": Vector2(14457.6, 16370.3), "yaw": 4.66, "mirror": true}, # ~930 m R
+	{"id": "s104", "mesh": "m06", "scale": 308.0, "site": Vector2(14521.2, 20243.5), "yaw": 4.87}, # ~597 m G
+	{"id": "s105", "mesh": "m02", "scale": 406.0, "site": Vector2(15122.4, 24114.4), "yaw": 6.16, "mirror": true, "snow": 0.20}, # ~1033 m S
+	{"id": "s106", "mesh": "m09", "scale": 510.0, "site": Vector2(14797.6, 14167.2), "yaw": 3.10, "mirror": true}, # ~891 m R
+	{"id": "s107", "mesh": "m06", "scale": 300.0, "site": Vector2(15139.7, 11859.9), "yaw": 5.99, "mirror": true}, # ~581 m G
+	{"id": "s108", "mesh": "m12", "scale": 311.0, "site": Vector2(16249.7, 22621.9), "yaw": 6.19, "mirror": true}, # ~503 m G
+	{"id": "s109", "mesh": "m02", "scale": 400.0, "site": Vector2(16243.2, 25716.2), "yaw": 2.94, "snow": 0.18}, # ~1016 m S
+	{"id": "s110", "mesh": "m12", "scale": 357.0, "site": Vector2(16008.8, 10287.9), "yaw": 1.31}, # ~578 m G
+	{"id": "s111", "mesh": "m10", "scale": 421.0, "site": Vector2(16081.5, 8424.6), "yaw": 6.10, "mirror": true}, # ~544 m G
+	{"id": "s112", "mesh": "m04", "scale": 538.0, "site": Vector2(16178.1, 19244.1), "yaw": 0.08, "mirror": true}, # ~1043 m R
+	{"id": "s113", "mesh": "m03", "scale": 512.0, "site": Vector2(16415.9, 30446.5), "yaw": 0.12, "mirror": true, "snow": 0.23}, # ~1424 m S+
+	{"id": "s114", "mesh": "m05", "scale": 344.0, "site": Vector2(16555.8, 15296.6), "yaw": 5.93, "mirror": true}, # ~619 m G
+	{"id": "s115", "mesh": "m08", "scale": 576.0, "site": Vector2(17093.2, 27565.0), "yaw": 4.96, "mirror": true, "snow": 0.19}, # ~1134 m S
+	{"id": "s116", "mesh": "m06", "scale": 300.0, "site": Vector2(17152.3, 12570.4), "yaw": 5.04, "mirror": true}, # ~581 m G
+	{"id": "s117", "mesh": "m10", "scale": 374.0, "site": Vector2(17508.9, 17125.1), "yaw": 6.13, "mirror": true}, # ~483 m G
+	{"id": "s118", "mesh": "m08", "scale": 452.0, "site": Vector2(17635.3, 22143.9), "yaw": 5.02, "mirror": true}, # ~890 m R
+	{"id": "s119", "mesh": "m10", "scale": 374.0, "site": Vector2(17618.7, 10827.6), "yaw": 0.32, "mirror": true}, # ~484 m G
+	{"id": "s120", "mesh": "m05", "scale": 300.0, "site": Vector2(17939.4, 14240.9), "yaw": 4.86, "mirror": true}, # ~540 m G
+	{"id": "s121", "mesh": "m02", "scale": 445.0, "site": Vector2(18068.9, 24292.5), "yaw": 0.00, "mirror": true, "snow": 0.15}, # ~1130 m S
+	{"id": "s122", "mesh": "m10", "scale": 472.0, "site": Vector2(18657.4, 8045.9), "yaw": 2.90}, # ~610 m G
+	{"id": "s123", "mesh": "m08", "scale": 465.0, "site": Vector2(18935.2, 15626.6), "yaw": 1.83, "mirror": true}, # ~916 m R
+	{"id": "s124", "mesh": "m12", "scale": 347.0, "site": Vector2(19256.9, 12560.1), "yaw": 3.34}, # ~562 m G
+	{"id": "s125", "mesh": "m05", "scale": 342.0, "site": Vector2(19428.8, 18723.8), "yaw": 4.97, "mirror": true}, # ~616 m G
+	{"id": "s126", "mesh": "m07", "scale": 495.0, "site": Vector2(19154.9, 20539.7), "yaw": 6.12, "mirror": true}, # ~893 m R
+	{"id": "s127", "mesh": "m06", "scale": 300.0, "site": Vector2(20129.4, 14160.7), "yaw": 3.40}, # ~581 m G
+	{"id": "s128", "mesh": "m10", "scale": 428.0, "site": Vector2(20268.8, 9996.7), "yaw": 3.14}, # ~553 m G
+	{"id": "s129", "mesh": "m06", "scale": 300.0, "site": Vector2(20621.4, 16448.1), "yaw": 4.95}, # ~581 m G
+	{"id": "s130", "mesh": "m12", "scale": 336.0, "site": Vector2(21001.8, 7818.3), "yaw": 5.04}, # ~544 m G
+	{"id": "s131", "mesh": "m10", "scale": 408.0, "site": Vector2(21047.3, 22402.7), "yaw": 5.91, "mirror": true}, # ~527 m G
+	{"id": "s132", "mesh": "m03", "scale": 322.0, "site": Vector2(21228.0, 18533.2), "yaw": 2.87, "mirror": true}, # ~896 m R
+	{"id": "s133", "mesh": "m12", "scale": 316.0, "site": Vector2(21617.5, 12479.4), "yaw": 2.97}, # ~512 m G
+	{"id": "s134", "mesh": "m06", "scale": 300.0, "site": Vector2(21745.0, 13872.5), "yaw": 4.58, "mirror": true}, # ~581 m G
+	{"id": "s135", "mesh": "m02", "scale": 428.0, "site": Vector2(22267.0, 25499.4), "yaw": 4.62, "snow": 0.17}, # ~1087 m S
+	{"id": "s136", "mesh": "m05", "scale": 300.0, "site": Vector2(22669.7, 8331.5), "yaw": 1.81, "mirror": true}, # ~540 m G
+	{"id": "s137", "mesh": "m03", "scale": 494.0, "site": Vector2(22977.1, 30665.6), "yaw": 3.28, "mirror": true, "snow": 0.28}, # ~1374 m S+
+	{"id": "s138", "mesh": "m02", "scale": 565.0, "site": Vector2(23601.9, 27704.6), "yaw": 1.60, "snow": 0.29}, # ~1436 m S+
+	{"id": "s139", "mesh": "m05", "scale": 332.0, "site": Vector2(24159.2, 13073.5), "yaw": 6.15, "mirror": true}, # ~597 m G
+	{"id": "s140", "mesh": "m06", "scale": 300.0, "site": Vector2(24556.9, 19829.6), "yaw": 4.58, "mirror": true}, # ~581 m G
+	{"id": "s141", "mesh": "m02", "scale": 335.0, "site": Vector2(24649.8, 14732.8), "yaw": 1.92}, # ~852 m R
+	{"id": "s142", "mesh": "m05", "scale": 300.0, "site": Vector2(24798.2, 9835.2), "yaw": 3.06, "mirror": true}, # ~540 m G
+	{"id": "s143", "mesh": "m12", "scale": 354.0, "site": Vector2(25075.9, 22303.7), "yaw": 5.98, "mirror": true}, # ~573 m G
+	{"id": "s144", "mesh": "m12", "scale": 354.0, "site": Vector2(25098.2, 10905.1), "yaw": 0.03, "mirror": true}, # ~573 m G
+	{"id": "s145", "mesh": "m08", "scale": 572.0, "site": Vector2(25108.9, 24484.4), "yaw": 1.37, "mirror": true, "snow": 0.18}, # ~1127 m S
+	{"id": "s146", "mesh": "m02", "scale": 556.0, "site": Vector2(25570.6, 30028.3), "yaw": 1.74, "snow": 0.25}, # ~1412 m S+
+	{"id": "s147", "mesh": "m07", "scale": 494.0, "site": Vector2(24908.1, 18421.4), "yaw": 6.08, "mirror": true}, # ~891 m R
+	{"id": "s148", "mesh": "m08", "scale": 507.0, "site": Vector2(26965.6, 21568.5), "yaw": 4.56, "mirror": true}, # ~999 m R
+	{"id": "s149", "mesh": "m02", "scale": 546.0, "site": Vector2(27158.2, 27681.3), "yaw": 1.25, "snow": 0.26}, # ~1387 m S+
+	{"id": "s150", "mesh": "m05", "scale": 353.0, "site": Vector2(27895.3, 16767.1), "yaw": 4.42, "mirror": true}, # ~634 m G
+	{"id": "s151", "mesh": "m09", "scale": 608.0, "site": Vector2(27882.6, 23567.4), "yaw": 2.75, "mirror": true, "snow": 0.19}, # ~1063 m S
+	{"id": "s152", "mesh": "m02", "scale": 553.0, "site": Vector2(28549.4, 31154.8), "yaw": 1.84, "snow": 0.23}, # ~1406 m S+
+	{"id": "s153", "mesh": "m12", "scale": 301.0, "site": Vector2(28325.4, 19208.0), "yaw": 1.23}, # ~487 m G
+	{"id": "s154", "mesh": "m06", "scale": 301.0, "site": Vector2(28364.7, 21021.5), "yaw": 6.26, "mirror": true}, # ~582 m G
+	{"id": "s155", "mesh": "m06", "scale": 307.0, "site": Vector2(29211.7, 17355.4), "yaw": 4.82}, # ~595 m G
+	{"id": "s156", "mesh": "m03", "scale": 364.0, "site": Vector2(29385.6, 26403.4), "yaw": 0.27, "mirror": true, "snow": 0.17}, # ~1013 m S
+	{"id": "s157", "mesh": "m06", "scale": 300.0, "site": Vector2(29768.0, 22717.7), "yaw": 3.50}, # ~581 m G
+	{"id": "s158", "mesh": "m03", "scale": 376.0, "site": Vector2(30298.8, 24717.0), "yaw": 4.74, "mirror": true, "snow": 0.20}, # ~1045 m S
+	{"id": "s159", "mesh": "m07", "scale": 513.0, "site": Vector2(29373.1, 20426.3), "yaw": 0.24, "mirror": true}, # ~925 m R
+	{"id": "s160", "mesh": "m06", "scale": 300.0, "site": Vector2(30486.8, 17243.3), "yaw": 4.87, "mirror": true}, # ~581 m G
+	{"id": "s161", "mesh": "m08", "scale": 748.0, "site": Vector2(30952.0, 28559.9), "yaw": 4.54, "mirror": true, "snow": 0.24}, # ~1475 m S+
+	{"id": "s162", "mesh": "m11", "scale": 410.0, "site": Vector2(31302.6, 31068.5), "yaw": 2.87, "mirror": true, "snow": 0.18}, # ~1090 m S
 	# the north (197)
 	{"id": "n1", "mesh": "m12", "scale": 390.0, "site": Vector2(-12602.2, -18262.7), "yaw": 5.00, "mirror": true}, # ~632 m G
 	{"id": "n2", "mesh": "m09", "scale": 493.0, "site": Vector2(-12566.7, -13518.1), "yaw": 5.98}, # ~861 m R
@@ -442,6 +439,7 @@ const KEEP_CIRCLES := [
 	Vector3(1280.0, -8960.0, 1920.0), # Krota
 	Vector3(14080.0, -8960.0, 1920.0), # Vels
 	Vector3(7040.0, -4480.0, 1600.0), # Pelmen's village
+	Vector3(-1280.0, 23040.0, 1280.0), # S2 mountain post
 ]
 const KEEP_BOXES := [
 	Rect2(0.0, 21376.0, 15360.0, 768.0), # runway approaches

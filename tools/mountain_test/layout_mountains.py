@@ -74,6 +74,7 @@ CIRCLES = [
 # are taken away, the rest stay where they were (the same seed, the same map)
 LATE = [
     (61, 43, 2.5, "Pelmen's village"),
+    (48, 86, 2.0, "S2 mountain post"),
 ]
 BOXES = [
     (50, 83.4, 74, 84.6, "runway approaches"),  # our airfield, east-west
