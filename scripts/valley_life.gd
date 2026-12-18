@@ -5,12 +5,16 @@ const ROOFS := [Color("be4228"),Color("d76d35"),Color("994432"),Color("356067")]
 const WALLS := [Color("ffe8b9"),Color("ecd3a4"),Color("daebe3")]
 const OAK := Color("673e30")
 const SLATE := Color("254256")
+## Pelmen's village (MAP_SPEC 3.0, point 19: 61, 43): north of the river,
+## red roofs and the church; always built, before the seeded hamlets
+const HOME := Vector2(7040.0, -4480.0)
 var sites := PackedVector3Array()
 var houses := PackedVector3Array()
 var trees := ShaderMaterial.new()
 var walls := ShaderMaterial.new()
 var quad := QuadMesh.new()
 var rng := RandomNumberGenerator.new()
+var _home := false # building Pelmen's village
 
 func build(mw: Node3D) -> void:
 	walls.shader = preload("res://shaders/valley_life.gdshader")
@@ -20,7 +24,7 @@ func build(mw: Node3D) -> void:
 	var reserved := PackedVector2Array()
 	for item in MapGrid.points():
 		reserved.append(MapGrid.to_world(item["grid"],32000.0))
-	var candidates := [Vector2(8200,20400),Vector2(6250,21400),Vector2(10900,2600)]
+	var candidates := [HOME,Vector2(8200,20400),Vector2(6250,21400),Vector2(10900,2600)]
 	for row in range(-17,18):
 		for column in range(-8,18):
 			var pos := Vector2(column,row)*1750.0
@@ -32,22 +36,27 @@ func build(mw: Node3D) -> void:
 			var pos := Vector2(column+0.5,row+0.5)*1750.0
 			candidates.append(pos+Vector2(rng.randf_range(-500,500),rng.randf_range(-500,500)))
 	for p: Vector2 in candidates:
-		if MountainWorld.PaintedMountains.near_site(p, 1800.0):
+		_home = p == HOME
+		if _home:
+			pass # (its place is kept free of mountains: KEEP_CIRCLES)
+		elif MountainWorld.PaintedMountains.near_site(p, 1800.0):
 			continue # (a painted mountain stands there)
 		var h: float = mw.height(p.x,p.y)
-		if h < 85. or h > 810. or mw.grove(p.x,p.y) > .42:
+		if not _home and (h < 85. or h > 810. or mw.grove(p.x,p.y) > .42):
 			continue
 		if p.x>1160. and p.x<2210. and absf(p.y-10240.)<670.:
 			continue # canal and ramp to the west gate
 		if not _available(p,reserved):
 			continue
 		var angle := rng.randf_range(-.45,.45) + (PI/2. if rng.randf()>.48 else 0.)
+		if _home:
+			angle = 0.1 # its street along the river
 		var east := Vector3(cos(angle),0,-sin(angle))
 		var origin := Vector3(p.x,h,p.y)
 		var lots: Array[Vector3] = []
 		for j in range(-4,5):
 			for side in [-1,1]:
-				if rng.randf() < .25:
+				if rng.randf() < (.1 if _home else .25):
 					continue
 				var plot := _lane(mw,origin,east,j*65.+rng.randf_range(-6.,6.),side*rng.randf_range(36,56))
 				if _gentle(mw,plot):
@@ -60,7 +69,7 @@ func build(mw: Node3D) -> void:
 			if at.y < 82. or absf(at.y-h)>56. or mw.grove(at.x,at.z)>.6:
 				valid = false
 				break
-		if valid:
+		if valid or _home:
 			sites.append(origin)
 			_hamlet(mw,origin,east,angle,lots)
 
@@ -74,6 +83,12 @@ func _available(p: Vector2, reserved: PackedVector2Array) -> bool:
 	return true
 
 func _gentle(mw: Node3D, p: Vector3) -> bool:
+	if _home: # Pelmen's village stands on the rolling ground as it is
+		for dx in [-22,22]:
+			for dz in [-15,15]:
+				if absf(mw.height(p.x+float(dx),p.z+float(dz))-p.y)>9.:
+					return false
+		return true
 	if p.y<85. or p.y>810. or mw.grove(p.x,p.z)>.35:
 		return false
 	for dx in [-22,22]:
@@ -97,7 +112,9 @@ func _hamlet(mw: Node3D, o: Vector3, along: Vector3, angle: float, lots: Array[V
 		houses.append(lot)
 		var yaw := angle + rng.randf_range(-.1,.1)
 		var paint: Color = ROOFS[style] if rng.randf()<.55 else ROOFS[rng.randi()%4]
-		_cottage(k,lot-o,yaw,paint,lots.size()>8 and lot==lots[lots.size()/2])
+		if _home:
+			paint = ROOFS[0] if rng.randf()<.7 else ROOFS[2] # all red
+		_cottage(k,lot-o,yaw,paint,(lots.size()>8 or _home) and lot==lots[lots.size()/2])
 	for side in [-1,1]:
 		for j in range(-12,13):
 			if rng.randf()<.38:

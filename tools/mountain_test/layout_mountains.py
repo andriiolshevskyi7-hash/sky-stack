@@ -70,6 +70,11 @@ CIRCLES = [
     (34, 58, 4.0, "harbour"), (91, 29, 2.5, "Stone Tooth"), (40, 12, 2.5, "Citadel"),
     (84, 42, 2.5, "Wolf Ravine"), (62, 29, 2.5, "factory"), (52, 36, 3.0, "Krota"), (72, 36, 3.0, "Vels"),
 ]
+# places added after the layout was made (story 3.0): the mountains over them
+# are taken away, the rest stay where they were (the same seed, the same map)
+LATE = [
+    (61, 43, 2.5, "Pelmen's village"),
+]
 BOXES = [
     (50, 83.4, 74, 84.6, "runway approaches"),  # our airfield, east-west
     (85.4, 64, 86.6, 88, "transport approaches"),  # north-south
@@ -249,7 +254,20 @@ def layout(seed=7):
             # (one class lower at most: no green hills among the snow)
             if not place(z, k, gx, gy, rng, used, placed, TIGHT) and LOWER[k]:
                 place(z, LOWER[k], gx, gy, rng, used, placed, TIGHT)
-    return placed
+    return [p for p in placed if not any(covers(p, *c[:3]) for c in LATE)]
+
+
+def covers(p, cx, cy, r):
+    """Does mountain p's footprint reach into the circle (cx, cy, r)?"""
+    x0, z0, x1, z1, _ = B[p["m"]]
+    sc = p["scale"]
+    for i in range(7):
+        for j in range(7):
+            a, b = x0 + (x1 - x0) * i / 6, z0 + (z1 - z0) * j / 6
+            ox, oz = to_world_dir((a * sc, b * sc), p["yaw"], p["mirror"])
+            if math.hypot((p["site"][0] + ox + 32000) / 640 - cx, (p["site"][1] + oz + 32000) / 640 - cy) < r:
+                return True
+    return False
 
 
 TIGHT = 0.72
@@ -287,7 +305,7 @@ def plan(placed, path):
     P = lambda gx, gy: (pad + gx * 14.0, pad + gy * 14.0)
     for x0, y0, x1, y1, n in BOXES:
         d.rectangle([P(x0, y0), P(x1, y1)], outline=(255, 220, 0), width=2)
-    for cx, cy, r, n in CIRCLES:
+    for cx, cy, r, n in CIRCLES + LATE:
         a, b = P(cx - r, cy - r), P(cx + r, cy + r)
         d.ellipse([a, b], outline=(255, 0, 255), width=2)
         d.text(P(cx + r, cy), n, fill=(90, 0, 90), font=font)
@@ -318,7 +336,7 @@ if __name__ == "__main__":
         f = ROOT + "/scripts/painted_mountains.gd"
         s = open(f).read()
         s = re.sub(r"(\t# LAYOUT BEGIN[^\n]*\n).*?(\t# LAYOUT END)", lambda mo: mo.group(1) + specs_text(placed) + "\n" + mo.group(2), s, flags=re.S)
-        keep = "\n".join(['\tVector3(%.1f, %.1f, %.1f), # %s' % (*g2w(cx, cy), r * 640.0, n) for cx, cy, r, n in CIRCLES])
+        keep = "\n".join(['\tVector3(%.1f, %.1f, %.1f), # %s' % (*g2w(cx, cy), r * 640.0, n) for cx, cy, r, n in CIRCLES + LATE])
         s = re.sub(r"(const KEEP_CIRCLES := \[\n).*?(\n\])", lambda mo: mo.group(1) + keep + mo.group(2), s, flags=re.S)
         keep = "\n".join(['\tRect2(%.1f, %.1f, %.1f, %.1f), # %s' % (*g2w(x0, y0), (x1 - x0) * 640.0, (y1 - y0) * 640.0, n) for x0, y0, x1, y1, n in BOXES])
         s = re.sub(r"(const KEEP_BOXES := \[\n).*?(\n\])", lambda mo: mo.group(1) + keep + mo.group(2), s, flags=re.S)
