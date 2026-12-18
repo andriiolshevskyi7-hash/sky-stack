@@ -275,6 +275,10 @@ func _ground(pm, w: Vector2, t: float) -> float:
 		var d := 0.0 if s2.x > -999.0 else s2.y
 		if d < 300.0 and e[1].foot > g:
 			g = lerpf(g, e[1].foot, 1.0 - smoothstep(0.0, 300.0, d))
+	# (the water left as it was, the shore rising into the lift over 80 m:
+	# a mountain's feet filled the fjord's mouth with land)
+	if inside == null:
+		g = t + (g - t) * smoothstep(MountainWorld.WATER_Y, MountainWorld.WATER_Y + 80.0, t)
 	return g
 
 

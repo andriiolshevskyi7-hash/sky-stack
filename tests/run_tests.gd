@@ -1217,12 +1217,18 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	var south: float = (H.call(50, 90) + H.call(75, 92) + H.call(40, 85)) / 3.0
 	var north: float = (H.call(50, 8) + H.call(75, 10) + H.call(85, 5)) / 3.0
 	check(south > 700.0 and north > 700.0, "Valdmark's mountains in the south (%.0f m), Korven's in the north (%.0f m)" % [south, north])
-	# A high average alone also passes for a featureless plateau. Check
-	# the two landmark summits against their approaches from the valley.
-	var korven: float = H.call(66, 8)
-	var valdmark: float = H.call(47, 89)
-	check(korven > 2700.0 and korven - H.call(66, 14) > 1600.0, "Korven summit rises above the northern approach (%.0f m)" % korven)
-	check(valdmark > 2500.0 and valdmark - H.call(47, 83) > 1400.0, "Valdmark summit rises above the southern foothills (%.0f m)" % valdmark)
+	# The high summits are the painted mountains now (the ground's own
+	# ranges pressed into hills, mountains stage 2): many of them in each
+	# range, standing in it, the river's valley clear (the eastern ridge
+	# stands over the river's gorge).
+	var zone_n := {"s": 0, "n": 0, "e": 0}
+	var in_zone := true
+	for spec: Dictionary in MountainWorld.PaintedMountains.SPECS:
+		var z := str(spec["id"]).left(1)
+		var g: Vector2 = ((spec["site"] as Vector2) + Vector2(32000, 32000)) / 640.0
+		zone_n[z] = int(zone_n.get(z, 0)) + 1
+		in_zone = in_zone and (z == "e" or absf(g.y - 50.0) > 12.0) and (z != "s" or g.y > 65.0) and (z != "n" or g.y < 35.0) and (z != "e" or g.x > 85.0)
+	check(zone_n["s"] >= 80 and zone_n["n"] >= 80 and zone_n["e"] >= 20 and in_zone, "painted ranges: %d mountains in the south, %d in the north, %d on the eastern ridge, the valley clear" % [zone_n["s"], zone_n["n"], zone_n["e"]])
 	# The high massifs must retain their smooth stamp profile. The carved
 	# joints are confined to the two cliff sites below.
 	var relief := 0.0
@@ -1281,19 +1287,20 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	check(flat, "the airfields, the capital and Vels stand on flat ground (+-400 m within 30 m)")
 	# the pass, the Stone Tooth and its gorges
 	check(H.call(62, 21) < 1150.0 and maxf(H.call(56, 21), H.call(68, 21)) > H.call(62, 21) + 200.0, "the pass is a saddle through Korven's range (%.0f m)" % H.call(62, 21))
-	var tooth: float = H.call(91, 29)
-	check(tooth > 2500.0 and tooth > H.call(85, 29) + 1000.0, "the Stone Tooth stands high (%.0f m)" % tooth)
-	var gorge_ok := true
-	for y in [36.0, 40.0, 44.0]:
-		var fl: float = minf(H.call(89.9, y), H.call(90.2, y))
-		gorge_ok = gorge_ok and fl < 900.0
-	check(gorge_ok and H.call(91.5, 40) > H.call(90.2, 40) + 300.0, "gorges lead to the Tooth from the south, the floor 300+ m under the walls")
+	# (the Stone Tooth's peak and gorges went with the ground's old ranges in
+	# mountains stage 2; they come back with the reworked story: for now its
+	# place is kept clear of painted mountains)
+	var tooth_clear := true
+	for spec: Dictionary in MountainWorld.PaintedMountains.SPECS:
+		tooth_clear = tooth_clear and (spec["site"] as Vector2).distance_to(Vector2(-32000 + 91 * 640, -32000 + 29 * 640)) > 1500.0
+	check(tooth_clear, "the Stone Tooth's place is kept clear (its peak to come with the story)")
 	# Wolf Ravine: a dry gully in the eastern ridge's foothills, its floor
-	# under both banks
+	# under both banks (only a few metres since the ranges were pressed
+	# into hills in mountains stage 2: to be dug again with the new story)
 	var wolf := true
 	for p in [[84.2, 41.8], [83.6, 43.0]]:
 		var fl: float = H.call(p[0], p[1])
-		wolf = wolf and fl > 60.0 and fl < H.call(p[0] + 0.45, p[1] + 0.22) - 20.0 and fl < H.call(p[0] - 0.45, p[1] - 0.22) - 20.0
+		wolf = wolf and fl > 60.0 and fl < H.call(p[0] + 0.45, p[1] + 0.22) - 2.0 and fl < H.call(p[0] - 0.45, p[1] - 0.22) - 2.0
 	check(wolf, "Wolf Ravine is a dry gully, its floor under both banks")
 	# no cracks: on every ring's outer edge each odd vertex is flagged to
 	# take its two neighbours' average (the shader), so it lies on the

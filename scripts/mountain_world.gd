@@ -79,6 +79,10 @@ var feat_tex: ImageTexture
 var trees_img: Image
 var trees_tex: ImageTexture
 var forest: FirForest
+## The 3D trees (FirForest): off for now, at the user's word (a test build
+## without them): the forest is set up (its density keeps the sites clear)
+## but builds and draws no trees. true brings them back.
+const TREES := false
 var blocks: RockBlocks
 var rocks: RockField
 var landmarks: Node3D
@@ -249,6 +253,9 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		add_child(forest)
 	if forest != null:
 		forest.setup(self, detail_rect() if valdmark else Rect2())
+		if not TREES:
+			forest.visible = false
+			forest.set_process(false)
 	# the rock kit's boulders and rubble at the cliffs' feet, on the sea shore
 	# and the plains (RockField; the old box blocks, RockBlocks, no more)
 	if valdmark and rocks == null:
