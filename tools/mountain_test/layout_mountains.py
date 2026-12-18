@@ -63,18 +63,21 @@ def ground(wx, wz):
 
 
 # keep-outs: circles (gx, gy, r) and boxes (x0, y0, x1, y1), grid units
+# (only the places themselves and narrow flight gaps, ~0.7-0.8 km: the rest
+# of the belts is packed with mountains)
 CIRCLES = [
-    (62, 84, 5.5, "airfield"), (86, 76, 4.0, "transport airfield"), (55, 66, 8.0, "capital"),
-    (34, 58, 6.0, "harbour"), (91, 29, 4.5, "Stone Tooth"), (40, 12, 3.5, "Citadel"),
-    (84, 42, 4.0, "Wolf Ravine"), (62, 29, 4.0, "factory"), (52, 36, 5.0, "Krota"), (72, 36, 5.0, "Vels"),
+    (62, 84, 3.0, "airfield"), (86, 76, 2.5, "transport airfield"), (55, 66, 3.5, "capital"),
+    (34, 58, 4.0, "harbour"), (91, 29, 2.5, "Stone Tooth"), (40, 12, 2.5, "Citadel"),
+    (84, 42, 2.5, "Wolf Ravine"), (62, 29, 2.5, "factory"), (52, 36, 3.0, "Krota"), (72, 36, 3.0, "Vels"),
 ]
 BOXES = [
-    (49, 81.5, 75, 86.5, "runway approaches"),  # our airfield, east-west
-    (84.2, 64, 87.8, 88, "transport approaches"),  # north-south
+    (50, 83.4, 74, 84.6, "runway approaches"),  # our airfield, east-west
+    (85.4, 64, 86.6, 88, "transport approaches"),  # north-south
     (-20, 45.5, 120, 55, "river"),
-    (60.0, -12, 64.0, 26, "serpentine pass"),
+    (61.4, -12, 62.6, 26, "serpentine pass"),
     (20, 9.5, 42, 14.5, "fjord"),
-    (46.0, 86, 49.0, 104, "west pass"), (60.5, 86, 63.5, 104, "airfield's pass"), (79.5, 86, 82.5, 104, "east pass"),
+    (46.9, 86, 48.1, 104, "west pass"), (61.4, 86, 62.6, 104, "airfield's pass"), (80.4, 86, 81.6, 104, "east pass"),
+    (55, 60, 56.2, 83.4, "capital to airfield"),  # a gap from the capital down to the runway
 ]
 
 
@@ -85,7 +88,7 @@ def blocked(gx, gy, r):
     for x0, y0, x1, y1, _ in BOXES:
         dx = max(x0 - gx, 0, gx - x1)
         dy = max(y0 - gy, 0, gy - y1)
-        if math.hypot(dx, dy) < r:
+        if math.hypot(dx, dy) < r * 1.15:
             return True
     return False
 
@@ -176,7 +179,8 @@ def place(z, kind, gx, gy, rng, used, placed, tight):
     sc = min(max(h / hm, SCALE_LIM[0]), SCALE_LIM[1])
     h = hm * sc
     rad = 0.42 * max(x1 - x0, z1 - z0) * sc / 640.0  # grid units
-    if gx < -1 or gx > 101 or gy < -1 or gy > 101 or blocked(gx, gy, rad * 0.8):
+    e = rad * 0.5  # (the footprints stay inside the 64 km)
+    if gx < e or gx > 100 - e or gy < e or gy > 100 - e or blocked(gx, gy, rad * 0.8):
         return None
     # (packed: the footprints overlap along a chain, one massif)
     if any(math.hypot(gx - p["g"][0], gy - p["g"][1]) < tight * (rad + p["r"]) for p in placed):
@@ -198,40 +202,57 @@ def place(z, kind, gx, gy, rng, used, placed, tight):
     return p
 
 
+def belt(gx, gy):
+    """(zone, class) of the mountain belt at the spot, or None (the valley)."""
+    if gx >= 89 and 24 <= gy <= 76:
+        return "e", ("S+" if gx >= 94 else "R")
+    if gy >= 50:
+        d = gy - 50
+        bands = ((12, "G"), (22, "R"), (36, "S"), (43, "S+"))
+        z = "s"
+    else:
+        d = 50 - gy
+        bands = ((8, "G"), (20, "R"), (32, "S"), (42, "S+"))
+        z = "n"
+    k = None
+    for lo, c in bands:
+        if d >= lo:
+            k = c
+    return (z, k) if k else None
+
+
 def layout(seed=7):
+    """The belts from the river out packed with mountains: dense jittered
+    candidates, the high ones first (they take their room), then each spot
+    left falls to a lower, smaller class, so no holes stay."""
     rng = random.Random(seed)
     placed, used = [], {}
-    # the high chains first (they take their room), down to the river
-    order = sorted(CHAINS, key=lambda c: ["S+", "S", "R", "G"].index(c[1]))
-    for z, kind, pts in order:
-        tw = np.array(TOWARD[z])
-        # walk the line: each next mountain where its footprint overlaps the
-        # last one's, a little off the line either side
-        segs = list(zip(pts[:-1], pts[1:]))
-        total = sum(math.dist(a, b) for a, b in segs)
-        t = 0.0
-        while t <= total + 0.01:
-            # the point at t along the polyline, and the line's direction
-            u = t
-            for a, b in segs:
-                L = math.dist(a, b)
-                if u <= L or (a, b) == segs[-1]:
-                    q = np.array(a) + (np.array(b) - np.array(a)) * min(u / L, 1.0)
-                    d = (np.array(b) - np.array(a)) / L
-                    break
-                u -= L
-            nrm = np.array([-d[1], d[0]])
-            off = rng.uniform(-0.8, 0.8)
-            p = place(z, kind, q[0] + nrm[0] * off, q[1] + nrm[1] * off, rng, used, placed, 0.55)
-            step = 2.0 * (p["r"] if p else 1.0) * rng.uniform(0.7, 0.95)
-            # a lower shoulder on the river side of the high and rocky ones
-            low = LOWER[kind]
-            if p and low and rng.random() < 0.55:
-                k = p["r"] * rng.uniform(1.2, 1.6)
-                place(z, low, p["g"][0] + tw[0] * k + d[0] * rng.uniform(-0.6, 0.6),
-                      p["g"][1] + tw[1] * k + d[1] * rng.uniform(-0.6, 0.6), rng, used, placed, 0.6)
-            t += step if p else 0.6
+    cands = []
+    y = -0.5
+    row = 0
+    while y <= 100.5:
+        x = -0.5 + (0.45 if row % 2 else 0.0)
+        while x <= 100.5:
+            gx, gy = x + rng.uniform(-0.3, 0.3), y + rng.uniform(-0.3, 0.3)
+            b = belt(gx, gy)
+            if b:
+                cands.append((gx, gy, b))
+            x += 0.9
+        y += 0.78
+        row += 1
+    rank = ["S+", "S", "R", "G"]
+    for kind in rank:
+        pts = [c for c in cands if c[2][1] == kind]
+        rng.shuffle(pts)
+        for gx, gy, (z, k) in pts:
+            # this class here, or a lower one where it does not fit
+            # (one class lower at most: no green hills among the snow)
+            if not place(z, k, gx, gy, rng, used, placed, TIGHT) and LOWER[k]:
+                place(z, LOWER[k], gx, gy, rng, used, placed, TIGHT)
     return placed
+
+
+TIGHT = 0.72
 
 
 def specs_text(placed):
