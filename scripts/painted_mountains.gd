@@ -58,9 +58,9 @@ const SPECS := [
 	# the row behind, past the edge (seen, never reached): the chain unbroken
 	# from afar, a peak at the end of each pass
 	{"id": "b_1", "mesh": "m08", "scale": 520.0, "site": Vector2(-6101.7, 35258.7), "yaw": 4.44}, # snow ~1020 m
-	{"id": "b_2", "mesh": "m03", "scale": 420.0, "site": Vector2(-341.1, 34851.4), "yaw": 2.24}, # snow ~1170 m
+	{"id": "b_2", "mesh": "m11", "scale": 500.0, "site": Vector2(-341.1, 34851.4), "yaw": 3.14}, # the sharp horn ~1330 m at the end of the west pass
 	{"id": "b_3", "mesh": "m09", "scale": 630.0, "site": Vector2(7722.5, 34914.6), "yaw": 3.24}, # the wide snow massif ~1100 m, 4.5 km, behind the airfield's pass
-	{"id": "b_4", "mesh": "m08", "scale": 560.0, "site": Vector2(13114.1, 34172.8), "yaw": 1.74}, # snow ~1100 m
+	{"id": "b_4", "mesh": "m11", "scale": 460.0, "site": Vector2(13114.1, 34172.8), "yaw": 2.14}, # the sharp horn ~1220 m
 	{"id": "b_5", "mesh": "m04", "scale": 480.0, "site": Vector2(20370.5, 34924.1), "yaw": 3.26}, # ridge ~930 m
 	{"id": "b_6", "mesh": "m03", "scale": 430.0, "site": Vector2(27220.3, 34590.1), "yaw": 5.34}, # snow ~1200 m
 ]
