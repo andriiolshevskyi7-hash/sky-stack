@@ -25,8 +25,14 @@ func build(mw: Node3D) -> void:
 		for column in range(-8,18):
 			var pos := Vector2(column,row)*1750.0
 			candidates.append(pos+Vector2(rng.randf_range(-670,670),rng.randf_range(-670,670)))
+	# (a second, offset pass: the valley between the packed mountain belts
+	# is narrow, the first grid's points alone fell short)
+	for row in range(-17,18):
+		for column in range(-8,18):
+			var pos := Vector2(column+0.5,row+0.5)*1750.0
+			candidates.append(pos+Vector2(rng.randf_range(-500,500),rng.randf_range(-500,500)))
 	for p: Vector2 in candidates:
-		if MountainWorld.PaintedMountains.near_site(p, 5600.0):
+		if MountainWorld.PaintedMountains.near_site(p, 1800.0):
 			continue # (a painted mountain stands there)
 		var h: float = mw.height(p.x,p.y)
 		if h < 85. or h > 810. or mw.grove(p.x,p.y) > .42:

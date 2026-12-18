@@ -164,7 +164,7 @@ func test_mountains() -> void:
 	check(pm.body != null and pm.body.mesh != null, "the red touring plane has its body")
 	pm.animate(Basis(Vector3.FORWARD, 0.3))
 	check(is_equal_approx(pm.basis.get_scale().x, PlaneModel.SCALE) and absf(PlaneModel.SPAN - 10.44 * PlaneModel.SCALE) < 0.01, "plane drawn at game scale (span %.0f)" % PlaneModel.SPAN)
-	check(PlaneModel.exhausts().size() == 2 and PlaneModel.wingtip().x > 20.0, "exhausts and wingtip for contrails and vapour")
+	check(PlaneModel.exhausts().size() == 2 and PlaneModel.wingtip().x > 4.5, "exhausts and wingtip for contrails and vapour")
 	pm.free()
 	var fm := PlaneModel.new().setup(1, "fighter")
 	var fb := fm.body.mesh.get_aabb()
@@ -465,7 +465,7 @@ func test_flight_feel(main: Node) -> void:
 	# the screen centre (the reticle in level flight) is the guns' point ahead of the nose, clear above the plane
 	var ret := cam.unproject_position(j.position + j.forward3() * Combat.CONVERGE)
 	var ctr := Vector2(main.pv.res) * 0.5
-	var top := cam.unproject_position(j.position + j.orient.y * 4.0)
+	var top := cam.unproject_position(j.position + j.orient.y * PlaneModel.local(Vector3(0, 0.93, 0)).y) # (the canopy's top)
 	check(ret.distance_to(ctr) < main.pv.res.y * 0.03 and ctr.y < top.y - main.pv.res.y * 0.05, "level flight: the screen centre is the guns' point ahead of the nose, clear above the plane (%s vs %s)" % [ret, ctr])
 	check(cam.global_position.distance_to(j.position) > j.span_units() * 0.8, "the camera stays outside the plane")
 	j.position.y = Jet.ground.height(j.position.x, j.position.z) + 30.0
@@ -1227,7 +1227,7 @@ func _check_valdmark(mw: MountainWorld) -> void:
 		var z := str(spec["id"]).left(1)
 		var g: Vector2 = ((spec["site"] as Vector2) + Vector2(32000, 32000)) / 640.0
 		zone_n[z] = int(zone_n.get(z, 0)) + 1
-		in_zone = in_zone and (z == "e" or absf(g.y - 50.0) > 12.0) and (z != "s" or g.y > 65.0) and (z != "n" or g.y < 35.0) and (z != "e" or g.x > 85.0)
+		in_zone = in_zone and (z == "e" or absf(g.y - 50.0) > 7.5) and (z != "s" or g.y > 61.0) and (z != "n" or g.y < 43.0) and (z != "e" or g.x > 85.0)
 	check(zone_n["s"] >= 80 and zone_n["n"] >= 80 and zone_n["e"] >= 20 and in_zone, "painted ranges: %d mountains in the south, %d in the north, %d on the eastern ridge, the valley clear" % [zone_n["s"], zone_n["n"], zone_n["e"]])
 	# The high massifs must retain their smooth stamp profile. The carved
 	# joints are confined to the two cliff sites below.

@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Save": all settings in user://save.cfg
 
 const PATH := "user://save.cfg"
-const VERSION := 7
+const VERSION := 8
 var settings := {}
 
 var cam_mode: int:
@@ -51,6 +51,9 @@ func _ready() -> void:
 			# changed meaning: off = finger up raises the nose (it used to be
 			# the pilot's pull-back), so everyone starts on the new default
 			settings["invert"] = false
+		if ver < 8:
+			# real-size planes (~10 m): the crash height down to the wheels
+			settings["clearance"] = SettingsScreen.defaults()["clearance"]
 		if ver < 3:
 			# calmer look for long sessions
 			for k in ["glow", "contrast", "vignette", "grain"]:

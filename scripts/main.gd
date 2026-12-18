@@ -1724,6 +1724,8 @@ func test_sandbox() -> void:
 	campaign.stop()
 	fleet.clear_bots()
 	controls.enabled = true
+	# (the sandbox flies high, over the maps' 2000 m ceiling: no ceiling)
+	Jet.ceiling_cap = -1.0
 	jet.position.y = 3200.0
 	jet.set_attitude(jet.yaw)
 	jet.speed = jet.base_speed()

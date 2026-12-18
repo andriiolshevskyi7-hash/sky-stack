@@ -63,7 +63,7 @@ const PARAMS := [
 	["camera", "roll_max_deg", "roll_max_deg", 0.0, 0.0, 180.0, 1.0, "Найбільший нахил горизонту (градуси)"],
 	["camera", "view_down_deg", "view_down_deg", 90.0, 0.0, 90.0, 1.0, "Обмеження в піке: наскільки камера дивиться вниз разом із носом (90 = повністю)"],
 	["camera", "view_up_deg", "view_up_deg", 90.0, 0.0, 90.0, 1.0, "Обмеження в наборі: наскільки камера дивиться вгору разом із носом (90 = повністю)"],
-	["camera", "ground_clearance", "ground_clearance", 14.0, 2.0, 60.0, 1.0, "Найменша висота камери над землею"],
+	["camera", "ground_clearance", "ground_clearance", 4.0, 2.0, 60.0, 1.0, "Найменша висота камери над землею"],
 	["controls", "stick_size", "stick_size", 0.25, 0.12, 0.45, 0.01, "Діаметр кола джойстика як частка висоти екрана"],
 	["controls", "stick_full", "stick_full", 0.9, 0.3, 1.0, 0.05, "Повне відхилення на такій частці радіуса кола (0,9 = біля краю; відхилення завжди рахується від розміру кола, тож більше коло = точніше)"],
 	["plane_look", "ambient", "plane_ambient", 1.25, 0.5, 2.0, 0.05, "Яскравість літака: розсіяне світло неба"],
@@ -132,7 +132,7 @@ static var roll_follow: float = 0.0
 static var roll_max_deg: float = 0.0
 static var view_down_deg: float = 90.0
 static var view_up_deg: float = 90.0
-static var ground_clearance: float = 14.0
+static var ground_clearance: float = 4.0
 # [controls]
 static var stick_size: float = 0.25
 static var stick_full: float = 0.9

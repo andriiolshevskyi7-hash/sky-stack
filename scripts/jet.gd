@@ -27,7 +27,7 @@ const BOOST_SPEED := BASE_SPEED * 1.8
 ## tunables (pause-menu settings)
 var cfg := {
 	"speed": 130.0, "boost": 1.8, "turn": 1.25, "bank": 52.0, "cruise": 220.0,
-	"ceiling": 3000.0, "clearance": 14.0, "crashes": true, "cannon": 300, "reload": 5.0,
+	"ceiling": 3000.0, "clearance": 2.5, "crashes": true, "cannon": 300, "reload": 5.0,
 	# flight feel (debug sliders): arcade-sim defaults
 	"assist": 0.7, # turn assist: +turn / roll rate, smoother stick, lower stall speed
 	"g_tol": 8.0, # G at which the grey-out starts
@@ -138,7 +138,7 @@ var trails: Trails
 var vapor: VaporFX
 ## The mountain map under every plane and its ceiling (set by the main scene).
 static var ground: MountainWorld
-static var ceiling_cap := 0.0 # the map's ceiling (0: none)
+static var ceiling_cap := 0.0 # the map's ceiling (0: none; -1: no ceiling at all, the tests' sandbox)
 var plane_ceiling := 1e9 # the plane's own (Planes.stats)
 ## The plane's look: the red touring plane (PlaneModel).
 var model: PlaneModel
@@ -525,6 +525,8 @@ func step(delta: float) -> void:
 	var ceiling := minf(float(cfg["ceiling"]), plane_ceiling)
 	if ceiling_cap > 0.0:
 		ceiling = minf(ceiling, ceiling_cap)
+	elif ceiling_cap < 0.0:
+		ceiling = 1e9 # (the tests' sandbox: none)
 	if position.y > ceiling:
 		position.y = ceiling
 		if f.y > 0.0:

@@ -266,7 +266,18 @@ func _ground(pm, w: Vector2, t: float) -> float:
 	# a mountain's feet filled the fjord's mouth with land)
 	if inside == null:
 		g = t + (g - t) * smoothstep(MountainWorld.WATER_Y, MountainWorld.WATER_Y + 80.0, t)
+		# (the places themselves as the map had them, flat: the airfields,
+		# the capital, the factories; the near mountains' feet blended in
+		# only past 40-65 % of their keep-out)
+		g = t + (g - t) * _flat(w)
 	return g
+
+
+func _flat(w: Vector2) -> float:
+	var k := 1.0
+	for c: Vector3 in PM.KEEP_CIRCLES:
+		k = minf(k, smoothstep(c.z * 0.4, c.z * 0.65, w.distance_to(Vector2(c.x, c.y))))
+	return k
 
 
 ## The nearest mountain's (sample, peak) at a world point.
