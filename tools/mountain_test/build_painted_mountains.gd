@@ -203,24 +203,11 @@ func _map_h(w: Vector2) -> float:
 	return _hi.get_pixel(u, v).r
 
 
-## The foothills round one mountain over its foot: an uneven ring of hills
-## 100-350 m high, the crest's height and distance varying round it,
-## broken into separate hills.
-func _hill(p, s: Vector2, w: Vector2) -> float:
-	if s.x > -999.0:
-		return 0.0
-	var l: Vector2 = p.to_local2(w.x, w.y)
-	var th := atan2(l.x, l.y)
-	var ph := float(hash(p.id) % 1000) * 0.01
-	var k: float = p.scale / 910.0 # (a smaller mountain, smaller foothills nearer it)
-	var amp := k * 110.0 + k * 210.0 * clampf(0.5 + 0.32 * sin(3.0 * th + 1.3 + ph) + 0.22 * sin(7.0 * th + 0.4 + ph) + 0.12 * sin(11.0 * th + 2.2), 0.0, 1.0)
-	var crest := k * (950.0 + 380.0 * sin(2.0 * th + 2.1 + ph) + 160.0 * sin(5.0 * th + 0.7))
-	var ring := exp(-pow((s.y - crest) / (620.0 * k), 2.0)) * smoothstep(0.0, 380.0 * k, s.y)
-	var broken := 0.8 + 0.3 * sin(w.x * 0.0023 + 1.7 + sin(w.y * 0.0011) * 1.6) * cos(w.y * 0.0019 - w.x * 0.0007 + 0.4)
-	# (down to nothing by the pad's edge: the big mountains' crest sat so
-	# far out that the ring was cut off there, a bank round them)
-	var fade := 1.0 - smoothstep(PM.PAD * 0.55, PM.PAD, s.y)
-	return amp * ring * broken * fade
+## The foothills round one mountain: none now (the ring of hills round
+## each read from above as a crater, a moat; the chains' lift makes the
+## massif).
+func _hill(_p, _s: Vector2, _w: Vector2) -> float:
+	return 0.0
 
 
 ## The ground's new height at a world point: each mountain in turn
@@ -315,7 +302,7 @@ func _lift(w: Vector2) -> float:
 			continue
 		# (little under the low green ones next to the plains: their lift's
 		# edge stood as a long bank over the plain; most under the snow)
-		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.42 - 170.0, 60.0, 630.0)
+		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.35 - 100.0, 40.0, 520.0)
 		best = maxf(best, a * (1.0 - smoothstep(250.0, PM.PAD, d)))
 	if best <= 0.0:
 		return 0.0

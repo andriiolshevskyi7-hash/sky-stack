@@ -544,7 +544,7 @@ func set_world_style(def: Dictionary) -> void:
 	if mountains != null:
 		mountains.visible = mt
 	Jet.ground = mountains if mt else null
-	Jet.ceiling_min = float(def.get("ceiling", 0.0))
+	Jet.ceiling_cap = float(def.get("ceiling", 0.0))
 	cam.fog_far_override = float(def.get("fog_far", 0.0))
 	if mt and sky_mat.get_shader_parameter("alpine_sky") == null:
 		sky_mat.set_shader_parameter("alpine_sky", load("res://assets/style/alpine_sky.png"))

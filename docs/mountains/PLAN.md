@@ -149,3 +149,10 @@ foot over the last 300 m on both sides of the lower one's outline (its
 skirt buried a little, not the higher one floating). The lift under the low
 green mountains is smaller (~100 m under a 700 m one). Map-wide, pixels
 steeper than 100 m / 25 m: 7217 before, 2955 now (the plain map: 4073).
+
+## Ланцюги гір (грудень)
+- Розстановка: `tools/mountain_test/layout_mountains.py` — ланцюги за схемою `docs/mountains/chains_scheme.jpg` (ряди G/R/S/S+ від річки до краю 64 км), 136 гір.
+- Сніг: `snow_cap` на кожну гору (частка висоти моделі), сніг лише на верхівках; однакові гори — однаковий сніг.
+- Земля піднята під ланцюгами (`_lift`), кільця-кратери прибрано (`_hill` = 0).
+- Стеля: карта 2000 м, перший літак 1600 м (+100 м за рівень двигуна). Старт 1200 м.
+- Далекий фон у небі ×3 більший, з боку моря його немає.

@@ -9,9 +9,9 @@ const LIST := [
 		# south, Korven's in the north, the river Siver between the plains.
 		# Baked by tools/bake_valdmark.gd.
 		"id": "valdmark", "kind": "valdmark", "cloud_base": 3000.0, "name": "VALDMARK", "seed": 21,
-		"time": 0.315, "clouds": 0.0, "half": 32000.0, "alt": 3400.0,
+		"time": 0.315, "clouds": 0.0, "half": 32000.0, "alt": 1200.0,
 		"info": "The whole theatre of war: 64 x 64 km.",
-		"world": "mountains", "ceiling": 6500.0, "fog_far": 26000.0,
+		"world": "mountains", "ceiling": 2000.0, "fog_far": 26000.0,
 		"cloud_shadows": false, "painted_sky": true,
 	},
 ]

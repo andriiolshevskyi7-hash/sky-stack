@@ -44,7 +44,7 @@ uniform float sun_shade = 0.22;
 // the painted snow kept only on the top of the mountain (this share of its
 // height; 0: none, on the lower ones): lower down it turns to the rock it
 // lies on (most views were painted snowy all over, a winter look)
-uniform float snow_cap = 0.15;
+uniform float snow_cap = 0.0;
 
 varying float pick;
 varying float ground;

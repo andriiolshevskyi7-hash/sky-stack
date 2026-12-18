@@ -223,23 +223,26 @@ const float FAR_TILE = 114.81;
 const float FAR_UP = 4.96;
 const float FAR_ROW = 354.0 / 724.0; // a row's height in the texture, the gap after it
 const float FAR_GAP = 16.0 / 724.0;
+const float FAR_K = 3.0; // (three times the painted size: the far ranges close the horizon)
 
 vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	float a = degrees(atan(d.x, d.z)); // 0 = south, + towards the east
-	float sector = 1.0 - smoothstep(100.0, 125.0, abs(a));
+	// (all round but the sea: no mountains over the open sea, the west)
+	float dw = abs(mod(a + 90.0 + 180.0, 360.0) - 180.0);
+	float sector = smoothstep(45.0, 75.0, dw);
 	if (sector <= 0.0) return c;
 	float yh = -sqrt(max(1.0 - pow(RE / (RE + alt), 2.0), 0.0));
-	float el = degrees(asin(clamp(d.y, -1.0, 1.0)) - asin(yh));
+	float el = (degrees(asin(clamp(d.y, -1.0, 1.0)) - asin(yh))) / FAR_K;
 	if (el > FAR_UP || el < -0.6) return c;
-	float t = fract(a / FAR_TILE + 0.37) * 2.0;
+	float t = fract(a / 360.0 + 0.37) * 2.0; // (the strip once round, ~FAR_TILE * FAR_K: no seam)
 	float row = floor(t);
 	float v = (row * (FAR_ROW + FAR_GAP) + clamp(1.0 - el / FAR_UP, 0.02, 0.99) * FAR_ROW);
 	vec4 m = textureLod(far_range, vec2(clamp(fract(t), 0.0005, 0.9995), v), far_lod);
 	// (the foot sunk in the haze along the horizon)
-	m.a *= smoothstep(-0.5, 0.6, el) * sector * (1.0 - 0.6 * overcast);
+	m.a *= smoothstep(-0.5 / FAR_K, 0.6 / FAR_K, el) * sector * (1.0 - 0.6 * overcast);
 	// (high up the band stood over the haze as cut-outs, the real chains
 	// in sight by then: gone by 2.6 km)
-	m.a *= 1.0 - smoothstep(1200.0, 2600.0, alt);
+	m.a *= 1.0 - smoothstep(2600.0, 3600.0, alt);
 	vec2 df = normalize(d.xz + vec2(1e-5));
 	vec2 sf = normalize(sd.xz + vec2(1e-5));
 	vec3 hz = sky8(mix(5.0, 7.0, pow(max(dot(df, sf), 0.0), 4.0)));

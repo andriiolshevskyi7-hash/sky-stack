@@ -138,7 +138,8 @@ var trails: Trails
 var vapor: VaporFX
 ## The mountain map under every plane and its ceiling (set by the main scene).
 static var ground: MountainWorld
-static var ceiling_min := 0.0
+static var ceiling_cap := 0.0 # the map's ceiling (0: none)
+var plane_ceiling := 1e9 # the plane's own (Planes.stats)
 ## The plane's look: the red touring plane (PlaneModel).
 var model: PlaneModel
 var _tip := PlaneModel.wingtip()
@@ -176,6 +177,7 @@ func apply_plane(p: int, lv: Dictionary) -> void:
 	cfg["gun_dmg"] = st["gun"]
 	max_flares = st["flares"]
 	flares = max_flares
+	plane_ceiling = st["ceiling"]
 	set_physics(Planes.physics(p, lv, float(cfg["speed"]) / 130.0))
 	if model != null:
 		model.set_kind(String(Planes.LIST[p].get("model", "tourer")))
@@ -520,7 +522,9 @@ func step(delta: float) -> void:
 	else:
 		redout = maxf(0.0, redout - 0.5 * delta)
 	# ---- ceiling
-	var ceiling := maxf(float(cfg["ceiling"]), ceiling_min)
+	var ceiling := minf(float(cfg["ceiling"]), plane_ceiling)
+	if ceiling_cap > 0.0:
+		ceiling = minf(ceiling, ceiling_cap)
 	if position.y > ceiling:
 		position.y = ceiling
 		if f.y > 0.0:

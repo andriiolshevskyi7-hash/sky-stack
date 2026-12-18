@@ -95,36 +95,43 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def zone(gx, gy):
-    """(target height m, the way towards the river (x, y)) or None."""
-    if gx < 29 or gx > 104 or gy < -4 or gy > 104.5:
-        return None
-    d = abs(gy - 50.0)
-    hy = 520.0 + 1380.0 * smooth(22.0, 50.0, d)
-    if gy >= 71:
-        return hy, (0.0, -1.0)
-    if gy <= 25:
-        return hy, (0.0, 1.0)
-    if gx >= 88:
-        he = 650.0 + 950.0 * smooth(88.0, 101.0, gx)
-        he *= 0.65 + 0.35 * smooth(4.0, 16.0, d)
-        return he, (-1.0, 0.0)
-    return None
-
-
-def pick_model(h, rng, used):
-    if h >= 1150:
-        cls = "snow" if rng.random() < 0.85 else "ridge"
-    elif h >= 850:
-        cls = rng.choices(["ridge", "snow", "green"], [0.55, 0.3, 0.15])[0]
-    elif h >= 600:
-        cls = rng.choices(["green", "ridge", "low"], [0.7, 0.15, 0.15])[0]
-    else:
-        cls = rng.choices(["green", "low"], [0.6, 0.4])[0]
-    ms = CLASS[cls]
-    # (the horn and the wide massif stand out: fewer of them)
-    w = [RARE.get(m, 1.0) / (1 + used.get(m, 0)) ** 1.5 for m in ms]
-    return rng.choices(ms, w)[0]
+# The chains (docs/mountains/chains_scheme.jpg, tools/mountain_test/
+# chains_scheme.py): (zone, class, polyline in grid units). Zone s/n/e: the
+# viewer comes from the river, from the north / the south / the west.
+# Class: "S" the high ones, snow only on their tops; "R" rocky, no snow;
+# "G" the green foothills nearest the river.
+CHAINS = [
+    # south, from the river out
+    ("s", "G", [(37, 68), (42, 62), (48, 64)]), ("s", "G", [(64, 67), (69, 63)]),
+    ("s", "G", [(74, 67), (80, 64), (85, 63)]), ("s", "G", [(90, 80), (95, 77), (99, 79)]),
+    ("s", "R", [(39, 77), (46, 77), (53, 78)]), ("s", "R", [(65, 78), (72, 79), (79, 81)]),
+    ("s", "S", [(31, 88), (38, 88), (45, 89)]), ("s", "S", [(50, 90), (55, 90), (59, 91)]),
+    ("s", "S", [(66, 89), (71, 89), (76, 91)]), ("s", "S", [(84, 90), (90, 88), (96, 85)]),
+    ("s", "S+", [(31, 96), (38, 95), (45, 96)]), ("s", "S+", [(50, 95), (55, 96), (59, 95)]),
+    ("s", "S+", [(65, 95), (72, 96), (78, 95)]), ("s", "S+", [(84, 95), (92, 96), (99, 94)]),
+    # north, the same
+    ("n", "G", [(33, 41), (39, 37), (45, 39)]), ("n", "G", [(58, 42), (63, 39), (66, 40)]),
+    ("n", "G", [(77, 41), (80, 37)]),
+    ("n", "R", [(44, 24), (50, 22), (57, 23)]), ("n", "R", [(67, 23), (74, 22), (82, 24)]),
+    ("n", "S", [(44, 12), (50, 11), (57, 13)]), ("n", "S", [(66, 12), (73, 11), (80, 13), (87, 12)]),
+    ("n", "S+", [(44, 4), (51, 3), (58, 5)]), ("n", "S+", [(66, 5), (74, 3), (82, 4), (90, 3), (99, 5)]),
+    ("n", "R", [(31, 5), (36, 4), (41, 6)]), ("n", "R", [(31, 19), (36, 18), (41, 19)]),
+    # the east ridge, broken by the river's gorge
+    ("e", "S+", [(96, 27), (97, 35), (96, 44)]), ("e", "S+", [(97, 58), (96, 66), (97, 73)]),
+    ("e", "R", [(92, 34), (91, 41)]), ("e", "R", [(91, 60), (92, 68)]),
+]
+TOWARD = {"s": (0.0, -1.0), "n": (0.0, 1.0), "e": (-1.0, 0.0)}
+# class: (height range m, models, the share of the height that keeps snow)
+KINDS = {
+    # (the tops, the lift under them included, against the planes' 2000 m
+    # ceiling: the back ranges over it, a wall; the near snow just under it,
+    # cleared by a hair; the rocky ones well under)
+    "S+": ((1350, 1500), ["m02", "m03", "m08", "m09", "m11"], 0.26),
+    "S": ((1010, 1140), ["m02", "m03", "m08", "m09", "m11"], 0.18),
+    "R": ((850, 1050), ["m04", "m07", "m03", "m08", "m02", "m09"], 0.0),
+    "G": ((480, 650), ["m05", "m06", "m12", "m10"], 0.0),
+}
+LOWER = {"S+": "S", "S": "R", "R": "G", "G": None}
 
 
 def to_world_dir(l, yaw, mirror):
@@ -154,57 +161,92 @@ def orient(m, toward, rng):
     return yaw % math.tau, mirror
 
 
-def layout(seed=7, k_gap=0.6):
+def pick(kind, rng, used):
+    ms = KINDS[kind][1]
+    w = [RARE.get(m, 1.0) / (1 + used.get(m, 0)) ** 1.5 for m in ms]
+    return rng.choices(ms, w)[0]
+
+
+def place(z, kind, gx, gy, rng, used, placed, tight):
+    """One mountain of the class at the spot, or None (blocked, the sea)."""
+    m = pick(kind, rng, used)
+    x0, z0, x1, z1, hm = B[m]
+    lo, hi = KINDS[kind][0]
+    h = rng.uniform(lo, hi)
+    sc = min(max(h / hm, SCALE_LIM[0]), SCALE_LIM[1])
+    h = hm * sc
+    rad = 0.42 * max(x1 - x0, z1 - z0) * sc / 640.0  # grid units
+    if gx < -1 or gx > 101 or gy < -1 or gy > 101 or blocked(gx, gy, rad * 0.8):
+        return None
+    # (packed: the footprints overlap along a chain, one massif)
+    if any(math.hypot(gx - p["g"][0], gy - p["g"][1]) < tight * (rad + p["r"]) for p in placed):
+        return None
+    wx, wz = g2w(gx, gy)
+    ring = [ground(wx + math.cos(a) * rad * 640 * 0.7, wz + math.sin(a) * rad * 640 * 0.7) for a in np.linspace(0, math.tau, 9)]
+    if ground(wx, wz) < 25 or min(ring) < 15:
+        return None  # the sea
+    yaw, mirror = orient(m, TOWARD[z], rng)
+    cx, cz = (x0 + x1) / 2 * sc, (z0 + z1) / 2 * sc
+    ox, oz = to_world_dir((cx, cz), yaw, mirror)
+    cap = KINDS[kind][2]
+    if cap > 0:
+        cap *= 0.85 + 0.3 * rng.random()
+    p = {"m": m, "g": (gx, gy), "r": rad, "scale": sc, "site": (wx - ox, wz - oz),
+         "yaw": yaw, "mirror": mirror, "h": h, "z": z, "snow": cap, "kind": kind}
+    used[m] = used.get(m, 0) + 1
+    placed.append(p)
+    return p
+
+
+def layout(seed=7):
     rng = random.Random(seed)
-    cands = []
-    for _ in range(60000):
-        gx, gy = rng.uniform(29, 107), rng.uniform(-8, 108)
-        z = zone(gx, gy)
-        if z:
-            cands.append((gx, gy, z))
-    # the high ones first (they take their room), then down to the river
-    cands.sort(key=lambda c: -c[2][0] * rng.uniform(0.85, 1.15))
-    placed = []
-    used = {}
-    for gx, gy, (h, toward) in cands:
-        m = pick_model(h, rng, used)
-        x0, z0, x1, z1, hm = B[m]
-        sc = min(max(h * rng.uniform(0.9, 1.1) / hm, SCALE_LIM[0]), SCALE_LIM[1])
-        rad = 0.42 * max(x1 - x0, z1 - z0) * sc / 640.0  # grid units
-        if blocked(gx, gy, rad * 0.8):
-            continue
-        # (packed where high; the green ones nearer the river spaced more, the
-        # plain showing between them)
-        kg = k_gap + 0.3 * (1.0 - smooth(650.0, 1150.0, h))
-        if any(math.hypot(gx - p["g"][0], gy - p["g"][1]) < kg * (rad + p["r"]) for p in placed):
-            continue
-        wx, wz = g2w(gx, gy)
-        ring = [ground(wx + math.cos(a) * rad * 640 * 0.7, wz + math.sin(a) * rad * 640 * 0.7) for a in np.linspace(0, math.tau, 9)]
-        if ground(wx, wz) < 25 or min(ring) < 15:
-            continue  # the sea
-        yaw, mirror = orient(m, toward, rng)
-        # the site is the model's origin: put the footprint's centre on the spot
-        cx, cz = (x0 + x1) / 2 * sc, (z0 + z1) / 2 * sc
-        ox, oz = to_world_dir((cx, cz), yaw, mirror)
-        placed.append({"m": m, "g": (gx, gy), "r": rad, "scale": sc, "site": (wx - ox, wz - oz),
-                       "yaw": yaw, "mirror": mirror, "h": hm * sc})
-        used[m] = used.get(m, 0) + 1
+    placed, used = [], {}
+    # the high chains first (they take their room), down to the river
+    order = sorted(CHAINS, key=lambda c: ["S+", "S", "R", "G"].index(c[1]))
+    for z, kind, pts in order:
+        tw = np.array(TOWARD[z])
+        # walk the line: each next mountain where its footprint overlaps the
+        # last one's, a little off the line either side
+        segs = list(zip(pts[:-1], pts[1:]))
+        total = sum(math.dist(a, b) for a, b in segs)
+        t = 0.0
+        while t <= total + 0.01:
+            # the point at t along the polyline, and the line's direction
+            u = t
+            for a, b in segs:
+                L = math.dist(a, b)
+                if u <= L or (a, b) == segs[-1]:
+                    q = np.array(a) + (np.array(b) - np.array(a)) * min(u / L, 1.0)
+                    d = (np.array(b) - np.array(a)) / L
+                    break
+                u -= L
+            nrm = np.array([-d[1], d[0]])
+            off = rng.uniform(-0.8, 0.8)
+            p = place(z, kind, q[0] + nrm[0] * off, q[1] + nrm[1] * off, rng, used, placed, 0.55)
+            step = 2.0 * (p["r"] if p else 1.0) * rng.uniform(0.7, 0.95)
+            # a lower shoulder on the river side of the high and rocky ones
+            low = LOWER[kind]
+            if p and low and rng.random() < 0.55:
+                k = p["r"] * rng.uniform(1.2, 1.6)
+                place(z, low, p["g"][0] + tw[0] * k + d[0] * rng.uniform(-0.6, 0.6),
+                      p["g"][1] + tw[1] * k + d[1] * rng.uniform(-0.6, 0.6), rng, used, placed, 0.6)
+            t += step if p else 0.6
     return placed
 
 
 def specs_text(placed):
     zs = {"s": [], "n": [], "e": []}
     for p in placed:
-        gy = p["g"][1]
-        zs["s" if gy >= 71 else "n" if gy <= 25 else "e"].append(p)
+        zs[p["z"]].append(p)
     lines = []
     names = {"s": "the south", "n": "the north", "e": "the east ridge"}
     for z in "sne":
         lines.append("\t# %s (%d)" % (names[z], len(zs[z])))
         for i, p in enumerate(sorted(zs[z], key=lambda p: (p["g"][0], p["g"][1]))):
             mir = ', "mirror": true' if p["mirror"] else ""
-            lines.append('\t{"id": "%s%d", "mesh": "%s", "scale": %.0f.0, "site": Vector2(%.1f, %.1f), "yaw": %.2f%s}, # ~%d m'
-                         % (z, i + 1, p["m"], p["scale"], p["site"][0], p["site"][1], p["yaw"], mir, p["h"]))
+            snow = ', "snow": %.2f' % p["snow"] if p["snow"] > 0 else ""
+            lines.append('\t{"id": "%s%d", "mesh": "%s", "scale": %.0f.0, "site": Vector2(%.1f, %.1f), "yaw": %.2f%s%s}, # ~%d m %s'
+                         % (z, i + 1, p["m"], p["scale"], p["site"][0], p["site"][1], p["yaw"], mir, snow, p["h"], p["kind"]))
     return "\n".join(lines)
 
 
@@ -228,8 +270,7 @@ def plan(placed, path):
         a, b = P(cx - r, cy - r), P(cx + r, cy + r)
         d.ellipse([a, b], outline=(255, 0, 255), width=2)
         d.text(P(cx + r, cy), n, fill=(90, 0, 90), font=font)
-    col = {"snow": (255, 255, 255), "ridge": (150, 100, 70), "green": (40, 120, 40), "low": (170, 160, 90)}
-    kind = {m: k for k, ms in CLASS.items() for m in ms}
+    col = {"S+": (255, 255, 255), "S": (215, 225, 245), "R": (150, 100, 70), "G": (40, 120, 40)}
     for p in sorted(placed, key=lambda p: p["h"]):
         x0, z0, x1, z1, _ = B[p["m"]]
         sc = p["scale"]
@@ -238,7 +279,7 @@ def plan(placed, path):
             ox, oz = to_world_dir((a * sc, b * sc), p["yaw"], p["mirror"])
             wx, wz = p["site"][0] + ox, p["site"][1] + oz
             pts.append(P((wx + 32000) / 640, (wz + 32000) / 640))
-        d.polygon(pts, fill=col[kind[p["m"]]], outline=(0, 0, 0))
+        d.polygon(pts, fill=col[p["kind"]], outline=(0, 0, 0))
     d.rectangle([P(0, 0), P(100, 100)], outline=(255, 0, 0), width=2)
     can.save(path)
 

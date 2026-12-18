@@ -12,9 +12,9 @@ const MAX_LEVEL := 5
 
 const LIST := [
 	{"id": "tourer", "name": "TOURER", "code": "T-1", "branch": LIGHT, "tier": 2, "price": 0, "rank": 0,
-		"speed": 1.02, "turn": 1.18, "hp": 0.9, "gun": 0.95, "missiles": 4, "flares": 3},
+		"speed": 1.02, "turn": 1.18, "hp": 0.9, "gun": 0.95, "missiles": 4, "flares": 3, "ceiling": 1600.0},
 	{"id": "fighter", "name": "FIGHTER", "code": "F-1", "branch": LIGHT, "tier": 2, "price": 0, "rank": 0, "model": "fighter",
-		"speed": 1.02, "turn": 1.18, "hp": 0.9, "gun": 0.95, "missiles": 4, "flares": 3},
+		"speed": 1.02, "turn": 1.18, "hp": 0.9, "gun": 0.95, "missiles": 4, "flares": 3, "ceiling": 2000.0},
 ]
 
 
@@ -42,6 +42,9 @@ static func stats(plane: int, lv: Dictionary) -> Dictionary:
 		"missiles": int(p["missiles"]) + (int(lv.get("missiles", 0)) + 1) / 2,
 		"lock_time": 0.8 * (1.0 - 0.06 * int(lv.get("missiles", 0))),
 		"flares": int(p["flares"]) + int(lv.get("flares", 0)),
+		# (a propeller plane only just over the mountains: the first one
+		# under the high ranges, each engine level 100 m more)
+		"ceiling": float(p.get("ceiling", 2000.0)) + 100.0 * int(lv.get("engine", 0)),
 	}
 
 
