@@ -89,6 +89,36 @@
     "text": "Who's the new kid? Number Seven is yours. Fixed her yesterday. Bring her back the way you took her. Well, close enough.",
     "radio_noise": false
   },
+  "cut.aerodrome_morning.13": {
+    "speaker": "lastivka",
+    "text": "Not that one. That's for tonight.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.14": {
+    "speaker": "pelmen",
+    "text": "You trust me, don't you?",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.15": {
+    "speaker": "lastivka",
+    "text": "In the air.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.16": {
+    "speaker": "rudyi",
+    "text": "Keep it out of the log. Report to me personally.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.17": {
+    "speaker": "oles",
+    "text": "And if they ask again why there's a hole in the log?",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.18": {
+    "speaker": "rudyi",
+    "text": "Then let them ask me.",
+    "radio_noise": false
+  },
   "m01.brief.01": {
     "speaker": "ded",
     "text": "Easy patrol today. Up, around the mountains, back. No shooting, no heroics.",
@@ -129,9 +159,39 @@
     "text": "Full throttle. See that emergency boost? Don't overdo it. Fuel doesn't grow on trees.",
     "radio_noise": false
   },
+  "m01.radio.training_pair": {
+    "speaker": "lastivka",
+    "text": "Seven, I see you over the ridge. Dumpling, hide the bun. It's visible from here!",
+    "radio_noise": false
+  },
+  "m01.radio.train_reply": {
+    "speaker": "iniy",
+    "text": "Gramps, can I wave my wings at them?",
+    "radio_noise": false
+  },
+  "m01.radio.train_reply_2": {
+    "speaker": "ded",
+    "text": "Just once. Or we won't land before dark.",
+    "radio_noise": false
+  },
+  "m01.radio.home_roof": {
+    "speaker": "pelmen",
+    "text": "See that red roof by the church, across the river?",
+    "radio_noise": false
+  },
+  "m01.radio.home_roof_2": {
+    "speaker": "iniy",
+    "text": "All the roofs there are red.",
+    "radio_noise": false
+  },
+  "m01.radio.home_roof_3": {
+    "speaker": "pelmen",
+    "text": "That one, the prettiest. My mum lives there.",
+    "radio_noise": false
+  },
   "m01.radio.tut_targets": {
     "speaker": "pelmen",
-    "text": "Targets on the cliff. Take a few shots. That's how I warm up. That and chewing.",
+    "text": "Targets on the rock. Don't shoot the far left one. I've been competing with it for three years.",
     "radio_noise": false
   },
   "m01.radio.tut_targets_done": {
@@ -141,7 +201,7 @@
   },
   "m01.radio.tut_missile": {
     "speaker": "ded",
-    "text": "Now a missile. ONE! Lida counts them.",
+    "text": "Now a training missile. ONE! Lida counts them.",
     "radio_noise": false
   },
   "m01.radio.heater_break": {
@@ -156,7 +216,7 @@
   },
   "m01.radio.heater_break_3": {
     "speaker": "pelmen",
-    "text": "Want me to toss you a pie? Still warm. Sort of.",
+    "text": "I've turned mine all the way up. Any warmer over there?",
     "radio_noise": false
   },
   "m01.radio.cold_mid": {
@@ -171,7 +231,7 @@
   },
   "m01.radio.grey_appear_2": {
     "speaker": "ded",
-    "text": "I see them. No markings... Everyone, hold fire. Stay in formation.",
+    "text": "I see them. The leader has a stripe on his tail. No other markings... Everyone, hold fire. Stay in formation.",
     "radio_noise": false
   },
   "m01.radio.grey_pass": {
@@ -207,6 +267,41 @@
   "cut.after_m01.03": {
     "speaker": "ded",
     "text": "There's your callsign. Frost. Wear it proudly, icicle.",
+    "radio_noise": false
+  },
+  "cut.mail.01": {
+    "speaker": "lida",
+    "text": "So, how do you like our mountains?",
+    "radio_noise": false
+  },
+  "cut.mail.02": {
+    "speaker": "iniy",
+    "text": "Beautiful. It's a whole day's drive to that village. And today I flew over it twice.",
+    "radio_noise": false
+  },
+  "cut.mail.03": {
+    "speaker": "lida",
+    "text": "You were supposed to be watching Gramps.",
+    "radio_noise": false
+  },
+  "cut.mail.04": {
+    "speaker": "iniy",
+    "text": "I'd fly mail here. And people. No machine guns. Just fly.",
+    "radio_noise": false
+  },
+  "cut.mail.05": {
+    "speaker": "lida",
+    "text": "And who'd do the repairs?",
+    "radio_noise": false
+  },
+  "cut.mail.06": {
+    "speaker": "iniy",
+    "text": "I've already found someone.",
+    "radio_noise": false
+  },
+  "cut.mail.07": {
+    "speaker": "lida",
+    "text": "Forget it.",
     "radio_noise": false
   },
   "cut.varga_trust.01": {
@@ -271,7 +366,7 @@
   },
   "m02.brief.05": {
     "speaker": "lida",
-    "text": "Fresh rockets, fitted this morning. Fire them, don't bring them home as souvenirs.",
+    "text": "Plain unguided rockets under the wings. Fire them, don't bring them home as souvenirs.",
     "radio_noise": false
   },
   "m02.radio.start": {
@@ -306,7 +401,22 @@
   },
   "m02.radio.enemy_fighters_2": {
     "speaker": "pelmen",
-    "text": "On it! Just let me finish chewing!",
+    "text": "Covering you! Seven, clear on the right!",
+    "radio_noise": false
+  },
+  "m02.radio.civilian_boat": {
+    "speaker": "varga",
+    "text": "The white boat in line with the lighthouse is ours! There are children aboard. I gave them a passage behind the breakwater.",
+    "radio_noise": true
+  },
+  "m02.radio.civilian_clear": {
+    "speaker": "lastivka",
+    "text": "Boat's behind the breakwater. I see one more fighter over it. I'll take him.",
+    "radio_noise": false
+  },
+  "m02.radio.swallow_lost": {
+    "speaker": "lastivka",
+    "text": "Drew him off. My wing's...",
     "radio_noise": false
   },
   "m02.radio.flagship_hit": {
@@ -349,6 +459,26 @@
     "text": "They made landfall. Too late. Fall back. We'll try again.",
     "radio_noise": false
   },
+  "cut.empty_chair.01": {
+    "speaker": "pelmen",
+    "text": "And his portion?",
+    "radio_noise": false
+  },
+  "cut.empty_chair.02": {
+    "speaker": "ded",
+    "text": "Leave it.",
+    "radio_noise": false
+  },
+  "cut.empty_chair.03": {
+    "speaker": "pelmen",
+    "text": "It'll get cold.",
+    "radio_noise": false
+  },
+  "cut.empty_chair.04": {
+    "speaker": "ded",
+    "text": "I know.",
+    "radio_noise": false
+  },
   "radio_korven.after_m02.01": {
     "speaker": "radio_korven",
     "text": "Official report: the landing went exactly as planned. Questions about why our barges returned without troops are deemed inappropriate by military censors.",
@@ -371,7 +501,7 @@
   },
   "m03.brief.04": {
     "speaker": "ded",
-    "text": "You've got two.",
+    "text": "So far you've got one barge. And that one's in pencil.",
     "radio_noise": false
   },
   "m03.brief.05": {
@@ -396,10 +526,15 @@
   },
   "m03.brief.09": {
     "speaker": "varga",
-    "text": "Reliable company. Signed the papers myself. Don't worry, kid. They hit what they're meant to.",
+    "text": "I signed for the delivery. Gave a copy to the colonel. Lida, check every one, all right?",
     "radio_noise": false
   },
   "m03.brief.10": {
+    "speaker": "rudyi",
+    "text": "Invoices to me. No more talk about the supplier.",
+    "radio_noise": false
+  },
+  "m03.brief.11": {
     "speaker": "ded",
     "text": "Frost, bombers are your targets. Don't chase the Baron. I repeat: leave the Baron alone.",
     "radio_noise": false
@@ -427,6 +562,11 @@
   "m03.radio.baron_intro_3": {
     "speaker": "baron",
     "text": "Who said that?! Insolent brat!",
+    "radio_noise": false
+  },
+  "m03.radio.fox_intro": {
+    "speaker": "lys",
+    "text": "Baron, while you were saying hello, they got under us.",
     "radio_noise": false
   },
   "m03.radio.baron_attacks_player": {
@@ -477,6 +617,11 @@
   "m03.radio.victory": {
     "speaker": "ded",
     "text": "City's safe. Well done. Both of you.",
+    "radio_noise": false
+  },
+  "m03.radio.fox_exit": {
+    "speaker": "lys",
+    "text": "Number Seven, next time I won't let you get this close.",
     "radio_noise": false
   },
   "m03.radio.defeat": {
@@ -569,6 +714,11 @@
     "text": "Finally, some real work!",
     "radio_noise": false
   },
+  "m04.radio.grey_report": {
+    "speaker": "unknown_radio_voice",
+    "text": "Target damaged. Continuing on route.",
+    "radio_noise": false
+  },
   "m04.radio.grey_burst_2": {
     "speaker": "iniy",
     "text": "Someone shot at me! From above! Who was that?",
@@ -622,6 +772,26 @@
   "cut.bullet.02": {
     "speaker": "lida",
     "text": "Not our caliber. Not theirs either... Interesting.",
+    "radio_noise": false
+  },
+  "cut.bullet.03": {
+    "speaker": "oles",
+    "text": "They wouldn't let me fly because of one eye. But I can hear you two passes away.",
+    "radio_noise": false
+  },
+  "cut.bullet.04": {
+    "speaker": "iniy",
+    "text": "And the one who fired?",
+    "radio_noise": false
+  },
+  "cut.bullet.05": {
+    "speaker": "oles",
+    "text": "Three short tones before his burst. The same ones that night the cruiser went down.",
+    "radio_noise": false
+  },
+  "cut.bullet.06": {
+    "speaker": "oles",
+    "text": "Sorry. Rudyi forbade it.",
     "radio_noise": false
   },
   "radio_korven.end_act1.01": {

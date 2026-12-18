@@ -89,6 +89,36 @@
     "text": "Хто тут новенький? Твій — номер сім. Я його вчора лагодила. Поверни таким, яким узяв. Ну, хоча б схожим.",
     "radio_noise": false
   },
+  "cut.aerodrome_morning.13": {
+    "speaker": "lastivka",
+    "text": "Оцю не чіпай. На вечір.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.14": {
+    "speaker": "pelmen",
+    "text": "Ти ж мені довіряєш?",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.15": {
+    "speaker": "lastivka",
+    "text": "У повітрі.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.16": {
+    "speaker": "rudyi",
+    "text": "У журнал не заносити. Особисто мені.",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.17": {
+    "speaker": "oles",
+    "text": "А як знову спитають, чому в журналі дірка?",
+    "radio_noise": false
+  },
+  "cut.aerodrome_morning.18": {
+    "speaker": "rudyi",
+    "text": "Нехай спитають у мене.",
+    "radio_noise": false
+  },
   "m01.brief.01": {
     "speaker": "ded",
     "text": "Сьогодні простий патруль. Злітаємо, кружляємо над горами, повертаємось. Ніхто не стріляє, ніхто не геройствує.",
@@ -129,9 +159,39 @@
     "text": "Тягу на максимум. Бачиш аварійний наддув? Не зловживай, пальне на ялинках не росте.",
     "radio_noise": false
   },
+  "m01.radio.training_pair": {
+    "speaker": "lastivka",
+    "text": "Сьомий, бачу тебе над хребтом. Пельменю, сховай булку. Звідси видно!",
+    "radio_noise": false
+  },
+  "m01.radio.train_reply": {
+    "speaker": "iniy",
+    "text": "Діду, можна я їм крилом махну?",
+    "radio_noise": false
+  },
+  "m01.radio.train_reply_2": {
+    "speaker": "ded",
+    "text": "Тільки один раз. А то й до вечора не сядемо.",
+    "radio_noise": false
+  },
+  "m01.radio.home_roof": {
+    "speaker": "pelmen",
+    "text": "Бачиш червоний дах біля церкви, за рікою?",
+    "radio_noise": false
+  },
+  "m01.radio.home_roof_2": {
+    "speaker": "iniy",
+    "text": "Там усі дахи червоні.",
+    "radio_noise": false
+  },
+  "m01.radio.home_roof_3": {
+    "speaker": "pelmen",
+    "text": "Той, найкрасивіший. Там мама живе.",
+    "radio_noise": false
+  },
   "m01.radio.tut_targets": {
     "speaker": "pelmen",
-    "text": "На скелі мішені. Постріляй, я завжди так розминаюсь. Ну, і жую.",
+    "text": "На скелі мішені. У крайню зліва не стріляй. Я з нею третій рік змагаюся.",
     "radio_noise": false
   },
   "m01.radio.tut_targets_done": {
@@ -141,7 +201,7 @@
   },
   "m01.radio.tut_missile": {
     "speaker": "ded",
-    "text": "Тепер ракету. Одну! Ліда їх рахує.",
+    "text": "Тепер навчальну ракету. Одну! Ліда їх рахує.",
     "radio_noise": false
   },
   "m01.radio.heater_break": {
@@ -156,7 +216,7 @@
   },
   "m01.radio.heater_break_3": {
     "speaker": "pelmen",
-    "text": "Хочеш, пиріжок кину? Ще теплий. Майже.",
+    "text": "Я в себе на повну відкрутив. Тобі хоч трохи тепліше?",
     "radio_noise": false
   },
   "m01.radio.cold_mid": {
@@ -171,7 +231,7 @@
   },
   "m01.radio.grey_appear_2": {
     "speaker": "ded",
-    "text": "Бачу. Без знаків... Усім: не стріляти. Тримати стрій.",
+    "text": "Бачу. У ведучого смуга на хвості. Більше жодних знаків... Усім: не стріляти. Тримати стрій.",
     "radio_noise": false
   },
   "m01.radio.grey_pass": {
@@ -207,6 +267,41 @@
   "cut.after_m01.03": {
     "speaker": "ded",
     "text": "От і позивний. Іній. Носи з гордістю, бурулько.",
+    "radio_noise": false
+  },
+  "cut.mail.01": {
+    "speaker": "lida",
+    "text": "Ну як тобі наші гори?",
+    "radio_noise": false
+  },
+  "cut.mail.02": {
+    "speaker": "iniy",
+    "text": "Гарні. Он до того села машиною цілий день. А я сьогодні двічі над ним пролетів.",
+    "radio_noise": false
+  },
+  "cut.mail.03": {
+    "speaker": "lida",
+    "text": "Ти ж мав за Дідом дивитися.",
+    "radio_noise": false
+  },
+  "cut.mail.04": {
+    "speaker": "iniy",
+    "text": "Я б тут пошту возив. І людей. Без кулеметів. Просто літав би.",
+    "radio_noise": false
+  },
+  "cut.mail.05": {
+    "speaker": "lida",
+    "text": "А ремонтувати хто буде?",
+    "radio_noise": false
+  },
+  "cut.mail.06": {
+    "speaker": "iniy",
+    "text": "Я вже знайшов одну людину.",
+    "radio_noise": false
+  },
+  "cut.mail.07": {
+    "speaker": "lida",
+    "text": "Забудь.",
     "radio_noise": false
   },
   "cut.varga_trust.01": {
@@ -271,7 +366,7 @@
   },
   "m02.brief.05": {
     "speaker": "lida",
-    "text": "Ракети нові, повісила зранку. Стріляй ними, а не вези назад як сувеніри.",
+    "text": "Під крилами звичайні некеровані ракети. Стріляй ними, а не вези назад як сувеніри.",
     "radio_noise": false
   },
   "m02.radio.start": {
@@ -306,7 +401,22 @@
   },
   "m02.radio.enemy_fighters_2": {
     "speaker": "pelmen",
-    "text": "Прикриваю! Тільки дожую!",
+    "text": "Прикриваю! Сьомий, праворуч чисто!",
+    "radio_noise": false
+  },
+  "m02.radio.civilian_boat": {
+    "speaker": "varga",
+    "text": "Білий катер у створі маяка — наш! Там діти. Я дав їм прохід за молом.",
+    "radio_noise": true
+  },
+  "m02.radio.civilian_clear": {
+    "speaker": "lastivka",
+    "text": "Катер за молом. Бачу ще один винищувач над ним. Зніму.",
+    "radio_noise": false
+  },
+  "m02.radio.swallow_lost": {
+    "speaker": "lastivka",
+    "text": "Відвернув його. У мене крило...",
     "radio_noise": false
   },
   "m02.radio.flagship_hit": {
@@ -349,6 +459,26 @@
     "text": "Вони на березі. Ми запізнились. Назад, спробуємо ще.",
     "radio_noise": false
   },
+  "cut.empty_chair.01": {
+    "speaker": "pelmen",
+    "text": "А його порцію куди?",
+    "radio_noise": false
+  },
+  "cut.empty_chair.02": {
+    "speaker": "ded",
+    "text": "Залиш.",
+    "radio_noise": false
+  },
+  "cut.empty_chair.03": {
+    "speaker": "pelmen",
+    "text": "Вона ж охолоне.",
+    "radio_noise": false
+  },
+  "cut.empty_chair.04": {
+    "speaker": "ded",
+    "text": "Знаю.",
+    "radio_noise": false
+  },
   "radio_korven.after_m02.01": {
     "speaker": "radio_korven",
     "text": "Офіційне зведення: висадку завершено за планом. Запитання слухачів, чому наші баржі повернулися без десанту, військова цензура визнає недоречними.",
@@ -371,7 +501,7 @@
   },
   "m03.brief.04": {
     "speaker": "ded",
-    "text": "У тебе дві.",
+    "text": "У тебе поки що одна баржа. І та записана олівцем.",
     "radio_noise": false
   },
   "m03.brief.05": {
@@ -396,10 +526,15 @@
   },
   "m03.brief.09": {
     "speaker": "varga",
-    "text": "Перевірена фірма. Я сам підписував документи. Не хвилюйся, малий, головне, що летять куди треба.",
+    "text": "Я розписався за отримання. Копію віддав полковнику. Лідо, перевір кожну, добре?",
     "radio_noise": false
   },
   "m03.brief.10": {
+    "speaker": "rudyi",
+    "text": "Накладні до мене. Розмови про постачальника припинити.",
+    "radio_noise": false
+  },
+  "m03.brief.11": {
     "speaker": "ded",
     "text": "Іній, ціль — бомбардувальники. Барона не ганяй. Повторюю: не ганяй Барона.",
     "radio_noise": false
@@ -427,6 +562,11 @@
   "m03.radio.baron_intro_3": {
     "speaker": "baron",
     "text": "Хто це сказав?! Неввічливий хлопчисько!",
+    "radio_noise": false
+  },
+  "m03.radio.fox_intro": {
+    "speaker": "lys",
+    "text": "Бароне, поки ви віталися, вони вже під нами.",
     "radio_noise": false
   },
   "m03.radio.baron_attacks_player": {
@@ -477,6 +617,11 @@
   "m03.radio.victory": {
     "speaker": "ded",
     "text": "Місто ціле. Молодці. Обоє.",
+    "radio_noise": false
+  },
+  "m03.radio.fox_exit": {
+    "speaker": "lys",
+    "text": "Номер сім, наступного разу я не дам тобі так близько підійти.",
     "radio_noise": false
   },
   "m03.radio.defeat": {
@@ -569,6 +714,11 @@
     "text": "Нарешті справжня робота!",
     "radio_noise": false
   },
+  "m04.radio.grey_report": {
+    "speaker": "unknown_radio_voice",
+    "text": "Ціль пошкоджено. Продовжую маршрут.",
+    "radio_noise": false
+  },
   "m04.radio.grey_burst_2": {
     "speaker": "iniy",
     "text": "По мені стріляли! Згори! Хто це був?",
@@ -622,6 +772,26 @@
   "cut.bullet.02": {
     "speaker": "lida",
     "text": "Калібр не наш. І не їхній... Цікаво.",
+    "radio_noise": false
+  },
+  "cut.bullet.03": {
+    "speaker": "oles",
+    "text": "Мене через одне око в небо не пустили. Зате чую вас за два перевали.",
+    "radio_noise": false
+  },
+  "cut.bullet.04": {
+    "speaker": "iniy",
+    "text": "І того, що стріляв?",
+    "radio_noise": false
+  },
+  "cut.bullet.05": {
+    "speaker": "oles",
+    "text": "Три короткі тони перед його чергою. Такі самі були вночі, коли затонув крейсер.",
+    "radio_noise": false
+  },
+  "cut.bullet.06": {
+    "speaker": "oles",
+    "text": "Вибач. Рудий заборонив.",
     "radio_noise": false
   },
   "radio_korven.end_act1.01": {

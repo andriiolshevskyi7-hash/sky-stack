@@ -11,7 +11,7 @@
   },
   "cut.polar_night.03": {
     "speaker": "ded",
-    "text": "Lying here. Bored stiff. Nurse took my smokes and paper. Now I'm dangerous. Listen up: no sun for another month. You'll fly at night. At night you spot enemy lights, not planes. And they spot yours.",
+    "text": "Lying here. Bored stiff. Nurse took my smokes and paper. Now I'm dangerous. Listen up: tonight you're on night duty. At night everything's different: you don't see the enemy, you see his lights. And he sees yours.",
     "radio_noise": true
   },
   "cut.polar_night.04": {
@@ -98,6 +98,16 @@
     "speaker": "varga",
     "text": "Depot hit! Tank three is burning!",
     "radio_noise": true
+  },
+  "m09.radio.varga_warning": {
+    "speaker": "varga",
+    "text": "Dumpling, lights out! A second pair is following your lights!",
+    "radio_noise": true
+  },
+  "m09.radio.warning_paid": {
+    "speaker": "pelmen",
+    "text": "They passed right over me. Varga, coffee's on me tomorrow.",
+    "radio_noise": false
   },
   "m09.radio.pelmen_lost": {
     "speaker": "pelmen",
@@ -266,7 +276,7 @@
   },
   "cut.after_m10.01": {
     "speaker": "varga",
-    "text": "Great sortie! Same route tomorrow, another strike on that factory. Hanna agreed.",
+    "text": "HQ sent you to the factory again. I asked for another course. Refused.",
     "radio_noise": false
   },
   "cut.after_m10.02": {
@@ -301,7 +311,7 @@
   },
   "m11.brief.04": {
     "speaker": "varga",
-    "text": "Same route as yesterday. Worse weather, low cloud. But yesterday was quiet, so...",
+    "text": "Yesterday's photos beyond the ridge show nothing but cloud. We don't know what's down there.",
     "radio_noise": false
   },
   "m11.brief.05": {
@@ -332,6 +342,11 @@
   "m11.radio.clouds_4": {
     "speaker": "hanna",
     "text": "What can we do, sonny? It's war.",
+    "radio_noise": false
+  },
+  "m11.radio.cloud_order": {
+    "speaker": "unknown_radio_voice",
+    "text": "To group eight. They're descending. Now.",
     "radio_noise": false
   },
   "m11.radio.ambush": {
@@ -411,7 +426,7 @@
   },
   "m11.radio.pelmen_breaks_through": {
     "speaker": "pelmen",
-    "text": "I'm through! I'm here! Who's picking on my Hanna?!",
+    "text": "Broke through! Hanna, I'm by your left wing.",
     "radio_noise": false
   },
   "m11.radio.pelmen_cover_retreat": {
@@ -464,17 +479,17 @@
     "text": "Under the clouds. Same route as yesterday.",
     "radio_noise": true
   },
-  "cut.after_m11.04": {
+  "cut.after_m11.03_2": {
     "speaker": "ded",
     "text": "Who knew the route?",
     "radio_noise": true
   },
-  "cut.after_m11.05": {
+  "cut.after_m11.04": {
     "speaker": "iniy",
     "text": "Hanna. Myron. Headquarters.",
     "radio_noise": false
   },
-  "cut.after_m11.06": {
+  "cut.after_m11.05": {
     "speaker": "ded",
     "text": "Headquarters. I'm checking out tomorrow. Can't lie here anymore.",
     "radio_noise": true
@@ -491,7 +506,7 @@
   },
   "cut.barn.03": {
     "speaker": "ded",
-    "text": "...Neither ours nor Korven's. There's a third party in this war. At the bridge, they helped us. Under the clouds, they nearly killed us. They don't want a winner. They want the war to last. And one of us is helping them.",
+    "text": "The bullet from the serpentine isn't anyone's we know. At the bridge a grey helped us. And who we met under the clouds, we don't know. What if someone profits from us fighting longer?",
     "radio_noise": false
   },
   "cut.barn.04": {
@@ -500,51 +515,71 @@
     "radio_noise": false
   },
   "cut.barn.05": {
-    "speaker": "ded",
-    "text": "That's why we do this carefully. First, a fake target at the public briefing. If the enemy goes there, the leak is in HQ. Three know our routes: Chief of Staff Colonel Rudyi, signalman Oles, and Varga. Then each gets a different fake target. Where the enemy shows up tells us who talked.",
+    "speaker": "lida",
+    "text": "Oles isn't imagining those three sounds. I've got the same unit on my bench. From an Albatross receiver.",
     "radio_noise": false
   },
   "cut.barn.06": {
+    "speaker": "iniy",
+    "text": "Did you switch it on?",
+    "radio_noise": false
+  },
+  "cut.barn.07": {
+    "speaker": "lida",
+    "text": "It beeped three times on its own while it found the frequency. That's the hardware. It won't tell you who's at the microphone.",
+    "radio_noise": false
+  },
+  "cut.barn.08": {
+    "speaker": "ded",
+    "text": "That's why we search carefully. Here's the plan. First we check whether the leak is in HQ: at the briefing, in front of everyone, I name a fake target. If they're waiting there, we check HQ. Three people know the routes: Chief of Staff Colonel Rudyi, signalman Oles, and Varga. Then each of them gets his own fake target. Each with his own landmark. Even if they only name the landmark to us, we'll know whose route leaked.",
+    "radio_noise": false
+  },
+  "cut.barn.09": {
     "speaker": "hanna",
     "text": "Varga? Gramps, he brings me coffee every morning!",
     "radio_noise": false
   },
-  "cut.barn.07": {
+  "cut.barn.10": {
     "speaker": "ded",
     "text": "Me too. That's why everyone gets checked.",
     "radio_noise": false
   },
-  "cut.barn.08": {
+  "cut.barn.11": {
+    "speaker": "iniy",
+    "text": "And Rudyi's been hiding records since the first week. Varga at least said what he signed.",
+    "radio_noise": false
+  },
+  "cut.barn.12": {
     "speaker": "iniy",
     "text": "And the real target?",
     "radio_noise": false
   },
-  "cut.barn.09": {
+  "cut.barn.13": {
     "speaker": "ded",
-    "text": "Only us four will know. The Cow goes where no one expects. Frost, you're flying her. Hanna's still hurt from yesterday.",
+    "text": "Only the four of us will know the real one. And the Cow flies where nobody expects. Frost, the bomber is yours. Hanna still can't after that landing.",
     "radio_noise": false
   },
-  "cut.barn.10": {
+  "cut.barn.14": {
     "speaker": "hanna",
     "text": "I can fly! Well... almost. All right, sonny, take her. Be gentle with the Cow. We patched her as best we could.",
     "radio_noise": false
   },
-  "cut.barn.11": {
+  "cut.barn.15": {
     "speaker": "lida",
     "text": "As best I could, you mean. So, perfectly.",
     "radio_noise": false
   },
-  "cut.barn.12": {
+  "cut.barn.16": {
     "speaker": "ded",
     "text": "One more thing. Don't tell Dumpling a word.",
     "radio_noise": false
   },
-  "cut.barn.13": {
+  "cut.barn.17": {
     "speaker": "lida",
     "text": "Why?! He's one of us!",
     "radio_noise": false
   },
-  "cut.barn.14": {
+  "cut.barn.18": {
     "speaker": "ded",
     "text": "He is. But he can't keep quiet. Even while chewing.",
     "radio_noise": false
@@ -656,12 +691,7 @@
   },
   "m12.radio.victory": {
     "speaker": "ded",
-    "text": "Krota airfield is gone. They're still waiting for us at Vels.",
-    "radio_noise": true
-  },
-  "m12.radio.victory_2": {
-    "speaker": "ded",
-    "text": "So the leak's in HQ. Someone at that briefing. Now we narrow it down.",
+    "text": "Krota's strip is wrecked. By Vels they're still waiting. Now we check each one separately.",
     "radio_noise": true
   },
   "m12.radio.defeat": {
@@ -671,12 +701,42 @@
   },
   "cut.grade_m12.01": {
     "speaker": "ded",
-    "text": "The Cow. At night. Lights out... Eight out of ten. Hanna says you treated her right. That matters more to her than my score.",
+    "text": "A bomber, at night, no lights... And Hanna says you treated the Cow right. To her that matters more than my score.",
+    "radio_noise": false
+  },
+  "cut.grade_m12.02": {
+    "speaker": "rudyi",
+    "text": "After Hanna's first raid their engine shop stopped. Now their spare strip is wrecked too. They're hauling machines over the pass for repairs.",
+    "radio_noise": false
+  },
+  "cut.two_cups.01": {
+    "speaker": "varga",
+    "text": "And you, kid, what'll you do after the war?",
+    "radio_noise": false
+  },
+  "cut.two_cups.02": {
+    "speaker": "iniy",
+    "text": "Fly the mail. And you?",
+    "radio_noise": false
+  },
+  "cut.two_cups.03": {
+    "speaker": "varga",
+    "text": "Open a café. By the sea. From the window you'll see the ships come in.",
+    "radio_noise": false
+  },
+  "cut.two_cups.04": {
+    "speaker": "iniy",
+    "text": "Then I'll know where to fly.",
+    "radio_noise": false
+  },
+  "cut.two_cups.05": {
+    "speaker": "varga",
+    "text": "Deal. Free for you.",
     "radio_noise": false
   },
   "cut.before_m13.01": {
     "speaker": "ded",
-    "text": "Varga, between us. Tomorrow Frost hits a vital enemy convoy. Road by Wolf Ravine. Top secret.",
+    "text": "Varga, between us. Tomorrow Frost goes after a very important convoy. Enemy. Wolf Ravine, the bend by the mill with one sail. You'll get the rest in the morning.",
     "radio_noise": false
   },
   "cut.before_m13.02": {
@@ -694,14 +754,14 @@
     "text": "Understood.",
     "radio_noise": false
   },
-  "cut.before_m13.05": {
+  "cut.before_m13.04_2": {
     "speaker": "varga",
     "text": "Thank you for trusting me, Major. Not a word from me.",
     "radio_noise": false
   },
   "m13.brief.01": {
     "speaker": "ded",
-    "text": "Recon spotted a convoy near Wolf Ravine. Observe it from above first. Don't fire until you confirm the target. I'll monitor from base.",
+    "text": "You'll get the coordinates in the air, from me personally. First a look from altitude. Fire only on my command.",
     "radio_noise": false
   },
   "m13.brief.02": {
@@ -754,9 +814,14 @@
     "text": "I know. That's why I'm only asking for the wheels.",
     "radio_noise": false
   },
+  "m13.radio.sealed_route": {
+    "speaker": "ded",
+    "text": "Posts report movement near Wolf Ravine. Don't go into the ravine. Watch from the south.",
+    "radio_noise": true
+  },
   "m13.radio.convoy_visible": {
     "speaker": "iniy",
-    "text": "Decoy by the ravine spotted. Holding fire until we check the skies.",
+    "text": "I see a column by the ravine. Checking.",
     "radio_noise": false
   },
   "m13.radio.decoy_inspected": {
@@ -801,7 +866,12 @@
   },
   "m13.radio.pelmen_angry_kill": {
     "speaker": "pelmen",
-    "text": "Got one! Put me down for eight! Or nine? We'll count later!",
+    "text": "One down! The other's running... I'm staying with you.",
+    "radio_noise": false
+  },
+  "m13.radio.second_confirmed": {
+    "speaker": "reserve_flight",
+    "text": "Confirm the kill over the column. Corridor's clear.",
     "radio_noise": false
   },
   "m13.radio.last_truck": {
@@ -821,7 +891,7 @@
   },
   "m13.radio.victory_2": {
     "speaker": "pelmen",
-    "text": "And credit me that fighter too! Sure, he hit the cliff himself, but I scared him!",
+    "text": "The one that clipped the slope clipped it himself. Don't put him down as mine.",
     "radio_noise": false
   },
   "m13.radio.defeat": {
@@ -836,7 +906,7 @@
   },
   "cut.after_m13.02": {
     "speaker": "ded",
-    "text": "I told Colonel Rudyi about a bridge near Krota. Oles got a depot near Vels. Varga got Wolf Ravine. Fighters showed up there. We stayed beyond their range, with a reserve flight ready. I took a risk, but not with your lives without an exit plan.",
+    "text": "I told Rudyi the bridge near Krota. Oles, the depot near Vels. Both posts reported all quiet. But at Wolf Ravine they were waiting for you before you even knew where you were flying.",
     "radio_noise": false
   },
   "cut.after_m13.03": {
@@ -849,9 +919,39 @@
     "text": "Varga.",
     "radio_noise": false
   },
+  "cut.after_m13.05": {
+    "speaker": "oles",
+    "text": "Yesterday at twenty-two fourteen the intelligence transmitter came on for seven seconds. Just groups of numbers. And today, while you were flying, the colonel got hold of the table.",
+    "radio_noise": false
+  },
+  "cut.after_m13.06": {
+    "speaker": "oles",
+    "text": "Mill. One sail. Dawn.",
+    "radio_noise": false
+  },
+  "cut.after_m13.07": {
+    "speaker": "rudyi",
+    "text": "I checked the duty log. At that time Varga signed out the set. I gave the arrest order before you'd even landed.",
+    "radio_noise": false
+  },
+  "cut.after_m13.08": {
+    "speaker": "ded",
+    "text": "And I suspected you, Colonel.",
+    "radio_noise": false
+  },
+  "cut.after_m13.09": {
+    "speaker": "rudyi",
+    "text": "I know. That's why I gave you the morning sortie. You'd have checked yourself too. Where's the captain?",
+    "radio_noise": false
+  },
+  "cut.after_m13.10": {
+    "speaker": "oles",
+    "text": "Left an hour before the order. The log says hospital. Nobody at the hospital saw him.",
+    "radio_noise": false
+  },
   "cut.cold_coffee.01": {
     "speaker": "lida",
-    "text": "“Nothing personal. Just business.”",
+    "text": "Kid, I owe you the truth. And a cup of coffee. V.",
     "radio_noise": false
   },
   "cut.cold_coffee.02": {
@@ -881,17 +981,67 @@
   },
   "cut.cold_coffee.07": {
     "speaker": "iniy",
-    "text": "The missiles Varga delivered to us.",
+    "text": "Varga said he gave copies to the colonel. Are they still at HQ?",
     "radio_noise": false
   },
   "cut.cold_coffee.08": {
-    "speaker": "ded",
-    "text": "And the ones Baron fired at you over the capital.",
+    "speaker": "rudyi",
+    "text": "I kept them all. Lida, let's check the batch numbers.",
     "radio_noise": false
   },
   "cut.cold_coffee.09": {
     "speaker": "ded",
-    "text": "They sell to both sides. We fight with their missiles. So does Korven.",
+    "text": "Remember Baron's missile over the capital? Looks like Korven and we have the same supplier.",
+    "radio_noise": false
+  },
+  "s2.brief.01": {
+    "speaker": "lida",
+    "text": "The mountain post is out of painkillers. The crate's under the seat. The letters are in the bag.",
+    "radio_noise": false
+  },
+  "s2.brief.02": {
+    "speaker": "iniy",
+    "text": "And the machine guns?",
+    "radio_noise": false
+  },
+  "s2.brief.03": {
+    "speaker": "lida",
+    "text": "It's a liaison plane. I can give you a flare pistol.",
+    "radio_noise": false
+  },
+  "s2.brief.04": {
+    "speaker": "iniy",
+    "text": "No need. Today's good as it is.",
+    "radio_noise": false
+  },
+  "s2.radio.s2_start": {
+    "speaker": "oles",
+    "text": "At the fork look for the mail van. It'll show you which valley to turn into.",
+    "radio_noise": false
+  },
+  "s2.radio.s2_fork": {
+    "speaker": "iniy",
+    "text": "I see it. Today I'll beat it.",
+    "radio_noise": false
+  },
+  "s2.radio.s2_ridge": {
+    "speaker": "oles",
+    "text": "Crosswind past the ridge. Check the windsock by the strip.",
+    "radio_noise": false
+  },
+  "s2.radio.s2_go_around": {
+    "speaker": "lida",
+    "text": "The strip won't run away. Go around once more.",
+    "radio_noise": true
+  },
+  "s2.radio.s2_victory": {
+    "speaker": "iniy",
+    "text": "Lida, I'm taking letters back on the return flight too. There's a queue here already.",
+    "radio_noise": false
+  },
+  "s2.radio.s2_defeat": {
+    "speaker": "oles",
+    "text": "Lost contact. Let's try again from the ridge.",
     "radio_noise": false
   },
   "radio_korven.end_act3.01": {

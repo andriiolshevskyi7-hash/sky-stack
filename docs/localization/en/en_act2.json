@@ -36,7 +36,7 @@
   },
   "m05.brief.02": {
     "speaker": "varga",
-    "text": "Approach from the southern mountains. Their AA is weak there. I checked.",
+    "text": "At dawn the southern approach was clear. Now we've lost contact with the observer. Don't linger there.",
     "radio_noise": false
   },
   "m05.brief.03": {
@@ -66,7 +66,7 @@
   },
   "m05.radio.aa_fire_north_2": {
     "speaker": "pelmen",
-    "text": "Varga said AA was weak here! Someone didn't check very well!",
+    "text": "It was clear here at dawn! When did they manage that?!",
     "radio_noise": false
   },
   "m05.radio.bridge_2": {
@@ -81,7 +81,7 @@
   },
   "m05.radio.grey_bridge_3": {
     "speaker": "pelmen",
-    "text": "Wait... Who's that? A grey! Over the third bridge!",
+    "text": "Wait... Who's that? A grey! The same stripe! Over the third bridge!",
     "radio_noise": false
   },
   "m05.radio.grey_bridge_3_3": {
@@ -111,7 +111,7 @@
   },
   "cut.after_m05.02": {
     "speaker": "iniy",
-    "text": "From the south. Like Varga said.",
+    "text": "From the south. Varga lost contact with the observer. And they were already waiting.",
     "radio_noise": false
   },
   "cut.after_m05.03": {
@@ -129,17 +129,97 @@
     "text": "Could be.",
     "radio_noise": false
   },
+  "cut.after_m05.05_2": {
+    "speaker": "ded",
+    "text": "I don't believe in coincidences, kid. Or grey planes that come to our rescue.",
+    "radio_noise": false
+  },
+  "cut.after_m05.06": {
+    "speaker": "rudyi",
+    "text": "Their tankers have stopped. We've won a night. Boyko will hold the approach to the pontoons till morning.",
+    "radio_noise": false
+  },
+  "cut.after_m05.07": {
+    "speaker": "pelmen",
+    "text": "And the village by the church?",
+    "radio_noise": false
+  },
+  "cut.after_m05.08": {
+    "speaker": "ded",
+    "text": "One more train will leave the station.",
+    "radio_noise": false
+  },
+  "s1.brief.01": {
+    "speaker": "ded",
+    "text": "From the eastern tunnel to the end of the line. Until the people get off the platform and onto the ferries, keep the sky over them.",
+    "radio_noise": false
+  },
+  "s1.brief.02": {
+    "speaker": "pelmen",
+    "text": "Green, with a cream stripe?",
+    "radio_noise": false
+  },
+  "s1.brief.03": {
+    "speaker": "ded",
+    "text": "That's the one.",
+    "radio_noise": false
+  },
+  "s1.radio.s1_start": {
+    "speaker": "iniy",
+    "text": "I see the tail. There's a red banner on the carriage roof.",
+    "radio_noise": false
+  },
+  "s1.radio.s1_raiders": {
+    "speaker": "pelmen",
+    "text": "A pair over the tunnel. I'll take the far one!",
+    "radio_noise": false
+  },
+  "s1.radio.s1_brakes": {
+    "speaker": "machinist",
+    "text": "The switch is jammed. My mate's already on the track. Give us a minute!",
+    "radio_noise": false
+  },
+  "s1.radio.s1_clear": {
+    "speaker": "machinist",
+    "text": "We're moving! I see the platform.",
+    "radio_noise": false
+  },
+  "s1.radio.s1_platform": {
+    "speaker": "iniy",
+    "text": "Two more from the river side. Dumpling, cover the station!",
+    "radio_noise": false
+  },
+  "s1.radio.s1_safe": {
+    "speaker": "buldozer",
+    "text": "Platform's empty. The last ones were taken down to the shore.",
+    "radio_noise": false
+  },
+  "s1.radio.s1_victory": {
+    "speaker": "pelmen",
+    "text": "A boy waved from the last carriage that time. In a blue shirt. I recognised him.",
+    "radio_noise": false
+  },
+  "s1.radio.s1_defeat": {
+    "speaker": "ded",
+    "text": "The train's uncovered. Back to the tunnel.",
+    "radio_noise": false
+  },
   "m06.brief.01": {
     "speaker": "ded",
     "text": "Our tanks are crossing the Siver River on pontoons. On the water, they're sitting ducks. We're their roof.",
     "radio_noise": false
   },
   "m06.brief.02": {
+    "speaker": "ded",
+    "text": "That's our rearguard. While we were dropping bridges, they held the road. Now we get them to the south bank.",
+    "radio_noise": false
+  },
+  "m06.brief.03": {
     "speaker": "pelmen",
     "text": "A roof with guns. I like it.",
     "radio_noise": false
   },
-  "m06.brief.03": {
+  "m06.brief.04": {
     "speaker": "varga",
     "text": "Lieutenant Boyko, callsign “Bulldozer”, leads the column. Keep his tanks afloat. We need them to hold the river.",
     "radio_noise": false
@@ -181,7 +261,12 @@
   },
   "m06.radio.pelmen_save": {
     "speaker": "pelmen",
-    "text": "Frost, left! I see him... Hands are shaking. But I've got you! Yes! Drove him off!",
+    "text": "Frost, left! My hands are shaking... Got him! He's in the water!",
+    "radio_noise": false
+  },
+  "m06.radio.first_confirmed": {
+    "speaker": "buldozer",
+    "text": "Dumpling, saw it from the turret. First one confirmed. You covered us too.",
     "radio_noise": false
   },
   "m06.radio.bulldozer_pontoon_rescue": {
@@ -236,7 +321,7 @@
   },
   "cut.after_m06.03": {
     "speaker": "varga",
-    "text": "Say... where's Gramps sending you next week? So I can scout ahead.",
+    "text": "Rudyi sent me for the routes again. Did Gramps at least tell you where you'll be next week?",
     "radio_noise": false
   },
   "cut.after_m06.04": {
@@ -247,6 +332,46 @@
   "cut.after_m06.05": {
     "speaker": "varga",
     "text": "Smart man. Always careful, our Gramps.",
+    "radio_noise": false
+  },
+  "cut.after_m06.05_2": {
+    "speaker": "varga",
+    "text": "Drink it while it's hot.",
+    "radio_noise": false
+  },
+  "cut.after_m06.06": {
+    "speaker": "varga",
+    "text": "And this is for Lida. Took it off the staff car. If Rudyi asks, I'm walking today.",
+    "radio_noise": false
+  },
+  "cut.spare_plane.01": {
+    "speaker": "iniy",
+    "text": "Been sitting here long?",
+    "radio_noise": false
+  },
+  "cut.spare_plane.02": {
+    "speaker": "lida",
+    "text": "Two hours.",
+    "radio_noise": false
+  },
+  "cut.spare_plane.03": {
+    "speaker": "iniy",
+    "text": "Won't it come loose?",
+    "radio_noise": false
+  },
+  "cut.spare_plane.04": {
+    "speaker": "lida",
+    "text": "It comes loose fine.",
+    "radio_noise": false
+  },
+  "cut.spare_plane.05": {
+    "speaker": "lida",
+    "text": "I promised him. While he flies the main one, I won't take a single nut off the spare.",
+    "radio_noise": false
+  },
+  "cut.spare_plane.06": {
+    "speaker": "lida",
+    "text": "Hold the torch. And fold the cover. That I'll keep.",
     "radio_noise": false
   },
   "m07.brief.01": {
@@ -341,7 +466,7 @@
   },
   "m07.radio.final_gag_1": {
     "speaker": "transport_pilot",
-    "text": "Oh. The cargo hatch just opened.",
+    "text": "The hatch lock won't hold! Meadow below us, we're past the village!",
     "radio_noise": false
   },
   "m07.radio.final_gag_3": {
@@ -364,6 +489,26 @@
     "text": "Transport's down. The General will never forgive us. Let's try again.",
     "radio_noise": true
   },
+  "cut.waltz.01": {
+    "speaker": "kovtun",
+    "text": "She always played out of tune.",
+    "radio_noise": false
+  },
+  "cut.waltz.02": {
+    "speaker": "iniy",
+    "text": "The key?",
+    "radio_noise": false
+  },
+  "cut.waltz.03": {
+    "speaker": "kovtun",
+    "text": "My daughter.",
+    "radio_noise": false
+  },
+  "cut.waltz.04": {
+    "speaker": "kovtun",
+    "text": "I always said it was the piano's fault.",
+    "radio_noise": false
+  },
   "m08.brief.01": {
     "speaker": "ded",
     "text": "Free hunt over the river. Korven sends scouts; we shoot them down. Three of us: me, Frost, Dumpling. Frost, protect your wingman. Forget glory.",
@@ -380,11 +525,21 @@
     "radio_noise": false
   },
   "m08.brief.04": {
+    "speaker": "rudyi",
+    "text": "Hnatiuk, one more unauthorised break from formation and Seven stays on the ground.",
+    "radio_noise": false
+  },
+  "m08.brief.05": {
+    "speaker": "varga",
+    "text": "Colonel, over the capital he completed the task. I'll sign the report myself.",
+    "radio_noise": false
+  },
+  "m08.brief.06": {
     "speaker": "iniy",
     "text": "Clear.",
     "radio_noise": false
   },
-  "m08.brief.05": {
+  "m08.brief.07": {
     "speaker": "pelmen",
     "text": "He said “clear” the way I say “I'm on a diet.”",
     "radio_noise": false
@@ -429,6 +584,21 @@
     "text": "He'll get on Dumpling's tail again! I'll draw him away!",
     "radio_noise": false
   },
+  "m08.radio.wingman_clear": {
+    "speaker": "pelmen",
+    "text": "I'm out! Frost, enough! I'm behind Gramps!",
+    "radio_noise": false
+  },
+  "m08.radio.one_more_turn": {
+    "speaker": "iniy",
+    "text": "One turn. I've got him in my sights.",
+    "radio_noise": false
+  },
+  "m08.radio.fox_trap": {
+    "speaker": "lys",
+    "text": "Baron, Seven's in the clouds. Closing the exit.",
+    "radio_noise": false
+  },
   "m08.radio.player_breaks_formation_3": {
     "speaker": "ded",
     "text": "He's baiting you! Dumpling, on me! We're getting Frost out!",
@@ -471,7 +641,7 @@
   },
   "m08.radio.ded_down": {
     "speaker": "ded",
-    "text": "That's it... Landing in the field past the river. Dumpling, guide me... Frost, go home. That's an order too.",
+    "text": "That's it... I'm landing. In the field on our bank. Dumpling, guide me down... Frost, go home. That's an order too.",
     "radio_noise": false
   },
   "m08.radio.ded_down_2": {
@@ -584,6 +754,51 @@
     "text": "You're everyone's wingman, Dumpling. It's your calling.",
     "radio_noise": false
   },
+  "cut.old_wingman.01": {
+    "speaker": "rudyi",
+    "text": "Grounded until the debrief.",
+    "radio_noise": false
+  },
+  "cut.old_wingman.02": {
+    "speaker": "varga",
+    "text": "The boy pulled his wingman out from under fire. Let Hnatiuk decide whether he flies.",
+    "radio_noise": false
+  },
+  "cut.old_wingman.03": {
+    "speaker": "iniy",
+    "text": "Is that you?",
+    "radio_noise": false
+  },
+  "cut.old_wingman.04": {
+    "speaker": "ded",
+    "text": "I was handsome once too.",
+    "radio_noise": false
+  },
+  "cut.old_wingman.05": {
+    "speaker": "iniy",
+    "text": "And the other one?",
+    "radio_noise": false
+  },
+  "cut.old_wingman.06": {
+    "speaker": "ded",
+    "text": "My wingman.",
+    "radio_noise": false
+  },
+  "cut.old_wingman.07": {
+    "speaker": "iniy",
+    "text": "Where is he now?",
+    "radio_noise": false
+  },
+  "cut.old_wingman.08": {
+    "speaker": "ded",
+    "text": "Where you could have stayed today.",
+    "radio_noise": false
+  },
+  "cut.old_wingman.09": {
+    "speaker": "ded",
+    "text": "I'm not giving you a ten. Tomorrow we go over that turn of yours.",
+    "radio_noise": false
+  },
   "cut.bullet_in_safe.01": {
     "speaker": "lida",
     "text": "Pulled this from Frost's wing after that mountain run. The grey fired it. Not ours. Not Korven's. Never seen one like it.",
@@ -601,17 +816,7 @@
   },
   "radio_korven.end_act2.01": {
     "speaker": "radio_korven",
-    "text": "Breaking news: enemy pilot Number Seven has officially been shot down. Messages bearing his callsign intercepted after the battle were declared “radio malfunctions” by headquarters.",
-    "radio_noise": false
-  },
-  "cut.after_m05.06": {
-    "speaker": "ded",
-    "text": "I don't believe in coincidences, kid. Or grey planes that come to our rescue.",
-    "radio_noise": false
-  },
-  "cut.after_m06.06": {
-    "speaker": "varga",
-    "text": "Drink it while it's hot.",
+    "text": "Enemy pilot number seven has officially been shot down. HQ attributes his reappearance in the sky to the extraordinary resilience of enemy propaganda.",
     "radio_noise": false
   }
 }

@@ -57,7 +57,7 @@
   },
   "common.fuel_low": {
     "speaker": "ded",
-    "text": "Пальне на нулі. Додому, негайно.",
+    "text": "Лишилося пальне на повернення. Додому, негайно.",
     "radio_noise": false
   },
   "common.missile_out": {

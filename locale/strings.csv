@@ -712,6 +712,13 @@ C_NAME_GORDYI_WATCH,WATCH OFFICER,ВАХТОВИЙ
 C_NAME_KORVEN_PILOT,KORVEN PILOT,КОРВЕНСЬКИЙ ПІЛОТ
 C_NAME_RESERVE_FLIGHT,RESERVE FLIGHT,РЕЗЕРВНА ЛАНКА
 C_NAME_UNKNOWN_RADIO_VOICE,UNKNOWN VOICE,НЕВІДОМИЙ ГОЛОС
+C_NAME_LASTIVKA,SWALLOW,ЛАСТІВКА
+C_NAME_LYS,FOX,ЛИС
+C_NAME_HERMIT,HERMIT,ПУСТЕЛЬНИК
+C_NAME_VEIL,ADMIRAL VEIL,АДМІРАЛ ВЕЙЛ
+C_NAME_RUDYI,COLONEL RUDYI,ПОЛКОВНИК РУДИЙ
+C_NAME_OLES,OLES,ОЛЕСЬ
+C_NAME_MACHINIST,ENGINE DRIVER,МАШИНІСТ
 cut.gordyi.01,"Captain, radar's clear. Quiet as a graveyard.","Пане капітане, на радарі чисто. Тиша, як на кладовищі."
 cut.gordyi.02,Don't jinx it.,Не накаркай.
 cut.gordyi.03,Aircraft! Flying low! No markings... Who are they?!,Літаки! Низько! Без знаків... Чиї це?!
@@ -730,6 +737,12 @@ cut.aerodrome_morning.09,"Just Varga, kid. Everyone grumbles here, but they've g
 cut.aerodrome_morning.10,"Varga, I can hear you.","Варго, я все чую."
 cut.aerodrome_morning.11,That's why I'm speaking up.,Тому й кажу голосно.
 cut.aerodrome_morning.12,"Who's the new kid? Number Seven is yours. Fixed her yesterday. Bring her back the way you took her. Well, close enough.","Хто тут новенький? Твій — номер сім. Я його вчора лагодила. Поверни таким, яким узяв. Ну, хоча б схожим."
+cut.aerodrome_morning.13,Not that one. That's for tonight.,Оцю не чіпай. На вечір.
+cut.aerodrome_morning.14,"You trust me, don't you?",Ти ж мені довіряєш?
+cut.aerodrome_morning.15,In the air.,У повітрі.
+cut.aerodrome_morning.16,Keep it out of the log. Report to me personally.,У журнал не заносити. Особисто мені.
+cut.aerodrome_morning.17,And if they ask again why there's a hole in the log?,"А як знову спитають, чому в журналі дірка?"
+cut.aerodrome_morning.18,Then let them ask me.,Нехай спитають у мене.
 m01.brief.01,"Easy patrol today. Up, around the mountains, back. No shooting, no heroics.","Сьогодні простий патруль. Злітаємо, кружляємо над горами, повертаємось. Ніхто не стріляє, ніхто не геройствує."
 m01.brief.02,Is lunch before or after?,А обід буде до чи після?
 m01.brief.03,After. If you land.,Після. Якщо сядеш.
@@ -738,15 +751,21 @@ m01.radio.start,"Seven, you're airborne. Show me you can hold altitude.","Сьо
 m01.radio.tut_turn,"Easy left. EASY! It's a plane, not a tractor.","Плавно ліворуч. Плавно, кажу! Це літак, а не трактор."
 m01.radio.tut_turn_done,That's it. Now right.,Отак. Тепер праворуч.
 m01.radio.tut_throttle,Full throttle. See that emergency boost? Don't overdo it. Fuel doesn't grow on trees.,"Тягу на максимум. Бачиш аварійний наддув? Не зловживай, пальне на ялинках не росте."
-m01.radio.tut_targets,Targets on the cliff. Take a few shots. That's how I warm up. That and chewing.,"На скелі мішені. Постріляй, я завжди так розминаюсь. Ну, і жую."
+m01.radio.training_pair,"Seven, I see you over the ridge. Dumpling, hide the bun. It's visible from here!","Сьомий, бачу тебе над хребтом. Пельменю, сховай булку. Звідси видно!"
+m01.radio.train_reply,"Gramps, can I wave my wings at them?","Діду, можна я їм крилом махну?"
+m01.radio.train_reply_2,Just once. Or we won't land before dark.,Тільки один раз. А то й до вечора не сядемо.
+m01.radio.home_roof,"See that red roof by the church, across the river?","Бачиш червоний дах біля церкви, за рікою?"
+m01.radio.home_roof_2,All the roofs there are red.,Там усі дахи червоні.
+m01.radio.home_roof_3,"That one, the prettiest. My mum lives there.","Той, найкрасивіший. Там мама живе."
+m01.radio.tut_targets,Targets on the rock. Don't shoot the far left one. I've been competing with it for three years.,На скелі мішені. У крайню зліва не стріляй. Я з нею третій рік змагаюся.
 m01.radio.tut_targets_done,You hit it. Don't celebrate. Targets don't shoot back.,"Влучив. Не радій, мішені не відстрілюються."
-m01.radio.tut_missile,Now a missile. ONE! Lida counts them.,Тепер ракету. Одну! Ліда їх рахує.
+m01.radio.tut_missile,Now a training missile. ONE! Lida counts them.,Тепер навчальну ракету. Одну! Ліда їх рахує.
 m01.radio.heater_break,Major... my heater just died.,Пане майоре... у мене опалення здохло.
 m01.radio.heater_break_2,Freeze quietly. A real pilot runs on pride.,Мерзни мовчки. Справжній пілот гріється гордістю.
-m01.radio.heater_break_3,Want me to toss you a pie? Still warm. Sort of.,"Хочеш, пиріжок кину? Ще теплий. Майже."
+m01.radio.heater_break_3,I've turned mine all the way up. Any warmer over there?,Я в себе на повну відкрутив. Тобі хоч трохи тепліше?
 m01.radio.cold_mid,"Can't feel my fingers... or my nose... or myself, I think.","Пальців не відчуваю... і носа... і, здається, себе."
 m01.radio.grey_appear,Uh... Gramps? Clouds to the right. Aircraft in there.,"Е... Діду? Хмари, праворуч. Там літаки."
-m01.radio.grey_appear_2,"I see them. No markings... Everyone, hold fire. Stay in formation.",Бачу. Без знаків... Усім: не стріляти. Тримати стрій.
+m01.radio.grey_appear_2,"I see them. The leader has a stripe on his tail. No other markings... Everyone, hold fire. Stay in formation.",Бачу. У ведучого смуга на хвості. Більше жодних знаків... Усім: не стріляти. Тримати стрій.
 m01.radio.grey_pass,They didn't even look at us. Rude.,Вони на нас навіть не глянули. Образливо.
 m01.radio.grey_gone,We saw nothing. Leave it out of your report.,Нічого не бачили. І в рапорт не пиши.
 m01.radio.return_to_base,"Heading home. Seven, you land first. Let's see what you've got.","Додому. Сьомий, сідаєш першим. Покажи, на що здатен."
@@ -754,6 +773,13 @@ m01.radio.landing_done,...Runway's intact. That's something.,...Смуга ці�
 cut.after_m01.01,Who broke his heater?! I... oh. Forgot to tighten that bolt.,Хто вимкнув йому опалення?! Я ж... ой. Це я забула прикрутити.
 cut.after_m01.02,"Look, he brought us frost from the mountains! In the middle of summer!","Дивіться, він нам іній з гір привіз! Серед літа!"
 cut.after_m01.03,"There's your callsign. Frost. Wear it proudly, icicle.","От і позивний. Іній. Носи з гордістю, бурулько."
+cut.mail.01,"So, how do you like our mountains?",Ну як тобі наші гори?
+cut.mail.02,Beautiful. It's a whole day's drive to that village. And today I flew over it twice.,Гарні. Он до того села машиною цілий день. А я сьогодні двічі над ним пролетів.
+cut.mail.03,You were supposed to be watching Gramps.,Ти ж мав за Дідом дивитися.
+cut.mail.04,I'd fly mail here. And people. No machine guns. Just fly.,Я б тут пошту возив. І людей. Без кулеметів. Просто літав би.
+cut.mail.05,And who'd do the repairs?,А ремонтувати хто буде?
+cut.mail.06,I've already found someone.,Я вже знайшов одну людину.
+cut.mail.07,Forget it.,Забудь.
 cut.varga_trust.01,You could've burned alive!,Ти ж міг згоріти!
 cut.varga_trust.02,"Then who'd bring you coffee? Next time, call the fire crew first, hero.","А хто тоді приноситиме вам каву? Наступного разу спершу клич пожежників, герою."
 cut.varga_trust.03,And stop stacking crates by the fuel! Both of you!,І не ставте ящики біля пального! Обидва!
@@ -766,14 +792,17 @@ m02.brief.01,"Intelligence reports a Korven landing force headed for Cold Harbou
 m02.brief.02,"Our fleet's holding the harbour. Sink those barges before they reach shore. Frost, you're flying an attack plane today.","Наш флот у гавані їх стримує. Наше завдання — топити баржі, поки ті не дійшли до берега. Іній, сьогодні ти на штурмовику."
 m02.brief.03,I've flown one twice.,Я на ньому літав двічі.
 m02.brief.04,"Then this makes three. Rockets at barges, not seagulls.","От і буде третій. Ракети — по баржах, а не по чайках."
-m02.brief.05,"Fresh rockets, fitted this morning. Fire them, don't bring them home as souvenirs.","Ракети нові, повісила зранку. Стріляй ними, а не вези назад як сувеніри."
+m02.brief.05,"Plain unguided rockets under the wings. Fire them, don't bring them home as souvenirs.","Під крилами звичайні некеровані ракети. Стріляй ними, а не вези назад як сувеніри."
 m02.radio.start,Approaching the sea. Barges at nine o'clock. Go!,Виходимо до моря. Баржі на дев'ятій. Пішли!
 m02.radio.first_barge,She's sinking! Mark one down for me.,Пішла на дно! Записую: одна моя.
 m02.radio.first_barge_2,That was his.,Це була його.
 m02.radio.first_barge_3,Mark one down for us.,Записую: одна наша.
 m02.radio.half_barges,"Thank you, pilots! You hold the sky; we'll hold the sea.","Пілоти, дякую! Тримайте небо, а ми тримаємо воду."
 m02.radio.enemy_fighters,"Enemy fighters over the port! Dumpling, cover the attack plane!","Ворожі винищувачі над портом! Пельменю, прикрий штурмовика!"
-m02.radio.enemy_fighters_2,On it! Just let me finish chewing!,Прикриваю! Тільки дожую!
+m02.radio.enemy_fighters_2,"Covering you! Seven, clear on the right!","Прикриваю! Сьомий, праворуч чисто!"
+m02.radio.civilian_boat,The white boat in line with the lighthouse is ours! There are children aboard. I gave them a passage behind the breakwater.,Білий катер у створі маяка — наш! Там діти. Я дав їм прохід за молом.
+m02.radio.civilian_clear,Boat's behind the breakwater. I see one more fighter over it. I'll take him.,Катер за молом. Бачу ще один винищувач над ним. Зніму.
+m02.radio.swallow_lost,Drew him off. My wing's...,Відвернув його. У мене крило...
 m02.radio.flagship_hit,"Hit amidships... fire in the engine room... Pilots, don't let them land...","Влучання в борт... вогонь у машинному... Пілоти, не дайте їм висадитись..."
 m02.radio.flagship_lost,Flagship's going down. ...Keep fighting. For him.,Флагман іде на дно. ...Працюємо далі. Для нього.
 m02.radio.barges_near_shore,They're nearly ashore! Move!,Вони близько до берега! Швидше!
@@ -782,22 +811,28 @@ m02.radio.last_barge_2,Good. Very good.,Добре. Дуже добре.
 m02.radio.victory,We stopped them! We... Why's everyone so quiet?,Ми їх зупинили! Ми... Чого всі мовчать?
 m02.radio.victory_2,"Because this was real war, Dumpling. Heading home.","Бо сьогодні була справжня війна, Пельменю. Додому."
 m02.radio.defeat,They made landfall. Too late. Fall back. We'll try again.,"Вони на березі. Ми запізнились. Назад, спробуємо ще."
+cut.empty_chair.01,And his portion?,А його порцію куди?
+cut.empty_chair.02,Leave it.,Залиш.
+cut.empty_chair.03,It'll get cold.,Вона ж охолоне.
+cut.empty_chair.04,I know.,Знаю.
 radio_korven.after_m02.01,Official report: the landing went exactly as planned. Questions about why our barges returned without troops are deemed inappropriate by military censors.,"Офіційне зведення: висадку завершено за планом. Запитання слухачів, чому наші баржі повернулися без десанту, військова цензура визнає недоречними."
 m03.brief.01,Korven bombers are headed for the capital. We're the last thing between them and the city.,"Корвенські бомбардувальники йдуть на столицю. Ми — останнє, що стоїть між ними й містом."
 m03.brief.02,Baron Storm is escorting them. Korven's top ace. Twenty kills.,Прикриває їх Барон Шторм. Найкращий ас Корвену. Двадцять перемог.
 m03.brief.03,I've got twenty too.,У мене теж двадцять.
-m03.brief.04,You've got two.,У тебе дві.
+m03.brief.04,So far you've got one barge. And that one's in pencil.,У тебе поки що одна баржа. І та записана олівцем.
 m03.brief.05,"Twenty, if you round up with confidence.","Ну, двадцять, якщо рахувати з вірою."
 m03.brief.06,One more thing. Your fighters have new missiles. They seek targets on their own. Never seen anything like them.,І ще. Вам на винищувачі поставили нові ракети. Самі знаходять ціль. Таких ні в кого не було.
 m03.brief.07,Where'd they come from?,Звідки вони?
 m03.brief.08,Crates from some outfit called Albatross Export. Nobody's heard of them. HQ pays and asks no questions.,Ящики прийшли від якоїсь фірми «Альбатрос-Експорт». Ніхто про неї не чув. Штаб платить і нічого не питає.
-m03.brief.09,"Reliable company. Signed the papers myself. Don't worry, kid. They hit what they're meant to.","Перевірена фірма. Я сам підписував документи. Не хвилюйся, малий, головне, що летять куди треба."
-m03.brief.10,"Frost, bombers are your targets. Don't chase the Baron. I repeat: leave the Baron alone.","Іній, ціль — бомбардувальники. Барона не ганяй. Повторюю: не ганяй Барона."
+m03.brief.09,"I signed for the delivery. Gave a copy to the colonel. Lida, check every one, all right?","Я розписався за отримання. Копію віддав полковнику. Лідо, перевір кожну, добре?"
+m03.brief.10,Invoices to me. No more talk about the supplier.,Накладні до мене. Розмови про постачальника припинити.
+m03.brief.11,"Frost, bombers are your targets. Don't chase the Baron. I repeat: leave the Baron alone.","Іній, ціль — бомбардувальники. Барона не ганяй. Повторюю: не ганяй Барона."
 m03.radio.start,Bombers at two thousand. Attack from above.,Бомбардувальники на двох тисячах. Заходимо згори.
 m03.radio.bomber_down_1,One down. Keep moving.,Мінус один. Не зупиняйся.
 m03.radio.baron_intro,"Hear me, little birds of Valdmark! I am Baron Storm! Today your skies shall bear witness to my glory, and your wings shall be confetti at my parade!","Увага, пташенята Вальдмарку! Говорить Барон Шторм! Сьогодні небо над вашим містом стане небом моєї слави, а ваші крила — конфеті на моєму параді!"
 m03.radio.baron_intro_2,Can you make it shorter? My soup's getting cold.,А можна коротше? У мене суп холоне.
 m03.radio.baron_intro_3,Who said that?! Insolent brat!,Хто це сказав?! Неввічливий хлопчисько!
+m03.radio.fox_intro,"Baron, while you were saying hello, they got under us.","Бароне, поки ви віталися, вони вже під нами."
 m03.radio.baron_attacks_player,You! Number Seven! Dance with me!,Ти! Номер сім! Потанцюй зі мною!
 m03.radio.baron_on_tail,"Frost, Baron's on your tail! Dive hard!","Іній, Барон на хвості! Різко вниз!"
 m03.radio.baron_missile,He fired a missile! It's TURNING after you! They have those too?!,Він пустив ракету! І вона за тобою повертає! У них теж такі?!
@@ -808,6 +843,7 @@ m03.radio.last_bomber,Last bomber's burning.,Останній горить.
 m03.radio.baron_retreat,You've had your luck today! But Baron Storm always returns! ALWAYS! Remember my name!,Сьогодні вам пощастило! Але Барон Шторм завжди повертається! Завжди! Запам'ятайте моє ім'я!
 m03.radio.baron_retreat_2,What was it? Baron Storm... Boring Storm... Nope. Gone.,"Як його там? Барон Шторм... Барабан Шторм... Ні, не запам'ятав."
 m03.radio.victory,City's safe. Well done. Both of you.,Місто ціле. Молодці. Обоє.
+m03.radio.fox_exit,"Number Seven, next time I won't let you get this close.","Номер сім, наступного разу я не дам тобі так близько підійти."
 m03.radio.defeat,They reached the city... Fall back. Try again.,Вони прорвались до міста... Назад. Ще раз.
 radio_korven.after_m03.01,Today Baron Storm destroyed Valdmark's entire air force! It no longer exists! Anyone who spots Valdmark aircraft should clean their glasses.,"Сьогодні наш Барон Шторм знищив усю авіацію Вальдмарку! Вона більше не існує! Тим, хто бачить у небі вальдмаркські літаки, радимо протерти окуляри."
 radio_korven.after_m03.02,"Our army also has miracle missiles that find enemies themselves! Invented by our brilliant scientists. Or purchased. Either way, ours!","А ще наша армія отримала чудо-ракети, які самі знаходять ворога! Їх створили наші геніальні вчені. Ну, або купили. Головне — наші!"
@@ -826,6 +862,7 @@ m04.radio.pelmen_claims_2,You haven't dropped a single bomb.,Ти не скин�
 m04.radio.pelmen_claims_3,I provided moral support.,Я морально підтримував.
 m04.radio.enemy_fighters,"Two fighters from the valley. Dumpling, they're yours.","Двоє з долини. Пельменю, твої."
 m04.radio.enemy_fighters_2,"Finally, some real work!",Нарешті справжня робота!
+m04.radio.grey_report,Target damaged. Continuing on route.,Ціль пошкоджено. Продовжую маршрут.
 m04.radio.grey_burst_2,Someone shot at me! From above! Who was that?,По мені стріляли! Згори! Хто це був?
 m04.radio.grey_burst_3,I saw it! A grey plane! Like the ones on day one!,"Я бачив! Сірий! Такий, як у перший день!"
 m04.radio.grey_burst_4,Quiet. Focus on the mission. We'll talk later.,Тихо. Працюємо. Потім поговоримо.
@@ -837,6 +874,10 @@ cut.after_m04.02,WHAT?! He hasn't given me more than four all year!,Що?! Ме�
 cut.after_m04.03,Because you haven't landed once without eating in the cockpit.,"Бо ти за весь рік жодного разу не сів, нічого не з'ївши в кабіні."
 cut.bullet.01,Right... This one's ours. That's Korven's. And who are you?,Так... Ця наша. Ця корвенська. А ти хто така?
 cut.bullet.02,Not our caliber. Not theirs either... Interesting.,Калібр не наш. І не їхній... Цікаво.
+cut.bullet.03,They wouldn't let me fly because of one eye. But I can hear you two passes away.,Мене через одне око в небо не пустили. Зате чую вас за два перевали.
+cut.bullet.04,And the one who fired?,"І того, що стріляв?"
+cut.bullet.05,Three short tones before his burst. The same ones that night the cruiser went down.,"Три короткі тони перед його чергою. Такі самі були вночі, коли затонув крейсер."
+cut.bullet.06,Sorry. Rudyi forbade it.,Вибач. Рудий заборонив.
 radio_korven.end_act1.01,The war is going exactly to plan! Our plan is to win. Details are still being worked out.,Війна йде строго за планом! Наш план — перемогти. Деталі плану уточнюються.
 cut.retreat.01,The front's broken. Our army is pulling back across the Siver River. We must buy them time.,Фронт прорвано. Армія відходить за Сівер. Нам треба виграти для них час.
 cut.retreat.02,Korven tanks will reach the bridges in two days. Maybe sooner.,"Корвенські танки будуть біля мостів за дві доби. Можливо, раніше."
@@ -845,28 +886,44 @@ cut.retreat.04,What's that?,Це що?
 cut.retreat.05,"For scale. The bridge is this big, the sausage is this big. See? Huge bridge.","Для масштабу. Міст — отакий, а ковбаса — отака. Тепер зрозуміло, що міст великий."
 cut.retreat.06,...Leave it. Actually makes sense.,...Залиш. Так і справді зрозуміліше.
 m05.brief.01,"Three bridges across the Siver River. Korven's column is coming. Blow all three before it arrives, and our army lives.","Три мости через Сівер. Колона Корвену йде до них. Встигнеш зруйнувати всі три до того, як вони підійдуть, — армія врятована."
-m05.brief.02,Approach from the southern mountains. Their AA is weak there. I checked.,"Заходь із півдня, від гір. Там у них слабка ППО. Я перевірив."
+m05.brief.02,At dawn the southern approach was clear. Now we've lost contact with the observer. Don't linger there.,На світанку південний підхід був чистий. Зараз зв’язку зі спостерігачем немає. Не затримуйся там.
 m05.brief.03,Loaded the heaviest missiles I could find. She'll turn like Dumpling after lunch.,"Повісила найважчі ракети, які знайшла. Літак буде неповороткий, як Пельмень після обіду."
 m05.brief.04,I turn just fine after lunch! Toward the fridge.,Я після обіду дуже поворотний! До холодильника.
 m05.radio.start,"Clock's ticking. Column's moving. Bridges are yours, Frost.","Таймер пішов. Колона рухається. Мости твої, Іній."
 m05.radio.bridge_1,First one's in the river! That sausage map was surprisingly accurate.,"Перший у воді! Ковбаса на дошці була точніша, ніж я думав."
 m05.radio.aa_fire_north,AA guns to the south! Lots of them!,З півдня зенітки! Багато!
-m05.radio.aa_fire_north_2,Varga said AA was weak here! Someone didn't check very well!,"Варга ж казав, тут слабо! Хтось погано перевірив!"
+m05.radio.aa_fire_north_2,It was clear here at dawn! When did they manage that?!,А на світанку тут було чисто! Коли вони встигли?!
 m05.radio.bridge_2,Second bridge down. Column's five kilometers out.,Другий є. Колона за п'ять кілометрів.
 m05.radio.column_close,Tanks at the bridges! Move!,Танки біля мостів! Швидше!
-m05.radio.grey_bridge_3,Wait... Who's that? A grey! Over the third bridge!,Стоп... Хто це? Сірий! Над третім мостом!
+m05.radio.grey_bridge_3,Wait... Who's that? A grey! The same stripe! Over the third bridge!,Стоп... Хто це? Сірий! Та сама смуга! Над третім мостом!
 m05.radio.grey_bridge_3_3,He blew the bridge. Instead of us.,Він підірвав міст. Замість нас.
 m05.radio.grey_bridge_3_4,So... do we thank him? Or not? I'm confused.,Ну... дякую йому? Чи ні? Я заплутався.
 m05.radio.grey_bridge_3_5,Come home. Both of you. Quietly.,Повертайтесь. Обидва. Тихо.
 m05.radio.defeat,Tanks on the bridge. Too late. Pull back.,Танки на мосту. Запізнились. Назад.
 cut.after_m05.01,Frost. Which way did you approach?,Іній. Звідки ти заходив?
-cut.after_m05.02,From the south. Like Varga said.,З півдня. Як казав Варга.
+cut.after_m05.02,From the south. Varga lost contact with the observer. And they were already waiting.,З півдня. Варга втратив зв’язок зі спостерігачем. А вони вже чекали.
 cut.after_m05.03,And AA guns were waiting. Right on your flight path.,А там зенітки. Які стояли якраз на твоєму курсі.
 cut.after_m05.04,Could be a coincidence.,"Може, просто збіг?"
 cut.after_m05.05,Could be.,Може.
+cut.after_m05.05_2,"I don't believe in coincidences, kid. Or grey planes that come to our rescue.","Я не вірю в збіги, малий. І в сірі літаки, які нам допомагають, теж не вірю."
+cut.after_m05.06,Their tankers have stopped. We've won a night. Boyko will hold the approach to the pontoons till morning.,Їхні цистерни стали. Ми виграли ніч. Бойко до ранку триматиме підхід до понтонів.
+cut.after_m05.07,And the village by the church?,А село біля церкви?
+cut.after_m05.08,One more train will leave the station.,Зі станції ще вийде один поїзд.
+s1.brief.01,"From the eastern tunnel to the end of the line. Until the people get off the platform and onto the ferries, keep the sky over them.","Від східного тунелю до кінцевої. Поки люди не зійдуть із платформи до поромів, тримайте над ними небо."
+s1.brief.02,"Green, with a cream stripe?",Зелений із кремовою смугою?
+s1.brief.03,That's the one.,Той самий.
+s1.radio.s1_start,I see the tail. There's a red banner on the carriage roof.,Бачу хвіст. На даху вагона червоне полотнище.
+s1.radio.s1_raiders,A pair over the tunnel. I'll take the far one!,Пара над тунелем. Я беру дальнього!
+s1.radio.s1_brakes,The switch is jammed. My mate's already on the track. Give us a minute!,Стрілку заклинило. Помічник уже на колії. Дайте нам хвилину!
+s1.radio.s1_clear,We're moving! I see the platform.,Пішли! Бачу платформу.
+s1.radio.s1_platform,"Two more from the river side. Dumpling, cover the station!","З боку ріки ще двоє. Пельменю, закрий станцію!"
+s1.radio.s1_safe,Platform's empty. The last ones were taken down to the shore.,Платформа порожня. Останніх забрали під берег.
+s1.radio.s1_victory,A boy waved from the last carriage that time. In a blue shirt. I recognised him.,З останнього вагона тоді хлопчик махав. У синій сорочці. Я його впізнав.
+s1.radio.s1_defeat,The train's uncovered. Back to the tunnel.,Потяг без прикриття. Повертаємось до тунелю.
 m06.brief.01,"Our tanks are crossing the Siver River on pontoons. On the water, they're sitting ducks. We're their roof.","Наша танкова колона переправляється через Сівер по понтонах. Поки вона на воді, вона беззахисна. Ми — її дах."
-m06.brief.02,A roof with guns. I like it.,"Дах, який стріляє. Мені подобається."
-m06.brief.03,"Lieutenant Boyko, callsign “Bulldozer”, leads the column. Keep his tanks afloat. We need them to hold the river.","Колону веде лейтенант Бойко, позивний «Бульдозер». Не дайте його танкам потонути, без них ми ріку не втримаємо."
+m06.brief.02,"That's our rearguard. While we were dropping bridges, they held the road. Now we get them to the south bank.","Це наш ар’єргард. Поки ми валили мости, вони тримали дорогу. Тепер витягнемо їх на південний берег."
+m06.brief.03,A roof with guns. I like it.,"Дах, який стріляє. Мені подобається."
+m06.brief.04,"Lieutenant Boyko, callsign “Bulldozer”, leads the column. Keep his tanks afloat. We need them to hold the river.","Колону веде лейтенант Бойко, позивний «Бульдозер». Не дайте його танкам потонути, без них ми ріку не втримаємо."
 m06.radio.start,"Air cover, Bulldozer here. We're on pontoons. Shoot anything flying. We're ducks at a shooting gallery.","Небо, тут Бульдозер. Ми на понтонах. Якщо щось летить, бийте, бо ми тут як качки в тирі."
 m06.radio.start_2,"Bulldozer, Frost and Dumpling are overhead. Sleep easy.","Бульдозере, над тобою Іній і Пельмень. Спи спокійно."
 m06.radio.start_3,"Sleep on a pontoon under fire? You're an optimist, Major.","Спати на понтоні під обстрілом? Ви оптиміст, пане майоре."
@@ -874,7 +931,8 @@ m06.radio.wave_1,First bomber wave. From the east.,Перша хвиля бом�
 m06.radio.wave_1_done,"Saw that! The boys are cheering! Well, those not seasick.","Бачив, як ви їх! Хлопці кричать «ура»! Ну, ті, хто не блює від гойдання."
 m06.radio.tank_lost,Pontoon hit! One tank's sunk! Crew made it out... wet and furious.,Влучання в понтон! Один танк пішов під воду! Екіпаж виплив... мокрий і злий.
 m06.radio.wave_2,"Second wave. Attack planes, skimming the water!","Друга хвиля, штурмовики. Низько над водою!"
-m06.radio.pelmen_save,"Frost, left! I see him... Hands are shaking. But I've got you! Yes! Drove him off!","Іній, ліворуч! Я бачу його... Руки тремтять. Але я прикрию. Є! Відігнав!"
+m06.radio.pelmen_save,"Frost, left! My hands are shaking... Got him! He's in the water!","Іній, ліворуч! Руки тремтять... Є! Він у воді!"
+m06.radio.first_confirmed,"Dumpling, saw it from the turret. First one confirmed. You covered us too.","Пельменю, бачив з башти. Першого підтверджую. Ти прикрив і нас."
 m06.radio.bulldozer_pontoon_rescue,Pontoon's damaged! I'll drive the last tank myself. Get that crew out of the water! No one left behind!,"Понтон пошкоджений! Сам поведу останній танк. Екіпаж із води забираємо, нікого не залишаємо!"
 m06.radio.pelmen_admits_fear,Thought I was too late. Scores don't matter when our people are in danger.,"Думав, не встигну. Не до рахунку, коли свої під ударом."
 m06.radio.half_crossed,Half our tanks are across! Almost there!,Половина на тому березі! Ще трохи!
@@ -885,9 +943,17 @@ m06.radio.crossing_done_3,You get a sausage. Heard about your map.,А тобі �
 m06.radio.defeat,Pontoons destroyed... We're going under... Pulling back.,Понтони розбиті... Ми під водою... Відходимо.
 cut.after_m06.01,"Good work, kid. Bulldozer sends his thanks.","Гарна робота, малий. Бульдозер передавав подяку."
 cut.after_m06.02,Thank you.,Дякую.
-cut.after_m06.03,Say... where's Gramps sending you next week? So I can scout ahead.,"Слухай... а куди Дід планує вас наступного тижня? Ну, щоб я розвідку заздалегідь підготував."
+cut.after_m06.03,Rudyi sent me for the routes again. Did Gramps at least tell you where you'll be next week?,"Мене Рудий знову послав за маршрутами. Дід хоч тобі сказав, де ви будете наступного тижня?"
 cut.after_m06.04,Don't know. He won't say.,Не знаю. Він не каже.
 cut.after_m06.05,"Smart man. Always careful, our Gramps.",І правильно. Обережний він у нас.
+cut.after_m06.05_2,Drink it while it's hot.,"Пий, поки гаряча."
+cut.after_m06.06,"And this is for Lida. Took it off the staff car. If Rudyi asks, I'm walking today.","А це Ліді. Зняв з машини штабу. Якщо Рудий спитає, я сьогодні пішки."
+cut.spare_plane.01,Been sitting here long?,Давно сидиш?
+cut.spare_plane.02,Two hours.,Другу годину.
+cut.spare_plane.03,Won't it come loose?,Не відкручується?
+cut.spare_plane.04,It comes loose fine.,Відкручується.
+cut.spare_plane.05,"I promised him. While he flies the main one, I won't take a single nut off the spare.","Я ж йому обіцяла. Поки він літає на основній, із запасної жодної гайки не зніму."
+cut.spare_plane.06,Hold the torch. And fold the cover. That I'll keep.,Потримай ліхтар. І чохол склади. Його я залишу.
 m07.brief.01,Special orders from General Kovtun. Escort a transport to the capital.,Особливе завдання від генерала Ковтуна. Супровід транспортника до столиці.
 m07.brief.02,What's aboard? Documents? Gold? A secret weapon?,Що везе? Документи? Золото? Секретну зброю?
 m07.brief.03,A piano.,Піаніно.
@@ -906,16 +972,22 @@ m07.radio.transport_hit_4,"Engines can be replaced! That piano can't! ...Fine, s
 m07.radio.enemy_2,Four more. Korven really wants that piano.,Ще четверо. Корвен чомусь дуже хоче це піаніно.
 m07.radio.enemy_2_2,Maybe their grannies played waltzes too.,"Може, в них теж бабусі, які грали вальси."
 m07.radio.near_capital,Capital in sight! Coming in to land!,Бачу столицю! Заходимо на посадку!
-m07.radio.final_gag_1,Oh. The cargo hatch just opened.,Ой. Вантажний люк відчинився.
+m07.radio.final_gag_1,"The hatch lock won't hold! Meadow below us, we're past the village!","Замок люка не тримає! Під нами лука, село пройшли!"
 m07.radio.final_gag_3,...I can hear a waltz.,...Я чую вальс.
 m07.radio.final_gag_4,"MARTA, I'M SORRY! ...Why's it playing while it falls?!","МАРТО, ПРОБАЧ! ...І чому воно грає, поки падає?!"
 m07.radio.final_gag_5,Transport intact. Crew alive. Mission complete. Leave the piano out of the report.,Транспортник цілий. Пілоти цілі. Завдання виконано. Про піаніно в рапорті не пишемо.
 m07.radio.defeat,Transport's down. The General will never forgive us. Let's try again.,Транспортник збили. Генерал нам цього не пробачить. Ще раз.
+cut.waltz.01,She always played out of tune.,Вона завжди фальшивила.
+cut.waltz.02,The key?,Клавіша?
+cut.waltz.03,My daughter.,Донька.
+cut.waltz.04,I always said it was the piano's fault.,"Я завжди казав, що винне піаніно."
 m08.brief.01,"Free hunt over the river. Korven sends scouts; we shoot them down. Three of us: me, Frost, Dumpling. Frost, protect your wingman. Forget glory.","Вільне полювання над рікою. Корвен шле розвідників, ми їх збиваємо. Летимо втрьох: я, Іній, Пельмень. Іній, головне — прикривай веденого, а не полюй за славою."
 m08.brief.02,"One more thing. Baron Storm is on our front this week. He's hunting you, Frost. Word is he's furious about the capital.","І ще одне. Барон Шторм цього тижня на нашій ділянці фронту. Він шукає тебе, Іній. Кажуть, розлютився після столиці."
 m08.brief.03,"So I'll repeat for the proud ones: hold formation. Nobody flies off alone. Clear, Frost?","Тому повторюю для особливо гордих: тримаємо стрій. Ніхто нікуди не летить сам. Зрозумів, Іній?"
-m08.brief.04,Clear.,Зрозумів.
-m08.brief.05,He said “clear” the way I say “I'm on a diet.”,"Він сказав «зрозумів» так, як я кажу «я на дієті»."
+m08.brief.04,"Hnatiuk, one more unauthorised break from formation and Seven stays on the ground.","Гнатюку, ще один самовільний вихід зі строю — і сьомий лишиться на землі."
+m08.brief.05,"Colonel, over the capital he completed the task. I'll sign the report myself.","Полковнику, над столицею він виконав завдання. Я підпишу рапорт сам."
+m08.brief.06,Clear.,Зрозумів.
+m08.brief.07,He said “clear” the way I say “I'm on a diet.”,"Він сказав «зрозумів» так, як я кажу «я на дієті»."
 m08.radio.start,Spread into a wedge. Eyes open.,Розходимось клином. Очі відкриті.
 m08.radio.scouts_down,Two scouts down. Clean work.,Два розвідники збиті. Чисто працюємо.
 m08.radio.baron_call,Number Seven! I know you hear me! Your chatty friend is in my sights. Can you save him in time?,"Номер сім! Я знаю, що ти мене чуєш! А твій балакучий друг уже в мене на прицілі. Встигнеш його врятувати?"
@@ -924,6 +996,9 @@ m08.radio.baron_call_3,"Number Seven, your friend is losing altitude. Hurry!","�
 m08.radio.baron_call_4,"Smoke from my wing! Frost, keep him off me!","У мене дим із крила! Іній, не підпускай його!"
 m08.radio.player_breaks_formation,Frost! Don't break away! I'll cover Dumpling. Get out of those clouds!,"Іній! Не відривайся! Я прикрию Пельменя, виходь із хмар!"
 m08.radio.player_breaks_formation_2,He'll get on Dumpling's tail again! I'll draw him away!,Він знову зайде Пельменю на хвіст! Я відтягну його!
+m08.radio.wingman_clear,"I'm out! Frost, enough! I'm behind Gramps!","Я вийшов! Іній, досить! Я вже за Дідом!"
+m08.radio.one_more_turn,One turn. I've got him in my sights.,Один віраж. Він у мене в прицілі.
+m08.radio.fox_trap,"Baron, Seven's in the clouds. Closing the exit.","Бароне, сімка в хмарах. Закриваю вихід."
 m08.radio.player_breaks_formation_3,"He's baiting you! Dumpling, on me! We're getting Frost out!","Він заманює тебе! Пельменю, за мною! Витягаємо Інія!"
 m08.radio.trap_start,"You saved your friend, Number Seven. Now save yourself. Gentlemen, your entrance!","Ти врятував друга, номер сім. А тепер подивимось, чи врятуєш себе. Хлопці, ваш вихід!"
 m08.radio.trap_start_2,"Six of them! Out of the clouds! Frost, it's an ambush!","Шестеро! З хмар! Іній, це засідка!"
@@ -932,7 +1007,7 @@ m08.radio.ded_shields,On your tail! I've got him!,Позаду тебе! Я йо
 m08.radio.ded_hit,I've been hit... It's fine. Still flying.,"Мене зачепили... Нічого. Нічого, тримаюсь."
 m08.radio.ded_hit_2,"Gramps, your engine's smoking!","Діду, у вас дим із мотора!"
 m08.radio.ded_hit_3,"I see it. Frost, get us out of here!","Бачу. Іній, виводь нас звідси!"
-m08.radio.ded_down,"That's it... Landing in the field past the river. Dumpling, guide me... Frost, go home. That's an order too.","Все... Я сідаю. На поле за рікою. Пельменю, проведи мене... Іній — додому. Це теж наказ."
+m08.radio.ded_down,"That's it... I'm landing. In the field on our bank. Dumpling, guide me down... Frost, go home. That's an order too.","Все... Я сідаю. На поле на нашому березі. Пельменю, проведи мене... Іній — додому. Це теж наказ."
 m08.radio.ded_down_2,"I'm with you, Gramps! Frost, go! I've got him!","Веду вас, Діду! Іній, лети! Я з ним!"
 m08.radio.pelmen_fears_for_iniy,"Gramps, I'm scared for Frost. He's alone, and I can't go back... Tell me he'll make it.","Діду, мені страшно за Інія. Він там сам, а я не можу повернутися... Скажіть, що він дотягне."
 m08.radio.pelmen_fears_for_iniy_2,"I don't know, Dumpling. Hold formation. We have to give him a chance.","Я не знаю, Пельменю. Тримай стрій. Ми маємо дати йому шанс."
@@ -955,15 +1030,22 @@ cut.hospital.06,Doctor says no flying for a month.,"Лікар каже, вам 
 cut.hospital.07,The doctor can handle medicine. I'll command by radio. Frost leads the pair now. Dumpling's his wingman.,Лікар нехай лікує. А я командуватиму звідси. По радіо. Іній — тепер ведучий пари. Пельмень — його ведений.
 cut.hospital.08,Me?! I'm his wingman?!,Я?! Я ведений у нього?!
 cut.hospital.09,"You're everyone's wingman, Dumpling. It's your calling.","Ти ведений у всіх, Пельменю. Це твоє покликання."
+cut.old_wingman.01,Grounded until the debrief.,До розбору польоту відсторонити.
+cut.old_wingman.02,The boy pulled his wingman out from under fire. Let Hnatiuk decide whether he flies.,"Хлопець витяг веденого з-під вогню. Дайте Гнатюку вирішити, чи пускати його в небо."
+cut.old_wingman.03,Is that you?,Це ви?
+cut.old_wingman.04,I was handsome once too.,Колись я теж був гарний.
+cut.old_wingman.05,And the other one?,А другий?
+cut.old_wingman.06,My wingman.,Мій ведений.
+cut.old_wingman.07,Where is he now?,Де він зараз?
+cut.old_wingman.08,Where you could have stayed today.,"Там, де сьогодні міг залишитися ти."
+cut.old_wingman.09,I'm not giving you a ten. Tomorrow we go over that turn of yours.,Десяток я не ставлю. Завтра розберемо твій віраж.
 cut.bullet_in_safe.01,Pulled this from Frost's wing after that mountain run. The grey fired it. Not ours. Not Korven's. Never seen one like it.,Витягла з крила Інія після серпантину. Туди стріляв той сірий. Не наша. Не корвенська. Я таких не бачила ніколи.
 cut.bullet_in_safe.02,Gramps? Nothing to say?,Діду? Ви нічого не скажете?
 cut.bullet_in_safe.03,You didn't see anything either. Not yet.,Ти теж нічого не бачила. Поки що.
-radio_korven.end_act2.01,Breaking news: enemy pilot Number Seven has officially been shot down. Messages bearing his callsign intercepted after the battle were declared “radio malfunctions” by headquarters.,"Термінове повідомлення: ворожого пілота номер сім офіційно збито. Повідомлення з його позивним, перехоплені після бою, штаб оголосив «помилкою радіоприймача»."
-cut.after_m05.06,"I don't believe in coincidences, kid. Or grey planes that come to our rescue.","Я не вірю в збіги, малий. І в сірі літаки, які нам допомагають, теж не вірю."
-cut.after_m06.06,Drink it while it's hot.,"Пий, поки гаряча."
+radio_korven.end_act2.01,Enemy pilot number seven has officially been shot down. HQ attributes his reappearance in the sky to the extraordinary resilience of enemy propaganda.,Ворожого пілота номер сім офіційно збито. Його повторну появу в небі штаб пояснює надзвичайною живучістю ворожої пропаганди.
 cut.polar_night.01,"Radio check. Dumpling, you hear me?","Перевірка зв'язку. Пельменю, чуєш мене?"
 cut.polar_night.02,"Loud and clear, Gramps! How are you?","Чую, Діду! Як ви там?"
-cut.polar_night.03,"Lying here. Bored stiff. Nurse took my smokes and paper. Now I'm dangerous. Listen up: no sun for another month. You'll fly at night. At night you spot enemy lights, not planes. And they spot yours.","Лежу. Нудно. Медсестра забрала цигарки й газету. Тепер я небезпечний. Слухайте сюди: сонце вам тепер не світитиме ще місяць. Літатимете вночі. Вночі все інакше: не бачиш ворога, бачиш його вогні. І він бачить твої."
+cut.polar_night.03,"Lying here. Bored stiff. Nurse took my smokes and paper. Now I'm dangerous. Listen up: tonight you're on night duty. At night everything's different: you don't see the enemy, you see his lights. And he sees yours.","Лежу. Нудно. Медсестра забрала цигарки й газету. Тепер я небезпечний. Слухайте сюди: сьогодні у вас нічне чергування. Вночі все інакше: не бачиш ворога, бачиш його вогні. І він бачить твої."
 cut.polar_night.04,We'll manage.,Ми впораємось.
 cut.polar_night.05,I know. That's why I'm resting easy. Almost.,Знаю. Тому й лежу спокійно. Майже.
 m09.brief.01,"Korven's raiding fuel depots near Cold Harbour at night. Low, lights out.","Корвен почав нічні нальоти на склади пального біля Холодної Гавані. Летять без вогнів, низько."
@@ -981,6 +1063,8 @@ m09.radio.first_kill_4,I'm not chewing! I'm... swallowing.,Я не жую! Я...
 m09.radio.searchlight_lost,Lost him! He's in the dark!,Загубили його! Він у темряві!
 m09.radio.enemy_tracers,Tracers right! They've spotted me!,Трасери справа! Мене бачать!
 m09.radio.depot_hit,Depot hit! Tank three is burning!,Влучання по складу! Горить третій резервуар!
+m09.radio.varga_warning,"Dumpling, lights out! A second pair is following your lights!","Пельменю, гаси бортові! Друга пара йде за твоїми вогнями!"
+m09.radio.warning_paid,"They passed right over me. Varga, coffee's on me tomorrow.","Пройшли просто наді мною. Варго, завтра кава з мене."
 m09.radio.pelmen_lost,"Frost, I can't see you! Where are you? Waggle your wings!","Іній, я тебе не бачу! Де ти? Помахай крилами!"
 m09.radio.pelmen_lost_2,You think that'll help in the dark?,"Ти справді думаєш, що це допоможе вночі?"
 m09.radio.pelmen_lost_3,No. But it'll make me feel better.,Ні. Але мені буде спокійніше.
@@ -1014,20 +1098,21 @@ m10.radio.bombs_away,"Oh, what a lovely splash! And what a lovely fire! Home, so
 m10.radio.victory,Perfect sortie. Not a scratch. Like the Cow?,Ідеальний виліт. Жодного влучання. Сподобалась «Корова»?
 m10.radio.victory_2,She's... loud. I liked her.,Вона... шумна. Мені сподобалось.
 m10.radio.defeat,"The Cow's been hit! Pulling out, sonnies!","«Корову» підбили! Відходимо, синочки!"
-cut.after_m10.01,"Great sortie! Same route tomorrow, another strike on that factory. Hanna agreed.","Чудовий виліт! Завтра той самий маршрут, ще раз по тому ж заводу. Ганна вже погодилась."
+cut.after_m10.01,HQ sent you to the factory again. I asked for another course. Refused.,Штаб знову призначив вас на завод. Я просив інший курс. Відмовили.
 cut.after_m10.02,And Frost flies with me in the Cow. Best learn while it's quiet.,"А Іній полетить зі мною в «Корові». Хай вчиться, поки спокійно."
 cut.after_m10.03,Good idea. Safer than a fighter.,"Добра ідея. Безпечніше, ніж на винищувачі."
 radio_korven.after_m10.01,"Weather report: cloudy over the front, with scattered wreckage. The Ministry of Victories reminds citizens not to confuse our planes with enemy ones, especially when they fall.","В ефірі прогноз погоди: над фронтом хмарно, місцями уламки. Міністерство перемог просить громадян не плутати наші літаки з ворожими, особливо коли вони падають."
 m11.brief.01,"Frost rides in the Cow today. Sit, watch, learn. Touch nothing.","Сьогодні Іній летить у «Корові». Сидиш у кабіні, дивишся, вчишся. Нічого не чіпаєш."
 m11.brief.02,Touch nothing.,Нічого не чіпаю.
 m11.brief.03,Especially Myron's sandwich. He'd kill for it.,Особливо Мироновий бутерброд. Він за нього вб'є.
-m11.brief.04,"Same route as yesterday. Worse weather, low cloud. But yesterday was quiet, so...","Маршрут той самий, що вчора. Погода гірша, хмари низько. Але вчора все було тихо, тож..."
+m11.brief.04,Yesterday's photos beyond the ridge show nothing but cloud. We don't know what's down there.,"На вчорашніх знімках за хребтом самі хмари. Що там унизу, ми не знаємо."
 m11.brief.05,"I'll escort with a guy from Second Squadron. Don't worry, Frost. Your life's in my hands now!","Я прикриваю з ще одним хлопцем з другої ескадрильї. Не хвилюйся, Іній, я за тебе тепер відповідаю!"
 m11.radio.start,"Taking off! Strap in, Frost. The Cow kicks on takeoff.","Злітаємо! Іній, пристебнися. «Корова» на зльоті брикається."
 m11.radio.clouds,"Captain, solid cloud. Can't see the ground. Can't find the target.","Командире, хмари суцільні. Землі не бачу. Ціль не знайду."
 m11.radio.clouds_2,Going lower. Under the clouds. Otherwise there's no point.,Знижуємось. Під хмари. Інакше нема сенсу летіти.
 m11.radio.clouds_3,Lower? Everyone will see us down there!,"Знижуєтесь? Там же низько, нас усі побачать!"
 m11.radio.clouds_4,"What can we do, sonny? It's war.","А що робити, синочку. Війна."
+m11.radio.cloud_order,To group eight. They're descending. Now.,Восьмій групі. Вони знижуються. Зараз.
 m11.radio.ambush,Enemy fighters! Eight! Waiting under the clouds! How did they know?!,Ворог! Восьмеро! Вони чекали прямо під хмарами! Звідки вони знали?!
 m11.radio.escort_cut,"We're cut off! Hanna, I can't get through! Too many!","Нас відрізали! Ганно, я не можу до вас пробитися! Їх забагато!"
 m11.radio.gunner_panic,Our Father in heaven... They're on our tail... Our Father...,"Отче наш, що єси на небесах... вони заходять у хвіст... Отче наш..."
@@ -1043,7 +1128,7 @@ m11.radio.tail_hit_2,My sandwich! They shot my sandwich!,Мій бутербро
 m11.radio.tail_hit_3,"Myron, mourn your sandwich later!","Мироне, бутерброд потім оплачеш!"
 m11.radio.ammo_low,"Last belt! Frost, make every round count!","Остання стрічка! Іній, бережи набої!"
 m11.radio.timko_helps,I... I can feed the belt. I can do that.,Я... я подам стрічку. Хоч це я можу.
-m11.radio.pelmen_breaks_through,I'm through! I'm here! Who's picking on my Hanna?!,Пробився! Я тут! Хто тут кривдить мою Ганну?!
+m11.radio.pelmen_breaks_through,"Broke through! Hanna, I'm by your left wing.","Пробився! Ганно, я біля лівого крила."
 m11.radio.pelmen_cover_retreat,"I'm scared, Frost. Really scared. But I'm not leaving the Cow. I'll cover her all the way home.","Я боюся, Іній. Дуже. Але «Корову» не залишу. Прикриваю її до самої бази."
 m11.radio.enemies_flee,"They're running! Oh, they're running, my sonnies!","Тікають! Ой, тікають, ой, синочки мої!"
 m11.radio.limp_home,One engine. Fuel leaking. We'll make it. Maybe.,"Один двигун, пальне тече. Дотягнемо. Може."
@@ -1054,23 +1139,27 @@ m11.radio.defeat,The Cow's burning... Bail out!,«Корова» горить...
 cut.after_m11.01,Frost. What happened?,Іній. Що сталося?
 cut.after_m11.02,Ambush. Under the clouds. Exactly where we had to descend.,"Засідка. Під хмарами. Там, де ми мали знизитись."
 cut.after_m11.03,Under the clouds. Same route as yesterday.,"Під хмарами. На тому самому маршруті, що вчора."
-cut.after_m11.04,Who knew the route?,Хто знав маршрут?
-cut.after_m11.05,Hanna. Myron. Headquarters.,Ганна. Мирон. Штаб.
-cut.after_m11.06,Headquarters. I'm checking out tomorrow. Can't lie here anymore.,Штаб. Завтра я виписуюсь. Мені тут більше лежати не можна.
+cut.after_m11.03_2,Who knew the route?,Хто знав маршрут?
+cut.after_m11.04,Hanna. Myron. Headquarters.,Ганна. Мирон. Штаб.
+cut.after_m11.05,Headquarters. I'm checking out tomorrow. Can't lie here anymore.,Штаб. Завтра я виписуюсь. Мені тут більше лежати не можна.
 cut.barn.01,Keep your voices down. Bridges. Flak where it shouldn't be. Ambush under the clouds. They know our plans.,"Говоримо тихо. Мости. Зенітки там, де їх не мало бути. Засідка під хмарами. Ворог знає наші плани."
 cut.barn.02,And the bullet. Tell them about the bullet.,І куля. Розкажіть їм про кулю.
-cut.barn.03,"...Neither ours nor Korven's. There's a third party in this war. At the bridge, they helped us. Under the clouds, they nearly killed us. They don't want a winner. They want the war to last. And one of us is helping them.","...Не наша і не корвенська. Хтось третій у цій війні. На мосту він нам допоміг, під хмарами — ледь не вбив. Йому не треба, щоб хтось переміг. Йому треба, щоб війна тривала. І хтось серед нас йому допомагає."
+cut.barn.03,"The bullet from the serpentine isn't anyone's we know. At the bridge a grey helped us. And who we met under the clouds, we don't know. What if someone profits from us fighting longer?","Куля з серпантину чужа. На мосту сірий нам допоміг. А кого ми зустріли під хмарами, не знаємо. Що, як комусь вигідно, щоб ми довше билися?"
 cut.barn.04,"One of us? Gramps, they're our people! I've fed every one of them!","Серед нас? Діду, це ж наші люди! Я їх усіх годувала!"
-cut.barn.05,"That's why we do this carefully. First, a fake target at the public briefing. If the enemy goes there, the leak is in HQ. Three know our routes: Chief of Staff Colonel Rudyi, signalman Oles, and Varga. Then each gets a different fake target. Where the enemy shows up tells us who talked.","Тому й шукатимемо обережно. План такий. Спершу перевіримо, чи витік у штабі: на брифінгу при всіх назву фальшиву ціль. Якщо ворог прилетить туди — значить, хтось зі штабу. Маршрути знають троє: начальник штабу полковник Рудий, зв'язківець Олесь і Варга. Потім кожному з них окремо — свою фальшиву ціль. Куди прилетить ворог — той і говорив."
-cut.barn.06,"Varga? Gramps, he brings me coffee every morning!","Варга? Діду, та він же мені щоранку каву носить!"
-cut.barn.07,Me too. That's why everyone gets checked.,Мені теж. Тому й перевіряю всіх однаково.
-cut.barn.08,And the real target?,А справжню ціль?
-cut.barn.09,"Only us four will know. The Cow goes where no one expects. Frost, you're flying her. Hanna's still hurt from yesterday.","Справжню знатимемо тільки ми четверо. І «Корова» полетить туди, куди ніхто не чекає. Іній, бомбардувальник — твій. Ганна ще не може після вчорашнього."
-cut.barn.10,"I can fly! Well... almost. All right, sonny, take her. Be gentle with the Cow. We patched her as best we could.","Можу! Ну, майже можу... Добре, лети, синочку. Тільки «Корову» не ображай. Ми її залатали, як могли."
-cut.barn.11,"As best I could, you mean. So, perfectly.",Як могла я. Тобто ідеально.
-cut.barn.12,One more thing. Don't tell Dumpling a word.,І ще. Пельменю ми нічого не кажемо.
-cut.barn.13,Why?! He's one of us!,Чому?! Він же наш!
-cut.barn.14,He is. But he can't keep quiet. Even while chewing.,Наш. Але він не вміє мовчати. Навіть коли жує.
+cut.barn.05,Oles isn't imagining those three sounds. I've got the same unit on my bench. From an Albatross receiver.,Олесю дарма сниться та трійця звуків. У мене на столі такий самий блок. З приймача «Альбатроса».
+cut.barn.06,Did you switch it on?,Ти його ввімкнула?
+cut.barn.07,It beeped three times on its own while it found the frequency. That's the hardware. It won't tell you who's at the microphone.,"Він сам пискнув тричі, поки ловив частоту. Це робить залізо. Хто за мікрофоном, воно тобі не скаже."
+cut.barn.08,"That's why we search carefully. Here's the plan. First we check whether the leak is in HQ: at the briefing, in front of everyone, I name a fake target. If they're waiting there, we check HQ. Three people know the routes: Chief of Staff Colonel Rudyi, signalman Oles, and Varga. Then each of them gets his own fake target. Each with his own landmark. Even if they only name the landmark to us, we'll know whose route leaked.","Тому й шукатимемо обережно. План такий. Спершу перевіримо, чи витік у штабі: на брифінгу при всіх назву фальшиву ціль. Якщо там чекатимуть — перевіримо штаб. Маршрути знають троє: начальник штабу полковник Рудий, зв'язківець Олесь і Варга. Потім кожному з них окремо — свою фальшиву ціль. У кожного свій орієнтир. Навіть якщо нам назвуть лише його, знатимемо, який маршрут витік."
+cut.barn.09,"Varga? Gramps, he brings me coffee every morning!","Варга? Діду, та він же мені щоранку каву носить!"
+cut.barn.10,Me too. That's why everyone gets checked.,Мені теж. Тому й перевіряю всіх однаково.
+cut.barn.11,And Rudyi's been hiding records since the first week. Varga at least said what he signed.,"А Рудий ховає записи ще з першого тижня. Варга хоча б сказав, що підписав."
+cut.barn.12,And the real target?,А справжню ціль?
+cut.barn.13,"Only the four of us will know the real one. And the Cow flies where nobody expects. Frost, the bomber is yours. Hanna still can't after that landing.","Справжню знатимемо тільки ми четверо. І «Корова» полетить туди, куди ніхто не чекає. Іній, бомбардувальник — твій. Ганна ще не може після тієї посадки."
+cut.barn.14,"I can fly! Well... almost. All right, sonny, take her. Be gentle with the Cow. We patched her as best we could.","Можу! Ну, майже можу... Добре, лети, синочку. Тільки «Корову» не ображай. Ми її залатали, як могли."
+cut.barn.15,"As best I could, you mean. So, perfectly.",Як могла я. Тобто ідеально.
+cut.barn.16,One more thing. Don't tell Dumpling a word.,І ще. Пельменю ми нічого не кажемо.
+cut.barn.17,Why?! He's one of us!,Чому?! Він же наш!
+cut.barn.18,He is. But he can't keep quiet. Even while chewing.,Наш. Але він не вміє мовчати. Навіть коли жує.
 m12.brief.01,Tomorrow the Cow strikes the oil depot near Vels. Route follows the river. Details at HQ.,Завтра «Корова» летить на нафтосховище біля Вельса. Маршрут — уздовж ріки. Деталі в штабі.
 m12.brief.02,Vels? Makes sense. I'll prep reconnaissance.,Вельс? Логічно. Підготую розвідку.
 m12.brief.03,"Your real target is the airfield near Krota, twenty kilometres west of Vels. Come in from the mountains, lights out.","Насправді летиш на аеродром біля Кроти. Двадцять кілометрів на захід від Вельса. Зайдеш із гір, без вогнів."
@@ -1092,16 +1181,21 @@ m12.radio.night_fighters_2,"Tymko, fire!","Тимку, стріляй!"
 m12.radio.night_fighters_3,"I'm firing! I'm firing! Not praying, firing!",Стріляю! Я стріляю! Я не молюсь — я стріляю!
 m12.radio.timko_kill,"Got one! I got one! Aunt Hanna, did you hear?! I got one!","Збив! Я збив! Тітко Ганно, ви чуєте?! Я збив!"
 m12.radio.timko_kill_2,"I heard, sonny! Pies for everyone! Double portions!","Чую, синочку! Пиріжки всім! Подвійні!"
-m12.radio.victory,Krota airfield is gone. They're still waiting for us at Vels.,Аеродром у Кроти знищено. А біля Вельса їх досі чекають.
-m12.radio.victory_2,So the leak's in HQ. Someone at that briefing. Now we narrow it down.,"Отже, витік у штабі. Хтось із тих, хто сидів на брифінгу. Тепер звузимо коло."
+m12.radio.victory,Krota's strip is wrecked. By Vels they're still waiting. Now we check each one separately.,Смуга Кроти розбита. Біля Вельса й досі чекають. Тепер перевіримо кожного окремо.
 m12.radio.defeat,The Cow's been hit... Breaking off.,«Корову» підбили... Виходимо з бою.
-cut.grade_m12.01,The Cow. At night. Lights out... Eight out of ten. Hanna says you treated her right. That matters more to her than my score.,"Бомбардувальник, ніч, без вогнів... Вісім з десяти. І Ганна каже, ти «Корову» не образив. Для неї це важливіше за оцінку."
-cut.before_m13.01,"Varga, between us. Tomorrow Frost hits a vital enemy convoy. Road by Wolf Ravine. Top secret.","Варго, між нами. Завтра Іній іде на дуже важливий конвой. Ворожий. Дорога біля Вовчого Яру. Великий секрет."
+cut.grade_m12.01,"A bomber, at night, no lights... And Hanna says you treated the Cow right. To her that matters more than my score.","Бомбардувальник, ніч, без вогнів... І Ганна каже, ти «Корову» не образив. Для неї це важливіше за оцінку."
+cut.grade_m12.02,After Hanna's first raid their engine shop stopped. Now their spare strip is wrecked too. They're hauling machines over the pass for repairs.,Після першого нальоту Ганни зупинився цех двигунів. Тепер у них ще й запасна смуга розбита. На ремонт техніку везуть за перевал.
+cut.two_cups.01,"And you, kid, what'll you do after the war?","А ти, малий, що робитимеш після війни?"
+cut.two_cups.02,Fly the mail. And you?,Пошту возитиму. А ви?
+cut.two_cups.03,Open a café. By the sea. From the window you'll see the ships come in.,"Кав’ярню відкрию. Біля моря. З вікна буде видно, як заходять кораблі."
+cut.two_cups.04,Then I'll know where to fly.,"Тоді знатиму, куди літати."
+cut.two_cups.05,Deal. Free for you.,Домовились. Для тебе безкоштовно.
+cut.before_m13.01,"Varga, between us. Tomorrow Frost goes after a very important convoy. Enemy. Wolf Ravine, the bend by the mill with one sail. You'll get the rest in the morning.","Варго, між нами. Завтра Іній іде на дуже важливий конвой. Ворожий. Вовчий Яр, поворот біля млина з одним крилом. Решту отримаєш уранці."
 cut.before_m13.02,What's it carrying?,Що везуть?
 cut.before_m13.03,Can't say. Very valuable.,Не можу сказати. Дуже цінне.
 cut.before_m13.04,Understood.,Розумію.
-cut.before_m13.05,"Thank you for trusting me, Major. Not a word from me.","Дякую за довіру, пане майоре. Я нікому."
-m13.brief.01,Recon spotted a convoy near Wolf Ravine. Observe it from above first. Don't fire until you confirm the target. I'll monitor from base.,"Розвідка повідомила про колону біля Вовчого Яру. Спершу огляньте її з висоти. Не стріляйте, доки не підтвердите ціль. Я стежитиму за вами з бази."
+cut.before_m13.04_2,"Thank you for trusting me, Major. Not a word from me.","Дякую за довіру, пане майоре. Я нікому."
+m13.brief.01,"You'll get the coordinates in the air, from me personally. First a look from altitude. Fire only on my command.",Отримаєте координати в повітрі від мене особисто. Спершу огляд з висоти. Вогонь тільки за командою.
 m13.brief.02,What's it hauling? Shells? Fuel?,Що везуть? Снаряди? Пальне?
 m13.brief.03,Food.,Продовольство.
 m13.brief.04,...What kind of food?,...Яке саме продовольство?
@@ -1112,7 +1206,8 @@ m13.brief.08,This is the worst day of my life.,Це найважчий день 
 m13.radio.start,Frost... promise me one thing. Aim for the wheels. Not the cargo.,Іній... пообіцяй мені одне. Цілься в колеса. Не в кузов.
 m13.radio.start_2,"Dumpling, we're at war.","Пельменю, це ж війна."
 m13.radio.start_3,I know. That's why I'm only asking for the wheels.,Я знаю. Тому й прошу тільки колеса.
-m13.radio.convoy_visible,Decoy by the ravine spotted. Holding fire until we check the skies.,"Бачу приманку біля яру. Не атакую, доки не перевіримо небо."
+m13.radio.sealed_route,Posts report movement near Wolf Ravine. Don't go into the ravine. Watch from the south.,Пости доповіли про рух біля Вовчого Яру. До яру не заходити. Дивіться з півдня.
+m13.radio.convoy_visible,I see a column by the ravine. Checking.,Бачу колону біля яру. Перевіряю.
 m13.radio.decoy_inspected,"Odd. Trucks are parked, no drivers. Doesn't look like a supply run. Stay high.","Дивно. Вантажівки стоять, водіїв не видно. Це не схоже на постачання. Тримаймо висоту."
 m13.radio.ambush,Fighters! Eight of them! But we saw them first!,Винищувачі! Восьмеро! Але ми їх побачили першими!
 m13.radio.ambush_2,An ambush. Again.,Засідка. Знову.
@@ -1121,25 +1216,42 @@ m13.radio.reserve_arrives,Reserve's here! Southern exit is clear. You can engage
 m13.radio.ambush_cleared,Ambush broken. Moving on the real convoy to the north.,Засідку зірвано. Переходимо до справжнього конвою на півночі.
 m13.radio.real_convoy_visible,Real convoy spotted. Beginning attack.,Бачу справжню колону. Починаю атаку.
 m13.radio.pelmen_angry,"Frost, I've got your back. None of them gets through to our boys.","Іній, прикрию тебе. Жоден із них не пройде до наших."
-m13.radio.pelmen_angry_kill,Got one! Put me down for eight! Or nine? We'll count later!,Один є! Запиши мені восьмого! Чи дев’ятого? Потім порахуємо!
+m13.radio.pelmen_angry_kill,One down! The other's running... I'm staying with you.,Один є! Другий тікає... Залишаюсь із тобою.
+m13.radio.second_confirmed,Confirm the kill over the column. Corridor's clear.,Підтверджуємо збитий над колоною. Коридор вільний.
 m13.radio.last_truck,Real convoy stopped. One truck left.,Справжній конвой зупинено. Остання вантажівка.
 m13.radio.last_truck_2,Now that's a proper supply convoy. Shame they didn't bring spare tyres.,"От тепер це справжнє постачання. Шкода, що вони не везли запасних коліс."
 m13.radio.victory,"Convoy destroyed. Dumpling, you're a hero.","Конвой знищено. Пельменю, ти герой."
-m13.radio.victory_2,"And credit me that fighter too! Sure, he hit the cliff himself, but I scared him!","І того винищувача теж запишіть мені! Він, звісно, сам урізався в схил, але я його налякав."
+m13.radio.victory_2,The one that clipped the slope clipped it himself. Don't put him down as mine.,"Той, що зачепив схил, сам зачепив. Мені його не пишіть."
 m13.radio.defeat,Fall back! Too many of them!,Відходьте! Їх забагато!
 cut.after_m13.01,Gramps. You knew there'd be fighters waiting?,"Діду. Ви знали, що там чекатимуть винищувачі?"
-cut.after_m13.02,"I told Colonel Rudyi about a bridge near Krota. Oles got a depot near Vels. Varga got Wolf Ravine. Fighters showed up there. We stayed beyond their range, with a reserve flight ready. I took a risk, but not with your lives without an exit plan.","Полковнику Рудому я назвав міст біля Кроти. Олесю — склад біля Вельса. Варзі — Вовчий Яр. Туди прийшли винищувачі. Ми чекали за межами їхньої зони ураження, резервна ланка була напоготові. Я ризикував, але не вашими життями без плану відходу."
+cut.after_m13.02,"I told Rudyi the bridge near Krota. Oles, the depot near Vels. Both posts reported all quiet. But at Wolf Ravine they were waiting for you before you even knew where you were flying.","Рудому я назвав міст біля Кроти. Олесю — склад біля Вельса. Обидва пости доповіли, що там тихо. А у Вовчому Яру вас чекали ще до того, як ви дізналися, куди летіти."
 cut.after_m13.03,Who was it?,Хто?
 cut.after_m13.04,Varga.,Варга.
-cut.cold_coffee.01,“Nothing personal. Just business.”,«Нічого особистого. Тільки бізнес.»
+cut.after_m13.05,"Yesterday at twenty-two fourteen the intelligence transmitter came on for seven seconds. Just groups of numbers. And today, while you were flying, the colonel got hold of the table.","Учора о двадцять другій чотирнадцять передавач розвідки вийшов на сім секунд. Самі групи цифр. А сьогодні, поки ви літали, полковник дістав таблицю."
+cut.after_m13.06,Mill. One sail. Dawn.,Млин. Одне крило. Світанок.
+cut.after_m13.07,I checked the duty log. At that time Varga signed out the set. I gave the arrest order before you'd even landed.,Звірив журнал чергувань. У той час апарат під розписку взяв Варга. Наказ про затримання я віддав ще до вашої посадки.
+cut.after_m13.08,"And I suspected you, Colonel.","А я, полковнику, на вас думав."
+cut.after_m13.09,I know. That's why I gave you the morning sortie. You'd have checked yourself too. Where's the captain?,Знаю. Тому й доручив вам ранковий виліт. Ви б і себе перевірили. Де капітан?
+cut.after_m13.10,Left an hour before the order. The log says hospital. Nobody at the hospital saw him.,Виїхав за годину до наказу. У журналі — шпиталь. У шпиталі його не бачили.
+cut.cold_coffee.01,"Kid, I owe you the truth. And a cup of coffee. V.","Малий, я винен тобі правду. І чашку кави. В."
 cut.cold_coffee.02,He pulled me out of a burning hangar. I thought he was our friend.,"Він витяг мене з палаючого ангара. Я думав, він наш друг."
 cut.cold_coffee.03,He really did save our people. Doesn't make the betrayal any smaller.,Він і справді рятував наших. Від цього його зрада не стає меншою.
 cut.cold_coffee.04,Look. A grey hand.,Дивіться. Сіра рука.
 cut.cold_coffee.05,...Now our third party has a name.,...Тепер у нашого третього є ім'я.
 cut.cold_coffee.06,"Wait. I've seen that mark. Tiny, in the corner... On missile crates. Albatross Export.","Стривайте. Я цей знак бачила. Маленький, у кутку... На ящиках з ракетами. «Альбатрос-Експорт»."
-cut.cold_coffee.07,The missiles Varga delivered to us.,"Ракети, які нам привозив Варга."
-cut.cold_coffee.08,And the ones Baron fired at you over the capital.,І які Барон пускав по тобі над столицею.
-cut.cold_coffee.09,They sell to both sides. We fight with their missiles. So does Korven.,Вони продають зброю обом. Ми воюємо їхніми ракетами. І Корвен теж.
+cut.cold_coffee.07,Varga said he gave copies to the colonel. Are they still at HQ?,"Варга казав, що віддавав копії полковнику. Вони ще в штабі?"
+cut.cold_coffee.08,"I kept them all. Lida, let's check the batch numbers.","Усі зберіг. Лідо, звіримо номери партій."
+cut.cold_coffee.09,Remember Baron's missile over the capital? Looks like Korven and we have the same supplier.,"Пам’ятаєш ракету Барона над столицею? Схоже, у нас із Корвеном один постачальник."
+s2.brief.01,The mountain post is out of painkillers. The crate's under the seat. The letters are in the bag.,На гірському посту закінчується знеболювальне. Ящик під сидінням. Листи в сумці.
+s2.brief.02,And the machine guns?,А кулемети?
+s2.brief.03,It's a liaison plane. I can give you a flare pistol.,Це зв’язковий. Можу дати сигнальний пістолет.
+s2.brief.04,No need. Today's good as it is.,Не треба. Сьогодні й так добре.
+s2.radio.s2_start,At the fork look for the mail van. It'll show you which valley to turn into.,"На розвилці шукай поштовий фургон. Він покаже, в яку долину звертати."
+s2.radio.s2_fork,I see it. Today I'll beat it.,Бачу. Сьогодні я його обжену.
+s2.radio.s2_ridge,Crosswind past the ridge. Check the windsock by the strip.,За гребенем боковий вітер. Подивись на рукав біля смуги.
+s2.radio.s2_go_around,The strip won't run away. Go around once more.,Смуга не втече. Зроби ще одне коло.
+s2.radio.s2_victory,"Lida, I'm taking letters back on the return flight too. There's a queue here already.","Лідо, зворотним рейсом теж везу листи. Тут уже черга."
+s2.radio.s2_defeat,Lost contact. Let's try again from the ridge.,Втратили зв’язок. Спробуємо ще раз від гребеня.
 radio_korven.end_act3.01,"Valdmark invents spies to excuse its defeats! Korven has no spies! At least, that's what our spies told us.","Вальдмарк вигадує шпигунів, щоб виправдати свої поразки! У Корвені шпигунів немає! Принаймні нам так сказали шпигуни."
 cut.no_coffee.01,"Tea. Without Varga, all we've got is tea.",Чай. Без Варги в нас тепер тільки чай.
 cut.no_coffee.02,I can make coffee.,Я можу варити каву.
@@ -1147,9 +1259,13 @@ cut.no_coffee.03,You? You only brew engine grease.,Ти? Ти ж вариш ті
 cut.no_coffee.04,"Same flavor, more or less.","Ну, смак буде схожий."
 cut.no_coffee.05,"Enough. Listen up. For a month, the enemy knew our every move. Not anymore. High Command gave the word. We're going on the offensive.",Досить. Слухайте. Місяць ворог знав кожен наш крок. Тепер не знає жодного. Генштаб дав добро. Ми переходимо в наступ.
 cut.no_coffee.06,Finally.,Нарешті.
-cut.no_coffee.07,And another thing. I'm walking without crutches. Almost. I'll be flying next week.,І ще. Я вже ходжу без милиць. Майже. Через тиждень сяду в літак.
+cut.no_coffee.07,And another thing. I'm walking without crutches. Almost. Soon I'll be back in a plane.,І ще. Я вже ходжу без милиць. Майже. Скоро сяду в літак.
 cut.no_coffee.08,The doctor said a month.,Лікар сказав — через місяць.
 cut.no_coffee.09,The doctor hasn't fought a war.,Лікар не воював.
+cut.no_coffee.10,"Dumpling, have a good flight.","Пельменю, гарного польоту."
+cut.no_coffee.11,Take it back! You know after that I once got a flat tyre on the ground!,"Забери назад! Ти ж знаєш, я після такого навіть на землі колесо пробив!"
+cut.no_coffee.12,"Dumpling, I wish you a terrible flight.","Пельменю, бажаю тобі жахливого польоту."
+cut.no_coffee.13,"Thank you, Major.","Дякую, пане майоре."
 m14.brief.01,"Korven has a radar atop Stone Tooth. While it's running, they'll spot every plane we send. Frost, shut it down. For good.","На вершині Кам'яного Зуба стоїть радар Корвену. Поки він працює, жоден наш літак не підійде непоміченим. Іній, ти його вимкнеш. Назавжди."
 m14.brief.02,How do I get close if it sees everything?,"Як підійти, якщо він бачить усе?"
 m14.brief.03,It sees anything above 300 meters. So stay below. Through the canyons. Between the rocks.,"Він бачить усе, що вище за триста метрів. Тож летиш нижче. Ущелинами. Між скелями."
@@ -1173,6 +1289,7 @@ m14.radio.radar_destroyed_3,"Just so you know, those three are STILL chasing me!
 m14.radio.radar_destroyed_4,Coming to you.,Іду до тебе.
 m14.radio.victory,So that's what a plan working looks like. I'd forgotten.,"Так ось як воно, коли все йде за планом. Я вже й забув."
 m14.radio.defeat,Didn't make it... Pull back. We'll try again.,Не пройшов... Назад. Пробуємо ще раз.
+cut.after_m14.01,"Two flights across the river, neither intercepted. The engineers are already on the other bank.","Два рейси за ріку, обидва без перехоплення. Інженери вже на тому березі."
 m15.brief.01,"Our fleet's heading out. Korven will throw torpedo planes and bombers at it. We cover the ships. If Wrathful is hit, escort her back to harbour.","Наш флот виходить у море. Корвен кине на нього все: торпедоносці, бомбардувальники. Ми прикриваємо кораблі згори. Якщо «Гнівний» пошкодять, прикриватимемо його відхід до гавані."
 m15.brief.02,"Don't crash at sea. The water's freezing, and Dumpling would sink like a stone.","Над морем падати не можна. Вода холодна, а Пельменя не виловиш, він тоне від сала."
 m15.brief.03,I don't sink. I'm hydrodynamically stable.,Я не тону. Я гідрологічно стабільний.
@@ -1202,10 +1319,11 @@ m15.radio.defeat,Valiant took a torpedo... We're sinking... Get clear...,«Ві�
 cut.after_m15.01,What's wrong with him? He won't eat. Or talk.,Що з ним? Він нічого не їсть. І не говорить.
 cut.after_m15.02,He shot down the ace on my tail. For real. And didn't tell a soul.,"Він збив аса, який сидів у мене на хвості. По-справжньому. І нікому не сказав."
 cut.after_m15.03,Dumpling! Hold it.,Пельменю! Стій.
-cut.after_m15.04,Three. Real kills. Now your tally's honest. And better than forty-seven.,Три. Справжніх. Ось тепер рахунок чесний. І він кращий за сорок сім.
+cut.after_m15.04,"Over the pontoons, Boyko saw it. Over the column, the reserve. Today, me. Three. Real ones. Better than forty-seven.",Над понтонами — Бойко бачив. Над колоною — резерв. Сьогодні — я сам. Три. Справжніх. Краще за сорок сім.
 cut.after_m15.05,...Could we call it four? One was almost mine.,...А можна чотири? Один був майже.
 cut.after_m15.06,Don't push it.,Не нахабній.
-m16.brief.01,"Korven's big base near Vels. Depots, hangars, HQ. First photograph the grey planes and documents at the supply yard. Then hit the AA and hangars. We send everything we've got.","Велика база Корвену біля Вельса. Склади, ангари, штаб. Спочатку сфотографуємо сірі літаки й документи на майданчику постачання, потім знищимо ППО та ангари. Летимо всім, що маємо."
+cut.after_m15.07,"Brought all three in. Unloading the fuel and pontoons. Now it's your turn, sky.","Привели всіх трьох. Розвантажуємо пальне й понтони. Тепер ваша черга, небо."
+m16.brief.01,"Vels. Strange planes have been seen on the apron by the fourth hangar. First take them out along with the hangar, then suppress the AA and hit the base.","Вельс. На стоянці біля четвертого ангара бачили чужі машини. Спершу зняти їх разом з ангаром, потім придушити ППО й ударити по базі."
 m16.brief.02,"The Cow leads. Frost, you're at the controls today, I'm beside you. Like mother and sonny.","«Корова» веде. Іній, сьогодні ти за штурвалом, я поруч. Будемо разом. Як мама й синочок."
 m16.brief.03,Aunt Hanna...,Тітко Ганно...
 m16.brief.04,"I know, I know. Commander and pilot. But in my heart? Mother and sonny.","Знаю, знаю. Як командир і пілот. Але в душі — як мама."
@@ -1218,19 +1336,35 @@ m16.radio.base_visible,"Base in sight! Hangars, depots... runway... what's that 
 m16.radio.grey_planes_on_ground,Grey planes. No markings. Same ones we saw on day one.,"Сірі літаки. Без знаків. Такі самі, як у перший день."
 m16.radio.grey_planes_on_ground_2,What are they doing at a Korven base?,Що вони роблять на корвенській базі?
 m16.radio.varga_car,There's a car beside them... black... someone's running to a transport!,Біля них машина... чорна... хтось біжить до транспортника!
-m16.radio.varga_car_2,It's him. Varga.,Це він. Це Варга.
+m16.radio.varga_car_2,Wait... Looks like Varga. Taking a picture.,Стривай... Схожий на Варгу. Знімаю.
+m16.radio.escort_stripe,The one with the stripe cut me off from the transport! Falling back to the Cow.,Той зі смугою відрізав мене від транспортника! Відходжу до «Корови».
 m16.radio.varga_escape_2,He's escaping!,Він тікає!
-m16.radio.varga_escape_3,"Sonny, the Cow can't catch him. Bomb the base. Varga won't get far.","Синочку, «Корова» його не дожене. Бомби на базу. Варга нікуди не дінеться."
-m16.radio.evidence_photo,Photo taken. Same little grey hand on the crates.,Знімок готовий. На ящиках той самий знак сірої долоні.
+m16.radio.varga_escape_3,"Sonny, the Cow can't catch him. Hold course. We need the whole apron.","Синочку, «Корова» його не дожене. Тримай курс. Нам потрібен весь майданчик."
+m16.radio.evidence_photo,Got the apron and the hangar. There's a whole flight of torpedo bombers!,Зняв майданчик і ангар. Там ціла ланка торпедоносців!
 m16.radio.aa_suppressed,AA guns are silent! Now we can hit the hangars!,Зенітки замовкли! Тепер можемо бити по ангарах!
 m16.radio.bomb_run,Starting my bombing run.,Заходжу на ціль.
 m16.radio.bombs_away,"Bombs away! Oh, look at that lovely fire! Depots, hangars... the grey planes too!","Скинули! Ой, яке все гарне горить! Склади, ангари... сірі ті літаки теж горять!"
 m16.radio.fighters,Fighters! I'm shooting! I'm not scared anymore!,Винищувачі! Я стріляю! Я давно вже не боюсь!
 m16.radio.fighters_2,"Covering the Cow! Aunt Hanna, nobody's getting near you!","Прикриваю «Корову»! Тітко Ганно, на вас ніхто не піде!"
 m16.radio.victory,Base destroyed. Korven's front is cracking.,База знищена. Фронт Корвену тріщить.
-m16.radio.victory_2,Major... we saw Varga. And grey planes at the Korven base.,Пане майоре... ми бачили Варгу. І сірі літаки на корвенській базі.
-m16.radio.victory_3,Then our third party isn't just a third party. He's playing both sides.,Тоді третій — не просто третій. Він грає за обидві сторони.
+m16.radio.victory_2,Greys on the strip. And I think I saw Varga. Let's check the film.,"На смузі сірі. І здається, я бачив Варгу. Перевіримо плівку."
+m16.radio.victory_3,Film straight to Lida. Keep further west on the way back.,Плівку відразу Ліді. На зворотному шляху тримайтеся західніше.
 m16.radio.defeat,"We can't break through, sonny! Turn back!","Не прорвемось, синочку! Назад!"
+cut.return_m16.01,It's standing...,Стоїть...
+cut.return_m16.02,What?,Що?
+cut.return_m16.03,Home.,Дім.
+cut.fourth_hangar.01,A depot code survived on a burnt scrap. The same one as in Rudyi's copies. Here's the fourth flight moving to Vels after the retreat. Leftover torpedoes from batch T-17.,На обгорілому клапті вцілів код складу. Такий самий у копіях Рудого. Ось перекидання четвертої ланки у Вельс після відступу. Залишок торпед партії Т-17.
+cut.fourth_hangar.02,Three hundred eighteen. The same number on three fuel sheets. Each one marked “No inspection”. Who allowed that?,Триста вісімнадцять. Той самий номер на трьох відомостях про пальне. У кожній позначка «Без огляду». Хто це дозволив?
+cut.fourth_hangar.03,And this is the recording from the night the cruiser sank. I separated the voice from the noise.,"А це запис із ночі, коли затонув крейсер. Я відділив голос від перешкод."
+cut.fourth_hangar.04,Fourth. Is that them?,Четвертий. Це вони?
+cut.fourth_hangar.05,Vels was still ours back then. Where did they take off from that night? I need their log.,Тоді Вельс іще був наш. Звідки вони вилетіли тієї ночі? Мені потрібен їхній журнал.
+cut.fourth_hangar.06,I know a Korvenian we could ask.,"Знаю одного корвенця, якого можна спитати."
+cut.price.01,In one month we've borrowed more from Albatross than we collect in taxes in two years.,"За місяць ми позичили в «Альбатроса» більше, ніж збираємо податків за два роки."
+cut.price.02,And if we don't pay?,А якщо не заплатимо?
+cut.price.03,Our mines are the collateral. And Korven's harbour dues are already being signed for by the same firm.,У заставі наші рудники. У Корвену за портові збори вже розписується та сама контора.
+cut.price.04,And if Korven had crossed the bridges straight away?,А якби Корвен тоді одразу перейшов мости?
+cut.price.05,We wouldn't have had time to borrow so much.,Не встигли б ми стільки позичити.
+cut.price.06,The Vels depots have burned out. They're abandoning vehicles with no fuel. Boyko reports the road to Krota is open.,"Склади Вельса вигоріли. Вони кидають машини без пального. Бойко доповідає, що дорога до Кроти вільна."
 radio_korven.after_m16.01,"Attention, citizens of Vels: the airfield is temporarily closed. The runway remains, but is now mostly vertical.","Оголошення для мешканців Вельса: аеродром тимчасово не приймає літаки. Посадкова смуга є, але тепер вона переважно вертикальна."
 m17.brief.01,Intercept over the Siver River. Korven recon squadron. Led by Baron Storm.,Перехоплення над Сівером. Корвенська ескадрилья на розвідці. Ведучий — Барон Шторм.
 m17.brief.02,He'll call me out again.,Він знову кликатиме мене.
@@ -1238,7 +1372,8 @@ m17.brief.03,Of course. And this time you'll answer.,Звісно. І цього
 m17.brief.03_2,But not alone. Dumpling and Squadron Two will hold off his men. You take him. A fair duel. No traps.,Але не сам. Пельмень і вся друга ескадрилья триматимуть його хлопців. А ти — його. Чесна дуель. Без пасток.
 m17.brief.04,Yes! Frost finally gets to knock him down!,Ура! Нарешті Іній його покладе!
 m17.brief.05,Frost. Pride makes lousy fuel. Remember?,Іній. Гордість — погане пальне. Пам'ятаєш?
-m17.brief.06,I remember. Pride isn't why I'm flying today.,Пам'ятаю. Сьогодні я лечу не через гордість.
+m17.brief.06,I remember. Today I need him to hear me out.,"Пам'ятаю. Сьогодні мені треба, щоб він мене вислухав."
+m17.brief.07,"Once you pull him away from his group, tell him on the open channel about the fourth hangar. He'll listen to his own people. To us, who knows.","Як відірвеш його від групи, скажи по відкритій про четвертий ангар. Своїх людей він послухає. Нас — хтозна."
 m17.radio.start,Move out.,Пішли.
 m17.radio.baron_call,Number Seven! You're alive! Our papers lied. As usual. Today I'll correct their mistake!,Номер сім! Ти живий! Наші газети брехали. Як завжди. Сьогодні я виправлю їхню помилку!
 m17.radio.baron_call_2,"Baron. One on one. Your men stay clear, mine stay clear.","Бароне. Один на один. Твої хлопці — окремо, мої — окремо."
@@ -1246,13 +1381,18 @@ m17.radio.baron_call_3,"...An honorable duel? Oh! At last, a worthy foe! Men, st
 m17.radio.baron_taunt_1,Not bad! But too slow!,Непогано! Але повільно!
 m17.radio.baron_taunt_2,You've improved! Who taught you? That grumpy old fossil?,Ти навчився! Хто тебе вчив? Той старий бурмило?
 m17.radio.baron_taunt_2_reply,That grumpy old fossil is in a cast because of you.,Той старий бурмило через тебе в гіпсі.
-m17.radio.baron_hit,A hit! You hit me! No one's hit me in three years!,Влучив! Ти мене влучив! Ніхто мене не влучав третій рік!
+m17.radio.baron_hit,A hit! You hit me! No one's hit me in three years!,Влучив! Ти в мене влучив! У мене вже третій рік ніхто не влучав!
+m17.radio.fox_holds,"I see the hole. Baron, I'm right here.","Бачу пробоїну. Бароне, я поруч."
 m17.radio.player_hit,Aha! Now we're even!,Ага! Тепер ми квити!
 m17.radio.duel_won,"Enough! You've won, Number Seven. I concede. I'm disengaging.","Досить! Ти переміг, номер сім. Я визнаю. Виходжу з бою."
 m17.radio.duel_won_2,I won't chase you. Let's both get home alive.,Я не женуся за тобою. Повертаймося живими.
+m17.radio.hangar_call,"Baron, check the fourth hangar at Vels. Batch T-17. It's about the Proud.","Бароне, перевір четвертий ангар у Вельсі. Партія Т-17. Це про «Гордого»."
 m17.radio.grey_attacker_appears_2,A grey?! He's coming for BOTH of us! Break away!,Сірий?! Він заходить на нас обох! Розходьмося!
 m17.radio.both_damaged_1,He hit me! Engine's dying! We'd already stopped fighting!,Він влучив! Мотор глухне! Ми вже вийшли з бою!
 m17.radio.both_damaged_2,My engine's on fire too! No markings. That's not one of ours!,Мій двигун теж горить! Я бачив його — жодних знаків. Це не мій літак!
+m17.radio.grey_pair_report,Both targets damaged. Returning.,Обидві цілі пошкоджено. Повертаюсь.
+m17.radio.familiar_voice,The one from the serpentine...,Той із серпантину...
+m17.radio.drive_off,"Valdmark, come in from the right! Don't let him turn around!","Вальдмарк, заходьте справа! Не дамо йому розвернутися!"
 m17.radio.pelmen_worry,Frost landed on the shingle bar! Right beside the Baron! I'm going in!,Іній сів на косу! Поруч із Бароном! Іду на допомогу!
 m17.radio.pelmen_worry_2,No. Wait. Let them talk.,Ні. Чекай. Нехай поговорять.
 m17.radio.defeat,Frost is down!..,Іній збитий!..
@@ -1266,31 +1406,60 @@ cut.on_ice.07,And it's not the first time they've fired on both sides.,І він
 cut.on_ice.08,Know why I fight? My little brother served on the cruiser Proud. A cook. Worst soup in the fleet. Everyone loved him.,"Знаєш, чому я воюю? На «Гордому» служив мій брат. Молодший. Кок. Варив найгірший суп у флоті. Його всі любили."
 cut.on_ice.09,I'm sorry.,Мені шкода.
 cut.on_ice.10,Your side sank his ship.,Ваші його потопили.
-cut.on_ice.11,No.,Ні.
+cut.on_ice.11,I don't think so. But I can't prove it yet.,Я так не думаю. Але й довести поки не можу.
 cut.on_ice.12,What?,Що?
 cut.on_ice.13,They pulled this bullet from my wing in the first week. Not ours. Not yours. Have you seen unmarked grey planes in your skies?,Цю кулю витягли з мого крила в перший тиждень війни. Не наша. Не ваша. У вашому небі літають сірі літаки без знаків?
 cut.on_ice.14,...I pulled the same bullets from my plane. Twice. Thought you had new machine guns.,"...Такі самі я витягав зі свого літака. Двічі. Я думав, це ваші нові кулемети."
 cut.on_ice.15,And we thought they were yours.,А ми думали — ваші.
-cut.on_ice.16,And the missiles... Our guided missiles come from Albatross Export. They told us Korven scientists made them.,"І ракети... Наші самонавідні привозить фірма «Альбатрос». Нам казали, що їх роблять корвенські вчені."
-cut.on_ice.17,Same supplier for us. Little grey hand on the crates.,Нам їх привозить та сама фірма. На ящиках маленька сіра рука.
-cut.on_ice.18,If you're lying...,Якщо ти брешеш...
-cut.on_ice.19,"Then why were grey planes at your base near Vels, beside our traitor? We saw them on the runway. Does your command know who they are?","Тоді чому сірі літаки стояли на вашій базі біля Вельса, поруч із нашим зрадником? Ми бачили їх на смузі. Твоє командування знає, хто вони?"
-cut.on_ice.20,"I'll check the invoices and Admiral Veil's orders. If you're right, they'll call me a traitor before I can speak.","Я перевірю накладні й накази адмірала Вейла. Якщо ти маєш рацію, мене назвуть зрадником раніше, ніж я встигну заговорити."
-cut.on_ice.21,Your people are coming. Mine too.,Твої йдуть. Мої теж.
-cut.on_ice.22,Number Seven.,Номер сім.
-cut.on_ice.23,Frost.,Іній.
-cut.on_ice.24,"Frost. Next time, I will shoot you down.",Іній. Наступного разу я тебе все-таки зіб'ю.
-cut.on_ice.25,If we live that long.,Якщо доживемо.
+cut.on_ice.16,You said no one had hit you in three years.,"Ти ж казав, у тебе три роки ніхто не влучав."
+cut.on_ice.17,That was for the radio too.,Теж для ефіру.
+cut.on_ice.18,And the missiles... Our guided missiles come from Albatross Export. They told us Korven scientists made them.,"І ракети... Наші самонавідні привозить фірма «Альбатрос». Нам казали, що їх роблять корвенські вчені."
+cut.on_ice.19,Same supplier for us. Little grey hand on the crates.,Нам їх привозить та сама фірма. На ящиках маленька сіра рука.
+cut.on_ice.20,If you're lying...,Якщо ти брешеш...
+cut.on_ice.21,"Then why were grey planes at your base near Vels, beside our traitor? We saw them on the runway. Does your command know who they are?","Тоді чому сірі літаки стояли на вашій базі біля Вельса, поруч із нашим зрадником? Ми бачили їх на смузі. Твоє командування знає, хто вони?"
+cut.on_ice.22,"Give me the photo and the plane numbers. I'll check T-17 against the sortie log and Veil's orders. If you're right, they'll call me a traitor before I can speak.","Дай знімок і номери машин. Я звірю Т-17 з журналом вильотів і наказами Вейла. Якщо ти маєш рацію, мене назвуть зрадником раніше, ніж я встигну заговорити."
+cut.on_ice.23,Your people are coming. Mine too.,Твої йдуть. Мої теж.
+cut.on_ice.23_2,Number Seven.,Номер сім.
+cut.on_ice.24,Frost.,Іній.
+cut.on_ice.25,"Frost. Next time, I will shoot you down.",Іній. Наступного разу я тебе все-таки зіб'ю.
+cut.on_ice.25_2,If we live that long.,Якщо доживемо.
+cut.other_shore.01,Requesting ten minutes. We pick up one pilot. Unarmed. I stay over the water.,Прошу десять хвилин. Забираємо одного пілота. Без зброї. Я лишаюсь над водою.
+cut.other_shore.02,Granted. From the northern line to the spit and back by the same corridor. The posts have been warned.,Дозволяю. Від північного рубежу до коси й назад тим самим коридором. Пости попереджено.
+cut.other_shore.03,"Boat, take our man aboard. Let them land.",Катеру — прийняти нашого. Дати їм сісти.
+cut.other_shore.04,Are we really letting him go? What if he comes back?,"Ми що, справді його відпустимо? А якщо він повернеться?"
+cut.other_shore.05,He will come back.,Він повернеться.
 cut.citadel.01,Intel report. Varga's grey transport landed at the Citadel. Korven's mountain fortress. Strongest position on the entire front.,"Розвідка. Сірий транспортник, на якому втік Варга, сів у Цитаделі. Гірська фортеця Корвену. Найміцніша точка на всьому фронті."
 cut.citadel.02,So the greys are there too.,"Значить, і «сірі» там."
-cut.citadel.03,The greys. Varga. And everything they have left.,"І «сірі» там. І Варга там. І все, що там є, — останнє, що в них лишилось."
+cut.citadel.03,And the greys are there. And Varga's there. It's the last base of theirs we've found on the mainland.,"І «сірі» там. І Варга там. Це остання їхня база, яку ми знайшли на материку."
 cut.citadel.04,Then we all go together?,Тоді летимо туди всі разом?
 cut.citadel.05,All together. Me included.,Всі разом. І я теж.
 cut.citadel.06,"Gramps, your arm's in a cast!","Діду, у вас рука в гіпсі!"
 cut.citadel.07,One arm. The other's free.,Одна. Друга вільна.
 radio_korven.end_act4.01,"The Citadel is impregnable! It has stood for 300 years and will stand for 300 more! Says yesterday's order, anyway.",Цитадель неприступна! Вона стояла триста років і простоїть ще триста! Принаймні так написано в учорашньому наказі.
+cut.veil_order.01,"You spend too much time among papers, Captain.","Ви надто багато часу проводите серед паперів, капітане."
+cut.veil_order.02,"Two hours before the Proud was lost, you recalled both destroyers. Why?",За дві години до загибелі «Гордого» ви відкликали обидва есмінці. Навіщо?
+cut.veil_order.03,You lost your brother. I understand your feelings.,Ви втратили брата. Я розумію ваші почуття.
+cut.veil_order.04,He stayed there on your order. I want to know why.,Він лишився там за вашим наказом. Я хочу знати чому.
+cut.veil_order.05,"Careful, Captain. The empire has plenty of heroes. One fewer, and no one will notice.","Обережніше, капітане. В імперії вистачає героїв. Одним менше — ніхто не помітить."
+cut.veil_order.06,Made it. The log and the combat report both. Here's Veil's signature.,"Встиг. І журнал, і бойовий звіт. Ось підпис Вейла."
+cut.veil_order.07,The person and the plane assigned to him are to pass without inspection. Veil's personal order.,Людину й закріплену за нею машину пропускати без огляду. Особисте розпорядження Вейла.
+cut.veil_order.08,And who led the flight?,А хто вів ланку?
+cut.veil_order.09,"Hermit. In the file photo, a dark stripe on the tail. His signature is on the ambush order under the clouds too.",Пустельник. На фото в справі — темна смуга на хвості. Його підпис і на наказі про засідку під хмарами.
+cut.veil_order.10,Target Proud sunk. No losses.,Ціль «Гордий» потоплено. Втрат немає.
+cut.veil_order.11,No losses.,Втрат немає.
+cut.veil_order.12,Who do we take it to?,Кому нести?
+cut.veil_order.13,A copy to the palace. One to each flight commander. Let the military police take the original report.,Копію в палац. По одній командирам ланок. Оригінал звіту хай забере військова поліція.
+cut.veil_order.14,That means a tribunal.,За це трибунал.
+cut.veil_order.15,I know. Gather the boys.,Знаю. Збирай хлопців.
+cut.veil_order.16,To Seven. We found the report. Your captain passed everywhere as number three hundred eighteen. Commander of the fourth flight: Hermit. He led them to the cruiser. Stripe on the tail.,Сімці. Звіт знайшли. Ваш капітан проходив скрізь за номером триста вісімнадцять. Командир четвертої ланки — Пустельник. Він вів їх на крейсер. Смуга на хвості.
+cut.veil_order.17,Two Korvenian regiments have refused Veil's order to move reserves to the fortress. They're demanding an inquiry from the palace.,Два корвенські полки відмовились виконувати наказ Вейла перекинути резерви до фортеці. Вимагають перевірки з палацу.
+cut.housewarming.01,Remember the airfield you bombed?,"Пам’ятаєш аеродром, який ти розбомбив?"
+cut.housewarming.02,Yes.,Так.
+cut.housewarming.03,We live here now. The sappers have rebuilt the strip. And do you know what you bombed on the second pass?,"Ми тепер тут живемо. Сапери смугу відновили. А знаєш, що ти розбомбив другим заходом?"
+cut.housewarming.04,The hangar.,Ангар.
+cut.housewarming.05,My future workshop. The ladder's behind the door.,Мою майбутню майстерню. Драбина за дверима.
 cut.night_before_assault.01,"Eat up, sonnies. Who knows when we'll eat again.","Їжте, синочки. Хто знає, коли ще поїмо."
-cut.night_before_assault.02,"Aunt Hanna, don't say that. You'll kill my appetite.","Тітко Ганно, не кажіть так. У мене від таких слів апетит пропадає."
+cut.night_before_assault.02,"Aunt Hanna, take that back. I already climbed in over the left wing today.","Тітко Ганно, заберіть слова назад. Я сьогодні й так через ліве крило заліз."
 cut.night_before_assault.03,"I checked every plane. Every last bolt. If anything breaks, don't blame me.",Я вам усім усе перебрала. Кожен гвинтик. Якщо щось зламається — то не через мене.
 cut.night_before_assault.04,"If anything breaks, Dumpling sat on the wing again.","Якщо щось зламається, значить, це Пельмень сів на крило."
 cut.night_before_assault.05,Once! That happened once!,Один раз! Це було один раз!
@@ -1298,7 +1467,7 @@ cut.night_before_assault.06,Major... What happens after the war?,Пане май
 cut.night_before_assault.07,After the war... Lida opens a garage. Hanna opens a bakery. Dumpling eats her out of business.,"Після війни... Ліда відкриє майстерню. Ганна — пекарню. Пельмень їстиме в Ганниній пекарні, поки вона не збанкрутує."
 cut.night_before_assault.08,And you?,А ви?
 cut.night_before_assault.09,I'll sit on my porch rating pigeons. Three out of ten. My grandpa landed better.,А я сидітиму на ґанку і ставитиму оцінки голубам. Три з десяти. Мій дід сідав краще.
-m18.brief.01,Twenty AA batteries guard the Citadel. No bomber gets near the gates until they're gone. We hit them today. Assault tomorrow.,"Цитадель прикривають двадцять батарей ППО. Поки вони стоять, жоден бомбардувальник до воріт не дійде. Сьогодні ми їх вибиваємо. Завтра — штурм."
+m18.brief.01,"Twenty long-range AA batteries guard the Citadel. While they stand, no bomber reaches the gates. Today we knock them out. Tomorrow, the assault.","Цитадель прикривають двадцять далекобійних батарей ППО. Поки вони стоять, жоден бомбардувальник до воріт не дійде. Сьогодні ми їх вибиваємо. Завтра — штурм."
 m18.brief.02,"Gramps, you're really flying? With one arm?","Діду, ви справді летите? З однією рукою?"
 m18.brief.03,One arm's plenty for this kid.,Для цього хлопчиська мені й однієї руки вистачить.
 m18.brief.04,"Major, you know I'm leading now, right?","Пане майоре, ви ж знаєте, що це я тепер ведучий?"
@@ -1315,7 +1484,7 @@ m18.radio.ded_one_hand,Who says one arm isn't enough? There's another one!,"Хт
 m18.radio.heavy_flak,A whole nest of them. Watch out.,Тут їх ціле гніздо. Обережно.
 m18.radio.fighters_scramble,Fighters launching from the Citadel! I'll handle them!,З Цитаделі злітають винищувачі! Беру їх на себе!
 m18.radio.half_batteries,Half down. They're not shooting so confidently now.,Половина. Вони вже не стріляють так упевнено.
-m18.radio.grey_glimpse,Hangar in the cliff. The greys are in there. Lots of them.,Бачу ангар у скелі. Там сірі літаки. Багато.
+m18.radio.grey_glimpse,I see a hangar in the rock. Greys. One with a stripe. Hermit. But where's his propeller?,Бачу ангар у скелі. Сірі. Один зі смугою. Пустельник. А де в нього гвинт?
 m18.radio.grey_glimpse_2,They'll launch tomorrow. Be ready.,Завтра вони вилетять. Готуйся.
 m18.radio.last_battery,Last one.,Остання.
 m18.radio.victory,The sky over the Citadel is open.,Небо над Цитаделлю відкрите.
@@ -1335,14 +1504,14 @@ m19.radio.start_3,"Bulldozer, we're coming. Frost here.","Бульдозере, 
 m19.radio.start_4,Frost! You're alive! I still owe you that beer!,Іній! Ти живий! Я ж тобі досі пиво винен!
 m19.radio.korven_fighters,Korven fighters on the Cow! Lots of them! We're outnumbered... but better fed!,"Корвенські винищувачі на «Корову»! Їх багато! А нас... ну, нас менше, але ми краще годовані!"
 m19.radio.korven_fighters_2,"Dumpling, take the left pair. I've got the right. Keep them off the Cow!","Пельменю, ліва пара. Я — права. «Корову» не чіпати!"
-m19.radio.flak,AA guns on the walls! Heading... two-three-seven! As always!,Зенітки на стінах! Курс... двісті тридцять сім! Як завжди!
+m19.radio.flak,AA guns on the walls! Heading... two-three-seven! As always!,Зенітні кулемети на стінах! Курс... двісті тридцять сім! Як завжди!
 m19.radio.flak_2,Even now?!,Навіть зараз!
 m19.radio.timko,Tail's clear! I've got the tail! I've got it!,Хвіст чистий! Я тримаю хвіст! Я тримаю!
 m19.radio.gate_run,"Over the gates! Drop everything, sonny! Even Dumpling's sandwich! He left it aboard!","Над воротами! Синочку, скидай усе! І Пельменів бутерброд скидай, він у нас на борту лежить!"
 m19.radio.gate_run_2,No! Not the sandwich!,Ні! Тільки не бутерброд!
 m19.radio.gate_hit_2,"Gates are open! Tanks, move in! Thank you, air team!","Двері відчинені! Танки — вперед! Дякую, небо!"
 m19.radio.gate_hit_3,"Oh, we're good! You're all so good!","Ой, які ми молодці! Ой, які всі молодці!"
-m19.radio.bulldozer_guns_silenced,The runway guns are silent! Path's clear. Taking the airstrip!,Гармати біля смуги мовчать! Прохід очищено. Беремо злітну смугу!
+m19.radio.bulldozer_guns_silenced,The anti-tank guns by the strip are silent! Path's clear. Taking the runway!,Протитанкові гармати біля смуги мовчать! Прохід очищено. Беремо злітну смугу!
 m19.radio.airstrip_taken,The fortress airstrip is ours! Land if you like! It's safe now. Mostly.,"Злітна смуга фортеці наша! Сідайте, хто хоче, тут тепер безпечно! Ну, майже."
 m19.radio.ded_lands,"Frost, land on their strip. I'm landing too. One arm's no use in this fight. Take my plane.","Іній, сідай на їхню смугу. Я теж сідаю. Однією рукою я в такому бою тільки заважатиму. Бери мій літак."
 m19.radio.ded_lands_2,Your plane? You never let anyone fly it.,Ваш літак? Ви ж нікому його не даєте.
@@ -1353,19 +1522,31 @@ cut.between_phases_m19.03,I know. That's why I'm handing it over.,Знаю. То
 m19.radio.phase2.start,"You're taking Gramps's plane?! Her tank's half empty! Frost, don't chase them too far!","Ти береш Дідову машину?! У неї пальне на половині! Іній, не женися довго!"
 m19.radio.phase2.start_2,The skies above the Citadel are ours or nobody's! Dumpling's with you.,Небо над Цитаделлю наше — або нічиє! Пельмень з тобою.
 m19.radio.phase2.baron_arrives,"New squadron from the north! Korven! Black tail, lightning bolt... It's the Baron!",Нова ескадрилья з півночі! Корвенці! Попереду чорний хвіст із блискавкою... це Барон!
+m19.radio.phase2.open_call,"Baron, do you hear me? I'm in the commander's plane.","Бароне, чуєш мене? Я на машині командира."
+m19.radio.phase2.fox_voice,"Baron, different plane, same voice. That's Seven.","Бароне, літак інший, а голос той самий. Це сімка."
 m19.radio.phase2.baron_sees_player,Frost... You again. I did promise to shoot you down next time.,"Іній... Знову ти. Я ж казав, що зіб'ю тебе наступного разу."
 m19.radio.phase2.baron_sees_player_2,"Still thinking about it, Baron?","Ти ще думав, Бароне?"
-m19.radio.phase2.baron_sees_player_3,I was. For ages. Still haven't decided.,Думав. Довго. Ще не додумав.
+m19.radio.phase2.baron_sees_player_3,I know who sank the cruiser. Now I want to know which of mine will go against orders.,"Я знаю, хто потопив крейсер. Тепер хочу знати, хто з моїх піде проти наказу."
+m19.radio.phase2.signal_pelmen,Frost...,Іній...
+m19.radio.phase2.signal_frost,I heard.,Я чув.
 m19.radio.phase2.grey_emerge_2,The greys! They're shooting everyone! Even Korven pilots!,Сірі! Вони б'ють по всіх! І по корвенцях теж!
-m19.radio.phase2.grey_emerge_3,Baron! We're under attack! Who are they?! Who?!,Бароне! Нас атакують! Хто це?! Хто це такі?!
-m19.radio.phase2.grey_emerge_4,...Well. That settles it.,...Ось і додумав.
+m19.radio.phase2.grey_emerge_3,"Baron, it's them! Just like in the report! They're hitting ours too!","Бароне, це вони! Як у звіті! Б’ють і по наших!"
+m19.radio.phase2.grey_emerge_4,Then listen to me carefully.,Тоді слухайте мене уважно.
 m19.radio.phase2.baron_turn,Korven! Baron Storm speaking! The enemy isn't there! It's the greys! Follow me!,Корвене! Говорить Барон Шторм! Ворог не там! Ворог — сірі! За мною!
+m19.radio.phase2.fox_first,"I'm with you, Baron. I'll take the first grey!","Я з вами, Бароне. Першого сірого беру на себе!"
 m19.radio.phase2.baron_turn_2,...Would you look at that. First sensible thing he's ever said.,...Ну ти глянь. Вперше чую від нього щось розумне.
 m19.radio.phase2.baron_turn_3,Frost! Cover my tail. I'll cover yours.,Іній! Прикрий мені хвіст. Я прикрию твій.
 m19.radio.phase2.baron_turn_4,Deal.,Домовились.
 m19.radio.phase2.baron_together_kill,"Magnificent! Best duo of the war, you and I! Pity we're on opposite sides!","Чудово! Ми з тобою — найкраща пара цієї війни! Шкода, що на різних боках!"
 m19.radio.phase2.baron_together_kill_2,Not today.,Сьогодні — на одному.
-m19.radio.phase2.grey_ace,"Frost, one grey is faster than the rest! No propeller! Is that... a jet?!","Іній, якийсь сірий швидший за всіх! Без гвинта! Він... реактивний?!"
+m19.radio.phase2.grey_ace,"Stripe on the tail! Frost, he's a jet!","Смуга на хвості! Іній, він реактивний!"
+m19.radio.phase2.hermit_seen,That's him. The same one from over the river.,"Це він. Той самий, що над рікою."
+m19.radio.phase2.hermit_ack,I know.,Я знаю.
+m19.radio.phase2.hermit_challenge,You were supposed to die back there.,Ви мали загинути ще там.
+m19.radio.phase2.storm_answer,We hear that a lot.,Нам часто так кажуть.
+m19.radio.phase2.hermit_pass,He's going straight through and climbing. Don't chase him!,Проходить наскрізь і йде вгору. Не тягніться за ним!
+m19.radio.phase2.storm_draw,"He's on my tail. Bringing him to you, Frost.","Він сів мені на хвіст. Веду його до тебе, Іній."
+m19.radio.phase2.frost_cross,I see. Now left!,Бачу. Тепер ліворуч!
 m19.radio.phase2.grey_ace_down,Got him! We took him down together! I'm claiming half!,Є! Ми його збили! Удвох! Записую половину собі!
 m19.radio.phase2.grey_ace_down_2,"Hey, claiming kills is my thing!","Ей, це моя фішка — записувати!"
 m19.radio.phase2.phase2_done,The skies above the fortress are clear!,Небо над фортецею чисте!
@@ -1374,51 +1555,81 @@ m19.radio.phase3.yakir_coastal_warning,"Air team, Valiant here. Grey transport h
 m19.radio.phase3.chase,Transport in sight. Heading out to sea.,Бачу транспортник. Іде до моря.
 m19.radio.phase3.varga_radio,Kid... is that you? Good to hear you. You've grown.,Малий... це ти? Приємно чути. Ти виріс.
 m19.radio.phase3.varga_radio_2,You brought me coffee every morning.,Ти приносив мені каву щоранку.
-m19.radio.phase3.varga_radio_3,"I did. Good coffee, wasn't it? I was good at my job. Both jobs.","Приносив. І вона була добра, правда? Я робив свою роботу добре. Обидві роботи."
-m19.radio.phase3.varga_radio_4,The Cow nearly died because of you. Gramps ended up in a cast.,Через тебе мало не загинула «Корова». Через тебе Дід у гіпсі.
-m19.radio.phase3.varga_radio_5,"I thought I could delay Valdmark's defeat while others negotiated. But they only wanted more war. I truly liked you, Frost.","Я думав, що відтягну поразку Вальдмарку, поки інші домовляються. А вони хотіли тільки продовжувати війну. Ти мені справді подобався, Іній."
+m19.radio.phase3.varga_radio_3,I did bring it. You always waited for it to cool. I thought you didn't like it.,"Приносив. Ти завжди чекав, поки охолоне. Я думав, тобі не смакує."
+m19.radio.phase3.varga_radio_4,You gave away the Cow's route. And our patrol? Gramps nearly died because of you!,Ти здав маршрут «Корови». І наш патруль? Дід через тебе мало не загинув!
+m19.radio.phase3.varga_radio_5,"Both times I passed on the area. But you heard the order to hold formation, kid.","Обидва рази я передав район. А наказ тримати стрій ти чув, малий."
+m19.radio.phase3.patrol_truth,I heard it. And went after him myself.,Чув. І полетів за ним сам.
+m19.radio.phase3.bargain,Before the war I saw the invasion plan. They promised us weapons and time to negotiate.,Ще до війни я бачив план вторгнення. Вони обіцяли нам зброю і час на переговори.
+m19.radio.phase3.bargain_cost,And the price?,А ціна?
+m19.radio.phase3.bargain_reply,First the reports. Then the routes. I still remember the names of those who didn't come back.,"Спершу зведення. Потім маршрути. Імена тих, хто не повернувся, я досі пам’ятаю."
+m19.radio.phase3.why_return,Then why are you still with them?,То чому ти досі з ними?
+m19.radio.phase3.varga_choice,"Because on the island there's work waiting for me. And at home, a trial. I'm scared, kid.","Бо на острові мене чекає робота. А вдома — суд. Мені страшно, малий."
 m19.radio.phase3.grey_escort,"Four greys escorting him! Frost, I'm right behind you!","Його прикривають сірі! Четверо! Іній, я за тобою!"
 m19.radio.phase3.baron_joins,And so am I! Korven has words for this gentleman too!,І я! Корвену теж є що сказати цьому пану!
-m19.radio.phase3.fuel_warning,"Frost, your fuel! You're running on fumes!","Іній, пальне! Ти тягнеш на останньому!"
-m19.radio.phase3.near_coast,Just a little closer... and I've got him...,"Ще трохи... ще трохи, і я його..."
-m19.radio.phase3.fog_2,Fog. I can't see him.,Туман. Я його не бачу.
-m19.radio.phase3.fuel_out,Fuel gauge is at zero! Turn back or you'll land in the sea!,"Стрілка на нулі! Повертайся негайно, бо сядеш у море!"
-m19.radio.phase3.varga_gone,"Until next time, kid. Small world. We'll have coffee again.","До зустрічі, малий. Світ маленький. Ми ще поп'ємо кави."
-m19.radio.phase3.ded_final,Frost. Come home. He won't vanish forever. The sea has heroes of its own.,Іній. Додому. Він нікуди не дінеться. Море теж має своїх героїв.
-m19.radio.phase3.victory,The Citadel is ours. The war... I think it's over.,"Цитадель наша. Війна... здається, війна закінчилась."
+m19.radio.phase3.fuel_warning,"Enough for one pass. After that, only for the way home.",На один захід вистачить. Далі тільки на дорогу додому.
+m19.radio.phase3.near_coast,One turn. I've got him in my sights.,Один віраж. Він у мене в прицілі.
+m19.radio.phase3.wingman_call,Frost... I can't see anything. I won't make it on my own.,Іній... Я нічого не бачу. Сам не дотягну.
+m19.radio.phase3.varga_dare,"Well, kid? Will you catch me this time?","Ну що, малий? Цього разу доженеш?"
+m19.radio.phase3.ded_waits,Frost...,Іній...
+m19.radio.phase3.turn_back,"Dumpling, hold on. I'm coming.","Пельменю, тримайся. Я йду."
+m19.radio.phase3.baron_covers,"I'll take the ones on the tail. Fox, hold the fjord exit!","Беру тих, що на хвості. Лисе, тримай вихід із фіорду!"
+m19.radio.phase3.fox_guards,Holding the exit. Second pair's going for the wounded one!,Вихід тримаю. Друга пара заходить на пораненого!
+m19.radio.phase3.fog_2,"Anchor, I'm taking my man home. He's yours from here.","Якорю, я веду свого додому. Далі він ваш."
+m19.radio.phase3.fuel_out,"No spare fuel left. Head back along the fjord, no afterburner.","Вільного запасу вже нема. Повертайтеся вздовж фіорду, без форсажу."
+m19.radio.phase3.varga_gone,"You turned back after all, kid. I remember the coffee.","Ти все-таки повернув, малий. Каву я пам’ятаю."
+m19.radio.phase3.yakir_handoff,Last heading logged. Passing it to the bridge.,Останній курс записав. Передаю на місток.
+m19.radio.phase3.pair_clear,"Clear. Lead him, Frost. I'm above.","Чисто. Веди його, Іній. Я згори."
+m19.radio.phase3.guide_home,"Dumpling, look out the side window. Can you see my wing?","Пельменю, дивись у бічне скло. Бачиш моє крило?"
+m19.radio.phase3.visual_contact,I see it. You almost caught him... He got away because of me.,Бачу. Ти ж майже його наздогнав... Через мене втік.
+m19.radio.phase3.dinner_debt,He owes me a coffee. And you owe me dinner.,Він мені каву винен. А ти — вечерю.
+m19.radio.phase3.ded_final,"Strip's clear. Dumpling first. Seven, lead him all the way to the threshold.","Смуга вільна. Пельмень перший. Сьомий, веди його до самого торця."
+m19.radio.phase3.pelmen_landed,"On the ground. Frost, I'm on the ground!","На землі. Іній, я на землі!"
+m19.radio.phase3.victory,Both home. The Citadel is ours.,Обидва вдома. Цитадель наша.
+m19.radio.phase3.defeat,The pair is lost. Stand down.,Пара втрачена. Відбій.
 m19.final_grade.01,Ten out of ten.,Десять з десяти.
-m19.final_grade.02,Major... You said you never give tens.,"Пане майоре... ви ж казали, що десять не ставите."
+m19.final_grade.02,I let him go. You don't give tens anyway.,Я його відпустив. Ви ж десяток не ставите.
 m19.final_grade.03,Never did. You're the first.,Не ставив. Ти перший.
-m19.final_grade.03_2,My grandpa never landed like that. Nobody did.,Мій дід так не сідав. Ніхто так не сідав.
-cut.epilogue.newspaper,CEASEFIRE. VEIL ARRESTED. TALKS CONTINUE,ПРИПИНЕННЯ ВОГНЮ. ВЕЙЛ АРЕШТОВАНИЙ. ПЕРЕГОВОРИ ТРИВАЮТЬ
+m19.final_grade.04,Then what for?,Тоді за що?
+m19.final_grade.05,For coming back for your wingman this time.,"За те, що цього разу повернувся за своїм веденим."
+cut.epilogue.01,The Emperor has ordered a ceasefire in the Citadel sector for one day. Valdmark HQ has confirmed. Starting at eighteen hundred.,Імператор наказав зупинити вогонь у секторі Цитаделі на добу. Штаб Вальдмарку підтвердив. Початок о вісімнадцятій.
+cut.epilogue.02,Units are to remain in position. Negotiations continue.,Підрозділам лишатися на позиціях. Переговори тривають.
 radio_korven.epilogue.01,"Citizens of mighty Korven! Today, we have... uh... triumphantly... heroically... You know what? I'm going home. Good night, everyone.","Громадяни великого Корвену! Сьогодні... е-е... ми переможно... ми героїчно... ми... Ну, знаєте що. Я, мабуть, піду. Усім добраніч."
-cut.epilogue.01,"Here you go, sonny. Homemade. Rolled them myself.","Ось, синочку. Справжні. Я сама ліпила."
-cut.epilogue.02,...Aunt Hanna. Best day of my life.,...Тітко Ганно. Це найкращий день у моєму житті.
-cut.epilogue.03,"Dumpling, you said that at every lunch this war.","Пельменю, ти так казав про кожен обід за цю війну."
-cut.epilogue.04,And I meant it every time!,І щоразу це була правда!
-cut.epilogue.05,"...one hundred fifteen, one hundred sixteen... one hundred seventeen. New record. And it's not even his plane.","...сто п'ятнадцять, сто шістнадцять... сто сімнадцять. Новий рекорд. І це навіть не його літак."
-cut.epilogue.06,Mine?!,Мій?!
-cut.epilogue.06_2,...Frost. Two out of ten.,...Іній. Два з десяти.
-cut.epilogue.07,But you already gave me ten.,Ви ж уже поставили десять.
-cut.epilogue.08,That was for the war. This is for my plane.,То було за війну. А це за мій літак.
-cut.epilogue.09,"Frost, I hate you.","Іній, я тебе ненавиджу."
-cut.epilogue.10,"Hate you too, Lida.","Я тебе теж, Лідо."
-cut.epilogue.11,I know.,Я знаю.
-cut.epilogue.12,Valdmark. Frost. Storm speaking. Not Baron. Just Storm. Found Veil's files. Millions in Albatross Export invoices. And coordinates. An island in the Misty Sea. They're there. The Grey Hand.,"Вальдмарку. Іній. Говорить Шторм. Не Барон, просто Шторм. Я знайшов у штабі Вейла папери. Рахунки від «Альбатроса» на мільйони. І координати. Острів у Тумановому морі. Там вони. «Сіра Рука»."
-cut.epilogue.13,"Thank you, Storm.","Дякую, Шторме."
-cut.epilogue.14,Don't thank me. My brother cooked aboard the cruiser Proud. Worst soup in the fleet. I want his killers to pay.,"Не дякуйте. Мій брат був коком на «Гордому». Варив найгірший суп у флоті. Я хочу, щоб ті, хто його вбив, заплатили."
-cut.epilogue.14_2,And Frost? I still intend to shoot you down. Someday. In training. With paint rounds.,"І ще, Іній. Я досі збираюсь тебе збити. Колись. На навчаннях. Із фарбою."
-cut.epilogue.15,Deal.,Домовились.
-cut.epilogue.16,"This isn't a job for the sky, kid. It's for the sea.","Це вже не для неба, малий. Це для моря."
+cut.epilogue.03,"Here you go, sonny. Homemade. Rolled them myself.","Ось, синочку. Справжні. Я сама ліпила."
+cut.epilogue.04,...Aunt Hanna. Best day of my life.,...Тітко Ганно. Це найкращий день у моєму житті.
+cut.epilogue.05,"Dumpling, you said that at every lunch this war.","Пельменю, ти так казав про кожен обід за цю війну."
+cut.epilogue.06,And I meant it every time!,І щоразу це була правда!
+cut.epilogue.07,"...one hundred fifteen, one hundred sixteen... one hundred seventeen. New record. And it's not even his plane.","...сто п'ятнадцять, сто шістнадцять... сто сімнадцять. Новий рекорд. І це навіть не його літак."
+cut.epilogue.08,Mine?!,Мій?!
+cut.epilogue.08_2,...Frost. Two out of ten.,...Іній. Два з десяти.
+cut.epilogue.09,But you already gave me ten.,Ви ж уже поставили десять.
+cut.epilogue.10,That was for your wingman. This is for my plane.,То було за веденого. А це за мій літак.
+cut.epilogue.11,"Frost, I hate you.","Іній, я тебе ненавиджу."
+cut.epilogue.12,"Hate you too, Lida.","Я тебе теж, Лідо."
+cut.epilogue.13,I know.,Я знаю.
+cut.epilogue.14,"Frost, Storm speaking. Just Storm. The report has everything. Their torpedo bombers sank the Proud. Veil removed the escort. And Albatross's invoices have the coordinates of an island in the Misty Sea. That's where the Grey Hand is. Over.","Іній, говорить Шторм. Просто Шторм. У звіті є все. Їхні торпедоносці потопили «Гордого». Вейл прибрав охорону. А в рахунках «Альбатроса» є координати острова в Тумановому морі. Там «Сіра Рука». Передаю."
+cut.epilogue.15,"Thank you, Storm.","Дякую, Шторме."
+cut.epilogue.16,Don't thank me. My brother cooked aboard the cruiser Proud. Worst soup in the fleet. I want his killers to pay.,"Не дякуйте. Мій брат був коком на «Гордому». Варив найгірший суп у флоті. Я хочу, щоб ті, хто його вбив, заплатили."
+cut.epilogue.16_2,And Frost? I still intend to shoot you down. Someday. In training. With paint rounds.,"І ще, Іній. Я досі збираюсь тебе збити. Колись. На навчаннях. Із фарбою."
+cut.epilogue.17,Deal.,Домовились.
+cut.epilogue.18,"This isn't a job for the sky, kid. It's for the sea.","Це вже не для неба, малий. Це для моря."
+cut.epilogue.19,I found something here.,Я тут дещо знайшла.
+cut.epilogue.20,Another hole?,Ще одну дірку?
+cut.epilogue.21,An old mail plane. In the far hangar.,Старий поштовий літак. У дальньому ангарі.
+cut.epilogue.22,Does it fly?,Він літає?
+cut.epilogue.23,Not yet.,Поки що ні.
+cut.epilogue.24,Will it?,А літатиме?
+cut.epilogue.25,If a certain idiot helps.,Якщо один дурень допоможе.
 cut.post_credits.01,"Coffee, Mr. Grey.","Кава, пане Грей."
 cut.post_credits.02,"Thank you, Varga.","Дякую, Варго."
 cut.post_credits.02_2,You lost me an entire war.,Ви програли мені цілу війну.
 cut.post_credits.03,My apologies.,Перепрошую.
 cut.post_credits.04,Don't apologize. I sold both sides everything I had. War was extremely profitable.,"Не перепрошуйте. Я продав обом сторонам усе, що мав. Війна була дуже прибутковою."
-cut.post_credits.04_2,But it's over.,Але вона закінчилась.
-cut.post_credits.05,What now?,Що далі?
-cut.post_credits.06,"Wars end, Varga.","Війни закінчуються, Варго."
-cut.post_credits.06_2,We don't.,Ми — ні.
+cut.post_credits.04_2,But today they sat down at the table without us.,Але сьогодні вони сіли за стіл без нас.
+cut.post_credits.05,Hermit was only supposed to take out the archive. Who allowed him to open fire on our buyers?,Пустельник мав лише вивезти архів. Хто дозволив йому відкрити вогонь по наших покупцях?
+cut.post_credits.06,"No one. But he managed to send the papers. The mines are still under collateral, Varga.","Ніхто. Зате папери він устиг відправити. Рудники ще під заставою, Варго."
+cut.post_credits.07,What now?,Що далі?
+cut.post_credits.08,"Wars end, Varga.","Війни закінчуються, Варго."
+cut.post_credits.08_2,We don't.,Ми — ні.
 common.player_kill.ded.1,Clear.,Чисто.
 common.player_kill.ded.2,One down. Keep at it.,Мінус один. Працюй далі.
 common.player_kill.ded.3,Not bad. Don't get cocky.,Непогано. Не задирай носа.
@@ -1435,7 +1646,7 @@ common.player_hit.pelmen.2,"You've got a hole. And another. Oh, make that three.
 common.hull_low.ded,That plane is held together by wishful thinking. Break off!,Корпус тримається на чесному слові. Виходь з бою!
 common.hull_low.iniy.1,The plane's coming apart...,Літак розвалюється...
 common.hull_low.iniy.2,"Hang in there, you tin can...","Тримайся, залізяко..."
-common.fuel_low,Fuel's gone. Get home. Now.,"Пальне на нулі. Додому, негайно."
+common.fuel_low,"Just enough fuel to get back. Home, now.","Лишилося пальне на повернення. Додому, негайно."
 common.missile_out,Out of missiles.,Ракети скінчились.
 common.enemy_on_tail.ded.1,On your tail! Break hard!,На хвості! Різко вбік!
 common.enemy_on_tail.ded.2,Behind you! Evade!,Позаду тебе! Маневруй!
@@ -1599,7 +1810,7 @@ mission.m15.bonus,Prevent any torpedo hits on the Valiant,Не допусти т
 mission.m16.title,A Hard Day,Важкий день
 mission.m16.short,A major Korven base hides more than just hangars.,"Велика база Корвену приховує дещо більше, ніж ангари."
 mission.m16.obj.1,Reach the base near Vels,Дістанься бази біля Вельса
-mission.m16.obj.2,Photograph the aircraft and cargo at the base,Сфотографуй літаки та вантажі на базі
+mission.m16.obj.2,Photograph the strange planes by the fourth hangar,Сфотографуй чужі літаки біля четвертого ангара
 mission.m16.obj.3,Destroy the anti-aircraft batteries,Знищ зенітні батареї
 mission.m16.obj.4,Bomb the hangars and warehouses,Розбомби ангари й склади
 mission.m16.obj.5,Get the Cow out of danger,Виведи «Корову» з-під удару
@@ -1615,7 +1826,7 @@ mission.m17.bonus,Defeat the Baron with more than half your hull intact,"Пер�
 mission.m18.title,Keys to the Sky,Ключі від неба
 mission.m18.short,The Citadel is shielded by anti-aircraft guns. Time to break through.,Цитадель за щитом із зеніток. Сьогодні доведеться його зламати.
 mission.m18.obj.1,Approach the Citadel's defensive perimeter,Підійди до оборонного кільця Цитаделі
-mission.m18.obj.2,Destroy the anti-aircraft batteries around the fortress,Знищ батареї ППО довкола фортеці
+mission.m18.obj.2,Destroy the 20 AA batteries around the fortress,Знищ 20 батарей ППО довкола фортеці
 mission.m18.obj.3,Protect your allies from enemy fighters,Прикрий союзників від винищувачів
 mission.m18.obj.4,Finish off the remaining anti-aircraft batteries,Добий останні зенітні батареї
 mission.m18.bonus,Don't lose any allied aircraft,Не втрать жодного союзного літака
@@ -1628,9 +1839,9 @@ mission.m19.obj.4,Land the Cow on the captured runway,Посади «Коров�
 mission.m19.obj.5,Switch to Gramps's fighter,Пересядь у винищувач Діда
 mission.m19.obj.6,Repel the fighters above the Citadel,Відбий винищувачі над Цитаделлю
 mission.m19.obj.7,Shoot down the grey attackers alongside your allies,Збий «сірих» нападників разом із союзниками
-mission.m19.obj.8,Intercept the transport plane leaving the fortress,"Перехопи транспортник, що вилетів із фортеці"
-mission.m19.obj.9,Repel the transport plane's escorts,Відбий літаки прикриття транспортника
-mission.m19.obj.10,Turn back before you run out of fuel,"Повертайся, поки не скінчилося пальне"
+mission.m19.obj.8,Intercept and identify the transport,Перехопи й упізнай транспортник
+mission.m19.obj.9,Cover Dumpling,Прикрий Пельменя
+mission.m19.obj.10,Lead Dumpling to the runway,Проведи Пельменя до смуги
 mission.m19.bonus,Keep the Cow safe until landing,Збережи «Корову» до посадки
 obj.kill_air,Shoot down {n} enemy aircraft,Збий {n} ворожих літаків
 obj.kill_ground,Destroy {n} ground targets,Знищ {n} наземних цілей

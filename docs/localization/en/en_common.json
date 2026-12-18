@@ -57,7 +57,7 @@
   },
   "common.fuel_low": {
     "speaker": "ded",
-    "text": "Fuel's gone. Get home. Now.",
+    "text": "Just enough fuel to get back. Home, now.",
     "radio_noise": false
   },
   "common.missile_out": {

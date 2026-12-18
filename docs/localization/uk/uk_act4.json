@@ -31,7 +31,7 @@
   },
   "cut.no_coffee.07": {
     "speaker": "ded",
-    "text": "І ще. Я вже ходжу без милиць. Майже. Через тиждень сяду в літак.",
+    "text": "І ще. Я вже ходжу без милиць. Майже. Скоро сяду в літак.",
     "radio_noise": false
   },
   "cut.no_coffee.08": {
@@ -42,6 +42,26 @@
   "cut.no_coffee.09": {
     "speaker": "ded",
     "text": "Лікар не воював.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.10": {
+    "speaker": "iniy",
+    "text": "Пельменю, гарного польоту.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.11": {
+    "speaker": "pelmen",
+    "text": "Забери назад! Ти ж знаєш, я після такого навіть на землі колесо пробив!",
+    "radio_noise": false
+  },
+  "cut.no_coffee.12": {
+    "speaker": "ded",
+    "text": "Пельменю, бажаю тобі жахливого польоту.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.13": {
+    "speaker": "pelmen",
+    "text": "Дякую, пане майоре.",
     "radio_noise": false
   },
   "m14.brief.01": {
@@ -158,6 +178,11 @@
     "speaker": "ded",
     "text": "Не пройшов... Назад. Пробуємо ще раз.",
     "radio_noise": true
+  },
+  "cut.after_m14.01": {
+    "speaker": "oles",
+    "text": "Два рейси за ріку, обидва без перехоплення. Інженери вже на тому березі.",
+    "radio_noise": false
   },
   "m15.brief.01": {
     "speaker": "ded",
@@ -306,7 +331,7 @@
   },
   "cut.after_m15.04": {
     "speaker": "ded",
-    "text": "Три. Справжніх. Ось тепер рахунок чесний. І він кращий за сорок сім.",
+    "text": "Над понтонами — Бойко бачив. Над колоною — резерв. Сьогодні — я сам. Три. Справжніх. Краще за сорок сім.",
     "radio_noise": false
   },
   "cut.after_m15.05": {
@@ -319,9 +344,14 @@
     "text": "Не нахабній.",
     "radio_noise": false
   },
+  "cut.after_m15.07": {
+    "speaker": "yakir",
+    "text": "Привели всіх трьох. Розвантажуємо пальне й понтони. Тепер ваша черга, небо.",
+    "radio_noise": true
+  },
   "m16.brief.01": {
     "speaker": "ded",
-    "text": "Велика база Корвену біля Вельса. Склади, ангари, штаб. Спочатку сфотографуємо сірі літаки й документи на майданчику постачання, потім знищимо ППО та ангари. Летимо всім, що маємо.",
+    "text": "Вельс. На стоянці біля четвертого ангара бачили чужі машини. Спершу зняти їх разом з ангаром, потім придушити ППО й ударити по базі.",
     "radio_noise": false
   },
   "m16.brief.02": {
@@ -386,7 +416,12 @@
   },
   "m16.radio.varga_car_2": {
     "speaker": "iniy",
-    "text": "Це він. Це Варга.",
+    "text": "Стривай... Схожий на Варгу. Знімаю.",
+    "radio_noise": false
+  },
+  "m16.radio.escort_stripe": {
+    "speaker": "pelmen",
+    "text": "Той зі смугою відрізав мене від транспортника! Відходжу до «Корови».",
     "radio_noise": false
   },
   "m16.radio.varga_escape_2": {
@@ -396,12 +431,12 @@
   },
   "m16.radio.varga_escape_3": {
     "speaker": "hanna",
-    "text": "Синочку, «Корова» його не дожене. Бомби на базу. Варга нікуди не дінеться.",
+    "text": "Синочку, «Корова» його не дожене. Тримай курс. Нам потрібен весь майданчик.",
     "radio_noise": false
   },
   "m16.radio.evidence_photo": {
     "speaker": "iniy",
-    "text": "Знімок готовий. На ящиках той самий знак сірої долоні.",
+    "text": "Зняв майданчик і ангар. Там ціла ланка торпедоносців!",
     "radio_noise": false
   },
   "m16.radio.aa_suppressed": {
@@ -436,17 +471,92 @@
   },
   "m16.radio.victory_2": {
     "speaker": "iniy",
-    "text": "Пане майоре... ми бачили Варгу. І сірі літаки на корвенській базі.",
+    "text": "На смузі сірі. І здається, я бачив Варгу. Перевіримо плівку.",
     "radio_noise": false
   },
   "m16.radio.victory_3": {
     "speaker": "ded",
-    "text": "Тоді третій — не просто третій. Він грає за обидві сторони.",
+    "text": "Плівку відразу Ліді. На зворотному шляху тримайтеся західніше.",
     "radio_noise": true
   },
   "m16.radio.defeat": {
     "speaker": "hanna",
     "text": "Не прорвемось, синочку! Назад!",
+    "radio_noise": false
+  },
+  "cut.return_m16.01": {
+    "speaker": "pelmen",
+    "text": "Стоїть...",
+    "radio_noise": false
+  },
+  "cut.return_m16.02": {
+    "speaker": "iniy",
+    "text": "Що?",
+    "radio_noise": false
+  },
+  "cut.return_m16.03": {
+    "speaker": "pelmen",
+    "text": "Дім.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.01": {
+    "speaker": "lida",
+    "text": "На обгорілому клапті вцілів код складу. Такий самий у копіях Рудого. Ось перекидання четвертої ланки у Вельс після відступу. Залишок торпед партії Т-17.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.02": {
+    "speaker": "lida",
+    "text": "Триста вісімнадцять. Той самий номер на трьох відомостях про пальне. У кожній позначка «Без огляду». Хто це дозволив?",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.03": {
+    "speaker": "oles",
+    "text": "А це запис із ночі, коли затонув крейсер. Я відділив голос від перешкод.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.04": {
+    "speaker": "iniy",
+    "text": "Четвертий. Це вони?",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.05": {
+    "speaker": "rudyi",
+    "text": "Тоді Вельс іще був наш. Звідки вони вилетіли тієї ночі? Мені потрібен їхній журнал.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.06": {
+    "speaker": "iniy",
+    "text": "Знаю одного корвенця, якого можна спитати.",
+    "radio_noise": false
+  },
+  "cut.price.01": {
+    "speaker": "rudyi",
+    "text": "За місяць ми позичили в «Альбатроса» більше, ніж збираємо податків за два роки.",
+    "radio_noise": false
+  },
+  "cut.price.02": {
+    "speaker": "iniy",
+    "text": "А якщо не заплатимо?",
+    "radio_noise": false
+  },
+  "cut.price.03": {
+    "speaker": "rudyi",
+    "text": "У заставі наші рудники. У Корвену за портові збори вже розписується та сама контора.",
+    "radio_noise": false
+  },
+  "cut.price.04": {
+    "speaker": "lida",
+    "text": "А якби Корвен тоді одразу перейшов мости?",
+    "radio_noise": false
+  },
+  "cut.price.05": {
+    "speaker": "ded",
+    "text": "Не встигли б ми стільки позичити.",
+    "radio_noise": false
+  },
+  "cut.price.06": {
+    "speaker": "rudyi",
+    "text": "Склади Вельса вигоріли. Вони кидають машини без пального. Бойко доповідає, що дорога до Кроти вільна.",
     "radio_noise": false
   },
   "radio_korven.after_m16.01": {
@@ -486,7 +596,12 @@
   },
   "m17.brief.06": {
     "speaker": "iniy",
-    "text": "Пам'ятаю. Сьогодні я лечу не через гордість.",
+    "text": "Пам'ятаю. Сьогодні мені треба, щоб він мене вислухав.",
+    "radio_noise": false
+  },
+  "m17.brief.07": {
+    "speaker": "ded",
+    "text": "Як відірвеш його від групи, скажи по відкритій про четвертий ангар. Своїх людей він послухає. Нас — хтозна.",
     "radio_noise": false
   },
   "m17.radio.start": {
@@ -526,7 +641,12 @@
   },
   "m17.radio.baron_hit": {
     "speaker": "baron",
-    "text": "Влучив! Ти мене влучив! Ніхто мене не влучав третій рік!",
+    "text": "Влучив! Ти в мене влучив! У мене вже третій рік ніхто не влучав!",
+    "radio_noise": false
+  },
+  "m17.radio.fox_holds": {
+    "speaker": "lys",
+    "text": "Бачу пробоїну. Бароне, я поруч.",
     "radio_noise": false
   },
   "m17.radio.player_hit": {
@@ -544,6 +664,11 @@
     "text": "Я не женуся за тобою. Повертаймося живими.",
     "radio_noise": false
   },
+  "m17.radio.hangar_call": {
+    "speaker": "iniy",
+    "text": "Бароне, перевір четвертий ангар у Вельсі. Партія Т-17. Це про «Гордого».",
+    "radio_noise": false
+  },
   "m17.radio.grey_attacker_appears_2": {
     "speaker": "baron",
     "text": "Сірий?! Він заходить на нас обох! Розходьмося!",
@@ -557,6 +682,21 @@
   "m17.radio.both_damaged_2": {
     "speaker": "baron",
     "text": "Мій двигун теж горить! Я бачив його — жодних знаків. Це не мій літак!",
+    "radio_noise": false
+  },
+  "m17.radio.grey_pair_report": {
+    "speaker": "unknown_radio_voice",
+    "text": "Обидві цілі пошкоджено. Повертаюсь.",
+    "radio_noise": false
+  },
+  "m17.radio.familiar_voice": {
+    "speaker": "iniy",
+    "text": "Той із серпантину...",
+    "radio_noise": false
+  },
+  "m17.radio.drive_off": {
+    "speaker": "lys",
+    "text": "Вальдмарк, заходьте справа! Не дамо йому розвернутися!",
     "radio_noise": false
   },
   "m17.radio.pelmen_worry": {
@@ -626,7 +766,7 @@
   },
   "cut.on_ice.11": {
     "speaker": "iniy",
-    "text": "Ні.",
+    "text": "Я так не думаю. Але й довести поки не можу.",
     "radio_noise": false
   },
   "cut.on_ice.12": {
@@ -650,53 +790,88 @@
     "radio_noise": false
   },
   "cut.on_ice.16": {
-    "speaker": "baron",
-    "text": "І ракети... Наші самонавідні привозить фірма «Альбатрос». Нам казали, що їх роблять корвенські вчені.",
+    "speaker": "iniy",
+    "text": "Ти ж казав, у тебе три роки ніхто не влучав.",
     "radio_noise": false
   },
   "cut.on_ice.17": {
-    "speaker": "iniy",
-    "text": "Нам їх привозить та сама фірма. На ящиках маленька сіра рука.",
+    "speaker": "baron",
+    "text": "Теж для ефіру.",
     "radio_noise": false
   },
   "cut.on_ice.18": {
     "speaker": "baron",
-    "text": "Якщо ти брешеш...",
+    "text": "І ракети... Наші самонавідні привозить фірма «Альбатрос». Нам казали, що їх роблять корвенські вчені.",
     "radio_noise": false
   },
   "cut.on_ice.19": {
     "speaker": "iniy",
-    "text": "Тоді чому сірі літаки стояли на вашій базі біля Вельса, поруч із нашим зрадником? Ми бачили їх на смузі. Твоє командування знає, хто вони?",
+    "text": "Нам їх привозить та сама фірма. На ящиках маленька сіра рука.",
     "radio_noise": false
   },
   "cut.on_ice.20": {
     "speaker": "baron",
-    "text": "Я перевірю накладні й накази адмірала Вейла. Якщо ти маєш рацію, мене назвуть зрадником раніше, ніж я встигну заговорити.",
+    "text": "Якщо ти брешеш...",
     "radio_noise": false
   },
   "cut.on_ice.21": {
-    "speaker": "baron",
-    "text": "Твої йдуть. Мої теж.",
+    "speaker": "iniy",
+    "text": "Тоді чому сірі літаки стояли на вашій базі біля Вельса, поруч із нашим зрадником? Ми бачили їх на смузі. Твоє командування знає, хто вони?",
     "radio_noise": false
   },
   "cut.on_ice.22": {
     "speaker": "baron",
-    "text": "Номер сім.",
+    "text": "Дай знімок і номери машин. Я звірю Т-17 з журналом вильотів і наказами Вейла. Якщо ти маєш рацію, мене назвуть зрадником раніше, ніж я встигну заговорити.",
     "radio_noise": false
   },
   "cut.on_ice.23": {
+    "speaker": "baron",
+    "text": "Твої йдуть. Мої теж.",
+    "radio_noise": false
+  },
+  "cut.on_ice.23_2": {
+    "speaker": "baron",
+    "text": "Номер сім.",
+    "radio_noise": false
+  },
+  "cut.on_ice.24": {
     "speaker": "iniy",
     "text": "Іній.",
     "radio_noise": false
   },
-  "cut.on_ice.24": {
+  "cut.on_ice.25": {
     "speaker": "baron",
     "text": "Іній. Наступного разу я тебе все-таки зіб'ю.",
     "radio_noise": false
   },
-  "cut.on_ice.25": {
+  "cut.on_ice.25_2": {
     "speaker": "baron",
     "text": "Якщо доживемо.",
+    "radio_noise": false
+  },
+  "cut.other_shore.01": {
+    "speaker": "lys",
+    "text": "Прошу десять хвилин. Забираємо одного пілота. Без зброї. Я лишаюсь над водою.",
+    "radio_noise": false
+  },
+  "cut.other_shore.02": {
+    "speaker": "rudyi",
+    "text": "Дозволяю. Від північного рубежу до коси й назад тим самим коридором. Пости попереджено.",
+    "radio_noise": true
+  },
+  "cut.other_shore.03": {
+    "speaker": "ded",
+    "text": "Катеру — прийняти нашого. Дати їм сісти.",
+    "radio_noise": true
+  },
+  "cut.other_shore.04": {
+    "speaker": "pelmen",
+    "text": "Ми що, справді його відпустимо? А якщо він повернеться?",
+    "radio_noise": false
+  },
+  "cut.other_shore.05": {
+    "speaker": "iniy",
+    "text": "Він повернеться.",
     "radio_noise": false
   },
   "cut.citadel.01": {
@@ -711,7 +886,7 @@
   },
   "cut.citadel.03": {
     "speaker": "ded",
-    "text": "І «сірі» там. І Варга там. І все, що там є, — останнє, що в них лишилось.",
+    "text": "І «сірі» там. І Варга там. Це остання їхня база, яку ми знайшли на материку.",
     "radio_noise": false
   },
   "cut.citadel.04": {
@@ -737,6 +912,91 @@
   "radio_korven.end_act4.01": {
     "speaker": "radio_korven",
     "text": "Цитадель неприступна! Вона стояла триста років і простоїть ще триста! Принаймні так написано в учорашньому наказі.",
+    "radio_noise": false
+  },
+  "cut.veil_order.01": {
+    "speaker": "veil",
+    "text": "Ви надто багато часу проводите серед паперів, капітане.",
+    "radio_noise": false
+  },
+  "cut.veil_order.02": {
+    "speaker": "baron",
+    "text": "За дві години до загибелі «Гордого» ви відкликали обидва есмінці. Навіщо?",
+    "radio_noise": false
+  },
+  "cut.veil_order.03": {
+    "speaker": "veil",
+    "text": "Ви втратили брата. Я розумію ваші почуття.",
+    "radio_noise": false
+  },
+  "cut.veil_order.04": {
+    "speaker": "baron",
+    "text": "Він лишився там за вашим наказом. Я хочу знати чому.",
+    "radio_noise": false
+  },
+  "cut.veil_order.05": {
+    "speaker": "veil",
+    "text": "Обережніше, капітане. В імперії вистачає героїв. Одним менше — ніхто не помітить.",
+    "radio_noise": false
+  },
+  "cut.veil_order.06": {
+    "speaker": "lys",
+    "text": "Встиг. І журнал, і бойовий звіт. Ось підпис Вейла.",
+    "radio_noise": false
+  },
+  "cut.veil_order.07": {
+    "speaker": "lys",
+    "text": "Людину й закріплену за нею машину пропускати без огляду. Особисте розпорядження Вейла.",
+    "radio_noise": false
+  },
+  "cut.veil_order.08": {
+    "speaker": "baron",
+    "text": "А хто вів ланку?",
+    "radio_noise": false
+  },
+  "cut.veil_order.09": {
+    "speaker": "lys",
+    "text": "Пустельник. На фото в справі — темна смуга на хвості. Його підпис і на наказі про засідку під хмарами.",
+    "radio_noise": false
+  },
+  "cut.veil_order.10": {
+    "speaker": "baron",
+    "text": "Ціль «Гордий» потоплено. Втрат немає.",
+    "radio_noise": false
+  },
+  "cut.veil_order.11": {
+    "speaker": "baron",
+    "text": "Втрат немає.",
+    "radio_noise": false
+  },
+  "cut.veil_order.12": {
+    "speaker": "lys",
+    "text": "Кому нести?",
+    "radio_noise": false
+  },
+  "cut.veil_order.13": {
+    "speaker": "baron",
+    "text": "Копію в палац. По одній командирам ланок. Оригінал звіту хай забере військова поліція.",
+    "radio_noise": false
+  },
+  "cut.veil_order.14": {
+    "speaker": "lys",
+    "text": "За це трибунал.",
+    "radio_noise": false
+  },
+  "cut.veil_order.15": {
+    "speaker": "baron",
+    "text": "Знаю. Збирай хлопців.",
+    "radio_noise": false
+  },
+  "cut.veil_order.16": {
+    "speaker": "baron",
+    "text": "Сімці. Звіт знайшли. Ваш капітан проходив скрізь за номером триста вісімнадцять. Командир четвертої ланки — Пустельник. Він вів їх на крейсер. Смуга на хвості.",
+    "radio_noise": true
+  },
+  "cut.veil_order.17": {
+    "speaker": "oles",
+    "text": "Два корвенські полки відмовились виконувати наказ Вейла перекинути резерви до фортеці. Вимагають перевірки з палацу.",
     "radio_noise": false
   }
 }

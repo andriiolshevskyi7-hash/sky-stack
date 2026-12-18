@@ -75,6 +75,14 @@ SPEAKERS = {
     "korven_pilot": ("KORVEN PILOT", "КОРВЕНСЬКИЙ ПІЛОТ"),
     "reserve_flight": ("RESERVE FLIGHT", "РЕЗЕРВНА ЛАНКА"),
     "unknown_radio_voice": ("UNKNOWN VOICE", "НЕВІДОМИЙ ГОЛОС"),
+    # new in the story 3.0
+    "lastivka": ("SWALLOW", "ЛАСТІВКА"),
+    "lys": ("FOX", "ЛИС"),
+    "hermit": ("HERMIT", "ПУСТЕЛЬНИК"),
+    "veil": ("ADMIRAL VEIL", "АДМІРАЛ ВЕЙЛ"),
+    "rudyi": ("COLONEL RUDYI", "ПОЛКОВНИК РУДИЙ"),
+    "oles": ("OLES", "ОЛЕСЬ"),
+    "machinist": ("ENGINE DRIVER", "МАШИНІСТ"),
     "caption": ("", ""),
 }
 
@@ -199,7 +207,7 @@ for k, (part, v) in uk.items():
         data["cutscenes"].setdefault(p[1], []).append(entry(k, v))
     elif p[0] == "radio_korven":
         data["korven"].setdefault(p[1], []).append(entry(k, v))
-    elif re.match(r"^m\d\d$", p[0]):
+    elif re.match(r"^(m\d\d|s\d)$", p[0]):  # the missions and the extra sorties S1, S2
         mm = data["missions"].setdefault(p[0], {"briefing": [], "radio": {}})
         if p[1] == "brief":
             mm["briefing"].append(entry(k, v))

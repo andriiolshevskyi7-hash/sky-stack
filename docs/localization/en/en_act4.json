@@ -31,7 +31,7 @@
   },
   "cut.no_coffee.07": {
     "speaker": "ded",
-    "text": "And another thing. I'm walking without crutches. Almost. I'll be flying next week.",
+    "text": "And another thing. I'm walking without crutches. Almost. Soon I'll be back in a plane.",
     "radio_noise": false
   },
   "cut.no_coffee.08": {
@@ -42,6 +42,26 @@
   "cut.no_coffee.09": {
     "speaker": "ded",
     "text": "The doctor hasn't fought a war.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.10": {
+    "speaker": "iniy",
+    "text": "Dumpling, have a good flight.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.11": {
+    "speaker": "pelmen",
+    "text": "Take it back! You know after that I once got a flat tyre on the ground!",
+    "radio_noise": false
+  },
+  "cut.no_coffee.12": {
+    "speaker": "ded",
+    "text": "Dumpling, I wish you a terrible flight.",
+    "radio_noise": false
+  },
+  "cut.no_coffee.13": {
+    "speaker": "pelmen",
+    "text": "Thank you, Major.",
     "radio_noise": false
   },
   "m14.brief.01": {
@@ -158,6 +178,11 @@
     "speaker": "ded",
     "text": "Didn't make it... Pull back. We'll try again.",
     "radio_noise": true
+  },
+  "cut.after_m14.01": {
+    "speaker": "oles",
+    "text": "Two flights across the river, neither intercepted. The engineers are already on the other bank.",
+    "radio_noise": false
   },
   "m15.brief.01": {
     "speaker": "ded",
@@ -306,7 +331,7 @@
   },
   "cut.after_m15.04": {
     "speaker": "ded",
-    "text": "Three. Real kills. Now your tally's honest. And better than forty-seven.",
+    "text": "Over the pontoons, Boyko saw it. Over the column, the reserve. Today, me. Three. Real ones. Better than forty-seven.",
     "radio_noise": false
   },
   "cut.after_m15.05": {
@@ -319,9 +344,14 @@
     "text": "Don't push it.",
     "radio_noise": false
   },
+  "cut.after_m15.07": {
+    "speaker": "yakir",
+    "text": "Brought all three in. Unloading the fuel and pontoons. Now it's your turn, sky.",
+    "radio_noise": true
+  },
   "m16.brief.01": {
     "speaker": "ded",
-    "text": "Korven's big base near Vels. Depots, hangars, HQ. First photograph the grey planes and documents at the supply yard. Then hit the AA and hangars. We send everything we've got.",
+    "text": "Vels. Strange planes have been seen on the apron by the fourth hangar. First take them out along with the hangar, then suppress the AA and hit the base.",
     "radio_noise": false
   },
   "m16.brief.02": {
@@ -386,7 +416,12 @@
   },
   "m16.radio.varga_car_2": {
     "speaker": "iniy",
-    "text": "It's him. Varga.",
+    "text": "Wait... Looks like Varga. Taking a picture.",
+    "radio_noise": false
+  },
+  "m16.radio.escort_stripe": {
+    "speaker": "pelmen",
+    "text": "The one with the stripe cut me off from the transport! Falling back to the Cow.",
     "radio_noise": false
   },
   "m16.radio.varga_escape_2": {
@@ -396,12 +431,12 @@
   },
   "m16.radio.varga_escape_3": {
     "speaker": "hanna",
-    "text": "Sonny, the Cow can't catch him. Bomb the base. Varga won't get far.",
+    "text": "Sonny, the Cow can't catch him. Hold course. We need the whole apron.",
     "radio_noise": false
   },
   "m16.radio.evidence_photo": {
     "speaker": "iniy",
-    "text": "Photo taken. Same little grey hand on the crates.",
+    "text": "Got the apron and the hangar. There's a whole flight of torpedo bombers!",
     "radio_noise": false
   },
   "m16.radio.aa_suppressed": {
@@ -436,17 +471,92 @@
   },
   "m16.radio.victory_2": {
     "speaker": "iniy",
-    "text": "Major... we saw Varga. And grey planes at the Korven base.",
+    "text": "Greys on the strip. And I think I saw Varga. Let's check the film.",
     "radio_noise": false
   },
   "m16.radio.victory_3": {
     "speaker": "ded",
-    "text": "Then our third party isn't just a third party. He's playing both sides.",
+    "text": "Film straight to Lida. Keep further west on the way back.",
     "radio_noise": true
   },
   "m16.radio.defeat": {
     "speaker": "hanna",
     "text": "We can't break through, sonny! Turn back!",
+    "radio_noise": false
+  },
+  "cut.return_m16.01": {
+    "speaker": "pelmen",
+    "text": "It's standing...",
+    "radio_noise": false
+  },
+  "cut.return_m16.02": {
+    "speaker": "iniy",
+    "text": "What?",
+    "radio_noise": false
+  },
+  "cut.return_m16.03": {
+    "speaker": "pelmen",
+    "text": "Home.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.01": {
+    "speaker": "lida",
+    "text": "A depot code survived on a burnt scrap. The same one as in Rudyi's copies. Here's the fourth flight moving to Vels after the retreat. Leftover torpedoes from batch T-17.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.02": {
+    "speaker": "lida",
+    "text": "Three hundred eighteen. The same number on three fuel sheets. Each one marked “No inspection”. Who allowed that?",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.03": {
+    "speaker": "oles",
+    "text": "And this is the recording from the night the cruiser sank. I separated the voice from the noise.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.04": {
+    "speaker": "iniy",
+    "text": "Fourth. Is that them?",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.05": {
+    "speaker": "rudyi",
+    "text": "Vels was still ours back then. Where did they take off from that night? I need their log.",
+    "radio_noise": false
+  },
+  "cut.fourth_hangar.06": {
+    "speaker": "iniy",
+    "text": "I know a Korvenian we could ask.",
+    "radio_noise": false
+  },
+  "cut.price.01": {
+    "speaker": "rudyi",
+    "text": "In one month we've borrowed more from Albatross than we collect in taxes in two years.",
+    "radio_noise": false
+  },
+  "cut.price.02": {
+    "speaker": "iniy",
+    "text": "And if we don't pay?",
+    "radio_noise": false
+  },
+  "cut.price.03": {
+    "speaker": "rudyi",
+    "text": "Our mines are the collateral. And Korven's harbour dues are already being signed for by the same firm.",
+    "radio_noise": false
+  },
+  "cut.price.04": {
+    "speaker": "lida",
+    "text": "And if Korven had crossed the bridges straight away?",
+    "radio_noise": false
+  },
+  "cut.price.05": {
+    "speaker": "ded",
+    "text": "We wouldn't have had time to borrow so much.",
+    "radio_noise": false
+  },
+  "cut.price.06": {
+    "speaker": "rudyi",
+    "text": "The Vels depots have burned out. They're abandoning vehicles with no fuel. Boyko reports the road to Krota is open.",
     "radio_noise": false
   },
   "radio_korven.after_m16.01": {
@@ -486,7 +596,12 @@
   },
   "m17.brief.06": {
     "speaker": "iniy",
-    "text": "I remember. Pride isn't why I'm flying today.",
+    "text": "I remember. Today I need him to hear me out.",
+    "radio_noise": false
+  },
+  "m17.brief.07": {
+    "speaker": "ded",
+    "text": "Once you pull him away from his group, tell him on the open channel about the fourth hangar. He'll listen to his own people. To us, who knows.",
     "radio_noise": false
   },
   "m17.radio.start": {
@@ -529,6 +644,11 @@
     "text": "A hit! You hit me! No one's hit me in three years!",
     "radio_noise": false
   },
+  "m17.radio.fox_holds": {
+    "speaker": "lys",
+    "text": "I see the hole. Baron, I'm right here.",
+    "radio_noise": false
+  },
   "m17.radio.player_hit": {
     "speaker": "baron",
     "text": "Aha! Now we're even!",
@@ -544,6 +664,11 @@
     "text": "I won't chase you. Let's both get home alive.",
     "radio_noise": false
   },
+  "m17.radio.hangar_call": {
+    "speaker": "iniy",
+    "text": "Baron, check the fourth hangar at Vels. Batch T-17. It's about the Proud.",
+    "radio_noise": false
+  },
   "m17.radio.grey_attacker_appears_2": {
     "speaker": "baron",
     "text": "A grey?! He's coming for BOTH of us! Break away!",
@@ -557,6 +682,21 @@
   "m17.radio.both_damaged_2": {
     "speaker": "baron",
     "text": "My engine's on fire too! No markings. That's not one of ours!",
+    "radio_noise": false
+  },
+  "m17.radio.grey_pair_report": {
+    "speaker": "unknown_radio_voice",
+    "text": "Both targets damaged. Returning.",
+    "radio_noise": false
+  },
+  "m17.radio.familiar_voice": {
+    "speaker": "iniy",
+    "text": "The one from the serpentine...",
+    "radio_noise": false
+  },
+  "m17.radio.drive_off": {
+    "speaker": "lys",
+    "text": "Valdmark, come in from the right! Don't let him turn around!",
     "radio_noise": false
   },
   "m17.radio.pelmen_worry": {
@@ -626,7 +766,7 @@
   },
   "cut.on_ice.11": {
     "speaker": "iniy",
-    "text": "No.",
+    "text": "I don't think so. But I can't prove it yet.",
     "radio_noise": false
   },
   "cut.on_ice.12": {
@@ -650,53 +790,88 @@
     "radio_noise": false
   },
   "cut.on_ice.16": {
-    "speaker": "baron",
-    "text": "And the missiles... Our guided missiles come from Albatross Export. They told us Korven scientists made them.",
+    "speaker": "iniy",
+    "text": "You said no one had hit you in three years.",
     "radio_noise": false
   },
   "cut.on_ice.17": {
-    "speaker": "iniy",
-    "text": "Same supplier for us. Little grey hand on the crates.",
+    "speaker": "baron",
+    "text": "That was for the radio too.",
     "radio_noise": false
   },
   "cut.on_ice.18": {
     "speaker": "baron",
-    "text": "If you're lying...",
+    "text": "And the missiles... Our guided missiles come from Albatross Export. They told us Korven scientists made them.",
     "radio_noise": false
   },
   "cut.on_ice.19": {
     "speaker": "iniy",
-    "text": "Then why were grey planes at your base near Vels, beside our traitor? We saw them on the runway. Does your command know who they are?",
+    "text": "Same supplier for us. Little grey hand on the crates.",
     "radio_noise": false
   },
   "cut.on_ice.20": {
     "speaker": "baron",
-    "text": "I'll check the invoices and Admiral Veil's orders. If you're right, they'll call me a traitor before I can speak.",
+    "text": "If you're lying...",
     "radio_noise": false
   },
   "cut.on_ice.21": {
-    "speaker": "baron",
-    "text": "Your people are coming. Mine too.",
+    "speaker": "iniy",
+    "text": "Then why were grey planes at your base near Vels, beside our traitor? We saw them on the runway. Does your command know who they are?",
     "radio_noise": false
   },
   "cut.on_ice.22": {
     "speaker": "baron",
-    "text": "Number Seven.",
+    "text": "Give me the photo and the plane numbers. I'll check T-17 against the sortie log and Veil's orders. If you're right, they'll call me a traitor before I can speak.",
     "radio_noise": false
   },
   "cut.on_ice.23": {
+    "speaker": "baron",
+    "text": "Your people are coming. Mine too.",
+    "radio_noise": false
+  },
+  "cut.on_ice.23_2": {
+    "speaker": "baron",
+    "text": "Number Seven.",
+    "radio_noise": false
+  },
+  "cut.on_ice.24": {
     "speaker": "iniy",
     "text": "Frost.",
     "radio_noise": false
   },
-  "cut.on_ice.24": {
+  "cut.on_ice.25": {
     "speaker": "baron",
     "text": "Frost. Next time, I will shoot you down.",
     "radio_noise": false
   },
-  "cut.on_ice.25": {
+  "cut.on_ice.25_2": {
     "speaker": "baron",
     "text": "If we live that long.",
+    "radio_noise": false
+  },
+  "cut.other_shore.01": {
+    "speaker": "lys",
+    "text": "Requesting ten minutes. We pick up one pilot. Unarmed. I stay over the water.",
+    "radio_noise": false
+  },
+  "cut.other_shore.02": {
+    "speaker": "rudyi",
+    "text": "Granted. From the northern line to the spit and back by the same corridor. The posts have been warned.",
+    "radio_noise": true
+  },
+  "cut.other_shore.03": {
+    "speaker": "ded",
+    "text": "Boat, take our man aboard. Let them land.",
+    "radio_noise": true
+  },
+  "cut.other_shore.04": {
+    "speaker": "pelmen",
+    "text": "Are we really letting him go? What if he comes back?",
+    "radio_noise": false
+  },
+  "cut.other_shore.05": {
+    "speaker": "iniy",
+    "text": "He will come back.",
     "radio_noise": false
   },
   "cut.citadel.01": {
@@ -711,7 +886,7 @@
   },
   "cut.citadel.03": {
     "speaker": "ded",
-    "text": "The greys. Varga. And everything they have left.",
+    "text": "And the greys are there. And Varga's there. It's the last base of theirs we've found on the mainland.",
     "radio_noise": false
   },
   "cut.citadel.04": {
@@ -737,6 +912,91 @@
   "radio_korven.end_act4.01": {
     "speaker": "radio_korven",
     "text": "The Citadel is impregnable! It has stood for 300 years and will stand for 300 more! Says yesterday's order, anyway.",
+    "radio_noise": false
+  },
+  "cut.veil_order.01": {
+    "speaker": "veil",
+    "text": "You spend too much time among papers, Captain.",
+    "radio_noise": false
+  },
+  "cut.veil_order.02": {
+    "speaker": "baron",
+    "text": "Two hours before the Proud was lost, you recalled both destroyers. Why?",
+    "radio_noise": false
+  },
+  "cut.veil_order.03": {
+    "speaker": "veil",
+    "text": "You lost your brother. I understand your feelings.",
+    "radio_noise": false
+  },
+  "cut.veil_order.04": {
+    "speaker": "baron",
+    "text": "He stayed there on your order. I want to know why.",
+    "radio_noise": false
+  },
+  "cut.veil_order.05": {
+    "speaker": "veil",
+    "text": "Careful, Captain. The empire has plenty of heroes. One fewer, and no one will notice.",
+    "radio_noise": false
+  },
+  "cut.veil_order.06": {
+    "speaker": "lys",
+    "text": "Made it. The log and the combat report both. Here's Veil's signature.",
+    "radio_noise": false
+  },
+  "cut.veil_order.07": {
+    "speaker": "lys",
+    "text": "The person and the plane assigned to him are to pass without inspection. Veil's personal order.",
+    "radio_noise": false
+  },
+  "cut.veil_order.08": {
+    "speaker": "baron",
+    "text": "And who led the flight?",
+    "radio_noise": false
+  },
+  "cut.veil_order.09": {
+    "speaker": "lys",
+    "text": "Hermit. In the file photo, a dark stripe on the tail. His signature is on the ambush order under the clouds too.",
+    "radio_noise": false
+  },
+  "cut.veil_order.10": {
+    "speaker": "baron",
+    "text": "Target Proud sunk. No losses.",
+    "radio_noise": false
+  },
+  "cut.veil_order.11": {
+    "speaker": "baron",
+    "text": "No losses.",
+    "radio_noise": false
+  },
+  "cut.veil_order.12": {
+    "speaker": "lys",
+    "text": "Who do we take it to?",
+    "radio_noise": false
+  },
+  "cut.veil_order.13": {
+    "speaker": "baron",
+    "text": "A copy to the palace. One to each flight commander. Let the military police take the original report.",
+    "radio_noise": false
+  },
+  "cut.veil_order.14": {
+    "speaker": "lys",
+    "text": "That means a tribunal.",
+    "radio_noise": false
+  },
+  "cut.veil_order.15": {
+    "speaker": "baron",
+    "text": "I know. Gather the boys.",
+    "radio_noise": false
+  },
+  "cut.veil_order.16": {
+    "speaker": "baron",
+    "text": "To Seven. We found the report. Your captain passed everywhere as number three hundred eighteen. Commander of the fourth flight: Hermit. He led them to the cruiser. Stripe on the tail.",
+    "radio_noise": true
+  },
+  "cut.veil_order.17": {
+    "speaker": "oles",
+    "text": "Two Korvenian regiments have refused Veil's order to move reserves to the fortress. They're demanding an inquiry from the palace.",
     "radio_noise": false
   }
 }

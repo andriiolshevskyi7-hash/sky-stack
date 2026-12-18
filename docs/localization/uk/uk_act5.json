@@ -1,4 +1,29 @@
 {
+  "cut.housewarming.01": {
+    "speaker": "lida",
+    "text": "Пам’ятаєш аеродром, який ти розбомбив?",
+    "radio_noise": false
+  },
+  "cut.housewarming.02": {
+    "speaker": "iniy",
+    "text": "Так.",
+    "radio_noise": false
+  },
+  "cut.housewarming.03": {
+    "speaker": "lida",
+    "text": "Ми тепер тут живемо. Сапери смугу відновили. А знаєш, що ти розбомбив другим заходом?",
+    "radio_noise": false
+  },
+  "cut.housewarming.04": {
+    "speaker": "iniy",
+    "text": "Ангар.",
+    "radio_noise": false
+  },
+  "cut.housewarming.05": {
+    "speaker": "lida",
+    "text": "Мою майбутню майстерню. Драбина за дверима.",
+    "radio_noise": false
+  },
   "cut.night_before_assault.01": {
     "speaker": "hanna",
     "text": "Їжте, синочки. Хто знає, коли ще поїмо.",
@@ -6,7 +31,7 @@
   },
   "cut.night_before_assault.02": {
     "speaker": "pelmen",
-    "text": "Тітко Ганно, не кажіть так. У мене від таких слів апетит пропадає.",
+    "text": "Тітко Ганно, заберіть слова назад. Я сьогодні й так через ліве крило заліз.",
     "radio_noise": false
   },
   "cut.night_before_assault.03": {
@@ -46,7 +71,7 @@
   },
   "m18.brief.01": {
     "speaker": "ded",
-    "text": "Цитадель прикривають двадцять батарей ППО. Поки вони стоять, жоден бомбардувальник до воріт не дійде. Сьогодні ми їх вибиваємо. Завтра — штурм.",
+    "text": "Цитадель прикривають двадцять далекобійних батарей ППО. Поки вони стоять, жоден бомбардувальник до воріт не дійде. Сьогодні ми їх вибиваємо. Завтра — штурм.",
     "radio_noise": false
   },
   "m18.brief.02": {
@@ -131,7 +156,7 @@
   },
   "m18.radio.grey_glimpse": {
     "speaker": "iniy",
-    "text": "Бачу ангар у скелі. Там сірі літаки. Багато.",
+    "text": "Бачу ангар у скелі. Сірі. Один зі смугою. Пустельник. А де в нього гвинт?",
     "radio_noise": false
   },
   "m18.radio.grey_glimpse_2": {
@@ -231,7 +256,7 @@
   },
   "m19.radio.flak": {
     "speaker": "myron",
-    "text": "Зенітки на стінах! Курс... двісті тридцять сім! Як завжди!",
+    "text": "Зенітні кулемети на стінах! Курс... двісті тридцять сім! Як завжди!",
     "radio_noise": false
   },
   "m19.radio.flak_2": {
@@ -266,7 +291,7 @@
   },
   "m19.radio.bulldozer_guns_silenced": {
     "speaker": "buldozer",
-    "text": "Гармати біля смуги мовчать! Прохід очищено. Беремо злітну смугу!",
+    "text": "Протитанкові гармати біля смуги мовчать! Прохід очищено. Беремо злітну смугу!",
     "radio_noise": false
   },
   "m19.radio.airstrip_taken": {
@@ -319,6 +344,16 @@
     "text": "Нова ескадрилья з півночі! Корвенці! Попереду чорний хвіст із блискавкою... це Барон!",
     "radio_noise": false
   },
+  "m19.radio.phase2.open_call": {
+    "speaker": "iniy",
+    "text": "Бароне, чуєш мене? Я на машині командира.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.fox_voice": {
+    "speaker": "lys",
+    "text": "Бароне, літак інший, а голос той самий. Це сімка.",
+    "radio_noise": false
+  },
   "m19.radio.phase2.baron_sees_player": {
     "speaker": "baron",
     "text": "Іній... Знову ти. Я ж казав, що зіб'ю тебе наступного разу.",
@@ -331,7 +366,17 @@
   },
   "m19.radio.phase2.baron_sees_player_3": {
     "speaker": "baron",
-    "text": "Думав. Довго. Ще не додумав.",
+    "text": "Я знаю, хто потопив крейсер. Тепер хочу знати, хто з моїх піде проти наказу.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.signal_pelmen": {
+    "speaker": "pelmen",
+    "text": "Іній...",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.signal_frost": {
+    "speaker": "iniy",
+    "text": "Я чув.",
     "radio_noise": false
   },
   "m19.radio.phase2.grey_emerge_2": {
@@ -340,18 +385,23 @@
     "radio_noise": false
   },
   "m19.radio.phase2.grey_emerge_3": {
-    "speaker": "korven_pilot",
-    "text": "Бароне! Нас атакують! Хто це?! Хто це такі?!",
+    "speaker": "lys",
+    "text": "Бароне, це вони! Як у звіті! Б’ють і по наших!",
     "radio_noise": false
   },
   "m19.radio.phase2.grey_emerge_4": {
     "speaker": "baron",
-    "text": "...Ось і додумав.",
+    "text": "Тоді слухайте мене уважно.",
     "radio_noise": false
   },
   "m19.radio.phase2.baron_turn": {
     "speaker": "baron",
     "text": "Корвене! Говорить Барон Шторм! Ворог не там! Ворог — сірі! За мною!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.fox_first": {
+    "speaker": "lys",
+    "text": "Я з вами, Бароне. Першого сірого беру на себе!",
     "radio_noise": false
   },
   "m19.radio.phase2.baron_turn_2": {
@@ -381,7 +431,42 @@
   },
   "m19.radio.phase2.grey_ace": {
     "speaker": "pelmen",
-    "text": "Іній, якийсь сірий швидший за всіх! Без гвинта! Він... реактивний?!",
+    "text": "Смуга на хвості! Іній, він реактивний!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.hermit_seen": {
+    "speaker": "baron",
+    "text": "Це він. Той самий, що над рікою.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.hermit_ack": {
+    "speaker": "iniy",
+    "text": "Я знаю.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.hermit_challenge": {
+    "speaker": "hermit",
+    "text": "Ви мали загинути ще там.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.storm_answer": {
+    "speaker": "baron",
+    "text": "Нам часто так кажуть.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.hermit_pass": {
+    "speaker": "lys",
+    "text": "Проходить наскрізь і йде вгору. Не тягніться за ним!",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.storm_draw": {
+    "speaker": "baron",
+    "text": "Він сів мені на хвіст. Веду його до тебе, Іній.",
+    "radio_noise": false
+  },
+  "m19.radio.phase2.frost_cross": {
+    "speaker": "iniy",
+    "text": "Бачу. Тепер ліворуч!",
     "radio_noise": false
   },
   "m19.radio.phase2.grey_ace_down": {
@@ -426,17 +511,47 @@
   },
   "m19.radio.phase3.varga_radio_3": {
     "speaker": "varga",
-    "text": "Приносив. І вона була добра, правда? Я робив свою роботу добре. Обидві роботи.",
+    "text": "Приносив. Ти завжди чекав, поки охолоне. Я думав, тобі не смакує.",
     "radio_noise": false
   },
   "m19.radio.phase3.varga_radio_4": {
     "speaker": "iniy",
-    "text": "Через тебе мало не загинула «Корова». Через тебе Дід у гіпсі.",
+    "text": "Ти здав маршрут «Корови». І наш патруль? Дід через тебе мало не загинув!",
     "radio_noise": false
   },
   "m19.radio.phase3.varga_radio_5": {
     "speaker": "varga",
-    "text": "Я думав, що відтягну поразку Вальдмарку, поки інші домовляються. А вони хотіли тільки продовжувати війну. Ти мені справді подобався, Іній.",
+    "text": "Обидва рази я передав район. А наказ тримати стрій ти чув, малий.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.patrol_truth": {
+    "speaker": "iniy",
+    "text": "Чув. І полетів за ним сам.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.bargain": {
+    "speaker": "varga",
+    "text": "Ще до війни я бачив план вторгнення. Вони обіцяли нам зброю і час на переговори.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.bargain_cost": {
+    "speaker": "iniy",
+    "text": "А ціна?",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.bargain_reply": {
+    "speaker": "varga",
+    "text": "Спершу зведення. Потім маршрути. Імена тих, хто не повернувся, я досі пам’ятаю.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.why_return": {
+    "speaker": "iniy",
+    "text": "То чому ти досі з ними?",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.varga_choice": {
+    "speaker": "varga",
+    "text": "Бо на острові мене чекає робота. А вдома — суд. Мені страшно, малий.",
     "radio_noise": false
   },
   "m19.radio.phase3.grey_escort": {
@@ -451,37 +566,102 @@
   },
   "m19.radio.phase3.fuel_warning": {
     "speaker": "lida",
-    "text": "Іній, пальне! Ти тягнеш на останньому!",
+    "text": "На один захід вистачить. Далі тільки на дорогу додому.",
     "radio_noise": true
   },
   "m19.radio.phase3.near_coast": {
     "speaker": "iniy",
-    "text": "Ще трохи... ще трохи, і я його...",
+    "text": "Один віраж. Він у мене в прицілі.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.wingman_call": {
+    "speaker": "pelmen",
+    "text": "Іній... Я нічого не бачу. Сам не дотягну.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.varga_dare": {
+    "speaker": "varga",
+    "text": "Ну що, малий? Цього разу доженеш?",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.ded_waits": {
+    "speaker": "ded",
+    "text": "Іній...",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.turn_back": {
+    "speaker": "iniy",
+    "text": "Пельменю, тримайся. Я йду.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.baron_covers": {
+    "speaker": "baron",
+    "text": "Беру тих, що на хвості. Лисе, тримай вихід із фіорду!",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.fox_guards": {
+    "speaker": "lys",
+    "text": "Вихід тримаю. Друга пара заходить на пораненого!",
     "radio_noise": false
   },
   "m19.radio.phase3.fog_2": {
     "speaker": "iniy",
-    "text": "Туман. Я його не бачу.",
+    "text": "Якорю, я веду свого додому. Далі він ваш.",
     "radio_noise": false
   },
   "m19.radio.phase3.fuel_out": {
     "speaker": "lida",
-    "text": "Стрілка на нулі! Повертайся негайно, бо сядеш у море!",
+    "text": "Вільного запасу вже нема. Повертайтеся вздовж фіорду, без форсажу.",
     "radio_noise": true
   },
   "m19.radio.phase3.varga_gone": {
     "speaker": "varga",
-    "text": "До зустрічі, малий. Світ маленький. Ми ще поп'ємо кави.",
+    "text": "Ти все-таки повернув, малий. Каву я пам’ятаю.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.yakir_handoff": {
+    "speaker": "yakir",
+    "text": "Останній курс записав. Передаю на місток.",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.pair_clear": {
+    "speaker": "baron",
+    "text": "Чисто. Веди його, Іній. Я згори.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.guide_home": {
+    "speaker": "iniy",
+    "text": "Пельменю, дивись у бічне скло. Бачиш моє крило?",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.visual_contact": {
+    "speaker": "pelmen",
+    "text": "Бачу. Ти ж майже його наздогнав... Через мене втік.",
+    "radio_noise": false
+  },
+  "m19.radio.phase3.dinner_debt": {
+    "speaker": "iniy",
+    "text": "Він мені каву винен. А ти — вечерю.",
     "radio_noise": false
   },
   "m19.radio.phase3.ded_final": {
     "speaker": "ded",
-    "text": "Іній. Додому. Він нікуди не дінеться. Море теж має своїх героїв.",
+    "text": "Смуга вільна. Пельмень перший. Сьомий, веди його до самого торця.",
     "radio_noise": true
+  },
+  "m19.radio.phase3.pelmen_landed": {
+    "speaker": "pelmen",
+    "text": "На землі. Іній, я на землі!",
+    "radio_noise": false
   },
   "m19.radio.phase3.victory": {
     "speaker": "ded",
-    "text": "Цитадель наша. Війна... здається, війна закінчилась.",
+    "text": "Обидва вдома. Цитадель наша.",
+    "radio_noise": true
+  },
+  "m19.radio.phase3.defeat": {
+    "speaker": "ded",
+    "text": "Пара втрачена. Відбій.",
     "radio_noise": true
   },
   "m19.final_grade.01": {
@@ -491,7 +671,7 @@
   },
   "m19.final_grade.02": {
     "speaker": "iniy",
-    "text": "Пане майоре... ви ж казали, що десять не ставите.",
+    "text": "Я його відпустив. Ви ж десяток не ставите.",
     "radio_noise": false
   },
   "m19.final_grade.03": {
@@ -499,109 +679,154 @@
     "text": "Не ставив. Ти перший.",
     "radio_noise": false
   },
-  "m19.final_grade.03_2": {
-    "speaker": "ded",
-    "text": "Мій дід так не сідав. Ніхто так не сідав.",
+  "m19.final_grade.04": {
+    "speaker": "iniy",
+    "text": "Тоді за що?",
     "radio_noise": false
   },
-  "cut.epilogue.newspaper": {
-    "speaker": "caption",
-    "text": "ПРИПИНЕННЯ ВОГНЮ. ВЕЙЛ АРЕШТОВАНИЙ. ПЕРЕГОВОРИ ТРИВАЮТЬ",
+  "m19.final_grade.05": {
+    "speaker": "ded",
+    "text": "За те, що цього разу повернувся за своїм веденим.",
     "radio_noise": false
+  },
+  "cut.epilogue.01": {
+    "speaker": "oles",
+    "text": "Імператор наказав зупинити вогонь у секторі Цитаделі на добу. Штаб Вальдмарку підтвердив. Початок о вісімнадцятій.",
+    "radio_noise": true
+  },
+  "cut.epilogue.02": {
+    "speaker": "rudyi",
+    "text": "Підрозділам лишатися на позиціях. Переговори тривають.",
+    "radio_noise": true
   },
   "radio_korven.epilogue.01": {
     "speaker": "radio_korven",
     "text": "Громадяни великого Корвену! Сьогодні... е-е... ми переможно... ми героїчно... ми... Ну, знаєте що. Я, мабуть, піду. Усім добраніч.",
     "radio_noise": false
   },
-  "cut.epilogue.01": {
+  "cut.epilogue.03": {
     "speaker": "hanna",
     "text": "Ось, синочку. Справжні. Я сама ліпила.",
     "radio_noise": false
   },
-  "cut.epilogue.02": {
+  "cut.epilogue.04": {
     "speaker": "pelmen",
     "text": "...Тітко Ганно. Це найкращий день у моєму житті.",
     "radio_noise": false
   },
-  "cut.epilogue.03": {
+  "cut.epilogue.05": {
     "speaker": "ded",
     "text": "Пельменю, ти так казав про кожен обід за цю війну.",
     "radio_noise": false
   },
-  "cut.epilogue.04": {
+  "cut.epilogue.06": {
     "speaker": "pelmen",
     "text": "І щоразу це була правда!",
     "radio_noise": false
   },
-  "cut.epilogue.05": {
+  "cut.epilogue.07": {
     "speaker": "lida",
     "text": "...сто п'ятнадцять, сто шістнадцять... сто сімнадцять. Новий рекорд. І це навіть не його літак.",
     "radio_noise": false
   },
-  "cut.epilogue.06": {
+  "cut.epilogue.08": {
     "speaker": "ded",
     "text": "Мій?!",
     "radio_noise": false
   },
-  "cut.epilogue.06_2": {
+  "cut.epilogue.08_2": {
     "speaker": "ded",
     "text": "...Іній. Два з десяти.",
     "radio_noise": false
   },
-  "cut.epilogue.07": {
+  "cut.epilogue.09": {
     "speaker": "iniy",
     "text": "Ви ж уже поставили десять.",
     "radio_noise": false
   },
-  "cut.epilogue.08": {
-    "speaker": "ded",
-    "text": "То було за війну. А це за мій літак.",
-    "radio_noise": false
-  },
-  "cut.epilogue.09": {
-    "speaker": "lida",
-    "text": "Іній, я тебе ненавиджу.",
-    "radio_noise": false
-  },
   "cut.epilogue.10": {
-    "speaker": "iniy",
-    "text": "Я тебе теж, Лідо.",
+    "speaker": "ded",
+    "text": "То було за веденого. А це за мій літак.",
     "radio_noise": false
   },
   "cut.epilogue.11": {
     "speaker": "lida",
-    "text": "Я знаю.",
+    "text": "Іній, я тебе ненавиджу.",
     "radio_noise": false
   },
   "cut.epilogue.12": {
-    "speaker": "baron",
-    "text": "Вальдмарку. Іній. Говорить Шторм. Не Барон, просто Шторм. Я знайшов у штабі Вейла папери. Рахунки від «Альбатроса» на мільйони. І координати. Острів у Тумановому морі. Там вони. «Сіра Рука».",
-    "radio_noise": true
+    "speaker": "iniy",
+    "text": "Я тебе теж, Лідо.",
+    "radio_noise": false
   },
   "cut.epilogue.13": {
-    "speaker": "ded",
-    "text": "Дякую, Шторме.",
+    "speaker": "lida",
+    "text": "Я знаю.",
     "radio_noise": false
   },
   "cut.epilogue.14": {
     "speaker": "baron",
+    "text": "Іній, говорить Шторм. Просто Шторм. У звіті є все. Їхні торпедоносці потопили «Гордого». Вейл прибрав охорону. А в рахунках «Альбатроса» є координати острова в Тумановому морі. Там «Сіра Рука». Передаю.",
+    "radio_noise": true
+  },
+  "cut.epilogue.15": {
+    "speaker": "ded",
+    "text": "Дякую, Шторме.",
+    "radio_noise": false
+  },
+  "cut.epilogue.16": {
+    "speaker": "baron",
     "text": "Не дякуйте. Мій брат був коком на «Гордому». Варив найгірший суп у флоті. Я хочу, щоб ті, хто його вбив, заплатили.",
     "radio_noise": true
   },
-  "cut.epilogue.14_2": {
+  "cut.epilogue.16_2": {
     "speaker": "baron",
     "text": "І ще, Іній. Я досі збираюсь тебе збити. Колись. На навчаннях. Із фарбою.",
     "radio_noise": true
   },
-  "cut.epilogue.15": {
+  "cut.epilogue.17": {
     "speaker": "iniy",
     "text": "Домовились.",
     "radio_noise": false
   },
-  "cut.epilogue.16": {
+  "cut.epilogue.18": {
     "speaker": "ded",
     "text": "Це вже не для неба, малий. Це для моря.",
+    "radio_noise": false
+  },
+  "cut.epilogue.19": {
+    "speaker": "lida",
+    "text": "Я тут дещо знайшла.",
+    "radio_noise": false
+  },
+  "cut.epilogue.20": {
+    "speaker": "iniy",
+    "text": "Ще одну дірку?",
+    "radio_noise": false
+  },
+  "cut.epilogue.21": {
+    "speaker": "lida",
+    "text": "Старий поштовий літак. У дальньому ангарі.",
+    "radio_noise": false
+  },
+  "cut.epilogue.22": {
+    "speaker": "iniy",
+    "text": "Він літає?",
+    "radio_noise": false
+  },
+  "cut.epilogue.23": {
+    "speaker": "lida",
+    "text": "Поки що ні.",
+    "radio_noise": false
+  },
+  "cut.epilogue.24": {
+    "speaker": "iniy",
+    "text": "А літатиме?",
+    "radio_noise": false
+  },
+  "cut.epilogue.25": {
+    "speaker": "lida",
+    "text": "Якщо один дурень допоможе.",
     "radio_noise": false
   },
   "cut.post_credits.01": {
@@ -631,20 +856,30 @@
   },
   "cut.post_credits.04_2": {
     "speaker": "grey",
-    "text": "Але вона закінчилась.",
+    "text": "Але сьогодні вони сіли за стіл без нас.",
     "radio_noise": false
   },
   "cut.post_credits.05": {
     "speaker": "varga",
-    "text": "Що далі?",
+    "text": "Пустельник мав лише вивезти архів. Хто дозволив йому відкрити вогонь по наших покупцях?",
     "radio_noise": false
   },
   "cut.post_credits.06": {
     "speaker": "grey",
+    "text": "Ніхто. Зате папери він устиг відправити. Рудники ще під заставою, Варго.",
+    "radio_noise": false
+  },
+  "cut.post_credits.07": {
+    "speaker": "varga",
+    "text": "Що далі?",
+    "radio_noise": false
+  },
+  "cut.post_credits.08": {
+    "speaker": "grey",
     "text": "Війни закінчуються, Варго.",
     "radio_noise": false
   },
-  "cut.post_credits.06_2": {
+  "cut.post_credits.08_2": {
     "speaker": "grey",
     "text": "Ми — ні.",
     "radio_noise": false

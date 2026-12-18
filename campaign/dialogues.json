@@ -265,6 +265,30 @@
 			{
 				"who": "LIDA",
 				"text": "cut.aerodrome_morning.12"
+			},
+			{
+				"who": "LASTIVKA",
+				"text": "cut.aerodrome_morning.13"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.aerodrome_morning.14"
+			},
+			{
+				"who": "LASTIVKA",
+				"text": "cut.aerodrome_morning.15"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.aerodrome_morning.16"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.aerodrome_morning.17"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.aerodrome_morning.18"
 			}
 		],
 		"after_m01": [
@@ -279,6 +303,36 @@
 			{
 				"who": "DED",
 				"text": "cut.after_m01.03"
+			}
+		],
+		"mail": [
+			{
+				"who": "LIDA",
+				"text": "cut.mail.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.mail.02"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.mail.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.mail.04"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.mail.05"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.mail.06"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.mail.07"
 			}
 		],
 		"varga_trust": [
@@ -317,6 +371,24 @@
 				"text": "cut.siren.05"
 			}
 		],
+		"empty_chair": [
+			{
+				"who": "PELMEN",
+				"text": "cut.empty_chair.01"
+			},
+			{
+				"who": "DED",
+				"text": "cut.empty_chair.02"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.empty_chair.03"
+			},
+			{
+				"who": "DED",
+				"text": "cut.empty_chair.04"
+			}
+		],
 		"after_m04": [
 			{
 				"who": "DED",
@@ -339,6 +411,22 @@
 			{
 				"who": "LIDA",
 				"text": "cut.bullet.02"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.bullet.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.bullet.04"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.bullet.05"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.bullet.06"
 			}
 		],
 		"retreat": [
@@ -390,7 +478,19 @@
 			},
 			{
 				"who": "DED",
+				"text": "cut.after_m05.05_2"
+			},
+			{
+				"who": "RUDYI",
 				"text": "cut.after_m05.06"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.after_m05.07"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m05.08"
 			}
 		],
 		"after_m06": [
@@ -416,7 +516,55 @@
 			},
 			{
 				"who": "VARGA",
+				"text": "cut.after_m06.05_2"
+			},
+			{
+				"who": "VARGA",
 				"text": "cut.after_m06.06"
+			}
+		],
+		"spare_plane": [
+			{
+				"who": "INIY",
+				"text": "cut.spare_plane.01"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.spare_plane.02"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.spare_plane.03"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.spare_plane.04"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.spare_plane.05"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.spare_plane.06"
+			}
+		],
+		"waltz": [
+			{
+				"who": "KOVTUN",
+				"text": "cut.waltz.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.waltz.02"
+			},
+			{
+				"who": "KOVTUN",
+				"text": "cut.waltz.03"
+			},
+			{
+				"who": "KOVTUN",
+				"text": "cut.waltz.04"
 			}
 		],
 		"hospital": [
@@ -455,6 +603,44 @@
 			{
 				"who": "DED",
 				"text": "cut.hospital.09"
+			}
+		],
+		"old_wingman": [
+			{
+				"who": "RUDYI",
+				"text": "cut.old_wingman.01"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.old_wingman.02"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.old_wingman.03"
+			},
+			{
+				"who": "DED",
+				"text": "cut.old_wingman.04"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.old_wingman.05"
+			},
+			{
+				"who": "DED",
+				"text": "cut.old_wingman.06"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.old_wingman.07"
+			},
+			{
+				"who": "DED",
+				"text": "cut.old_wingman.08"
+			},
+			{
+				"who": "DED",
+				"text": "cut.old_wingman.09"
 			}
 		],
 		"bullet_in_safe": [
@@ -527,16 +713,16 @@
 			},
 			{
 				"who": "DED",
-				"text": "cut.after_m11.04",
+				"text": "cut.after_m11.03_2",
 				"noise": true
 			},
 			{
 				"who": "INIY",
-				"text": "cut.after_m11.05"
+				"text": "cut.after_m11.04"
 			},
 			{
 				"who": "DED",
-				"text": "cut.after_m11.06",
+				"text": "cut.after_m11.05",
 				"noise": true
 			}
 		],
@@ -558,50 +744,92 @@
 				"text": "cut.barn.04"
 			},
 			{
-				"who": "DED",
+				"who": "LIDA",
 				"text": "cut.barn.05"
 			},
 			{
-				"who": "HANNA",
+				"who": "INIY",
 				"text": "cut.barn.06"
 			},
 			{
-				"who": "DED",
+				"who": "LIDA",
 				"text": "cut.barn.07"
 			},
 			{
-				"who": "INIY",
+				"who": "DED",
 				"text": "cut.barn.08"
 			},
 			{
-				"who": "DED",
+				"who": "HANNA",
 				"text": "cut.barn.09"
 			},
 			{
-				"who": "HANNA",
+				"who": "DED",
 				"text": "cut.barn.10"
 			},
 			{
-				"who": "LIDA",
+				"who": "INIY",
 				"text": "cut.barn.11"
 			},
 			{
-				"who": "DED",
+				"who": "INIY",
 				"text": "cut.barn.12"
 			},
 			{
-				"who": "LIDA",
+				"who": "DED",
 				"text": "cut.barn.13"
 			},
 			{
-				"who": "DED",
+				"who": "HANNA",
 				"text": "cut.barn.14"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.barn.15"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.16"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.barn.17"
+			},
+			{
+				"who": "DED",
+				"text": "cut.barn.18"
 			}
 		],
 		"grade_m12": [
 			{
 				"who": "DED",
 				"text": "cut.grade_m12.01"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.grade_m12.02"
+			}
+		],
+		"two_cups": [
+			{
+				"who": "VARGA",
+				"text": "cut.two_cups.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.two_cups.02"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.two_cups.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.two_cups.04"
+			},
+			{
+				"who": "VARGA",
+				"text": "cut.two_cups.05"
 			}
 		],
 		"before_m13": [
@@ -623,7 +851,7 @@
 			},
 			{
 				"who": "VARGA",
-				"text": "cut.before_m13.05"
+				"text": "cut.before_m13.04_2"
 			}
 		],
 		"after_m13": [
@@ -642,6 +870,30 @@
 			{
 				"who": "DED",
 				"text": "cut.after_m13.04"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.after_m13.05"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.after_m13.06"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.after_m13.07"
+			},
+			{
+				"who": "DED",
+				"text": "cut.after_m13.08"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.after_m13.09"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.after_m13.10"
 			}
 		],
 		"cold_coffee": [
@@ -674,7 +926,7 @@
 				"text": "cut.cold_coffee.07"
 			},
 			{
-				"who": "DED",
+				"who": "RUDYI",
 				"text": "cut.cold_coffee.08"
 			},
 			{
@@ -718,6 +970,28 @@
 			{
 				"who": "DED",
 				"text": "cut.no_coffee.09"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.no_coffee.10"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.no_coffee.11"
+			},
+			{
+				"who": "DED",
+				"text": "cut.no_coffee.12"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.no_coffee.13"
+			}
+		],
+		"after_m14": [
+			{
+				"who": "OLES",
+				"text": "cut.after_m14.01"
 			}
 		],
 		"after_m15": [
@@ -744,6 +1018,77 @@
 			{
 				"who": "DED",
 				"text": "cut.after_m15.06"
+			},
+			{
+				"who": "YAKIR",
+				"text": "cut.after_m15.07",
+				"noise": true
+			}
+		],
+		"return_m16": [
+			{
+				"who": "PELMEN",
+				"text": "cut.return_m16.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.return_m16.02"
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.return_m16.03"
+			}
+		],
+		"fourth_hangar": [
+			{
+				"who": "LIDA",
+				"text": "cut.fourth_hangar.01"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.fourth_hangar.02"
+			},
+			{
+				"who": "OLES",
+				"text": "cut.fourth_hangar.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.fourth_hangar.04"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.fourth_hangar.05"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.fourth_hangar.06"
+			}
+		],
+		"price": [
+			{
+				"who": "RUDYI",
+				"text": "cut.price.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.price.02"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.price.03"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.price.04"
+			},
+			{
+				"who": "DED",
+				"text": "cut.price.05"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.price.06"
 			}
 		],
 		"on_ice": [
@@ -808,11 +1153,11 @@
 				"text": "cut.on_ice.15"
 			},
 			{
-				"who": "BARON",
+				"who": "INIY",
 				"text": "cut.on_ice.16"
 			},
 			{
-				"who": "INIY",
+				"who": "BARON",
 				"text": "cut.on_ice.17"
 			},
 			{
@@ -828,7 +1173,7 @@
 				"text": "cut.on_ice.20"
 			},
 			{
-				"who": "BARON",
+				"who": "INIY",
 				"text": "cut.on_ice.21"
 			},
 			{
@@ -836,16 +1181,48 @@
 				"text": "cut.on_ice.22"
 			},
 			{
-				"who": "INIY",
+				"who": "BARON",
 				"text": "cut.on_ice.23"
 			},
 			{
 				"who": "BARON",
+				"text": "cut.on_ice.23_2"
+			},
+			{
+				"who": "INIY",
 				"text": "cut.on_ice.24"
 			},
 			{
 				"who": "BARON",
 				"text": "cut.on_ice.25"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.on_ice.25_2"
+			}
+		],
+		"other_shore": [
+			{
+				"who": "LYS",
+				"text": "cut.other_shore.01"
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.other_shore.02",
+				"noise": true
+			},
+			{
+				"who": "DED",
+				"text": "cut.other_shore.03",
+				"noise": true
+			},
+			{
+				"who": "PELMEN",
+				"text": "cut.other_shore.04"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.other_shore.05"
 			}
 		],
 		"citadel": [
@@ -876,6 +1253,99 @@
 			{
 				"who": "DED",
 				"text": "cut.citadel.07"
+			}
+		],
+		"veil_order": [
+			{
+				"who": "VEIL",
+				"text": "cut.veil_order.01"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.02"
+			},
+			{
+				"who": "VEIL",
+				"text": "cut.veil_order.03"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.04"
+			},
+			{
+				"who": "VEIL",
+				"text": "cut.veil_order.05"
+			},
+			{
+				"who": "LYS",
+				"text": "cut.veil_order.06"
+			},
+			{
+				"who": "LYS",
+				"text": "cut.veil_order.07"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.08"
+			},
+			{
+				"who": "LYS",
+				"text": "cut.veil_order.09"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.10"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.11"
+			},
+			{
+				"who": "LYS",
+				"text": "cut.veil_order.12"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.13"
+			},
+			{
+				"who": "LYS",
+				"text": "cut.veil_order.14"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.15"
+			},
+			{
+				"who": "BARON",
+				"text": "cut.veil_order.16",
+				"noise": true
+			},
+			{
+				"who": "OLES",
+				"text": "cut.veil_order.17"
+			}
+		],
+		"housewarming": [
+			{
+				"who": "LIDA",
+				"text": "cut.housewarming.01"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.housewarming.02"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.housewarming.03"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.housewarming.04"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.housewarming.05"
 			}
 		],
 		"night_before_assault": [
@@ -932,19 +1402,17 @@
 		],
 		"epilogue": [
 			{
-				"who": "CAPTION",
-				"text": "cut.epilogue.newspaper"
+				"who": "OLES",
+				"text": "cut.epilogue.01",
+				"noise": true
+			},
+			{
+				"who": "RUDYI",
+				"text": "cut.epilogue.02",
+				"noise": true
 			},
 			{
 				"who": "HANNA",
-				"text": "cut.epilogue.01"
-			},
-			{
-				"who": "PELMEN",
-				"text": "cut.epilogue.02"
-			},
-			{
-				"who": "DED",
 				"text": "cut.epilogue.03"
 			},
 			{
@@ -952,19 +1420,15 @@
 				"text": "cut.epilogue.04"
 			},
 			{
-				"who": "LIDA",
+				"who": "DED",
 				"text": "cut.epilogue.05"
 			},
 			{
-				"who": "DED",
+				"who": "PELMEN",
 				"text": "cut.epilogue.06"
 			},
 			{
-				"who": "DED",
-				"text": "cut.epilogue.06_2"
-			},
-			{
-				"who": "INIY",
+				"who": "LIDA",
 				"text": "cut.epilogue.07"
 			},
 			{
@@ -972,11 +1436,15 @@
 				"text": "cut.epilogue.08"
 			},
 			{
-				"who": "LIDA",
-				"text": "cut.epilogue.09"
+				"who": "DED",
+				"text": "cut.epilogue.08_2"
 			},
 			{
 				"who": "INIY",
+				"text": "cut.epilogue.09"
+			},
+			{
+				"who": "DED",
 				"text": "cut.epilogue.10"
 			},
 			{
@@ -984,12 +1452,11 @@
 				"text": "cut.epilogue.11"
 			},
 			{
-				"who": "BARON",
-				"text": "cut.epilogue.12",
-				"noise": true
+				"who": "INIY",
+				"text": "cut.epilogue.12"
 			},
 			{
-				"who": "DED",
+				"who": "LIDA",
 				"text": "cut.epilogue.13"
 			},
 			{
@@ -998,17 +1465,54 @@
 				"noise": true
 			},
 			{
+				"who": "DED",
+				"text": "cut.epilogue.15"
+			},
+			{
 				"who": "BARON",
-				"text": "cut.epilogue.14_2",
+				"text": "cut.epilogue.16",
+				"noise": true
+			},
+			{
+				"who": "BARON",
+				"text": "cut.epilogue.16_2",
 				"noise": true
 			},
 			{
 				"who": "INIY",
-				"text": "cut.epilogue.15"
+				"text": "cut.epilogue.17"
 			},
 			{
 				"who": "DED",
-				"text": "cut.epilogue.16"
+				"text": "cut.epilogue.18"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.epilogue.19"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.epilogue.20"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.epilogue.21"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.epilogue.22"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.epilogue.23"
+			},
+			{
+				"who": "INIY",
+				"text": "cut.epilogue.24"
+			},
+			{
+				"who": "LIDA",
+				"text": "cut.epilogue.25"
 			}
 		],
 		"post_credits": [
@@ -1045,8 +1549,16 @@
 				"text": "cut.post_credits.06"
 			},
 			{
+				"who": "VARGA",
+				"text": "cut.post_credits.07"
+			},
+			{
 				"who": "GREY",
-				"text": "cut.post_credits.06_2"
+				"text": "cut.post_credits.08"
+			},
+			{
+				"who": "GREY",
+				"text": "cut.post_credits.08_2"
 			}
 		]
 	},
@@ -1153,6 +1665,36 @@
 					{
 						"who": "DED",
 						"text": "m01.radio.tut_throttle"
+					}
+				],
+				"training_pair": [
+					{
+						"who": "LASTIVKA",
+						"text": "m01.radio.training_pair"
+					}
+				],
+				"train_reply": [
+					{
+						"who": "INIY",
+						"text": "m01.radio.train_reply"
+					},
+					{
+						"who": "DED",
+						"text": "m01.radio.train_reply_2"
+					}
+				],
+				"home_roof": [
+					{
+						"who": "PELMEN",
+						"text": "m01.radio.home_roof"
+					},
+					{
+						"who": "INIY",
+						"text": "m01.radio.home_roof_2"
+					},
+					{
+						"who": "PELMEN",
+						"text": "m01.radio.home_roof_3"
 					}
 				],
 				"tut_targets": [
@@ -1289,6 +1831,25 @@
 						"text": "m02.radio.enemy_fighters_2"
 					}
 				],
+				"civilian_boat": [
+					{
+						"who": "VARGA",
+						"text": "m02.radio.civilian_boat",
+						"noise": true
+					}
+				],
+				"civilian_clear": [
+					{
+						"who": "LASTIVKA",
+						"text": "m02.radio.civilian_clear"
+					}
+				],
+				"swallow_lost": [
+					{
+						"who": "LASTIVKA",
+						"text": "m02.radio.swallow_lost"
+					}
+				],
 				"flagship_hit": [
 					{
 						"who": "KORNIYCHUK",
@@ -1374,8 +1935,12 @@
 					"text": "m03.brief.09"
 				},
 				{
-					"who": "DED",
+					"who": "RUDYI",
 					"text": "m03.brief.10"
+				},
+				{
+					"who": "DED",
+					"text": "m03.brief.11"
 				}
 			],
 			"radio": {
@@ -1403,6 +1968,12 @@
 					{
 						"who": "BARON",
 						"text": "m03.radio.baron_intro_3"
+					}
+				],
+				"fox_intro": [
+					{
+						"who": "LYS",
+						"text": "m03.radio.fox_intro"
 					}
 				],
 				"baron_attacks_player": [
@@ -1462,6 +2033,12 @@
 					{
 						"who": "DED",
 						"text": "m03.radio.victory"
+					}
+				],
+				"fox_exit": [
+					{
+						"who": "LYS",
+						"text": "m03.radio.fox_exit"
 					}
 				],
 				"defeat": [
@@ -1548,6 +2125,12 @@
 					{
 						"who": "PELMEN",
 						"text": "m04.radio.enemy_fighters_2"
+					}
+				],
+				"grey_report": [
+					{
+						"who": "UNKNOWN_RADIO_VOICE",
+						"text": "m04.radio.grey_report"
 					}
 				],
 				"grey_burst_2": [
@@ -1669,6 +2252,72 @@
 				]
 			}
 		},
+		"s1": {
+			"briefing": [
+				{
+					"who": "DED",
+					"text": "s1.brief.01"
+				},
+				{
+					"who": "PELMEN",
+					"text": "s1.brief.02"
+				},
+				{
+					"who": "DED",
+					"text": "s1.brief.03"
+				}
+			],
+			"radio": {
+				"s1_start": [
+					{
+						"who": "INIY",
+						"text": "s1.radio.s1_start"
+					}
+				],
+				"s1_raiders": [
+					{
+						"who": "PELMEN",
+						"text": "s1.radio.s1_raiders"
+					}
+				],
+				"s1_brakes": [
+					{
+						"who": "MACHINIST",
+						"text": "s1.radio.s1_brakes"
+					}
+				],
+				"s1_clear": [
+					{
+						"who": "MACHINIST",
+						"text": "s1.radio.s1_clear"
+					}
+				],
+				"s1_platform": [
+					{
+						"who": "INIY",
+						"text": "s1.radio.s1_platform"
+					}
+				],
+				"s1_safe": [
+					{
+						"who": "BULDOZER",
+						"text": "s1.radio.s1_safe"
+					}
+				],
+				"s1_victory": [
+					{
+						"who": "PELMEN",
+						"text": "s1.radio.s1_victory"
+					}
+				],
+				"s1_defeat": [
+					{
+						"who": "DED",
+						"text": "s1.radio.s1_defeat"
+					}
+				]
+			}
+		},
 		"m06": {
 			"briefing": [
 				{
@@ -1676,12 +2325,16 @@
 					"text": "m06.brief.01"
 				},
 				{
-					"who": "PELMEN",
+					"who": "DED",
 					"text": "m06.brief.02"
 				},
 				{
-					"who": "VARGA",
+					"who": "PELMEN",
 					"text": "m06.brief.03"
+				},
+				{
+					"who": "VARGA",
+					"text": "m06.brief.04"
 				}
 			],
 			"radio": {
@@ -1730,6 +2383,12 @@
 					{
 						"who": "PELMEN",
 						"text": "m06.radio.pelmen_save"
+					}
+				],
+				"first_confirmed": [
+					{
+						"who": "BULDOZER",
+						"text": "m06.radio.first_confirmed"
 					}
 				],
 				"bulldozer_pontoon_rescue": [
@@ -1910,12 +2569,20 @@
 					"text": "m08.brief.03"
 				},
 				{
-					"who": "INIY",
+					"who": "RUDYI",
 					"text": "m08.brief.04"
 				},
 				{
-					"who": "PELMEN",
+					"who": "VARGA",
 					"text": "m08.brief.05"
+				},
+				{
+					"who": "INIY",
+					"text": "m08.brief.06"
+				},
+				{
+					"who": "PELMEN",
+					"text": "m08.brief.07"
 				}
 			],
 			"radio": {
@@ -1957,7 +2624,27 @@
 					{
 						"who": "INIY",
 						"text": "m08.radio.player_breaks_formation_2"
-					},
+					}
+				],
+				"wingman_clear": [
+					{
+						"who": "PELMEN",
+						"text": "m08.radio.wingman_clear"
+					}
+				],
+				"one_more_turn": [
+					{
+						"who": "INIY",
+						"text": "m08.radio.one_more_turn"
+					}
+				],
+				"fox_trap": [
+					{
+						"who": "LYS",
+						"text": "m08.radio.fox_trap"
+					}
+				],
+				"player_breaks_formation_3": [
 					{
 						"who": "DED",
 						"text": "m08.radio.player_breaks_formation_3"
@@ -2160,6 +2847,19 @@
 						"who": "VARGA",
 						"text": "m09.radio.depot_hit",
 						"noise": true
+					}
+				],
+				"varga_warning": [
+					{
+						"who": "VARGA",
+						"text": "m09.radio.varga_warning",
+						"noise": true
+					}
+				],
+				"warning_paid": [
+					{
+						"who": "PELMEN",
+						"text": "m09.radio.warning_paid"
 					}
 				],
 				"pelmen_lost": [
@@ -2384,6 +3084,12 @@
 					{
 						"who": "HANNA",
 						"text": "m11.radio.clouds_4"
+					}
+				],
+				"cloud_order": [
+					{
+						"who": "UNKNOWN_RADIO_VOICE",
+						"text": "m11.radio.cloud_order"
 					}
 				],
 				"ambush": [
@@ -2624,11 +3330,6 @@
 						"who": "DED",
 						"text": "m12.radio.victory",
 						"noise": true
-					},
-					{
-						"who": "DED",
-						"text": "m12.radio.victory_2",
-						"noise": true
 					}
 				],
 				"defeat": [
@@ -2689,6 +3390,13 @@
 						"text": "m13.radio.start_3"
 					}
 				],
+				"sealed_route": [
+					{
+						"who": "DED",
+						"text": "m13.radio.sealed_route",
+						"noise": true
+					}
+				],
 				"convoy_visible": [
 					{
 						"who": "INIY",
@@ -2747,6 +3455,12 @@
 						"text": "m13.radio.pelmen_angry_kill"
 					}
 				],
+				"second_confirmed": [
+					{
+						"who": "RESERVE_FLIGHT",
+						"text": "m13.radio.second_confirmed"
+					}
+				],
 				"last_truck": [
 					{
 						"who": "INIY",
@@ -2773,6 +3487,65 @@
 						"who": "DED",
 						"text": "m13.radio.defeat",
 						"noise": true
+					}
+				]
+			}
+		},
+		"s2": {
+			"briefing": [
+				{
+					"who": "LIDA",
+					"text": "s2.brief.01"
+				},
+				{
+					"who": "INIY",
+					"text": "s2.brief.02"
+				},
+				{
+					"who": "LIDA",
+					"text": "s2.brief.03"
+				},
+				{
+					"who": "INIY",
+					"text": "s2.brief.04"
+				}
+			],
+			"radio": {
+				"s2_start": [
+					{
+						"who": "OLES",
+						"text": "s2.radio.s2_start"
+					}
+				],
+				"s2_fork": [
+					{
+						"who": "INIY",
+						"text": "s2.radio.s2_fork"
+					}
+				],
+				"s2_ridge": [
+					{
+						"who": "OLES",
+						"text": "s2.radio.s2_ridge"
+					}
+				],
+				"s2_go_around": [
+					{
+						"who": "LIDA",
+						"text": "s2.radio.s2_go_around",
+						"noise": true
+					}
+				],
+				"s2_victory": [
+					{
+						"who": "INIY",
+						"text": "s2.radio.s2_victory"
+					}
+				],
+				"s2_defeat": [
+					{
+						"who": "OLES",
+						"text": "s2.radio.s2_defeat"
 					}
 				]
 			}
@@ -3116,6 +3889,12 @@
 						"text": "m16.radio.varga_car_2"
 					}
 				],
+				"escort_stripe": [
+					{
+						"who": "PELMEN",
+						"text": "m16.radio.escort_stripe"
+					}
+				],
 				"varga_escape_2": [
 					{
 						"who": "INIY",
@@ -3213,6 +3992,10 @@
 				{
 					"who": "INIY",
 					"text": "m17.brief.06"
+				},
+				{
+					"who": "DED",
+					"text": "m17.brief.07"
 				}
 			],
 			"radio": {
@@ -3259,6 +4042,12 @@
 						"text": "m17.radio.baron_hit"
 					}
 				],
+				"fox_holds": [
+					{
+						"who": "LYS",
+						"text": "m17.radio.fox_holds"
+					}
+				],
 				"player_hit": [
 					{
 						"who": "BARON",
@@ -3275,6 +4064,12 @@
 						"text": "m17.radio.duel_won_2"
 					}
 				],
+				"hangar_call": [
+					{
+						"who": "INIY",
+						"text": "m17.radio.hangar_call"
+					}
+				],
 				"grey_attacker_appears_2": [
 					{
 						"who": "BARON",
@@ -3289,6 +4084,24 @@
 					{
 						"who": "BARON",
 						"text": "m17.radio.both_damaged_2"
+					}
+				],
+				"grey_pair_report": [
+					{
+						"who": "UNKNOWN_RADIO_VOICE",
+						"text": "m17.radio.grey_pair_report"
+					}
+				],
+				"familiar_voice": [
+					{
+						"who": "INIY",
+						"text": "m17.radio.familiar_voice"
+					}
+				],
+				"drive_off": [
+					{
+						"who": "LYS",
+						"text": "m17.radio.drive_off"
 					}
 				],
 				"pelmen_worry": [
@@ -3572,6 +4385,18 @@
 						"text": "m19.radio.phase2.baron_arrives"
 					}
 				],
+				"phase2.open_call": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase2.open_call"
+					}
+				],
+				"phase2.fox_voice": [
+					{
+						"who": "LYS",
+						"text": "m19.radio.phase2.fox_voice"
+					}
+				],
 				"phase2.baron_sees_player": [
 					{
 						"who": "BARON",
@@ -3586,13 +4411,25 @@
 						"text": "m19.radio.phase2.baron_sees_player_3"
 					}
 				],
+				"phase2.signal_pelmen": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase2.signal_pelmen"
+					}
+				],
+				"phase2.signal_frost": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase2.signal_frost"
+					}
+				],
 				"phase2.grey_emerge_2": [
 					{
 						"who": "PELMEN",
 						"text": "m19.radio.phase2.grey_emerge_2"
 					},
 					{
-						"who": "KORVEN_PILOT",
+						"who": "LYS",
 						"text": "m19.radio.phase2.grey_emerge_3"
 					},
 					{
@@ -3604,7 +4441,15 @@
 					{
 						"who": "BARON",
 						"text": "m19.radio.phase2.baron_turn"
-					},
+					}
+				],
+				"phase2.fox_first": [
+					{
+						"who": "LYS",
+						"text": "m19.radio.phase2.fox_first"
+					}
+				],
+				"phase2.baron_turn_2": [
 					{
 						"who": "DED",
 						"text": "m19.radio.phase2.baron_turn_2",
@@ -3633,6 +4478,48 @@
 					{
 						"who": "PELMEN",
 						"text": "m19.radio.phase2.grey_ace"
+					}
+				],
+				"phase2.hermit_seen": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.hermit_seen"
+					}
+				],
+				"phase2.hermit_ack": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase2.hermit_ack"
+					}
+				],
+				"phase2.hermit_challenge": [
+					{
+						"who": "HERMIT",
+						"text": "m19.radio.phase2.hermit_challenge"
+					}
+				],
+				"phase2.storm_answer": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.storm_answer"
+					}
+				],
+				"phase2.hermit_pass": [
+					{
+						"who": "LYS",
+						"text": "m19.radio.phase2.hermit_pass"
+					}
+				],
+				"phase2.storm_draw": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase2.storm_draw"
+					}
+				],
+				"phase2.frost_cross": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase2.frost_cross"
 					}
 				],
 				"phase2.grey_ace_down": [
@@ -3694,6 +4581,42 @@
 						"text": "m19.radio.phase3.varga_radio_5"
 					}
 				],
+				"phase3.patrol_truth": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.patrol_truth"
+					}
+				],
+				"phase3.bargain": [
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.bargain"
+					}
+				],
+				"phase3.bargain_cost": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.bargain_cost"
+					}
+				],
+				"phase3.bargain_reply": [
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.bargain_reply"
+					}
+				],
+				"phase3.why_return": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.why_return"
+					}
+				],
+				"phase3.varga_choice": [
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.varga_choice"
+					}
+				],
 				"phase3.grey_escort": [
 					{
 						"who": "PELMEN",
@@ -3719,6 +4642,43 @@
 						"text": "m19.radio.phase3.near_coast"
 					}
 				],
+				"phase3.wingman_call": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase3.wingman_call"
+					}
+				],
+				"phase3.varga_dare": [
+					{
+						"who": "VARGA",
+						"text": "m19.radio.phase3.varga_dare"
+					}
+				],
+				"phase3.ded_waits": [
+					{
+						"who": "DED",
+						"text": "m19.radio.phase3.ded_waits",
+						"noise": true
+					}
+				],
+				"phase3.turn_back": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.turn_back"
+					}
+				],
+				"phase3.baron_covers": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase3.baron_covers"
+					}
+				],
+				"phase3.fox_guards": [
+					{
+						"who": "LYS",
+						"text": "m19.radio.phase3.fox_guards"
+					}
+				],
 				"phase3.fog_2": [
 					{
 						"who": "INIY",
@@ -3738,6 +4698,37 @@
 						"text": "m19.radio.phase3.varga_gone"
 					}
 				],
+				"phase3.yakir_handoff": [
+					{
+						"who": "YAKIR",
+						"text": "m19.radio.phase3.yakir_handoff",
+						"noise": true
+					}
+				],
+				"phase3.pair_clear": [
+					{
+						"who": "BARON",
+						"text": "m19.radio.phase3.pair_clear"
+					}
+				],
+				"phase3.guide_home": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.guide_home"
+					}
+				],
+				"phase3.visual_contact": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase3.visual_contact"
+					}
+				],
+				"phase3.dinner_debt": [
+					{
+						"who": "INIY",
+						"text": "m19.radio.phase3.dinner_debt"
+					}
+				],
 				"phase3.ded_final": [
 					{
 						"who": "DED",
@@ -3745,10 +4736,23 @@
 						"noise": true
 					}
 				],
+				"phase3.pelmen_landed": [
+					{
+						"who": "PELMEN",
+						"text": "m19.radio.phase3.pelmen_landed"
+					}
+				],
 				"phase3.victory": [
 					{
 						"who": "DED",
 						"text": "m19.radio.phase3.victory",
+						"noise": true
+					}
+				],
+				"phase3.defeat": [
+					{
+						"who": "DED",
+						"text": "m19.radio.phase3.defeat",
 						"noise": true
 					}
 				]
@@ -3767,8 +4771,12 @@
 					"text": "m19.final_grade.03"
 				},
 				{
+					"who": "INIY",
+					"text": "m19.final_grade.04"
+				},
+				{
 					"who": "DED",
-					"text": "m19.final_grade.03_2"
+					"text": "m19.final_grade.05"
 				}
 			]
 		}
@@ -3776,28 +4784,33 @@
 	"speakers": {
 		"BARON": "C_NAME_BARON",
 		"BULDOZER": "C_NAME_BULDOZER",
-		"CAPTION": "C_NAME_CAPTION",
 		"DED": "C_NAME_DED",
 		"DISPATCHER": "C_NAME_DISPATCHER",
 		"GORDYI_CAPTAIN": "C_NAME_GORDYI_CAPTAIN",
 		"GORDYI_WATCH": "C_NAME_GORDYI_WATCH",
 		"GREY": "C_NAME_GREY",
 		"HANNA": "C_NAME_HANNA",
+		"HERMIT": "C_NAME_HERMIT",
 		"INIY": "C_NAME_INIY",
 		"KORNIYCHUK": "C_NAME_KORNIYCHUK",
-		"KORVEN_PILOT": "C_NAME_KORVEN_PILOT",
 		"KOVTUN": "C_NAME_KOVTUN",
+		"LASTIVKA": "C_NAME_LASTIVKA",
 		"LIDA": "C_NAME_LIDA",
+		"LYS": "C_NAME_LYS",
+		"MACHINIST": "C_NAME_MACHINIST",
 		"MYRON": "C_NAME_MYRON",
+		"OLES": "C_NAME_OLES",
 		"PELMEN": "C_NAME_PELMEN",
 		"RADIO_KORVEN": "C_NAME_RADIO_KORVEN",
 		"RESERVE_FLIGHT": "C_NAME_RESERVE_FLIGHT",
+		"RUDYI": "C_NAME_RUDYI",
 		"SEARCHLIGHT_OP": "C_NAME_SEARCHLIGHT_OP",
 		"STAS": "C_NAME_STAS",
 		"TRANSPORT_PILOT": "C_NAME_TRANSPORT_PILOT",
 		"TYMKO": "C_NAME_TYMKO",
 		"UNKNOWN_RADIO_VOICE": "C_NAME_UNKNOWN_RADIO_VOICE",
 		"VARGA": "C_NAME_VARGA",
+		"VEIL": "C_NAME_VEIL",
 		"YAKIR": "C_NAME_YAKIR"
 	}
 }
