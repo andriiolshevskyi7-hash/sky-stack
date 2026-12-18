@@ -50,6 +50,11 @@ const SPECS := [
 	{"id": "s_f2", "mesh": "m07", "scale": 450.0, "site": Vector2(28275.0, 28278.2), "yaw": 2.94}, # ridge ~810 m
 	{"id": "g_f1", "mesh": "m05", "scale": 360.0, "site": Vector2(28071.3, 23521.0), "yaw": 5.14}, # green ~650 m
 	{"id": "s_f3", "mesh": "m02", "scale": 480.0, "site": Vector2(32639.0, 32870.1), "yaw": 3.94}, # snow ~1220 m past the corner
+	# the low rocky ridge (m10, ~400-500 m) joining the big ones, off the passes
+	{"id": "r_1", "mesh": "m10", "scale": 330.0, "site": Vector2(9920.0, 30720.0), "yaw": 3.04}, # east wall of the airfield's pass
+	{"id": "r_2", "mesh": "m10", "scale": 360.0, "site": Vector2(16320.0, 29120.0), "yaw": 3.34}, # between the ridge m04 and the snow m03
+	{"id": "r_3", "mesh": "m10", "scale": 310.0, "site": Vector2(-9600.0, 25920.0), "yaw": 2.84}, # by the sea, in front of the west snow peak
+	{"id": "r_4", "mesh": "m10", "scale": 340.0, "site": Vector2(29760.0, 28800.0), "yaw": 3.74}, # joining the east ridge to the corner peak
 	# the row behind, past the edge (seen, never reached): the chain unbroken
 	# from afar, a peak at the end of each pass
 	{"id": "b_1", "mesh": "m08", "scale": 520.0, "site": Vector2(-6101.7, 35258.7), "yaw": 4.44}, # snow ~1020 m
