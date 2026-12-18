@@ -97,7 +97,10 @@ const Capital := preload("res://scripts/valdmark_capital.gd")
 var capital: Capital
 ## the mountains from the artist's stamps (gen_valdmark.py make_stamps), all
 ## over Valdmark: their look in the terrain shader from height x to y (m)
-const STYLE_H := Vector2(520.0, 760.0)
+## (raised above all ground: the old stamps are gone, the painted mountains
+## stand on green foothills lifted up to ~1500 m that took the snow and rock
+## look; only the Citadel's rock reached 760 m, its walls the coast's cliffs)
+const STYLE_H := Vector2(1600.0, 2000.0)
 ## The detail (see VALDMARK_DETAIL): residual and groves, row-major, and
 ## their textures; the coarse map with mipmaps (the valley haze).
 var det := PackedByteArray()
@@ -198,7 +201,7 @@ func build(p_seed: int, p_coast_x: float = -1e9, kind: String = "") -> void:
 		# (the autoload looked up at run time: the offline bake tool loads this
 		# script without autoloads)
 		tmat.set_shader_parameter("detail", get_node("/root/Gfx").water_nrm_tex)
-		tmat.set_shader_parameter("snowline", 1150.0)
+		tmat.set_shader_parameter("snowline", 2000.0 if valdmark else 1150.0)
 		tmat.set_shader_parameter("fields_h", 330.0)
 		tmat.set_shader_parameter("k", 1.3)
 		tmat.set_shader_parameter("top_h", 4800.0)

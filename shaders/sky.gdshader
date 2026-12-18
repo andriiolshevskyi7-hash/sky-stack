@@ -237,6 +237,9 @@ vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	vec4 m = textureLod(far_range, vec2(clamp(fract(t), 0.0005, 0.9995), v), far_lod);
 	// (the foot sunk in the haze along the horizon)
 	m.a *= smoothstep(-0.5, 0.6, el) * sector * (1.0 - 0.6 * overcast);
+	// (high up the band stood over the haze as cut-outs, the real chains
+	// in sight by then: gone by 2.6 km)
+	m.a *= 1.0 - smoothstep(1200.0, 2600.0, alt);
 	vec2 df = normalize(d.xz + vec2(1e-5));
 	vec2 sf = normalize(sd.xz + vec2(1e-5));
 	vec3 hz = sky8(mix(5.0, 7.0, pow(max(dot(df, sf), 0.0), 4.0)));

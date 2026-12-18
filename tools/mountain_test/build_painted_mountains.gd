@@ -44,6 +44,12 @@ func _init() -> void:
 		for c in [Vector2(p.fw, 0), Vector2(0, p.fh), Vector2(p.fw, p.fh)]:
 			r = r.expand(p.to_world2(p.f_origin + c * p.f_cell))
 		_box[p.id] = r
+		if not _hmax.has(p.mesh):
+			var hm := 0.0
+			for t in p.tops:
+				hm = maxf(hm, t)
+			_hmax[p.mesh] = hm
+	_index(pm.peaks, Rect2(-50000.0, -50000.0, 100000.0, 100000.0))
 	_pads(pm)
 	pm.free()
 	quit()
@@ -68,8 +74,12 @@ func _mountain(mesh_id: String, sc: float) -> void:
 		assert(gn.xform == Transform3D.IDENTITY)
 		var im: ImporterMesh = (st.get_meshes()[gn.mesh] as GLTFMesh).mesh
 		var a: Array = im.get_surface_arrays(0)
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		# smooth normals (the pack has none) for the one sun's light over the
+		# painted one (shaders/painted_mountain.gdshader, sun_shade)
+		var stl := SurfaceTool.new()
+		stl.create_from_arrays(a)
+		stl.generate_normals()
+		var mesh := stl.commit()
 		ResourceSaver.save(mesh, DIR + "%s_lod%d.res" % [mesh_id, k])
 		if k == 0:
 			all_v = a[Mesh.ARRAY_VERTEX]
@@ -213,8 +223,8 @@ func _hill(p, s: Vector2, w: Vector2) -> float:
 ## The ground's new height at a world point: each mountain in turn
 ## levelling under itself and raising its foothills round it.
 func _ground(pm, w: Vector2, t: float) -> float:
-	var g := t
-	for p in pm.peaks:
+	var g := t + _lift(w)
+	for p in _cands(w):
 		if not _box[p.id].has_point(w):
 			continue
 		var s: Vector2 = p.sample(w.x, w.y)
@@ -229,7 +239,7 @@ func _ground(pm, w: Vector2, t: float) -> float:
 ## The nearest mountain's (sample, peak) at a world point.
 func _nearest(pm, w: Vector2) -> Array:
 	var best := [Vector2(-1000.0, 1e9), null]
-	for p in pm.peaks:
+	for p in _cands(w):
 		if not _box[p.id].has_point(w):
 			continue
 		var s: Vector2 = p.sample(w.x, w.y)
@@ -238,6 +248,67 @@ func _nearest(pm, w: Vector2) -> Array:
 		if s.y < best[0].y:
 			best = [s, p]
 	return best
+
+
+## The ground lifted under the chains: round each mountain a base ~0.3 of
+## its height (120-450 m), the highest of the near ones, so the mountains
+## close together rise from one massif (not stones on a plain), broken a
+## little; nothing past the pad's reach; down to the map's own ground round
+## the places kept clear (the passes and the airfields' valleys then gorges).
+var _hmax := {}
+
+
+func _lift(w: Vector2) -> float:
+	var best := 0.0
+	for p in _cands(w):
+		if not _box[p.id].has_point(w):
+			continue
+		var s: Vector2 = p.sample(w.x, w.y)
+		var d := 0.0 if s.x > -999.0 else s.y
+		if d >= PM.PAD:
+			continue
+		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.4, 150.0, 650.0)
+		best = maxf(best, a * (1.0 - smoothstep(250.0, PM.PAD, d)))
+	if best <= 0.0:
+		return 0.0
+	var n := 0.78 + 0.22 * sin(w.x * 0.0017 + sin(w.y * 0.0009) * 2.0) * cos(w.y * 0.0013 - w.x * 0.0006)
+	return best * n * _keep(w)
+
+
+func _keep(w: Vector2) -> float:
+	var k := 1.0
+	for c: Vector3 in PM.KEEP_CIRCLES:
+		k = minf(k, smoothstep(c.z, c.z + 1500.0, w.distance_to(Vector2(c.x, c.y))))
+	for r: Rect2 in PM.KEEP_BOXES:
+		var dx := maxf(maxf(r.position.x - w.x, 0.0), w.x - r.end.x)
+		var dy := maxf(maxf(r.position.y - w.y, 0.0), w.y - r.end.y)
+		k = minf(k, smoothstep(0.0, 700.0, Vector2(dx, dy).length()))
+	return k
+
+
+## The mountains near each 500 m cell of the pad being baked (in the
+## mountains' order): a point looks at these only, not at all of them.
+var _ix := {}
+const TILE := 8000.0
+const IX_CELL := 500.0
+
+
+func _index(peaks: Array, box: Rect2) -> void:
+	_ix.clear()
+	for p in peaks:
+		var b: Rect2 = _box[p.id].intersection(box.grow(IX_CELL))
+		if not b.has_area():
+			continue
+		for cy in range(floori(b.position.y / IX_CELL), floori(b.end.y / IX_CELL) + 1):
+			for cx in range(floori(b.position.x / IX_CELL), floori(b.end.x / IX_CELL) + 1):
+				var k := Vector2i(cx, cy)
+				if not _ix.has(k):
+					_ix[k] = []
+				_ix[k].append(p)
+
+
+func _cands(w: Vector2) -> Array:
+	return _ix.get(Vector2i(floori(w.x / IX_CELL), floori(w.y / IX_CELL)), [])
 
 
 func _texels(bmin: Vector2, bmax: Vector2, o: float, t: float, n: int) -> Rect2i:
@@ -261,7 +332,8 @@ func _pads(pm) -> void:
 			for x in p.fw:
 				var t: float = p.tops[z * p.fw + x] * p.scale
 				if t >= 0.0 and t < 25.0:
-					rim.append(_map_h(p.to_world2(p.f_origin + Vector2(x, z) * p.f_cell)))
+					var rw: Vector2 = p.to_world2(p.f_origin + Vector2(x, z) * p.f_cell)
+					rim.append(_map_h(rw) + _lift(rw))
 		rim.sort()
 		p.foot = rim[rim.size() / 2]
 		p.base_y = p.foot - PM.SINK
@@ -273,25 +345,19 @@ func _pads(pm) -> void:
 	# ones with farmland round them; the south's plateau has none)
 	by_foot.sort_custom(func(a, b): return a[0] < b[0])
 	_meta["no_fields"] = by_foot.slice(0, 4).map(func(a): return a[1])
-	# the patches: one for each group of mountains whose grids overlap
-	var groups := []
+	# the patches: one for each 8 km tile of the map the mountains' reach
+	# touches (one box over the whole chain was half the map, mostly plain)
+	var tiles := {}
 	for p in pm.peaks:
-		groups.append(_box[p.id])
-	var merged := true
-	while merged:
-		merged = false
-		for i in groups.size():
-			for j in range(i + 1, groups.size()):
-				var a: Rect2 = groups[i]
-				var b: Rect2 = groups[j]
-				var u := a.merge(b)
-				if u.get_area() <= (a.get_area() + b.get_area()) * 1.1:
-					groups[i] = u
-					groups.remove_at(j)
-					merged = true
-					break
-			if merged:
-				break
+		var b: Rect2 = _box[p.id]
+		for ty in range(floori(b.position.y / TILE), floori(b.end.y / TILE) + 1):
+			for tx in range(floori(b.position.x / TILE), floori(b.end.x / TILE) + 1):
+				var c := b.intersection(Rect2(tx * TILE, ty * TILE, TILE, TILE))
+				if not c.has_area():
+					continue
+				var k := Vector2i(tx, ty)
+				tiles[k] = (tiles[k] as Rect2).merge(c) if tiles.has(k) else c
+	var groups: Array = tiles.values()
 	var di: Image = load("res://assets/terrain/valdmark_detail.res")
 	var gi: Image = load("res://assets/terrain/valdmark_groves.res")
 	var pads := []

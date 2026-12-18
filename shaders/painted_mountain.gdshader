@@ -37,11 +37,16 @@ uniform vec3 cam_model = vec3(0.0, 0.0, 1.0); // the camera in the model's frame
 uniform float model_h = 2.0; // the model's height (its units; the base at 0)
 uniform float low_foot = 0.13; // the bottom of every mountain, a share of its height, in the ground's sunny meadow
 uniform float side_foot = 0.0; // the same in the side picture only (where it ends in a painted grey cut)
+// the one sun over the painted light: the faces turned from the sun a touch
+// darker and cooler, those turned to it a touch warmer (by day; the
+// pictures were painted each lit from its own side)
+uniform float sun_shade = 0.22;
 
 varying float pick;
 varying float ground;
 varying vec3 wpos;
 varying float hy;
+varying vec3 wnrm;
 
 float vn(vec2 p) {
 	vec2 i = floor(p);
@@ -67,6 +72,7 @@ void vertex() {
 	ground = COLOR.b; // into the ground at the foot
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	hy = VERTEX.y / model_h;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
@@ -124,6 +130,12 @@ void fragment() {
 		vec3 meadow = mix(g_shade, g_sun, gl) * mix(vec3(0.9, 0.95, 0.95), vec3(0.98, 1.02, 0.92), sunfoot); // (at the bottom the ground's own green: measured on both sides of the line)
 		c = mix(c, meadow, g);
 	}
+	// (smooth normals; a mirrored model's turn out with its mirrored scale)
+	vec3 n = normalize(wnrm);
+	vec3 sl = normalize(vec3(sun_dir.x, max(sun_dir.y, 0.3), sun_dir.z));
+	float lam = smoothstep(-0.35, 0.65, dot(n, sl));
+	float sk = sun_shade * clear_day();
+	c *= mix(vec3(1.0 - sk, 1.0 - sk * 0.9, 1.0 - sk * 0.55), vec3(1.0 + sk * 0.25, 1.0 + sk * 0.2, 1.0 + sk * 0.08), lam);
 	c *= mix(vec3(1.0), vec3(0.3, 0.36, 0.6), night); // the pack's tint: white by day, dark blue at night
 	c = aerial(mist(c, wpos), wpos);
 	ALBEDO = fogged_q(c, wpos, FOG_STEPS);
