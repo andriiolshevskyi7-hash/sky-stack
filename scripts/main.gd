@@ -1178,21 +1178,27 @@ func _on_ejected(at: Vector3) -> void:
 	var vel: Vector3 = fwd * jet.speed
 	pilot = Node3D.new() # the pilot (+ chute later); camera follows it
 	world.add_child(pilot)
-	pilot.position = at + up * 3.0
+	# (the parts were made for the old 40 m planes: real size now)
+	var ek := PlaneModel.GAME_LEN / 40.0
+	pilot.position = at + up * 3.0 * ek
 	_pilot_body = EjectParts.pilot()
+	_pilot_body.scale = Vector3.ONE * ek
 	_pilot_body.visible = false
 	pilot.add_child(_pilot_body)
 	var seat := EjectParts.seat()
+	seat.scale = Vector3.ONE * ek
 	pilot.add_child(seat)
 	var chute := Node3D.new()
-	chute.position = Vector3(0, 2.0, 0)
+	chute.position = Vector3(0, 2.0 * ek, 0)
 	chute.scale = Vector3(0.05, 0.2, 0.05)
 	chute.visible = false
-	chute.add_child(EjectParts.chute())
+	var cm := EjectParts.chute()
+	cm.scale = Vector3.ONE * ek
+	chute.add_child(cm)
 	pilot.add_child(chute)
 	var canopy := EjectParts.canopy()
 	world.add_child(canopy)
-	canopy.global_transform = Transform3D(jet.orient, at + up * 2.0)
+	canopy.global_transform = Transform3D(jet.orient.scaled(Vector3.ONE * ek), at + up * 2.0 * ek)
 	var wreck := Node3D.new()
 	var wk := PlaneModel.new().setup(jet.team)
 	wk.animate(Basis.IDENTITY)
@@ -1214,8 +1220,8 @@ func _on_ejected(at: Vector3) -> void:
 	Engine.time_scale = 0.3
 	_hitstop_until = Time.get_ticks_msec() + 450
 	cam.override = pilot
-	cam.override_offset = -fwd * 60.0 + Vector3(0, -14, 0) + jet.right() * 30.0
-	cam.override_look = Vector3(0, 6, 0)
+	cam.override_offset = (-fwd * 60.0 + Vector3(0, -14, 0) + jet.right() * 30.0) * ek
+	cam.override_look = Vector3(0, 6, 0) * ek
 
 
 func _clear_pilot() -> void:
@@ -1298,8 +1304,9 @@ func _update_pilot(delta: float) -> void:
 			_pilot_body.visible = true
 			chute.visible = true
 			# camera: below and to the side, looking up at the chute
-			cam.override_offset = Vector3(62.0, -16.0, 48.0)
-			cam.override_look = Vector3(0, 10, 0)
+			var ek := PlaneModel.GAME_LEN / 40.0
+			cam.override_offset = Vector3(62.0, -16.0, 48.0) * ek
+			cam.override_look = Vector3(0, 10, 0) * ek
 		# chute unfolds over 0.7 s with a small overshoot, then breathes
 		var k := clampf((t - 0.8) / 0.7, 0.0, 1.0)
 		var e := 1.0 + 2.70158 * pow(k - 1.0, 3.0) + 1.70158 * pow(k - 1.0, 2.0) # ease-out-back

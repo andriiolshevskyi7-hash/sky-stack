@@ -13,7 +13,7 @@ var cloud_cov_img: Image
 var cloud_cov_tex: ImageTexture
 var water_nrm_tex: ImageTexture
 var plane_shadow_tex: ImageTexture
-## The shadow texture's size in game units (a texel a unit).
+## The shadow texture's side in texels.
 const SHADOW_SIZE := 64
 ## the shadow texture's side in game units (64 texels, 4.3 a plane metre)
 const SHADOW_WORLD := SHADOW_SIZE * PlaneModel.SCALE / (40.0 / 9.3)

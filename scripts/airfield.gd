@@ -250,7 +250,6 @@ func _trucks() -> void:
 			mi.position = at
 			mi.rotation.y = float(tr[1])
 			mi.scale = Vector3.ONE * (PlaneModel.SCALE * 9.3 / 40.0) # real size, as the planes
-
 			mi.visibility_range_begin = 0.0 if l == 0 else float(LOD_END[l - 1])
 			mi.visibility_range_end = float(LOD_END[l]) * (0.5 if l == 2 else 1.0)
 			add_child(mi)
