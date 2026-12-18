@@ -478,8 +478,9 @@ func _pad_groves(pm, box: Rect2, gi: Image, gidx: int) -> Array:
 				# meadow right at the foot)
 				var thin := 1.0 - smoothstep(40.0, 240.0, up)
 				var near := smoothstep(80.0, 320.0, s.y)
-				var n := 0.5 + 0.5 * sin(w.x * 0.009 + sin(w.y * 0.006) * 2.0) * cos(w.y * 0.008 - w.x * 0.0035)
-				var f := clampf((n * 1.25 - 0.1) * (0.15 + 0.85 * thin) * near, 0.0, 0.92)
+				# (the map's own woods, thinned: a made-up wavy pattern here
+				# read as a chequerboard on the ground)
+				var f := clampf(o * (0.15 + 0.85 * thin) * near, 0.0, 0.92)
 				gv = lerpf(o, f, zone)
 			pg.set_pixel(x, y, Color(gv, 0, 0))
 	ResourceSaver.save(pg, DIR + "pad_groves_%d.res" % gidx)
