@@ -13,6 +13,7 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D ground : filter_nearest, repeat_disable;
 
 uniform vec2 parking[5];
+uniform float plane_k = 1.0;
 varying vec3 wpos;
 
 void vertex() {
@@ -84,7 +85,7 @@ void fragment() {
 		}
 		float shadow = 0.0;
 		for (int i=0; i<5; i++) {
-			vec2 q = local-parking[i];
+			vec2 q = (local-parking[i])*plane_k;
 			if (max(abs(q.x),abs(q.y))>31.) continue;
 			vec2 r = q + vec2(5.,2.);
 			float body = length((r+vec2(0.,2.))/vec2(3.1,19.));

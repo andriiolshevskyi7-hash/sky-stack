@@ -878,10 +878,11 @@ func _title_scene(delta: float) -> void:
 	jet.visible = false
 	jet.position = plane_at + Vector3(0, 400, 0) # out of the way, never drawn
 	var a := 0.86 + sin(_title_t * 0.07) * 0.12
-	var eye := plane_at + Vector3(sin(a) * 76.0, 4.0, cos(a) * 76.0)
-	eye.y = maxf(eye.y, mountains.height(eye.x, eye.z) + 6.0)
+	var pk := PlaneModel.GAME_LEN / 40.0 # (framed for a 40 m plane once)
+	var eye := plane_at + Vector3(sin(a) * 76.0, 4.0, cos(a) * 76.0) * pk
+	eye.y = maxf(eye.y, mountains.height(eye.x, eye.z) + 6.0 * pk)
 	# the plane sits right of the middle, the left third is the menu
-	var look := plane_at + Vector3(0, 6.0, 0) + (eye - plane_at).cross(Vector3.UP).normalized() * 24.0
+	var look := plane_at + Vector3(0, 6.0, 0) * pk + (eye - plane_at).cross(Vector3.UP).normalized() * 24.0 * pk
 	cam.override = null
 	cam.snap_to(Transform3D(Basis.IDENTITY, eye).looking_at(look, Vector3.UP), 46.0)
 
@@ -1904,7 +1905,7 @@ func test_hook(t: Node) -> Array:
 	# Use the level runway. On a descending slope the terrain can drop
 	# more than the test's metre of overlap during one long frame.
 	jet.position.x = Airfield.SITE.x
-	jet.position.z = Airfield.SITE.y + (Airfield.RW_Z.x + Airfield.RW_Z.y) * 0.5
+	jet.position.z = Airfield.SITE.y + (Airfield.RW_Z.x + Airfield.RW_Z.y) * 0.5 * Airfield.K
 	jet.position.y = Jet.ground.height(jet.position.x, jet.position.z) + float(jet.cfg["clearance"]) - 1.0
 	await t.get_tree().process_frame
 	await t.get_tree().process_frame

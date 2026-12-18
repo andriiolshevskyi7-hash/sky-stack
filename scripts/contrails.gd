@@ -1,6 +1,6 @@
 class_name Contrails
 extends MeshInstance3D
-## Engine contrails high up (from ~2 km): every plane leaves white trails
+## Engine contrails high up (from ~1.2 km): every plane leaves white trails
 ## from its nozzles that last ~18 s, spreading wider and fading as they age
 ## (and fading in a few metres behind the nozzle, where the vapour forms).
 ## One ImmediateMesh for all planes (camera-facing ribbons, 1 draw call).
@@ -8,7 +8,7 @@ extends MeshInstance3D
 const N := 150 # points per trail
 const DT := 0.12 # seconds between points
 const LIFE := 18.0
-const MIN_ALT := 2000.0
+const MIN_ALT := 1200.0
 
 var cam: Camera3D
 var _t := 0.0

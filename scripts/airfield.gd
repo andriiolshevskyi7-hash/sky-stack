@@ -33,6 +33,11 @@ var _mat: ShaderMaterial
 const SITE_GRID := Vector2(62.2, 84.0)
 const SITE := Vector2(-32000.0 + 62.2 * 640.0, -32000.0 + 84.0 * 640.0)
 const RW_HALF := 550.0
+## the site's scale: its plan units (the layout below, the ground image)
+## to metres. The plan was drawn for 40 m planes; the planes are real size
+## now (~10 m), so the whole field is shrunk with them (a hangar ~38 m
+## wide, the runway ~440 x 34 m).
+const K := 0.4
 const RW_Z := Vector2(67.0, 151.0)
 ## the buildings: kind, centre (local x, z), yaw (0: the front to the
 ## south, the runway's side)
@@ -59,7 +64,7 @@ const TRUCKS := [[Vector2(-76, -16), PI * 0.5], [Vector2(-357, 58), 0.0], [Vecto
 	[Vector2(232, -24), PI * 0.5], [Vector2(325, -84), PI], [Vector2(357, -84), PI]]
 ## the levels of detail: up to these distances
 const LOD_END := [420.0, 1500.0, 9000.0]
-## the ground image: a texel a metre over x -700..700, z -320..320
+## the ground image: a texel a plan unit over x -700..700, z -320..320
 const G_W := 1400
 const G_H := 640
 
@@ -196,7 +201,7 @@ func parked_at() -> Vector3:
 # ---------------------------------------------------------------- Valdmark
 
 func _w(l: Vector2) -> Vector3:
-	var p := SITE + l
+	var p := SITE + l * K
 	return Vector3(p.x, mw.height(p.x, p.y), p.y)
 
 
@@ -220,6 +225,7 @@ func _build_valdmark() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.position = at
 			mi.rotation.y = float(b[2])
+			mi.scale = Vector3.ONE * K
 			mi.visibility_range_begin = 0.0 if l == 0 else float(LOD_END[l - 1])
 			mi.visibility_range_end = float(LOD_END[l])
 			add_child(mi)
@@ -243,6 +249,8 @@ func _trucks() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.position = at
 			mi.rotation.y = float(tr[1])
+			mi.scale = Vector3.ONE * (PlaneModel.SCALE * 9.3 / 40.0) # real size, as the planes
+
 			mi.visibility_range_begin = 0.0 if l == 0 else float(LOD_END[l - 1])
 			mi.visibility_range_end = float(LOD_END[l]) * (0.5 if l == 2 else 1.0)
 			add_child(mi)
@@ -421,6 +429,9 @@ func _ground() -> void:
 	for parking in PLANES:
 		spots.append(parking[0])
 	gm.set_shader_parameter("parking", spots)
+	# (the painted shadows of the parked planes: plan units per plane metre
+	# then, 40/9.3, over now's)
+	gm.set_shader_parameter("plane_k", (40.0 / 9.3) * K / PlaneModel.SCALE)
 	# a grid draped on the ground, 20 m cells
 	var nx := G_W / 20
 	var nz := G_H / 20
@@ -472,7 +483,8 @@ func show_groves(on: bool) -> void:
 			if i >= 760:
 				x = rng.randf_range(-327,-314)
 				z = rng.randf_range(-54,24)
-			var tree := _w(Vector2(x,z))
+			# (the outer woods where they stood: metres, not the shrunk plan)
+			var tree := _w(Vector2(x,z) / K if i < 760 else Vector2(x,z))
 			var tall := rng.randf_range(14,39)
 			batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, tree))
 			var species := rng.randf() if i < 760 else 0.25
@@ -504,7 +516,7 @@ func _meadow() -> void:
 	for i in batch.instance_count:
 		var x := rng.randf_range(-295,-179)
 		var z := rng.randf_range(29,48)
-		var h := rng.randf_range(1.4,3.8)
+		var h := rng.randf_range(1.4,3.8) * K
 		if i >= 220:
 			x = rng.randf_range(-296,-103)
 			z = rng.randf_range(-44,-36)
