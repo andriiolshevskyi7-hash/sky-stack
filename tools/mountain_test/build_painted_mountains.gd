@@ -217,22 +217,64 @@ func _hill(p, s: Vector2, w: Vector2) -> float:
 	var crest := k * (950.0 + 380.0 * sin(2.0 * th + 2.1 + ph) + 160.0 * sin(5.0 * th + 0.7))
 	var ring := exp(-pow((s.y - crest) / (620.0 * k), 2.0)) * smoothstep(0.0, 380.0 * k, s.y)
 	var broken := 0.8 + 0.3 * sin(w.x * 0.0023 + 1.7 + sin(w.y * 0.0011) * 1.6) * cos(w.y * 0.0019 - w.x * 0.0007 + 0.4)
-	return amp * ring * broken
+	# (down to nothing by the pad's edge: the big mountains' crest sat so
+	# far out that the ring was cut off there, a bank round them)
+	var fade := 1.0 - smoothstep(PM.PAD * 0.55, PM.PAD, s.y)
+	return amp * ring * broken * fade
 
 
 ## The ground's new height at a world point: each mountain in turn
 ## levelling under itself and raising its foothills round it.
 func _ground(pm, w: Vector2, t: float) -> float:
 	var g := t + _lift(w)
+	# (the feet of the near ones weighed together, the nearest outweighing
+	# all at its outline: blended one after another, a mountain's own foot
+	# met the others' blend at its outline in a step, a bank)
+	var keep := 1.0
+	var sw := 0.0
+	var sf := 0.0
+	var hills := 0.0
+	var dmin := 1e9
+	var near := [] # [sample, peak] of all the near ones
+	var inside = null
 	for p in _cands(w):
 		if not _box[p.id].has_point(w):
 			continue
 		var s: Vector2 = p.sample(w.x, w.y)
 		if s.x > -999.0:
-			return p.foot if s.x < 60.0 else minf(maxf(g, p.foot - 40.0), p.foot + s.x - 60.0)
+			if inside == null:
+				inside = [s, p]
+			near.append([s, p])
+			continue
 		if s.y < PM.PAD:
+			near.append([s, p])
 			var k := 1.0 - smoothstep(0.0, PM.PAD, s.y)
-			g = lerpf(g, p.foot, k) + _hill(p, s, w)
+			var wk := k / maxf(1.0 - k, 1e-4)
+			sw += wk
+			sf += wk * p.foot
+			keep *= 1.0 - k
+			hills += _hill(p, s, w)
+			dmin = minf(dmin, s.y)
+	if inside != null:
+		var s: Vector2 = inside[0]
+		var p = inside[1]
+		g = p.foot if s.x < 60.0 else minf(maxf(g, p.foot - 40.0), p.foot + s.x - 60.0)
+	else:
+		if sw > 0.0:
+			g = lerpf(g, sf / sw, 1.0 - keep)
+		# (the others' foothills down to nothing at any mountain's outline,
+		# where the ground must meet its foot)
+		g += hills * smoothstep(0.0, 450.0, dmin)
+	# (two mountains close, their feet at different heights: the ground
+	# rises to the higher foot over the last 300 m, on both sides of the
+	# lower one's outline alike, not a step where the outlines meet: the
+	# lower one's skirt buried a little rather than the higher one's
+	# floating on a bank)
+	for e in near:
+		var s2: Vector2 = e[0]
+		var d := 0.0 if s2.x > -999.0 else s2.y
+		if d < 300.0 and e[1].foot > g:
+			g = lerpf(g, e[1].foot, 1.0 - smoothstep(0.0, 300.0, d))
 	return g
 
 
@@ -250,8 +292,8 @@ func _nearest(pm, w: Vector2) -> Array:
 	return best
 
 
-## The ground lifted under the chains: round each mountain a base ~0.3 of
-## its height (120-450 m), the highest of the near ones, so the mountains
+## The ground lifted under the chains: round each mountain a base growing
+## with its height (~100 m under a 700 m one, ~600 m under the snow), the highest of the near ones, so the mountains
 ## close together rise from one massif (not stones on a plain), broken a
 ## little; nothing past the pad's reach; down to the map's own ground round
 ## the places kept clear (the passes and the airfields' valleys then gorges).
@@ -267,7 +309,9 @@ func _lift(w: Vector2) -> float:
 		var d := 0.0 if s.x > -999.0 else s.y
 		if d >= PM.PAD:
 			continue
-		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.4, 150.0, 650.0)
+		# (little under the low green ones next to the plains: their lift's
+		# edge stood as a long bank over the plain; most under the snow)
+		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.42 - 170.0, 60.0, 630.0)
 		best = maxf(best, a * (1.0 - smoothstep(250.0, PM.PAD, d)))
 	if best <= 0.0:
 		return 0.0

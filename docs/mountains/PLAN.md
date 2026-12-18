@@ -134,3 +134,18 @@ detail, no clouds, no trees in front, 16:9.*
   разом ~250 МБ), 58 МБ ділянок землі. Якщо телефон не потягне: атласи 2048 для
   зелених гір, рідше задній ряд.
 - Приклад щільності від автора: `ref/density_example.jpg`.
+
+### Fix: banks round the mountains' feet
+
+Low flight showed straight dark banks across the valleys. The bake made
+three steps in the ground: the foothill ring was cut off at the pad's edge
+(big mountains' crest sat far out); a mountain's own flat foot met the
+others' blended ground in a step at its outline (feet blended one after
+another, others' foothills not fading); two outlines touching with feet at
+different heights. Now: the foothills fade out by PAD; the near feet are
+weighed together (the nearest outweighs all at its outline), the others'
+foothills fade to nothing at any outline; the ground rises to the higher
+foot over the last 300 m on both sides of the lower one's outline (its
+skirt buried a little, not the higher one floating). The lift under the low
+green mountains is smaller (~100 m under a 700 m one). Map-wide, pixels
+steeper than 100 m / 25 m: 7217 before, 2955 now (the plain map: 4073).
