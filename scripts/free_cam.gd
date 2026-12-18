@@ -292,7 +292,7 @@ func _apply_layers() -> void:
 	game.env.background_color = Color(0.55, 0.62, 0.7)
 	game.daynight.cloud_shadows = layers["shadows"] and _cloud_sh0
 	var jet_sh: bool = layers["shadows"] and bool(Save.settings.get("jet_shadow", true))
-	RenderingServer.global_shader_parameter_set("jet_shadow_size", float(Gfx.SHADOW_SIZE) if jet_sh else 0.0001)
+	RenderingServer.global_shader_parameter_set("jet_shadow_size", Gfx.SHADOW_WORLD if jet_sh else 0.0001)
 	if game.clouds is Node3D:
 		game.clouds.visible = layers["sky"]
 	game.pv.set_res_scale(RES3D[res3d_i] if res3d_i > 0 else 0.0)

@@ -31,8 +31,8 @@ const SIZE := {
 	"hangar_l": Vector3(96, 51.9, 112), "hangar_s": Vector3(60, 41.3, 74), "barracks": Vector3(40, 33, 78.8),
 	"hq": Vector3(124, 20.1, 116.5), "garage": Vector3(66, 23.5, 68.7), "tanks": Vector3(84, 32.4, 70),
 	"revet": Vector3(76, 13, 76), "aa": Vector3(40, 8, 40), "mast": Vector3(30, 46, 30), "sock": Vector3(10, 13, 10),
-	# our truck (vehicles_kit_01: Valdmark's, olive), at our units' scale
-	"truck": Vector3(12.7, 15.0, 28.6),
+	# our truck (vehicles_kit_01: Valdmark's, olive), real size as our units
+	"truck": Vector3(2.95, 3.49, 6.65),
 	"stack": Vector3(14, 6, 12),
 }
 ## The sheet's drawings on the walls (tools/airfield_tex.py cuts them to

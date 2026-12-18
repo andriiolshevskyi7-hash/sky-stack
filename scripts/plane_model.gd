@@ -3,9 +3,10 @@ extends Node3D
 ## A plane's look: the little red touring plane (SummerGlider's rounded
 ## mesh) or a model made in Sculta (PlaneMeshes: "fighter"), painted in the
 ## team's livery. Scaled to the game's plane size (GAME_LEN metres nose to
-## tail); every model is about the touring plane's size.
+## tail); every model is about the touring plane's size. Real size now (a
+## ~10 m wingspan): the mountains and the passes read at their true scale.
 
-const GAME_LEN := 40.0
+const GAME_LEN := 9.3
 const SCALE := GAME_LEN / 9.3
 ## Wingspan in game metres (the mesh's tips at x = +-5.22).
 const SPAN := 10.44 * SCALE

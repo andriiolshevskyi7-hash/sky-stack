@@ -15,6 +15,8 @@ var water_nrm_tex: ImageTexture
 var plane_shadow_tex: ImageTexture
 ## The shadow texture's size in game units (a texel a unit).
 const SHADOW_SIZE := 64
+## the shadow texture's side in game units (64 texels, 4.3 a plane metre)
+const SHADOW_WORLD := SHADOW_SIZE * PlaneModel.SCALE / (40.0 / 9.3)
 var fx_mat: ShaderMaterial
 
 
@@ -48,7 +50,7 @@ func _ready() -> void:
 	cloud_cov_tex = ImageTexture.create_from_image(cloud_cov_img)
 	plane_shadow_tex = _plane_shadow()
 	RenderingServer.global_shader_parameter_set("jet_shadow_tex", plane_shadow_tex)
-	RenderingServer.global_shader_parameter_set("jet_shadow_size", float(SHADOW_SIZE))
+	RenderingServer.global_shader_parameter_set("jet_shadow_size", SHADOW_WORLD)
 	RenderingServer.global_shader_parameter_set("cloud_tex", cloud_tex)
 	RenderingServer.global_shader_parameter_set("cloud_cov_tex", cloud_cov_tex)
 	water_nrm_tex = _make_water_nrm(128)
@@ -58,14 +60,14 @@ func _ready() -> void:
 	print("Gfx: built in %d ms" % (Time.get_ticks_msec() - t0))
 
 
-## The touring plane seen from above (PlaneModel, a texel a game unit, the
+## The touring plane seen from above (PlaneModel, 4.3 texels a plane metre, the
 ## nose up / towards -z): its fuselage, wings and tailplane as one
 ## silhouette for the sun shadow on the ground.
 func _plane_shadow() -> ImageTexture:
 	var n := SHADOW_SIZE
 	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var k := PlaneModel.SCALE
+	var k := 40.0 / 9.3 # texels a plane metre
 	for y in n:
 		for x in n:
 			# texel centre in the plane's own metres

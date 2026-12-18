@@ -66,7 +66,8 @@ func _ready() -> void:
 	projection = PROJECTION_PERSPECTIVE
 	# Depth precision ~ distance^2 / (near * 2^24): near 4 instead of 0.5 gives
 	# 8x finer depth everywhere. Nothing visible is ever closer than ~5 units
-	# (cockpit eye sits 7 ahead of the hidden jet, chase is 166 back). The far
+	# (the cockpit draws itself with its own near plane; the chase camera
+	# sits tens of metres back). The far
 	# plane hardly affects precision (factor far/(far-near) ~ 1); it stays past
 	# the 7 km fog so the horizon never shows a cut edge.
 	near = 4.0
@@ -101,14 +102,14 @@ func _target(m: int, jet: Node3D) -> Transform3D:
 			return _chase(0.0, jet)
 		_:
 			var b: Basis = jet.visual_basis()
-			var eye := jp + b * Vector3(0.0, 6.4, -7.0)
+			var eye := jp + b * PlaneModel.local(Vector3(0.0, 1.49, -1.63))
 			return Transform3D(b * Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, look.y), eye)
 
 
 ## Distance that makes the plane's wingspan `screen_fraction` of the
 ## screen width at the chase field of view.
 func chase_distance(jet: Node3D) -> float:
-	var span: float = jet.span_units() if jet.has_method("span_units") else 44.0
+	var span: float = jet.span_units() if jet.has_method("span_units") else PlaneModel.SPAN
 	var vs := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
 	var aspect := vs.x / maxf(vs.y, 1.0)
 	var th := tan(deg_to_rad(FOV[Mode.CHASE]) * 0.5) * aspect

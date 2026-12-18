@@ -15,7 +15,7 @@ extends RefCounted
 const VERSION := 4
 const V := 0.1 # fine voxel (m)
 const V_LO := 0.25 # coarse voxel, far away
-## World scale: same exaggeration as the planes (a 9.3 m fighter = 40 units).
+## World scale: the same as the planes' (real size now: 1).
 const SCALE := PlaneModel.SCALE
 
 enum { CAMO_A, CAMO_B, DARK, STEEL, CANVAS, WHEEL, EARTH, CONCRETE, GLASS, SNOW, SAND, EXHAUST, WOOD, LIGHT }

@@ -1498,7 +1498,7 @@ func apply_settings(key: String) -> void:
 	clouds.set_layer(float(world_map.current().get("cloud_base", 650.0)), 500.0)
 	# the GPU clouds and their shadows use the volumetric threshold
 	RenderingServer.global_shader_parameter_set("cloud_cover", cover - Clouds.VOL_OFFSET if int(st.get("quality", 2)) >= 1 else cover)
-	RenderingServer.global_shader_parameter_set("jet_shadow_size", float(Gfx.SHADOW_SIZE) if st["jet_shadow"] else 0.0001)
+	RenderingServer.global_shader_parameter_set("jet_shadow_size", Gfx.SHADOW_WORLD if st["jet_shadow"] else 0.0001)
 	# graphics quality: low = no sun shadows / bloom / soft effects,
 	# medium = shadows + bloom, high = soft shadows, richer smoke and water
 	quality = int(st.get("quality", 2))
