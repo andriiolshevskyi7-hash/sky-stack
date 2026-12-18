@@ -136,7 +136,7 @@
   },
   "m14.radio.radar_destroyed_2": {
     "speaker": "ded",
-    "text": "...Quiet. All their screens show now is static.",
+    "text": "...Quiet. Nothing on their screens now but flies.",
     "radio_noise": true
   },
   "m14.radio.radar_destroyed_3": {
@@ -561,7 +561,7 @@
   },
   "m17.radio.pelmen_worry": {
     "speaker": "pelmen",
-    "text": "Frost landed on the ice! Right beside the Baron! I'm going in!",
+    "text": "Frost landed on the shingle bar! Right beside the Baron! I'm going in!",
     "radio_noise": false
   },
   "m17.radio.pelmen_worry_2": {
@@ -576,12 +576,12 @@
   },
   "cut.on_ice.01": {
     "speaker": "baron",
-    "text": "Cold.",
+    "text": "Hot.",
     "radio_noise": false
   },
   "cut.on_ice.02": {
     "speaker": "iniy",
-    "text": "That's how I got my callsign.",
+    "text": "And up there I nearly froze.",
     "radio_noise": false
   },
   "cut.on_ice.03": {

@@ -480,7 +480,7 @@ FROZEN COAST,FROZEN COAST,КРИЖАНЕ УЗБЕРЕЖЖЯ
 C_CAMPAIGN,CAMPAIGN,КАМПАНІЯ
 C_GAME_TITLE,Вальдмарк. Пілот,Вальдмарк. Пілот
 C_ACT_N,АКТ %d,АКТ %d
-C_ACT1,«Перший сніг»,«Перший сніг»
+C_ACT1,«First Thunder»,«Перший грім»
 C_ACT2,«Ріка»,«Ріка»
 C_ACT3,«Довга ніч»,«Довга ніч»
 C_ACT4,«Контрудар»,«Контрудар»
@@ -574,7 +574,7 @@ C_TEMP_M13,Конвою з продовольством ще немає: кол�
 C_TEMP_M14,Радара й тривоги на висоті ще немає: батарея гаубиць.,Радара й тривоги на висоті ще немає: батарея гаубиць.
 C_TEMP_M15,Флоту й торпедоносців ще немає: торпедоносці — штурмовики.,Флоту й торпедоносців ще немає: торпедоносці — штурмовики.
 C_TEMP_M16,Бомбардувальника й бази ще немає: штурмовик по складу й батареї.,Бомбардувальника й бази ще немає: штурмовик по складу й батареї.
-C_TEMP_M17,Посадки на лід ще немає.,Посадки на лід ще немає.
+C_TEMP_M17,No shingle-bar landing yet.,Посадки на косу ще немає.
 C_TEMP_M18,Фортеці ще немає: ППО в долині.,Фортеці ще немає: ППО в долині.
 C_TEMP_M19,"Фортеці, пересадки й пального ще немає.","Фортеці, пересадки й пального ще немає."
 C_RES_DONE,МІСІЮ ВИКОНАНО,МІСІЮ ВИКОНАНО
@@ -648,8 +648,8 @@ FC_DAWN,DAWN,СВІТАНОК
 FC_DUSK,DUSK,СУТІНКИ
 FC_NIGHT,NIGHT,НІЧ
 FC_OVERCAST,OVERCAST,ПОХМУРО
-FC_STATS,"FPS %d   FRAME %.1f ms   LONGEST %.1f ms","FPS %d   КАДР %.1f мс   НАЙДОВШИЙ %.1f мс"
-FC_STATS2,"TREES %d  BEHIND HILLS %d  TRIS %dk  DC %d  H %d","ДЕРЕВ %d  ЗА ГОРАМИ %d  ТРИК %dk  DC %d  H %d"
+FC_STATS,FPS %d   FRAME %.1f ms   LONGEST %.1f ms,FPS %d   КАДР %.1f мс   НАЙДОВШИЙ %.1f мс
+FC_STATS2,TREES %d  BEHIND HILLS %d  TRIS %dk  DC %d  H %d,ДЕРЕВ %d  ЗА ГОРАМИ %d  ТРИК %dk  DC %d  H %d
 FC_FOG_ON,NORMAL,ЗВИЧАЙНИЙ
 FC_FOG_OFF,OFF,НЕМАЄ
 FC_FOG_THICK,THICK,ГУСТИЙ
@@ -678,6 +678,16 @@ FC_L_FOG,Fog,Туман
 FC_ON,ON,ТАК
 FC_OFF,OFF,НІ
 FC_RES3D,3D resolution %d%%,Роздільність 3D %d%%
+BOOT_LOADING,PREPARING FLIGHT,ПІДГОТОВКА ДО ПОЛЬОТУ
+BOOT_ERROR,LOADING FAILED,ПОМИЛКА ЗАВАНТАЖЕННЯ
+HUD_METRES,M,М
+HUD_COURSE,COURSE %03d°,КУРС %03d°
+HUD_AB,AB,ФС
+HUD_LOAD,%.1f G    %s,%.1f G    %s
+HUD_DEBUG_FPS,FPS %d   DRAW CALLS %d   OBJECTS %d,КАДР/С %d   ВИКЛИКИ %d   ОБ’ЄКТИ %d
+HUD_DEBUG_VIEW,VIEW %dx%d x%.2f,ВИД %dx%d x%.2f
+HUD_DEBUG_TOUCHES,TOUCHES %d  LAST %s  SCREEN %s,ДОТИКИ %d  ОСТАННІЙ %s  ЕКРАН %s
+HUD_DEBUG_VIS,"VIS %s BL %.2f T %.2f N %.1f  FX %d  BULLETS %d  PLANES %d | JET %d,%d  SPD %d  CAM %s FOV %d","ВИД %s БЛ %.2f Ч %.2f Н %.1f  ЕФ %d  КУЛІ %d  ЛІТАКИ %d | ЛІТАК %d,%d  ШВ %d  КАМ %s КУТ %d"
 C_NAME_DED,GRAMPS,ДІД
 C_NAME_INIY,FROST,ІНІЙ
 C_NAME_PELMEN,DUMPLING,ПЕЛЬМЕНЬ
@@ -707,7 +717,7 @@ cut.gordyi.02,Don't jinx it.,Не накаркай.
 cut.gordyi.03,Aircraft! Flying low! No markings... Who are they?!,Літаки! Низько! Без знаків... Чиї це?!
 cut.gordyi.04,Battle stations! All hands!,Тривога! Усі по місцях!
 cut.gordyi.05,Package delivered. We may begin.,Вантаж доставлено. Можна починати.
-cut.gordyi.06,"Come on, you hunk of junk, start... I kept you warm all night, you ungrateful tin can!","Ну давай, залізяко, заводься... Я тебе всю ніч гріла, невдячна ти бляшанка!"
+cut.gordyi.06,"Come on, you hunk of junk, start... I fussed over you all night, you ungrateful tin can!","Ну давай, залізяко, заводься... Я з тобою всю ніч панькалася, невдячна ти бляшанка!"
 cut.aerodrome_morning.01,New kid? Got a callsign?,Новенький? Позивний є?
 cut.aerodrome_morning.02,"Not yet, Major.","Ще ні, пане майоре."
 cut.aerodrome_morning.03,"Good. Earn one, I'll give you one. Fail, I'll give you a worse one.",Добре. Заробиш — дам. Не заробиш — дам гірший.
@@ -742,7 +752,7 @@ m01.radio.grey_gone,We saw nothing. Leave it out of your report.,Нічого н
 m01.radio.return_to_base,"Heading home. Seven, you land first. Let's see what you've got.","Додому. Сьомий, сідаєш першим. Покажи, на що здатен."
 m01.radio.landing_done,...Runway's intact. That's something.,...Смуга ціла. Вже щось.
 cut.after_m01.01,Who broke his heater?! I... oh. Forgot to tighten that bolt.,Хто вимкнув йому опалення?! Я ж... ой. Це я забула прикрутити.
-cut.after_m01.02,Look at him! Covered in frost! Like a Christmas tree!,"Дивіться, він весь в інеї! Як ялинка!"
+cut.after_m01.02,"Look, he brought us frost from the mountains! In the middle of summer!","Дивіться, він нам іній з гір привіз! Серед літа!"
 cut.after_m01.03,"There's your callsign. Frost. Wear it proudly, icicle.","От і позивний. Іній. Носи з гордістю, бурулько."
 cut.varga_trust.01,You could've burned alive!,Ти ж міг згоріти!
 cut.varga_trust.02,"Then who'd bring you coffee? Next time, call the fire crew first, hero.","А хто тоді приноситиме вам каву? Наступного разу спершу клич пожежників, герою."
@@ -922,23 +932,23 @@ m08.radio.ded_shields,On your tail! I've got him!,Позаду тебе! Я йо
 m08.radio.ded_hit,I've been hit... It's fine. Still flying.,"Мене зачепили... Нічого. Нічого, тримаюсь."
 m08.radio.ded_hit_2,"Gramps, your engine's smoking!","Діду, у вас дим із мотора!"
 m08.radio.ded_hit_3,"I see it. Frost, get us out of here!","Бачу. Іній, виводь нас звідси!"
-m08.radio.ded_down,"That's it... Landing on the ice. Dumpling, guide me... Frost, go home. That's an order too.","Все... Я сідаю. На лід. Пельменю, проведи мене... Іній — додому. Це теж наказ."
+m08.radio.ded_down,"That's it... Landing in the field past the river. Dumpling, guide me... Frost, go home. That's an order too.","Все... Я сідаю. На поле за рікою. Пельменю, проведи мене... Іній — додому. Це теж наказ."
 m08.radio.ded_down_2,"I'm with you, Gramps! Frost, go! I've got him!","Веду вас, Діду! Іній, лети! Я з ним!"
 m08.radio.pelmen_fears_for_iniy,"Gramps, I'm scared for Frost. He's alone, and I can't go back... Tell me he'll make it.","Діду, мені страшно за Інія. Він там сам, а я не можу повернутися... Скажіть, що він дотягне."
 m08.radio.pelmen_fears_for_iniy_2,"I don't know, Dumpling. Hold formation. We have to give him a chance.","Я не знаю, Пельменю. Тримай стрій. Ми маємо дати йому шанс."
-m08.radio.player_heavy_hit_2,"And so it ends, Number Seven. You burn beautifully. Tonight, snow will be your blanket.","Ось і все, номер сім. Красиво гориш. Сьогодні сніг стане твоєю ковдрою."
+m08.radio.player_heavy_hit_2,"And so it ends, Number Seven. You burn beautifully. Tonight, the grass will be your blanket.","Ось і все, номер сім. Красиво гориш. Сьогодні трава стане твоєю ковдрою."
 m08.radio.limp_start,Engine's dying... Controls barely respond...,Мотор глухне... Керування ледве слухається...
 m08.radio.limp_radio,"Seven, base here. We hear you. Head west, toward the river. Our men are there.","Сьомий, база на зв'язку. Чуємо тебе. Тягни на захід, до ріки. Там наші."
-m08.radio.limp_mid,"Losing altitude... Come on, old girl... Lida kept you warm all night...","Висота падає... Ну давай, залізяко... Ліда тебе всю ніч гріла..."
+m08.radio.limp_mid,"Losing altitude... Come on, old girl... Lida fussed over you all night...","Висота падає... Ну давай, залізяко... Ліда з тобою всю ніч панькалася..."
 m08.radio.engine_stops,Engine's dead. Gliding.,Мотор став. Планую.
-m08.radio.river_visible,River in sight. Landing on the ice.,Бачу ріку. Сідаю на лід.
+m08.radio.river_visible,River in sight. Tanks on the south bank. Landing in the meadow.,Бачу ріку. На південному березі танки. Сідаю на луку.
 m08.radio.rescue,"Sky's falling! Boys, get over there! ...Frost? That you? You madman. I promised you a beer. Didn't expect to pay up so soon.","Небо впало! Хлопці, швидко до нього! ...Іній? Це ти? Ну ти даєш. Я ж казав, що з мене пиво. Не думав, що віддаватиму його так скоро."
 m08.radio.rescue_2,"Hey, Bulldozer. I said she could fly. Never said she could land.","Привіт, Бульдозере. Я ж казав, що він летить. Я не казав, що він сідає."
-m08.radio.rescue_team_secured,Easy with that wing! Pilot's alive. Get him to our lines while the ice holds.,"Екіпаж, обережно з крилом! Пілот живий. Веземо до наших, поки крига тримає."
+m08.radio.rescue_team_secured,"Easy with that wing! Pilot's alive. Get him to our lines! Quick, before they spot us in this meadow!","Екіпаж, обережно з крилом! Пілот живий. Веземо до наших! Швидше, поки нас на луці не засікли!"
 m08.radio.defeat,Seven's not responding... Seven...,Сьомий не відповідає... Сьомий...
 cut.hospital.01,"Major... I saved Dumpling, but should've turned back. I fell for the chase.","Пане майоре... Я врятував Пельменя, але мав відразу повернутися. Я повівся на погоню."
 cut.hospital.02,"Quiet. Listen. Saving your friend was right. But then you chased the Baron to prove you're better. I once turned back too late. My wingman never came home. I did. Pride makes lousy fuel, kid.","Мовчи. Слухай. Ти врятував друга — правильно. Але потім погнався за Бароном, бо хотів довести, що кращий. Я теж колись не вчасно повернув назад. Мій ведений не повернувся, а я повернувся. Гордість — погане пальне, малий."
-cut.hospital.03,"Your landing today... ice, no engine, holes everywhere... Zero out of ten. But you're alive. That's worth a point.","Посадка в тебе сьогодні була... на лід, без мотора, з дірками... Нуль з десяти. Але живий — то вже бал."
+cut.hospital.03,"Your landing today... a meadow, no engine, holes everywhere... Zero out of ten. But you're alive. That's worth a point.","Посадка в тебе сьогодні була... на луку, без мотора, з дірками... Нуль з десяти. Але живий — то вже бал."
 cut.hospital.04,"Gramps, you said ratings start at one.","Діду, ви ж казали, що оцінки починаються з одного."
 cut.hospital.05,He's on a special scale.,Для нього в мене окрема шкала.
 cut.hospital.06,Doctor says no flying for a month.,"Лікар каже, вам місяць не літати."
@@ -1158,7 +1168,7 @@ m14.radio.canyon_tight_3,Not looking. Not looking. Tell me when it's safe to loo
 m14.radio.pelmen_chased,Three fighters on my tail! That radar really loves me! The feeling's mutual!,Мене ганяють троє! Радар мене дуже любить! Взаємно!
 m14.radio.radar_visible,I see the peak. And the antenna.,Бачу вершину. Бачу антену.
 m14.radio.radar_destroyed,Radar destroyed.,Радар знищено.
-m14.radio.radar_destroyed_2,...Quiet. All their screens show now is static.,...Тихо. На їхніх екранах тепер тільки сніг.
+m14.radio.radar_destroyed_2,...Quiet. Nothing on their screens now but flies.,...Тихо. На їхніх екранах тепер тільки мухи.
 m14.radio.radar_destroyed_3,"Just so you know, those three are STILL chasing me!","А мене досі ганяють троє, якщо що!"
 m14.radio.radar_destroyed_4,Coming to you.,Іду до тебе.
 m14.radio.victory,So that's what a plan working looks like. I'd forgotten.,"Так ось як воно, коли все йде за планом. Я вже й забув."
@@ -1243,11 +1253,11 @@ m17.radio.duel_won_2,I won't chase you. Let's both get home alive.,Я не же�
 m17.radio.grey_attacker_appears_2,A grey?! He's coming for BOTH of us! Break away!,Сірий?! Він заходить на нас обох! Розходьмося!
 m17.radio.both_damaged_1,He hit me! Engine's dying! We'd already stopped fighting!,Він влучив! Мотор глухне! Ми вже вийшли з бою!
 m17.radio.both_damaged_2,My engine's on fire too! No markings. That's not one of ours!,Мій двигун теж горить! Я бачив його — жодних знаків. Це не мій літак!
-m17.radio.pelmen_worry,Frost landed on the ice! Right beside the Baron! I'm going in!,Іній сів на лід! Поруч із Бароном! Іду на допомогу!
+m17.radio.pelmen_worry,Frost landed on the shingle bar! Right beside the Baron! I'm going in!,Іній сів на косу! Поруч із Бароном! Іду на допомогу!
 m17.radio.pelmen_worry_2,No. Wait. Let them talk.,Ні. Чекай. Нехай поговорять.
 m17.radio.defeat,Frost is down!..,Іній збитий!..
-cut.on_ice.01,Cold.,Холодно.
-cut.on_ice.02,That's how I got my callsign.,У мене звідси й позивний.
+cut.on_ice.01,Hot.,Спека.
+cut.on_ice.02,And up there I nearly froze.,А я нагорі мало не задубів.
 cut.on_ice.03,I thought you'd be taller.,"Я думав, ти вищий."
 cut.on_ice.04,I thought you'd be louder.,"Я думав, ти голосніший."
 cut.on_ice.05,That's for the radio. In person I'm quiet. Mother said too quiet.,Це я для ефіру. У житті я тихий. Мама казала — занадто тихий.
@@ -1463,7 +1473,7 @@ lida.upgrade_guns,"Cleaned and tuned the guns. Now they shoot, not cough.","Ку
 lida.upgrade_engine,Rebuilt the engine. Pulls like hungry Dumpling toward a kitchen.,"Двигун перебрала. Тягне, як голодний Пельмень до кухні."
 lida.upgrade_not_enough,"Not enough points. Fly better, then we'll talk.","Очок не вистачає. Літай краще, тоді й поговоримо."
 lida.upgrade_leave_none,Buying nothing? Fine by me. Less work.,"Нічого не береш? Ну й добре, мені менше роботи."
-act.1.title,First Snow,Перший сніг
+act.1.title,First Thunder,Перший грім
 act.1.subtitle,First flight. First war. First mysteries.,Перший виліт. Перша війна. Перші таємниці.
 act.2.title,The River,Ріка
 act.2.subtitle,Nowhere left to retreat. The Siver is behind us.,Відступати нікуди. За спиною — Сівер.
@@ -1530,8 +1540,8 @@ mission.m08.obj.1,Stay in formation with Gramps and Dumpling,Тримай стр
 mission.m08.obj.2,Shoot down the enemy scouts,Збий ворожих розвідників
 mission.m08.obj.3,Protect Dumpling from attack,Прикрий Пельменя від атаки
 mission.m08.obj.4,Disengage and head back to friendly lines,Вийди з бою та прямуй до своїх
-mission.m08.obj.5,Get the plane to the frozen river,Дотягни літак до замерзлої ріки
-mission.m08.obj.6,Land the plane on the ice,Посади літак на кригу
+mission.m08.obj.5,Get the plane to the river,Дотягни літак до ріки
+mission.m08.obj.6,Land the plane in the meadow by the tanks,Посади літак на луку біля танків
 mission.m08.bonus,Shoot down both scouts before the Baron appears,Збий обох розвідників до появи Барона
 mission.m09.title,Night Shift,Нічна зміна
 mission.m09.short,"In the darkness above the port, only lights and tracers are visible.",У темряві над портом видно лише вогні й трасери.
@@ -1599,8 +1609,8 @@ mission.m17.short,"Baron Storm is over the Siver River again. This time, it's on
 mission.m17.obj.1,Move to intercept the squadron,Вийди на перехоплення ескадрильї
 mission.m17.obj.2,Defeat Baron Storm in a duel,Переможи Барона Шторма в дуелі
 mission.m17.obj.3,Disengage,Вийди з бою
-mission.m17.obj.4,Glide to the frozen river,Сплануй до замерзлої ріки
-mission.m17.obj.5,Land the plane on the ice,Посади літак на кригу
+mission.m17.obj.4,Glide to the river,Сплануй до ріки
+mission.m17.obj.5,Land the plane on the shingle bar,Посади літак на галькову косу
 mission.m17.bonus,Defeat the Baron with more than half your hull intact,"Переможи Барона, зберігши понад половину корпусу"
 mission.m18.title,Keys to the Sky,Ключі від неба
 mission.m18.short,The Citadel is shielded by anti-aircraft guns. Time to break through.,Цитадель за щитом із зеніток. Сьогодні доведеться його зламати.
@@ -1660,13 +1670,3 @@ btn.skip,Skip,Пропустити
 status.locked,Locked,Заблоковано
 status.new,New,Нова
 status.done,Completed,Пройдено
-BOOT_LOADING,PREPARING FLIGHT,ПІДГОТОВКА ДО ПОЛЬОТУ
-BOOT_ERROR,LOADING FAILED,ПОМИЛКА ЗАВАНТАЖЕННЯ
-HUD_METRES,M,М
-HUD_COURSE,COURSE %03d°,КУРС %03d°
-HUD_AB,AB,ФС
-HUD_LOAD,%.1f G    %s,%.1f G    %s
-HUD_DEBUG_FPS,FPS %d   DRAW CALLS %d   OBJECTS %d,КАДР/С %d   ВИКЛИКИ %d   ОБ’ЄКТИ %d
-HUD_DEBUG_VIEW,VIEW %dx%d x%.2f,ВИД %dx%d x%.2f
-HUD_DEBUG_TOUCHES,TOUCHES %d  LAST %s  SCREEN %s,ДОТИКИ %d  ОСТАННІЙ %s  ЕКРАН %s
-HUD_DEBUG_VIS,"VIS %s BL %.2f T %.2f N %.1f  FX %d  BULLETS %d  PLANES %d | JET %d,%d  SPD %d  CAM %s FOV %d","ВИД %s БЛ %.2f Ч %.2f Н %.1f  ЕФ %d  КУЛІ %d  ЛІТАКИ %d | ЛІТАК %d,%d  ШВ %d  КАМ %s КУТ %d"

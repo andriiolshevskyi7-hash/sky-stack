@@ -471,7 +471,7 @@
   },
   "m08.radio.ded_down": {
     "speaker": "ded",
-    "text": "That's it... Landing on the ice. Dumpling, guide me... Frost, go home. That's an order too.",
+    "text": "That's it... Landing in the field past the river. Dumpling, guide me... Frost, go home. That's an order too.",
     "radio_noise": false
   },
   "m08.radio.ded_down_2": {
@@ -491,7 +491,7 @@
   },
   "m08.radio.player_heavy_hit_2": {
     "speaker": "baron",
-    "text": "And so it ends, Number Seven. You burn beautifully. Tonight, snow will be your blanket.",
+    "text": "And so it ends, Number Seven. You burn beautifully. Tonight, the grass will be your blanket.",
     "radio_noise": false
   },
   "m08.radio.limp_start": {
@@ -506,7 +506,7 @@
   },
   "m08.radio.limp_mid": {
     "speaker": "iniy",
-    "text": "Losing altitude... Come on, old girl... Lida kept you warm all night...",
+    "text": "Losing altitude... Come on, old girl... Lida fussed over you all night...",
     "radio_noise": false
   },
   "m08.radio.engine_stops": {
@@ -516,7 +516,7 @@
   },
   "m08.radio.river_visible": {
     "speaker": "iniy",
-    "text": "River in sight. Landing on the ice.",
+    "text": "River in sight. Tanks on the south bank. Landing in the meadow.",
     "radio_noise": false
   },
   "m08.radio.rescue": {
@@ -531,7 +531,7 @@
   },
   "m08.radio.rescue_team_secured": {
     "speaker": "buldozer",
-    "text": "Easy with that wing! Pilot's alive. Get him to our lines while the ice holds.",
+    "text": "Easy with that wing! Pilot's alive. Get him to our lines! Quick, before they spot us in this meadow!",
     "radio_noise": false
   },
   "m08.radio.defeat": {
@@ -551,7 +551,7 @@
   },
   "cut.hospital.03": {
     "speaker": "ded",
-    "text": "Your landing today... ice, no engine, holes everywhere... Zero out of ten. But you're alive. That's worth a point.",
+    "text": "Your landing today... a meadow, no engine, holes everywhere... Zero out of ten. But you're alive. That's worth a point.",
     "radio_noise": false
   },
   "cut.hospital.04": {

@@ -136,7 +136,7 @@
   },
   "m14.radio.radar_destroyed_2": {
     "speaker": "ded",
-    "text": "...Тихо. На їхніх екранах тепер тільки сніг.",
+    "text": "...Тихо. На їхніх екранах тепер тільки мухи.",
     "radio_noise": true
   },
   "m14.radio.radar_destroyed_3": {
@@ -561,7 +561,7 @@
   },
   "m17.radio.pelmen_worry": {
     "speaker": "pelmen",
-    "text": "Іній сів на лід! Поруч із Бароном! Іду на допомогу!",
+    "text": "Іній сів на косу! Поруч із Бароном! Іду на допомогу!",
     "radio_noise": false
   },
   "m17.radio.pelmen_worry_2": {
@@ -576,12 +576,12 @@
   },
   "cut.on_ice.01": {
     "speaker": "baron",
-    "text": "Холодно.",
+    "text": "Спека.",
     "radio_noise": false
   },
   "cut.on_ice.02": {
     "speaker": "iniy",
-    "text": "У мене звідси й позивний.",
+    "text": "А я нагорі мало не задубів.",
     "radio_noise": false
   },
   "cut.on_ice.03": {
