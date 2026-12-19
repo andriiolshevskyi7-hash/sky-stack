@@ -53,6 +53,11 @@ func _process(_d: float) -> void:
 var px_k := 1.0
 
 
+## The reflector ring was drawn on the sight glass this frame (the HUD
+## then draws no second reticle of its own).
+var sight_on := false
+
+
 func _draw() -> void:
 	if game == null or game.cockpit3d == null:
 		return
@@ -72,6 +77,7 @@ func _draw() -> void:
 	var bs: Vector2 = hs[1] / px_k if hs[1] != Vector2.INF else Vector2.INF
 	var head_turned: bool = game.cam.look.length() > 0.25
 	# the HUD is only readable looking through the combiner
+	sight_on = false
 	if hr.size.x > 10.0 and bs != Vector2.INF and game.cam.look.length() < 0.3:
 		_hud(jet, hr, bs.round(), c3.tier)
 	_targets(jet, bs.round() if bs != Vector2.INF else size * 0.5, ly, head_turned)
@@ -107,10 +113,13 @@ func _cline(a: Vector2, b: Vector2, col: Color) -> void:
 ## projected on the sight's glass (the plane's speed, height and ammo are
 ## on the status strip, as outside the cockpit).
 func _hud(_jet: Jet, hr: Rect2, c: Vector2, _tier: int) -> void:
-	_clip = hr.grow(-1)
+	# a collimated image at infinity: it sits where the rounds go, on the
+	# glass in steady flight and past its edge in a hard turn
+	_clip = Rect2(Vector2.ZERO, size)
 	var r := floorf(minf(hr.size.x, hr.size.y) * 0.34)
-	if r < 4.0 or not _clip.has_point(c):
+	if r < 4.0 or not _clip.grow(-r).has_point(c):
 		return
+	sight_on = true
 	var col := Color(1.0, 0.62, 0.22, HUD.a)
 	draw_arc(c, r, 0, TAU, 32, col, 1.0)
 	for k in 4:

@@ -439,8 +439,11 @@ func hud_screen() -> Array:
 	var r := Rect2(pts[0], Vector2.ZERO)
 	for p in pts:
 		r = r.expand(p)
-	var fwd := Vector3(0, 0, -1000)
-	var bs := Vector2.INF if cam.is_position_behind(fwd) else cam.unproject_position(fwd)
+	# the boresight is where the rounds go (the nose's real heading, which
+	# the painted cockpit's own axis can be off by a few degrees in a turn)
+	var wc: Camera3D = game.cam
+	var nose: Vector3 = game.jet.position + game.jet.forward3() * 1500.0
+	var bs := Vector2.INF if wc.is_position_behind(nose) else wc.unproject_position(nose)
 	return [r, bs]
 
 

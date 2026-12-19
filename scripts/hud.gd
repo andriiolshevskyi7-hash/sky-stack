@@ -397,7 +397,7 @@ func _draw_lock(_vs: Vector2) -> void:
 ## The gun reticle: in the chase view the guns' convergence point ahead of
 ## the nose (Jet.aim_point, where the rounds go), projected on the screen:
 ## the centre in level flight, off it with the nose in a manoeuvre; in the
-## cockpit where the nose points; with the gun lead marker on the nearest
+## cockpit the reflector sight on the glass takes its place; with the gun lead marker on the nearest
 ## enemy ahead (red when the reticle is on it).
 func _draw_aim(vs: Vector2) -> void:
 	var jet: Jet = game.jet
@@ -417,6 +417,12 @@ func _draw_aim(vs: Vector2) -> void:
 	if nose == Vector2.INF:
 		return
 	var r := 9.0 * s
+	# in the cockpit the reflector sight on the glass is the reticle:
+	# only the lead marker is drawn here, no second green ring (unless the
+	# nose is off the glass in a hard turn)
+	if game.cam.cockpit_blend >= 0.5 and game.cockpit != null and game.cockpit.sight_on:
+		_draw_lead(nose, lw)
+		return
 	for pass_i in 2:
 		# dark outline first, then the bright symbol
 		var col := Color(0.0, 0.08, 0.04, 0.55) if pass_i == 0 else Color(0.6, 1.0, 0.7, 1.0)
