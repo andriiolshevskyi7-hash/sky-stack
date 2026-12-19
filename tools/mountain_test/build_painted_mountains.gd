@@ -345,6 +345,28 @@ func _valley(w: Vector2) -> float:
 	return 520.0 * up * (0.85 + 0.15 * spur) * edge * _keep(w, 0, 1100.0)
 
 
+## Soft value noise 0..1 (cells of 700 and 260 m, smoothly blended), for
+## the woods' clearings: blobs, not the stripes of a sine pattern.
+func _blobs(w: Vector2) -> float:
+	return 0.65 * _vnoise(w / 700.0, 11) + 0.35 * _vnoise(w / 260.0, 12)
+
+
+func _vnoise(p: Vector2, seed: int) -> float:
+	var i := Vector2i(floori(p.x), floori(p.y))
+	var f := p - Vector2(i)
+	f = f * f * (Vector2(3.0, 3.0) - 2.0 * f)
+	var a := lerpf(_hash01(i.x, i.y, seed), _hash01(i.x + 1, i.y, seed), f.x)
+	var b := lerpf(_hash01(i.x, i.y + 1, seed), _hash01(i.x + 1, i.y + 1, seed), f.x)
+	return lerpf(a, b, f.y)
+
+
+func _hash01(x: int, z: int, s: int) -> float:
+	var n := (x * 73856093) ^ (z * 19349663) ^ (s * 83492791)
+	n = (n ^ (n >> 13)) * 1274126177
+	n = n ^ (n >> 16)
+	return float(n & 0xffffff) / 16777216.0
+
+
 ## 1 where the ground may rise, down to 0 at the places kept clear;
 ## `skip`: that box left out (the runway's, for the valley: its own floor);
 ## `circle_r`: the places' circles this much at most (the valley's slopes
@@ -512,6 +534,21 @@ func _pad_groves(pm, box: Rect2, gi: Image, gidx: int) -> Array:
 				# read as a chequerboard on the ground)
 				var f := clampf(o * (0.15 + 0.85 * thin) * near, 0.0, 0.92)
 				gv = lerpf(o, f, zone)
+			# (sector 1, the airfield's valley: its slopes under fir woods
+			# right up to the rock, as on the references, with meadow
+			# clearings of the map's own woods and soft blobs; a narrow
+			# meadow at the rock's foot, the flat floor left as it was)
+			# (and up the mountains' own lower slopes, the trees standing on
+			# the model's surface: the woods climb into the rock, thinning out
+			# at ~a quarter of its height, so the lifted ground and the
+			# mountain read as one slope, not a mountain on a hill)
+			var vb := smoothstep(0.05, 0.25, _valley(w) / 520.0)
+			if vb > 0.0:
+				var wf := clampf(0.2 + 0.7 * o + 0.7 * _blobs(w), 0.0, 0.92)
+				if s.x > -999.0:
+					var hm: float = ns[1].scale * float(_hmax[ns[1].mesh])
+					wf *= 1.0 - smoothstep(0.16, 0.28, s.x / hm)
+				gv = maxf(gv, wf * vb)
 			pg.set_pixel(x, y, Color(gv, 0, 0))
 	ResourceSaver.save(pg, DIR + "pad_groves_%d.res" % gidx)
 	return [r.position.x, r.position.y]

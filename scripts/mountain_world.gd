@@ -79,10 +79,10 @@ var feat_tex: ImageTexture
 var trees_img: Image
 var trees_tex: ImageTexture
 var forest: FirForest
-## The 3D trees (FirForest): off for now, at the user's word (a test build
+## The trees (FirForest; painted billboards on Valdmark): on again (were off for a test build
 ## without them): the forest is set up (its density keeps the sites clear)
 ## but builds and draws no trees. true brings them back.
-const TREES := false
+const TREES := true
 var blocks: RockBlocks
 var rocks: RockField
 var landmarks: Node3D
