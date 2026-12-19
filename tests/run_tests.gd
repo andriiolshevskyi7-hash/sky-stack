@@ -1469,6 +1469,7 @@ func test_touch(main: Node) -> void:
 	var cam_d: float = main.cam.global_position.distance_to(j.position)
 	var behind: float = (j.position - main.cam.global_position).normalized().dot(j.forward3())
 	check(cam_d < main.cam.chase_distance(j) * 1.3 and behind > 0.9, "the camera starts right behind the plane (%.0f units, %.2f)" % [cam_d, behind])
+	check(main.cam.cockpit_blend == 0.0 and main.cockpit.alpha == 0.0, "chase view: no ghost of the cockpit over the world (blend %.2f)" % main.cam.cockpit_blend)
 	var p0 := j.position
 	await _frames(10)
 	check(j.position.distance_to(p0) > 5.0, "the plane already flies during the countdown")

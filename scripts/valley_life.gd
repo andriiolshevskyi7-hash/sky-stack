@@ -90,7 +90,7 @@ func _gentle(mw: Node3D, p: Vector3) -> bool:
 			return false # (but not in the woods)
 		for dx in [-8,8]:
 			for dz in [-6,6]:
-				if absf(mw.height(p.x+float(dx),p.z+float(dz))-p.y)>4.:
+				if absf(mw.height(p.x+float(dx),p.z+float(dz))-p.y)>7.5:
 					return false
 		return true
 	if p.y<85. or p.y>810. or mw.grove(p.x,p.z)>.35:
@@ -170,7 +170,8 @@ func _cottage(k: AirfieldKit, p: Vector3, yaw: float, paint: Color, tower: bool)
 	var d := rng.randf_range(3.5,4.5) # half-depth
 	var h := rng.randf_range(3.,4.5) # eaves
 	var rise := rng.randf_range(3.5,4.5) # the ridge over the eaves
-	k.box(p-Vector3.UP*2.,Vector3(w,(h+2.)*.5,d),wall,k.PLAIN,yaw)
+	# (the plinth reaches 8 m down: a house on a slope stands on it, not in the air)
+	k.box(p-Vector3.UP*8.,Vector3(w,(h+8.)*.5,d),wall,k.PLAIN,yaw)
 	var ridge := p+Vector3.UP*(h+rise)
 	for side in [-1,1]:
 		var eave := p+b*Vector3(0,h-.3,side*(d+.6))

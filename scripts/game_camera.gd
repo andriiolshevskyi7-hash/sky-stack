@@ -24,6 +24,8 @@ var cam_yaw := 0.0 # yaw used for screen-relative steering
 var focus := Vector3.ZERO
 var shake := 0.0
 var cockpit_blend := 0.0 # 0..1, how far the camera is "inside" the cockpit
+const COCKPIT_IN := 0.4 # metres from the pilot's eye: the cockpit fully shown
+const COCKPIT_OUT := 4.0 # ... and gone
 var fog_enabled := true
 var _rng := RandomNumberGenerator.new()
 var _first := true
@@ -298,7 +300,10 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	_fov = lerpf(_fov, t_fov, 1.0 - exp(-delta * 3.0))
 	var fog_target: float = fog_far_override if fog_far_override > 0.0 else FOG_FAR[mode]
 	_fog = lerpf(_fog, fog_target if fog_enabled else 0.0, 1.0 - exp(-delta * 2.0))
-	cockpit_blend = 0.0 if override != null else clampf(1.0 - (_pos.distance_to(_target(Mode.COCKPIT, jet).origin) - 2.0) / 20.0, 0.0, 1.0)
+	# (inside the cockpit within COCKPIT_IN, gone by COCKPIT_OUT: both well
+	# inside the real-size plane, so the chase camera ~20 m behind never
+	# sees a ghost of the cockpit over the view)
+	cockpit_blend = 0.0 if override != null else clampf(1.0 - (_pos.distance_to(_target(Mode.COCKPIT, jet).origin) - COCKPIT_IN) / (COCKPIT_OUT - COCKPIT_IN), 0.0, 1.0)
 	shake = maxf(0.0, shake - delta * 14.0)
 	var b := Basis(_rot)
 	var off := Vector3.ZERO
