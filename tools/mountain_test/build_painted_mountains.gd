@@ -315,10 +315,31 @@ func _lift(w: Vector2) -> float:
 		# edge stood as a long bank over the plain; most under the snow)
 		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.35 - 100.0, 40.0, 520.0)
 		best = maxf(best, a * (1.0 - smoothstep(250.0, PM.PAD, d)))
+	best = maxf(best, _valley(w))
 	if best <= 0.0:
 		return 0.0
 	var n := 0.78 + 0.22 * sin(w.x * 0.0017 + sin(w.y * 0.0009) * 2.0) * cos(w.y * 0.0013 - w.x * 0.0006)
 	return best * n * _keep(w)
+
+
+## Sector 1, the airfield's valley (layout_mountains.py REGION): the
+## ground rises from the runway's flat floor into foothills, ~450 m at
+## 5 km from it, both sides, up to the composed massifs' feet; spurs
+## running down towards the runway; fading out at the sector's edges.
+const VALLEY_X := Vector2(-1920.0, 18560.0) # grid x 47-79
+const VALLEY_Z := Vector2(12800.0, 32640.0) # grid y 70-101
+const RUNWAY_Z := 21760.0 # grid y 84
+
+
+func _valley(w: Vector2) -> float:
+	var ex := minf(w.x - VALLEY_X.x, VALLEY_X.y - w.x)
+	var ez := minf(w.y - VALLEY_Z.x, VALLEY_Z.y - w.y)
+	var edge := smoothstep(0.0, 2000.0, minf(ex, ez))
+	if edge <= 0.0:
+		return 0.0
+	var d := absf(w.y - RUNWAY_Z)
+	var spur := 0.7 + 0.3 * sin(w.x * 0.0021 + sin(w.y * 0.0011) * 1.7)
+	return 450.0 * smoothstep(1200.0, 5000.0, d * (0.85 + 0.3 * spur)) * spur * edge
 
 
 func _keep(w: Vector2) -> float:
