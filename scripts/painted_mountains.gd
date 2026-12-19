@@ -20,6 +20,9 @@ const DIR := "res://assets/painted_mountains/"
 const ENABLED := true
 const SCALE := 455.0 # model units -> metres (the default; m02 ~1150 m)
 const SINK := 10.0 # metres a model's base (y 0) stands below the levelled ground
+## every mountain's width times this (debug, --pmwide=: the look only,
+## the collision and the ground under them are not widened)
+static var WIDE_ALL := 1.0
 const PAD := 1800.0 # metres over which the foothills blend back into the map
 const LOD_ENDS := [4000.0, 8000.0] # LOD0 to LOD1, LOD1 to LOD2 (from the centre)
 const CONTRAST := 1.18 # the painting's contrast round its middle grey (1 = as painted)
@@ -474,6 +477,7 @@ class Peak:
 	var id := ""
 	var mesh := ""
 	var scale := 1.0
+	var wide := 1.0 # the width (x, z) over the height: >1 broader, gentler slopes
 	var site := Vector2.ZERO
 	var yaw := 0.0
 	var mirror := false # the model mirrored left to right (its painted light on the other side)
@@ -577,6 +581,7 @@ func load_fields() -> bool:
 		p.id = id
 		p.mesh = mid
 		p.scale = spec_scale(spec)
+		p.wide = spec.get("wide", 1.0) * WIDE_ALL
 		p.site = spec["site"]
 		p.yaw = spec["yaw"]
 		p.mirror = spec.get("mirror", false)
@@ -635,8 +640,13 @@ static func patch_map(img: Image, kind: String) -> void:
 
 func build(mw: Node3D) -> void:
 	var shader := preload("res://shaders/painted_mountain.gdshader")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pmwide="):
+			WIDE_ALL = float(a.substr(9))
+			for p in peaks:
+				p.wide *= WIDE_ALL
 	for p in peaks:
-		var k_s := p.scale / SCALE
+		var k_s := p.scale * p.wide / SCALE
 		var ranges := [0.0, LOD_ENDS[0] * k_s, LOD_ENDS[1] * k_s, 0.0]
 		var m := ShaderMaterial.new()
 		m.shader = shader
@@ -664,7 +674,8 @@ func build(mw: Node3D) -> void:
 			mi.material_override = m
 			mi.position = Vector3(p.site.x, p.base_y, p.site.y)
 			mi.rotation.y = p.yaw
-			mi.scale = Vector3(-p.scale if p.mirror else p.scale, p.scale, p.scale)
+			var sw := p.scale * p.wide
+			mi.scale = Vector3(-sw if p.mirror else sw, p.scale, sw)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visibility_range_begin = ranges[k]
 			mi.visibility_range_end = ranges[k + 1]
