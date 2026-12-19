@@ -223,7 +223,7 @@ const float FAR_TILE = 114.81;
 const float FAR_UP = 4.96;
 const float FAR_ROW = 354.0 / 724.0; // a row's height in the texture, the gap after it
 const float FAR_GAP = 16.0 / 724.0;
-const float FAR_K = 1.2; // (a little over the painted size: the peaks ~6 deg up, as real ranges 30-40 km off)
+const float FAR_K = 1.6; // (about the painted proportions: the peaks ~8 deg up, behind the real chains)
 
 vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	float a = degrees(atan(d.x, d.z)); // 0 = south, + towards the east
