@@ -70,12 +70,11 @@ func _draw() -> void:
 		if game.show_debug:
 			_draw_debug(vs)
 		return
-	if (playing or game.state == game.State.PAUSE) and game.cam.cockpit_blend < 0.5:
-		_draw_status(vs)
+	if playing or game.state == game.State.PAUSE:
+		_draw_status(vs) # (also in the cockpit: its gauges are painted)
 	if playing:
 		_draw_campaign_bar(vs, game.match_rules)
-		var cockpit_on: bool = game.cam.cockpit_blend >= 0.5
-		_draw_minimap(Vector2((22.0 + 90.0) * s, (150.0 if cockpit_on else 240.0) * s), 82.0 * s)
+		_draw_minimap(Vector2((22.0 + 90.0) * s, 240.0 * s), 82.0 * s)
 	if playing:
 		_draw_tags(vs)
 		_draw_feed(vs)
@@ -312,8 +311,6 @@ func _draw_flight(vs: Vector2) -> void:
 	if jet.stalling:
 		var on := fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.3
 		ctext(vs.x * 0.5, vs.y * 0.62, "STALL", 34, Color(1, 0.3, 0.25) if on else Color(1, 0.75, 0.3))
-	if game.cam.cockpit_blend >= 0.5:
-		return
 	if game.physics_ui != null and game.physics_ui.compact():
 		return
 	var strip := _instrument_strip(vs)
@@ -673,7 +670,7 @@ func _draw_instruments(vs: Vector2) -> void:
 	var cream := Color("fff3d4")
 	var navy := Color("102f43ce")
 	var gold := Color("ffc167")
-	if game.cam.cockpit_blend < 0.5:
+	if true: # (also in the cockpit: its gauges are painted)
 		var u := minf(s, vs.x / 1100.0)
 		var heading := posmod(roundi(rad_to_deg(-jet.yaw)), 360)
 		var values := ["%d %s" % [roundi(jet.speed*3.6),tr("KM/H")],
