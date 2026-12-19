@@ -21,7 +21,8 @@ import json, math, random, re, sys
 import numpy as np
 
 ROOT = __file__.rsplit("/tools/", 1)[0]
-HM = "/tmp/claude-0/s/878708323845/scratchpad/height.f32"  # MountainWorld.VALDMARK_HEIGHT as raw float32 (2560^2, 31.25 m)
+import os
+HM = os.environ.get("VALDMARK_HM", "/tmp/height.f32")  # MountainWorld.VALDMARK_HEIGHT as raw float32 (2560^2, 31.25 m)
 
 # model: (x0, z0, x1, z1, height) in model units, from src/mXX_light.glb
 B = {"m02": [-3.689, -3.801, 3.955, 3.537, 2.542], "m03": [-3.958, -3.178, 3.789, 3.172, 2.781],
@@ -141,6 +142,10 @@ KINDS = {
     "G": ((480, 650), ["m05", "m06", "m12", "m10"], 0.0),
 }
 LOWER = {"S+": "S", "S": "R", "R": "G", "G": None}
+# the width over the height (the model stretched across, its height kept):
+# the snow peaks narrowest, still sharp; the rocky and green ones broad,
+# so they merge into walls (painted strokes hold up to ~1.6)
+WIDE = {"S+": (1.30, 1.40), "S": (1.30, 1.45), "R": (1.40, 1.60), "G": (1.45, 1.60)}
 
 
 def to_world_dir(l, yaw, mirror):
@@ -184,7 +189,8 @@ def place(z, kind, gx, gy, rng, used, placed, tight):
     h = rng.uniform(lo, hi)
     sc = min(max(h / hm, SCALE_LIM[0]), SCALE_LIM[1])
     h = hm * sc
-    rad = 0.42 * max(x1 - x0, z1 - z0) * sc / 640.0  # grid units
+    wd = rng.uniform(*WIDE[kind])
+    rad = 0.42 * max(x1 - x0, z1 - z0) * sc * wd / 640.0  # grid units
     e = rad * 0.5  # (the footprints stay inside the 64 km)
     if gx < e or gx > 100 - e or gy < e or gy > 100 - e or blocked(gx, gy, rad * 0.8):
         return None
@@ -196,12 +202,12 @@ def place(z, kind, gx, gy, rng, used, placed, tight):
     if ground(wx, wz) < 25 or min(ring) < 15:
         return None  # the sea
     yaw, mirror = orient(m, TOWARD[z], rng)
-    cx, cz = (x0 + x1) / 2 * sc, (z0 + z1) / 2 * sc
+    cx, cz = (x0 + x1) / 2 * sc * wd, (z0 + z1) / 2 * sc * wd
     ox, oz = to_world_dir((cx, cz), yaw, mirror)
     cap = KINDS[kind][2]
     if cap > 0:
         cap *= 0.85 + 0.3 * rng.random()
-    p = {"m": m, "g": (gx, gy), "r": rad, "scale": sc, "site": (wx - ox, wz - oz),
+    p = {"m": m, "g": (gx, gy), "r": rad, "scale": sc, "wide": wd, "site": (wx - ox, wz - oz),
          "yaw": yaw, "mirror": mirror, "h": h, "z": z, "snow": cap, "kind": kind}
     used[m] = used.get(m, 0) + 1
     placed.append(p)
@@ -261,7 +267,7 @@ def layout(seed=7):
 def covers(p, cx, cy, r):
     """Does mountain p's footprint reach into the circle (cx, cy, r)?"""
     x0, z0, x1, z1, _ = B[p["m"]]
-    sc = p["scale"]
+    sc = p["scale"] * p["wide"]
     for i in range(7):
         for j in range(7):
             a, b = x0 + (x1 - x0) * i / 6, z0 + (z1 - z0) * j / 6
@@ -285,8 +291,8 @@ def specs_text(placed):
         for i, p in enumerate(sorted(zs[z], key=lambda p: (p["g"][0], p["g"][1]))):
             mir = ', "mirror": true' if p["mirror"] else ""
             snow = ', "snow": %.2f' % p["snow"] if p["snow"] > 0 else ""
-            lines.append('\t{"id": "%s%d", "mesh": "%s", "scale": %.0f.0, "site": Vector2(%.1f, %.1f), "yaw": %.2f%s%s}, # ~%d m %s'
-                         % (z, i + 1, p["m"], p["scale"], p["site"][0], p["site"][1], p["yaw"], mir, snow, p["h"], p["kind"]))
+            lines.append('\t{"id": "%s%d", "mesh": "%s", "scale": %.0f.0, "wide": %.2f, "site": Vector2(%.1f, %.1f), "yaw": %.2f%s%s}, # ~%d m %s'
+                         % (z, i + 1, p["m"], p["scale"], p["wide"], p["site"][0], p["site"][1], p["yaw"], mir, snow, p["h"], p["kind"]))
     return "\n".join(lines)
 
 
@@ -313,7 +319,7 @@ def plan(placed, path):
     col = {"S+": (255, 255, 255), "S": (215, 225, 245), "R": (150, 100, 70), "G": (40, 120, 40)}
     for p in sorted(placed, key=lambda p: p["h"]):
         x0, z0, x1, z1, _ = B[p["m"]]
-        sc = p["scale"]
+        sc = p["scale"] * p["wide"]
         pts = []
         for a, b in ((x0, z0), (x1, z0), (x1, z1), (x0, z1)):
             ox, oz = to_world_dir((a * sc, b * sc), p["yaw"], p["mirror"])

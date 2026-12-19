@@ -315,17 +315,49 @@ func _lift(w: Vector2) -> float:
 		# edge stood as a long bank over the plain; most under the snow)
 		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.35 - 100.0, 40.0, 520.0)
 		best = maxf(best, a * (1.0 - smoothstep(250.0, PM.PAD, d)))
-	if best <= 0.0:
+	var v := _valley(w)
+	if best <= 0.0 and v <= 0.0:
 		return 0.0
 	var n := 0.78 + 0.22 * sin(w.x * 0.0017 + sin(w.y * 0.0009) * 2.0) * cos(w.y * 0.0013 - w.x * 0.0006)
-	return best * n * _keep(w)
+	return maxf(best * n * _keep(w), v)
 
 
-func _keep(w: Vector2) -> float:
+## Sector 1, the airfield's valley: a V, not a plain. The flat floor only
+## along the runway (~900 m each side of its axis), then the ground climbs
+## ~520 m in the next 2.3 km on both sides (~13 deg) up to the mountains'
+## feet, which stand on it; spurs run down towards the runway; the passes
+## and the gap to the capital stay gorges; fading out over 2 km at the
+## sector's edges (grid x 47-79, y 70-101).
+const VALLEY_X := Vector2(-1920.0, 18560.0)
+const VALLEY_Z := Vector2(12800.0, 32640.0)
+const RUNWAY_Z := 21760.0 # grid y 84
+
+
+func _valley(w: Vector2) -> float:
+	var ex := minf(w.x - VALLEY_X.x, VALLEY_X.y - w.x)
+	var ez := minf(w.y - VALLEY_Z.x, VALLEY_Z.y - w.y)
+	var edge := smoothstep(0.0, 2000.0, minf(ex, ez))
+	if edge <= 0.0:
+		return 0.0
+	var spur := 0.5 + 0.5 * sin(w.x * 0.0024 + sin(w.y * 0.0013) * 1.8)
+	var d := absf(w.y - RUNWAY_Z) + 350.0 * (spur - 0.5)
+	var up := smoothstep(900.0, 3200.0, d)
+	return 520.0 * up * (0.85 + 0.15 * spur) * edge * _keep(w, 0, 1100.0)
+
+
+## 1 where the ground may rise, down to 0 at the places kept clear;
+## `skip`: that box left out (the runway's, for the valley: its own floor);
+## `circle_r`: the places' circles this much at most (the valley's slopes
+## come close to the airfield)
+func _keep(w: Vector2, skip := -1, circle_r := 1e9) -> float:
 	var k := 1.0
 	for c: Vector3 in PM.KEEP_CIRCLES:
-		k = minf(k, smoothstep(c.z, c.z + 1500.0, w.distance_to(Vector2(c.x, c.y))))
-	for r: Rect2 in PM.KEEP_BOXES:
+		var r := minf(c.z, circle_r)
+		k = minf(k, smoothstep(r, r + 1500.0, w.distance_to(Vector2(c.x, c.y))))
+	for i in PM.KEEP_BOXES.size():
+		if i == skip:
+			continue
+		var r: Rect2 = PM.KEEP_BOXES[i]
 		var dx := maxf(maxf(r.position.x - w.x, 0.0), w.x - r.end.x)
 		var dy := maxf(maxf(r.position.y - w.y, 0.0), w.y - r.end.y)
 		k = minf(k, smoothstep(0.0, 700.0, Vector2(dx, dy).length()))
