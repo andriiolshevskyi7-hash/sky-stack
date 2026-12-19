@@ -21,8 +21,7 @@ import json, math, random, re, sys
 import numpy as np
 
 ROOT = __file__.rsplit("/tools/", 1)[0]
-import os
-HM = os.environ.get("VALDMARK_HM", "/tmp/height.f32")  # MountainWorld.VALDMARK_HEIGHT as raw float32 (2560^2, 31.25 m)
+HM = "/tmp/claude-0/s/878708323845/scratchpad/height.f32"  # MountainWorld.VALDMARK_HEIGHT as raw float32 (2560^2, 31.25 m)
 
 # model: (x0, z0, x1, z1, height) in model units, from src/mXX_light.glb
 B = {"m02": [-3.689, -3.801, 3.955, 3.537, 2.542], "m03": [-3.958, -3.178, 3.789, 3.172, 2.781],
@@ -275,72 +274,13 @@ def covers(p, cx, cy, r):
 TIGHT = 0.72
 
 
-# Composed massifs (sector 1, the airfield's valley): inside REGION the
-# packed rows are taken away and the mountains below stand instead, set by
-# hand: on each side of the valley one high peak with lower ones in front
-# of it and beside it, their outlines overlapping (one massif, near and far
-# planes, varied heights), not a grid of equal cones. The passes and the
-# runway's approaches stay clear as before.
-REGION = (47.0, 70.0, 79.0, 101.0)  # x0, y0, x1, y1, grid units
-N, S_ = (0.0, -1.0), (0.0, 1.0)  # facing: the viewer to the north / the south
-COMPOSED = [
-    # the south wall, west of the airfield's pass: the horn and its front
-    ("m11", 55.0, 93.5, 1450, N, 0.28),
-    ("m08", 52.0, 89.6, 950, N, 0.15), ("m02", 58.4, 90.0, 1000, N, 0.16),
-    ("m03", 51.0, 98.0, 1300, N, 0.24), ("m09", 57.6, 98.8, 1250, N, 0.22),
-    # the south wall, east of the pass: the big one and its front
-    ("m03", 70.0, 94.0, 1500, N, 0.30),
-    ("m08", 66.0, 90.0, 1000, N, 0.16), ("m02", 74.2, 90.4, 1050, N, 0.17),
-    ("m05", 69.6, 88.4, 620, N, 0.0),
-    ("m02", 65.6, 98.6, 1200, N, 0.22), ("m09", 76.6, 98.0, 1250, N, 0.22),
-    # the north wall, rocky, facing the airfield
-    ("m07", 66.0, 76.4, 1050, S_, 0.0), ("m04", 72.6, 77.4, 900, S_, 0.0),
-    ("m12", 61.4, 78.6, 650, S_, 0.0), ("m05", 69.0, 80.4, 560, S_, 0.0),
-    ("m06", 76.2, 73.8, 800, S_, 0.0),
-    ("m08", 50.6, 76.0, 1000, S_, 0.0), ("m10", 52.2, 80.6, 500, S_, 0.0),
-    ("m06", 48.4, 72.2, 750, S_, 0.0),
-    ("m05", 58.6, 73.0, 700, S_, 0.0), ("m06", 63.0, 71.8, 720, S_, 0.0),
-    # low foothills at the south massifs' feet, nearest the runway
-    ("m10", 55.6, 88.4, 480, N, 0.0), ("m12", 74.0, 87.6, 520, N, 0.0),
-]
-
-
-def in_region(p):
-    x0, y0, x1, y1 = REGION
-    return x0 <= p["g"][0] <= x1 and y0 <= p["g"][1] <= y1
-
-
-def compose(placed, seed=11):
-    """The packed mountains inside REGION replaced by COMPOSED."""
-    rng = random.Random(seed)
-    out = [p for p in placed if not in_region(p)]
-    for m, gx, gy, h, toward, snow in COMPOSED:
-        x0, z0, x1, z1, hm = B[m]
-        sc = h / hm
-        rad = 0.42 * max(x1 - x0, z1 - z0) * sc / 640.0
-        if blocked(gx, gy, rad * 0.8):
-            print("composed %s at %.1f, %.1f: blocked" % (m, gx, gy))
-            continue
-        yaw, mirror = orient(m, toward, rng)
-        cx, cz = (x0 + x1) / 2 * sc, (z0 + z1) / 2 * sc
-        ox, oz = to_world_dir((cx, cz), yaw, mirror)
-        wx, wz = g2w(gx, gy)
-        kind = "S+" if snow >= 0.24 else "S" if snow > 0 else "R" if h >= 800 else "G"
-        out.append({"m": m, "g": (gx, gy), "r": rad, "scale": sc, "site": (wx - ox, wz - oz),
-                    "yaw": yaw, "mirror": mirror, "h": h, "z": "a", "snow": snow, "kind": kind})
-        if any(covers(out[-1], *c[:3]) for c in LATE):
-            print("composed %s at %.1f, %.1f: over a late place" % (m, gx, gy))
-            out.pop()
-    return out
-
-
 def specs_text(placed):
-    zs = {"s": [], "n": [], "e": [], "a": []}
+    zs = {"s": [], "n": [], "e": []}
     for p in placed:
         zs[p["z"]].append(p)
     lines = []
-    names = {"s": "the south", "n": "the north", "e": "the east ridge", "a": "the airfield's valley, composed"}
-    for z in "snea":
+    names = {"s": "the south", "n": "the north", "e": "the east ridge"}
+    for z in "sne":
         lines.append("\t# %s (%d)" % (names[z], len(zs[z])))
         for i, p in enumerate(sorted(zs[z], key=lambda p: (p["g"][0], p["g"][1]))):
             mir = ', "mirror": true' if p["mirror"] else ""
@@ -386,7 +326,7 @@ def plan(placed, path):
 
 if __name__ == "__main__":
     seed = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 7
-    placed = compose(layout(seed))
+    placed = layout(seed)
     cnt = {}
     for p in placed:
         cnt[p["m"]] = cnt.get(p["m"], 0) + 1
