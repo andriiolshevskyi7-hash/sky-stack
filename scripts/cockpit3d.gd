@@ -1,7 +1,11 @@
 class_name Cockpit3D
 extends Node
-## The cockpit as real low-poly 3D geometry around the pilot's eye, textured
-## with painted textures (CockpitArt) and rendered into its own viewport
+## The cockpit of the propeller fighter: a painted 360-degree panorama of
+## its inside (assets/cockpit/panorama.png, tools/make_cockpit_panorama.py)
+## on a sphere round the pilot's eye, its glass cut out; through the glass
+## the plane's own model (PlaneModel, placed so the pilot's eye sits at
+## EYE): its cowling, wings and tail; the stick in 3D in front of it all,
+## following the input. Rendered into its own viewport
 ## (same size as the world view, near plane 2 cm) that the post shader lays
 ## over the world. True perspective: the tub is wide at the shoulders and
 ## narrows to the nose, side consoles run forward at an angle, the sloped
@@ -28,6 +32,10 @@ var _glass: MeshInstance3D
 var _stick: MeshInstance3D
 var _thr: MeshInstance3D
 var _root: Node3D
+var pano_mat: ShaderMaterial
+var prop_mat: ShaderMaterial
+var _props: MeshInstance3D
+var _model: PlaneModel
 
 # style (read by CockpitArt)
 var cls := -1
@@ -65,6 +73,22 @@ const SILL_Y := -0.19
 const BOW_Z := -0.4 # front canopy bow: where it leaves the sills
 const BOW_OUT := 0.14 # bow runs this far outside the tub walls
 const BOW_H := 0.6
+## The panorama: its file, size, the row at eye level (the gunsight's
+## glass centre), degrees a pixel; places on it (pixels) that the 3D parts
+## line up with.
+const PANO := "res://assets/cockpit/panorama.png"
+const PANO_SIZE := Vector2(2576, 1104)
+const PANO_ROW0 := 432.0
+const PANO_DEG := 360.0 / 2576.0
+const PANO_SIGHT := Rect2(1236, 408, 102, 48) # the gunsight's glass
+const PANO_LIP := Vector2(1288, 498) # the coaming's top over the panel
+const PANO_STICK_TOP := Vector2(1284, 812)
+const PANO_STICK_BASE := Vector2(1284, 1035)
+## The pilot's eye in the plane model's frame (as GameCamera's cockpit view).
+const EYE := Vector3(0.0, 1.49, -1.63)
+const STEEL := Color(0.4, 0.46, 0.5)
+const GRIP := Color(0.16, 0.13, 0.12)
+const BOOT := Color(0.36, 0.25, 0.17)
 
 
 func _ready() -> void:
@@ -94,7 +118,7 @@ func _ready() -> void:
 	add_child(vp)
 	cam = Camera3D.new()
 	cam.near = 0.02
-	cam.far = 6.0
+	cam.far = 14.0 # (the plane's tail)
 	cam.current = true
 	vp.add_child(cam)
 	_root = Node3D.new()
@@ -108,17 +132,29 @@ func _ready() -> void:
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_mat.albedo_color = Color(0.85, 0.95, 0.9, 0.035)
+	pano_mat = ShaderMaterial.new()
+	pano_mat.shader = preload("res://shaders/cockpit_pano.gdshader")
+	pano_mat.set_shader_parameter("pano", load(PANO))
+	pano_mat.set_shader_parameter("horizon_row", PANO_ROW0)
+	pano_mat.set_shader_parameter("deg_px", PANO_DEG)
+	pano_mat.set_shader_parameter("size", PANO_SIZE)
+	prop_mat = ShaderMaterial.new()
+	prop_mat.shader = preload("res://shaders/cockpit_prop.gdshader")
+	prop_mat.render_priority = 1
 	_body = MeshInstance3D.new()
-	_body.material_override = mat
+	_body.material_override = pano_mat
 	_root.add_child(_body)
+	_props = MeshInstance3D.new()
+	_props.material_override = prop_mat
+	_root.add_child(_props)
 	_glass = MeshInstance3D.new()
 	_glass.material_override = glass_mat
 	_root.add_child(_glass)
 	_stick = MeshInstance3D.new()
-	_stick.material_override = mat
+	_stick.material_override = prop_mat
 	_root.add_child(_stick)
 	_thr = MeshInstance3D.new()
-	_thr.material_override = mat
+	_thr.material_override = prop_mat
 	_root.add_child(_thr)
 
 
@@ -142,10 +178,7 @@ func _style(pi: int) -> void:
 	var c: Dictionary = CLASS[cls]
 	glow = c["glow"]
 	suit = Color(c["suit"])
-	if cls == Planes.HEAVY and tier >= 3:
-		slots = ["p"]
-	else:
-		slots = ["l", "r", "c"]
+	slots = [] # (no displays: the panorama's gauges are painted)
 	_build(c)
 	_static_key = ""
 
@@ -272,148 +305,52 @@ func _panel_rect(r: Rect2, reg: Rect2, lit: bool, lift: float) -> void:
 		panel_pt(r.end.x, r.end.y, lift), panel_pt(r.position.x, r.end.y, lift), reg, lit)
 
 
-func _build(c: Dictionary) -> void:
-	var R: Dictionary = CockpitArt.R
-	var wf: float = c["wf"]
-	var wb: float = c["wb"]
-	var bow: float = c["bow"]
+## Direction from the eye of a panorama pixel.
+static func pano_dir(px: Vector2) -> Vector3:
+	var yaw := (px.x / PANO_SIZE.x - 0.5) * TAU
+	var el := deg_to_rad((PANO_ROW0 - px.y) * PANO_DEG)
+	return Vector3(sin(yaw) * cos(el), sin(el), -cos(yaw) * cos(el))
+
+
+func _build(_c: Dictionary) -> void:
+	# the panorama's sphere (the shader samples it by direction)
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = 48
+	sphere.rings = 24
+	_body.mesh = sphere
+	# the gunsight's glass, just inside the sphere (the HUD ring is drawn there)
+	var r := PANO_SIGHT
+	hud_quad = PackedVector3Array([pano_dir(r.position) * 0.98, pano_dir(Vector2(r.end.x, r.position.y)) * 0.98,
+		pano_dir(r.end) * 0.98, pano_dir(Vector2(r.position.x, r.end.y)) * 0.98])
 	_begin()
-	# instrument panel + displays (emissive, a few mm in front)
-	quad(Vector3(-PT_HW, Y_PT, Z_PT), Vector3(PT_HW, Y_PT, Z_PT), Vector3(PB_HW, Y_PB, Z_PB), Vector3(-PB_HW, Y_PB, Z_PB), R["panel"])
-	for s: String in slots:
-		var reg: Rect2 = R["dp"] if s == "p" else R["d" + s]
-		_panel_rect(CockpitArt.SLOTS[s], reg, false, 0.003)
-	# lower knee panel below the main one
-	quad(Vector3(-PB_HW, Y_PB, Z_PB), Vector3(PB_HW, Y_PB, Z_PB), Vector3(0.3, -0.7, -0.58), Vector3(-0.3, -0.7, -0.58), R["knee"])
-	# side panels angled from the panel edges to the tub walls
-	for sx in [-1.0, 1.0]:
-		var pt := Vector3(sx * PT_HW, Y_PT, Z_PT)
-		var pb := Vector3(sx * PB_HW, Y_PB, Z_PB)
-		var wt := Vector3(sx * wf, SILL_Y - 0.02, -0.66)
-		var wbm := Vector3(sx * wf, -0.34, -0.6)
-		if sx < 0:
-			quad(wt, pt, pb, wbm, R["knee"], true, Color(0.9, 0.9, 0.9), Rect2(0, 0, 0.4, 1))
-		else:
-			quad(pt, wt, wbm, pb, R["knee"], true, Color(0.9, 0.9, 0.9), Rect2(0.6, 0, 0.4, 1))
-	# glareshield hood with a front lip overhanging the displays
-	var segs := 10
-	var gw := PT_HW + 0.03
-	for k in segs:
-		var u0 := lerpf(-1.0, 1.0, float(k) / segs)
-		var u1 := lerpf(-1.0, 1.0, float(k + 1) / segs)
-		var f0 := Vector3(u0 * (gw + 0.02), -0.19 + 0.012 * (1.0 - u0 * u0), -0.78)
-		var f1 := Vector3(u1 * (gw + 0.02), -0.19 + 0.012 * (1.0 - u1 * u1), -0.78)
-		var n0 := Vector3(u0 * gw, -0.172 + 0.02 * (1.0 - u0 * u0), -0.6 - 0.04 * u0 * u0)
-		var n1 := Vector3(u1 * gw, -0.172 + 0.02 * (1.0 - u1 * u1), -0.6 - 0.04 * u1 * u1)
-		quad(f0, f1, n1, n0, R["glare"])
-		quad(n0, n1, n1 + Vector3(0, -0.035, 0.004), n0 + Vector3(0, -0.035, 0.004), R["glare"], true, Color(0.8, 0.8, 0.8))
-		# under side of the hood (dark, seen past the lip)
-		quad(n0 + Vector3(0, -0.035, 0.004), n1 + Vector3(0, -0.035, 0.004), Vector3(u1 * PT_HW, Y_PT, Z_PT), Vector3(u0 * PT_HW, Y_PT, Z_PT), R["glare"], true, Color(0.5, 0.5, 0.5))
-	# warning lights on the lip, left and right of the keypad
-	for sx in [-1.0, 1.0]:
-		var x0: float = sx * 0.11
-		var x1: float = sx * 0.3
-		var y0 := -0.162
-		var a0 := Vector3(minf(x0, x1), y0 + 0.006, -0.598)
-		var b0 := Vector3(maxf(x0, x1), y0 + 0.006, -0.598)
-		quad(a0, b0, b0 + Vector3(0, -0.018, 0.002), a0 + Vector3(0, -0.018, 0.002), R["warn"], false, Color.WHITE, Rect2(0 if sx < 0 else 0.5, 0, 0.5, 1))
-	# up-front keypad (UFC) standing under the HUD
-	var uw := 0.095 if cls == Planes.ATTACK else 0.08
-	var uh := 0.11 if cls == Planes.ATTACK else 0.09
-	var ut := -0.165
-	var ufl := Vector3(-uw, ut, -0.615)
-	var ufr := Vector3(uw, ut, -0.615)
-	quad(ufl, ufr, Vector3(uw, ut - uh, -0.63), Vector3(-uw, ut - uh, -0.63), R["ufc"], false)
-	quad(Vector3(-uw, ut, -0.68), Vector3(uw, ut, -0.68), ufr, ufl, R["metal"])
-	for sx in [-1.0, 1.0]:
-		quad(Vector3(sx * uw, ut, -0.68), Vector3(sx * uw, ut, -0.615), Vector3(sx * uw, ut - uh, -0.63), Vector3(sx * uw, ut - uh, -0.69), R["metal"], true, Color(0.7, 0.7, 0.7))
-	# HUD: projector housing, two posts, top bar, combiner glass
-	var hw := 0.19
-	var hb := ut
-	var hh := 0.06 # projector housing
-	var pw := 0.075
-	quad(Vector3(-pw, hb + hh, -0.68), Vector3(pw, hb + hh, -0.68), Vector3(pw, hb + hh, -0.635), Vector3(-pw, hb + hh, -0.635), R["metal"])
-	quad(Vector3(-pw, hb + hh, -0.635), Vector3(pw, hb + hh, -0.635), Vector3(pw, hb, -0.628), Vector3(-pw, hb, -0.628), R["metal"], true, Color(0.75, 0.75, 0.75))
-	var gb := hb + hh + 0.004
-	var gt := gb + 0.24
-	for sx in [-1.0, 1.0]:
-		bar(Vector3(sx * (hw + 0.004), hb + hh * 0.5, -0.655), Vector3(sx * (hw + 0.006), gt + 0.006, -0.685), 0.008, 0.008, Vector3(0, 0, 1), R["metal"])
-	bar(Vector3(-hw - 0.006, gt + 0.005, -0.685), Vector3(hw + 0.006, gt + 0.005, -0.685), 0.006, 0.005, Vector3(0, 1, 0), R["metal"])
-	hud_quad = PackedVector3Array([Vector3(-hw, gt, -0.685), Vector3(hw, gt, -0.685), Vector3(hw, gb, -0.66), Vector3(-hw, gb, -0.66)])
-	# tub walls, consoles, sill rails
-	for sx in [-1.0, 1.0]:
-		var wfront := Vector3(sx * wf, SILL_Y, -0.7)
-		var wback := Vector3(sx * wb, SILL_Y, 0.45)
-		var flo := Vector3(0, -0.95 - SILL_Y, 0)
-		if sx < 0:
-			quad(wback, wfront, wfront + flo, wback + flo, R["wall"])
-		else:
-			quad(wfront, wback, wback + flo, wfront + flo, R["wall"])
-		# console: top surface (u: inner -> outer, v: front -> back)
-		var ci0 := Vector3(sx * 0.3, -0.325, -0.6)
-		var ci1 := Vector3(sx * 0.3, -0.335, 0.35)
-		var co0 := Vector3(sx * (wf - 0.015), -0.305, -0.62)
-		var co1 := Vector3(sx * (wb - 0.015), -0.315, 0.35)
-		var reg: Rect2 = R["cons_l"] if sx < 0 else R["cons_r"]
-		quad(ci0, co0, co1, ci1, reg)
-		# inner face and front face of the console
-		quad(ci0, ci1, ci1 + Vector3(0, -0.6, 0), ci0 + Vector3(0, -0.6, 0), R["wall"], true, Color(0.75, 0.75, 0.75))
-		quad(co0, ci0, ci0 + Vector3(0, -0.6, 0), co0 + Vector3(0, -0.6, 0), R["frame"], true, Color(0.8, 0.8, 0.8))
-		# canopy rail on top of the wall: top + inner face
-		var ri0 := wfront + Vector3(-sx * 0.05, 0.0, 0.0)
-		var ri1 := wback + Vector3(-sx * 0.05, 0.0, 0.0)
-		quad(ri0, wfront + Vector3(0, 0.012, 0), wback + Vector3(0, 0.012, 0), ri1, R["sill"], true, Color.WHITE, Rect2(0, 0, 1, 0.4))
-		quad(ri1, ri0, ri0 + Vector3(0, -0.05, 0), ri1 + Vector3(0, -0.05, 0), R["sill"], true, Color(0.85, 0.85, 0.85))
-	# canopy bows: the big front arc overhead, a rear bow behind the head
-	_bow(wf + BOW_OUT, SILL_Y, BOW_Z, BOW_H, 0.14, bow, R["metal"])
-	_bow(wb, SILL_Y, 0.42, 0.62, 0.06, bow, R["metal"])
-	# rear-view mirrors on the front bow
-	for k in [-1, 0, 1]:
-		var th: float = PI * 0.5 + k * 0.42
-		var p := _bow_pt(wf + BOW_OUT, SILL_Y, BOW_Z, BOW_H, 0.14, th) + Vector3(0, -bow * 0.6, 0.02)
-		var mside := Vector3(cos(th - PI * 0.5), 0, 0) * 0.0
-		var mw := 0.05
-		quad(p + Vector3(-mw, 0.012, 0) + mside, p + Vector3(mw, 0.012, 0), p + Vector3(mw, -0.012, 0.004), p + Vector3(-mw, -0.012, 0.004), R["glass"], false, Color(0.5, 0.62, 0.8))
-	if cls == Planes.ATTACK:
-		# heavy windscreen posts from the glareshield corners up to the bow
-		for sx in [-1.0, 1.0]:
-			var x: float = sx * 0.42
-			var th := acos(clampf(-x / (wf + BOW_OUT), -1.0, 1.0))
-			var top := _bow_pt(wf + BOW_OUT, SILL_Y, BOW_Z, BOW_H, 0.14, th)
-			bar(Vector3(sx * 0.36, -0.172, -0.66), top, 0.014, 0.016, Vector3(0, 0, 1), R["metal"])
-	# legs: thighs to the knees, shins under the panel; kneeboard on the right
-	for sx in [-1.0, 1.0]:
-		# thigh tapering to a rounded knee cap, shin dropping under the panel
-		var hip := Vector3(sx * 0.13, -0.64, 0.12)
-		var knee := Vector3(sx * 0.2, -0.385, -0.42)
-		var ankle := Vector3(sx * 0.18, -0.97, -0.56)
-		tube([hip, hip.lerp(knee, 0.5), knee.lerp(hip, 0.15), knee + Vector3(0, 0.004, -0.025), knee + Vector3(0, -0.045, -0.05), knee.lerp(ankle, 0.4), ankle],
-			[0.074, 0.066, 0.054, 0.056, 0.05, 0.046, 0.042], R["suit"])
-	var kb := Vector3(0.2, -0.33, -0.27)
-	quad(kb + Vector3(-0.035, 0.01, -0.045), kb + Vector3(0.035, 0.01, -0.045), kb + Vector3(0.04, -0.018, 0.045), kb + Vector3(-0.04, -0.018, 0.045), R["board"])
-	# seat headrest and sides behind the pilot
-	quad(Vector3(-0.17, 0.2, 0.24), Vector3(0.17, 0.2, 0.24), Vector3(0.17, -0.25, 0.26), Vector3(-0.17, -0.25, 0.26), R["seat"])
-	for sx in [-1.0, 1.0]:
-		quad(Vector3(sx * 0.2, 0.12, 0.26), Vector3(sx * 0.2, 0.12, 0.2), Vector3(sx * 0.24, -0.6, 0.16), Vector3(sx * 0.24, -0.6, 0.28), R["frame"], true, Color(0.6, 0.6, 0.6))
-	_body.mesh = _commit()
-	# HUD combiner glass (transparent)
-	_begin()
-	quad(hud_quad[0], hud_quad[1], hud_quad[2], hud_quad[3], R["glass"], false)
+	quad(hud_quad[0], hud_quad[1], hud_quad[2], hud_quad[3], CockpitArt.R["glass"], false)
 	_glass.mesh = _commit()
-	# stick (pivots at the floor; grip on top)
+	# outside, through the glass: the plane's own model round the eye
+	var d: Dictionary = Planes.LIST[maxi(_plane, 0)]
+	if _model == null:
+		_model = PlaneModel.new().setup(0)
+		_root.add_child(_model)
+	_model.team = game.jet.team if game != null and game.jet != null else 0
+	_model.set_kind(String(d.get("model", "tourer")))
+	_model.basis = Basis.IDENTITY.scaled(Vector3.ONE * PlaneModel.SCALE)
+	_model.position = -PlaneModel.local(EYE)
+	_props.mesh = ArrayMesh.new()
+	# the stick, standing where the painted one stood: a steel column, the
+	# leather boot, a dark grip, a ring on top (pivots at its foot)
+	var base := pano_dir(PANO_STICK_BASE) * 0.86
+	var top := pano_dir(PANO_STICK_TOP) * 0.74
+	var up := top - base
 	_begin()
-	var g0 := Vector3(0, 0.26, -0.02)
-	bar(Vector3.ZERO, g0, 0.024, 0.024, Vector3(0, 0, 1), R["metal"], Color(0.7, 0.7, 0.7))
-	bar(Vector3(0, 0.02, 0), Vector3(0, 0.07, 0), 0.07, 0.07, Vector3(0, 0, 1), R["suit"], Color(0.4, 0.4, 0.4)) # rubber boot
-	bar(g0, g0 + Vector3(0, 0.11, -0.014), 0.05, 0.058, Vector3(0, 0, 1), R["stick"])
-	bar(g0 + Vector3(0, 0.095, -0.012), g0 + Vector3(0, 0.12, -0.04), 0.03, 0.03, Vector3(0, 0, 1), R["stick"], Color(1.4, 1.4, 1.4)) # hat head
+	bar(Vector3.ZERO, up * 0.72, 0.026, 0.026, Vector3(0, 0, 1), CockpitArt.R["glass"], STEEL)
+	bar(Vector3.ZERO, up * 0.16, 0.085, 0.085, Vector3(0, 0, 1), CockpitArt.R["glass"], BOOT)
+	bar(up * 0.7, up * 0.97, 0.038, 0.042, Vector3(0, 0, 1), CockpitArt.R["glass"], GRIP)
+	bar(up * 1.0 + Vector3(-0.03, 0, 0), up * 1.0 + Vector3(0.03, 0, 0), 0.02, 0.022, Vector3(0, 0, 1), CockpitArt.R["glass"], STEEL)
 	_stick.mesh = _commit()
-	_stick.position = Vector3(0, -0.62, -0.43)
-	# throttle lever on the left console
-	_begin()
-	bar(Vector3.ZERO, Vector3(0, 0.07, 0.0), 0.02, 0.02, Vector3(0, 0, 1), R["metal"])
-	bar(Vector3(0, 0.07, 0), Vector3(0, 0.1, -0.02), 0.06, 0.045, Vector3(0, 0, 1), R["thr"])
-	_thr.mesh = _commit()
+	_stick.position = base
+	# (the throttle is painted on the left console)
+	_thr.mesh = ArrayMesh.new()
 
 
 func _bow_pt(w: float, y0: float, z0: float, hgt: float, back: float, th: float) -> Vector3:
@@ -439,7 +376,7 @@ func update(delta: float, alpha: float) -> void:
 	var was := active
 	active = alpha > 0.01 and game != null and game.jet != null
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
-	canvas_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+	canvas_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED # (the panorama replaced the drawn atlas)
 	if not active:
 		return
 	var jet: Jet = game.jet
@@ -463,7 +400,13 @@ func update(delta: float, alpha: float) -> void:
 	mat.set_shader_parameter("night", nt)
 	mat.set_shader_parameter("glow_col", Vector3(glow.r, glow.g, glow.b))
 	mat.set_shader_parameter("flash", 0.0)
-	glass_mat.albedo_color = Color(0.85, 0.95, 0.9, 0.035 + 0.015 * nt)
+	for m: ShaderMaterial in [pano_mat, prop_mat]:
+		m.set_shader_parameter("night", nt)
+		m.set_shader_parameter("amb_col", Vector3(amb.r, amb.g, amb.b))
+		m.set_shader_parameter("flash", 0.0)
+	prop_mat.set_shader_parameter("sun_dir", b.inverse() * sw)
+	prop_mat.set_shader_parameter("sun_k", 1.0 - nt)
+	glass_mat.albedo_color = Color(0.8, 0.95, 0.85, 0.12 + 0.04 * nt) # (the gunsight's tinted glass)
 	# head: sinks under G, leans against the roll, shakes in turbulence
 	_t += delta
 	var gc: GameCamera = game.cam
@@ -504,7 +447,7 @@ func hud_screen() -> Array:
 ## Screen y of the glareshield lip at the screen centre (helmet symbology
 ## is hidden below it).
 func lip_y() -> float:
-	var p := Vector3(0, -0.17, -0.6)
+	var p := pano_dir(PANO_LIP)
 	if cam.is_position_behind(p):
 		return 1e9
 	return cam.unproject_position(p).y
