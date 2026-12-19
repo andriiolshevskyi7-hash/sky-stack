@@ -223,7 +223,7 @@ const float FAR_TILE = 114.81;
 const float FAR_UP = 4.96;
 const float FAR_ROW = 354.0 / 724.0; // a row's height in the texture, the gap after it
 const float FAR_GAP = 16.0 / 724.0;
-const float FAR_K = 3.0; // (three times the painted size: the far ranges close the horizon)
+const float FAR_K = 1.2; // (a little over the painted size: the peaks ~6 deg up, as real ranges 30-40 km off)
 
 vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	float a = degrees(atan(d.x, d.z)); // 0 = south, + towards the east
@@ -232,7 +232,8 @@ vec3 far_ranges(vec3 c, vec3 d, vec3 sd, float alt) {
 	float sector = smoothstep(45.0, 75.0, dw);
 	if (sector <= 0.0) return c;
 	float yh = -sqrt(max(1.0 - pow(RE / (RE + alt), 2.0), 0.0));
-	float el = (degrees(asin(clamp(d.y, -1.0, 1.0)) - asin(yh))) / FAR_K;
+	// (from the dipped horizon: both angles in degrees)
+	float el = (degrees(asin(clamp(d.y, -1.0, 1.0))) - degrees(asin(yh))) / FAR_K;
 	if (el > FAR_UP || el < -0.6) return c;
 	float t = fract(a / 360.0 + 0.37) * 2.0; // (the strip once round, ~FAR_TILE * FAR_K: no seam)
 	float row = floor(t);
