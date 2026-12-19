@@ -7,9 +7,6 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 uniform sampler2D tex : filter_nearest;
-// the painted instrument panel (its own mesh: UV 0..1 over the picture)
-uniform sampler2D paint : filter_linear_mipmap; // (raw, like the atlas)
-uniform bool use_paint = false;
 uniform vec3 sun_dir = vec3(0.3, 0.8, 0.3); // cockpit space, towards the sun
 uniform float sun_k = 1.0;
 uniform vec3 amb_col = vec3(0.6);
@@ -26,7 +23,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = use_paint ? texture(paint, UV) : texture(tex, UV);
+	vec4 t = texture(tex, UV);
 	if (t.a < 0.5) discard;
 	vec3 n = normalize(ln);
 	if (!FRONT_FACING) n = -n;

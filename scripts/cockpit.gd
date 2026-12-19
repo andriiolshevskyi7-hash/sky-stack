@@ -103,20 +103,84 @@ func _cline(a: Vector2, b: Vector2, col: Color) -> void:
 	draw_line((a + d * t0).round(), (a + d * t1).round(), col, 1.0)
 
 
-## The reflector gunsight: an amber ring with ticks and a centre dot
-## projected on the sight's glass (the plane's speed, height and ammo are
-## on the status strip, as outside the cockpit).
-func _hud(_jet: Jet, hr: Rect2, c: Vector2, _tier: int) -> void:
-	_clip = hr.grow(-1)
-	var r := floorf(minf(hr.size.x, hr.size.y) * 0.34)
-	if r < 4.0 or not _clip.has_point(c):
-		return
-	var col := Color(1.0, 0.62, 0.22, HUD.a)
-	draw_arc(c, r, 0, TAU, 32, col, 1.0)
-	for k in 4:
-		var d := Vector2.RIGHT.rotated(k * PI * 0.5)
-		draw_line(c + d * (r - 2.0), c + d * (r + 3.0), col, 1.0)
-	draw_rect(Rect2(c - Vector2(1, 1), Vector2(2, 2)), col)
+func _hud(jet: Jet, hr: Rect2, c: Vector2, tier: int) -> void:
+	_clip = hr.grow(-2)
+	var roll := jet.roll + jet.roll_extra
+	var pitch_deg := rad_to_deg(wrapf(jet.pitch, -PI, PI))
+	var ppd := clampf(hr.size.y / 40.0, 1.2, 3.0) # px per degree
+	var right := Vector2(cos(roll), sin(roll))
+	var down := Vector2(-sin(roll), cos(roll))
+	var half_w := floorf(hr.size.x * 0.18)
+	for k in range(-18, 19):
+		var deg := k * 5
+		if deg % 10 != 0:
+			continue
+		var mid := c + down * (pitch_deg - deg) * ppd
+		if not _clip.grow(half_w).has_point(mid):
+			continue
+		var half := half_w if deg != 0 else hr.size.x
+		var gap := 5.0
+		var col := HUD if deg >= 0 else HUD_DIM
+		for side in [-1.0, 1.0]:
+			if deg < 0:
+				var t := gap
+				while t < half:
+					_cline(mid + right * side * t, mid + right * side * minf(t + 2.0, half), col)
+					t += 4.0
+			else:
+				_cline(mid + right * side * gap, mid + right * side * half, col)
+			if deg != 0:
+				_cline(mid + right * side * half, mid + right * side * half + down * (2.0 if deg > 0 else -2.0), col)
+		if deg != 0 and deg % 20 == 0:
+			var lp := mid + right * (half + 6.0) - Vector2(0, 2)
+			if _clip.has_point(lp) and _clip.has_point(lp + Vector2(7, 4)):
+				ptext(lp, str(absi(deg)), col, true)
+	# flight-path marker
+	var fpm := c + Vector2(0, rad_to_deg(jet.aoa) * ppd)
+	if _clip.has_point(fpm):
+		draw_arc(fpm, 2.5, 0, TAU, 8, HUD, 1.0)
+		draw_line(fpm + Vector2(-7, 0), fpm + Vector2(-3, 0), HUD, 1.0)
+		draw_line(fpm + Vector2(3, 0), fpm + Vector2(7, 0), HUD, 1.0)
+		draw_line(fpm + Vector2(0, -3), fpm + Vector2(0, -5), HUD, 1.0)
+	if _clip.has_point(c):
+		_reticle(c, tier)
+	# heading tape along the top
+	var hdg := fposmod(rad_to_deg(-jet.yaw), 360.0)
+	var hy := _clip.position.y + 6
+	for d in range(-20, 21, 5):
+		var a := roundi(hdg / 5.0) * 5 + d
+		var x := roundf(c.x + (a - hdg) * 1.6)
+		if x < _clip.position.x + 2 or x > _clip.end.x - 2:
+			continue
+		draw_line(Vector2(x, hy), Vector2(x, hy - (3.0 if posmod(a, 10) == 0 else 1.0)), HUD_DIM, 1.0)
+	ptext(Vector2(c.x, hy + 2), "%03d" % int(hdg), HUD, true, 2)
+	# boxed speed (left) and altitude (right) at boresight height, big digits
+	var by := clampf(c.y - 5, _clip.position.y + 20, maxf(_clip.position.y + 20, _clip.end.y - 34))
+	var lx := _clip.position.x + 1
+	var rx := _clip.end.x - 1
+	var spd := str(int(jet.speed * 3.6))
+	var alt := str(int(jet.position.y))
+	var bws := PixFont.width(spd, 2) + 5
+	var bwa := PixFont.width(alt, 2) + 5
+	draw_rect(Rect2(lx, by - 2, bws, 14), HUD, false, 1.0)
+	ptext(Vector2(lx + 3, by + 1), spd, HUD, false, 2)
+	draw_rect(Rect2(rx - bwa, by - 2, bwa, 14), HUD, false, 1.0)
+	ptext(Vector2(rx - bwa + 3, by + 1), alt, HUD, false, 2)
+	# read-outs along the bottom: G and missiles big, rounds / throttle small
+	var ry := _clip.end.y - 18
+	var gs := "G%.1f" % jet.g_load
+	ptext(Vector2(lx, ry), gs, YEL if jet.g_load > 7.0 else HUD, false, 2)
+	ptext(Vector2(lx, ry + 12), "%d" % int(jet.ammo), HUD_DIM)
+	var aam := "M%d" % game.missiles_left()
+	ptext(Vector2(rx - PixFont.width(aam, 2), ry), aam, HUD, false, 2)
+	var fl := "F%d" % jet.flares
+	ptext(Vector2(rx - PixFont.width(fl), ry - 12), fl, (ORANGE if jet.flares_active > 0.0 else HUD_DIM) if jet.flares > 0 else RED)
+	var thr := ("AB" if jet.boosting else "%d" % int(jet.throttle * 100.0))
+	ptext(Vector2(rx - PixFont.width(thr), ry + 12), thr, ORANGE if jet.boosting else HUD_DIM)
+	if jet.stalling and int(Time.get_ticks_msec() / 220) % 2 == 0:
+		ptext(Vector2(c.x, _clip.end.y - 14), "STALL", RED, true)
+	if game.missiles.incoming_t < 5.0 and int(Time.get_ticks_msec() / 150) % 2 == 0:
+		ptext(Vector2(c.x, by + 10), "MISSILE", RED, true)
 
 
 func _reticle(c: Vector2, tier: int) -> void:
