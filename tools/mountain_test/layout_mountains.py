@@ -88,14 +88,24 @@ BOXES = [
 ]
 
 
+# The keep-outs a third smaller than they were (too much empty ground):
+# the places' circles, and how far a mountain keeps off the passes; the
+# runway's approaches as they were (a landing comes in low and long).
+for _i, _c in enumerate(CIRCLES):
+    CIRCLES[_i] = (_c[0], _c[1], _c[2] / 1.5, _c[3])
+for _i, _c in enumerate(LATE):
+    LATE[_i] = (_c[0], _c[1], _c[2] / 1.5, _c[3])
+APPROACHES = ("runway approaches", "transport approaches")
+
+
 def blocked(gx, gy, r):
     for cx, cy, cr, _ in CIRCLES:
         if math.hypot(gx - cx, gy - cy) < cr + r:
             return True
-    for x0, y0, x1, y1, _ in BOXES:
+    for x0, y0, x1, y1, n in BOXES:
         dx = max(x0 - gx, 0, gx - x1)
         dy = max(y0 - gy, 0, gy - y1)
-        if math.hypot(dx, dy) < r * 1.15:
+        if math.hypot(dx, dy) < r * (1.15 if n in APPROACHES else 1.15 / 1.5):
             return True
     return False
 
@@ -181,12 +191,26 @@ def pick(kind, rng, used):
     return rng.choices(ms, w)[0]
 
 
+# Sector 1, the airfield's valley (grid x 47-79, y 70-101): its ground is
+# pressed down towards the river's level in the bake (half a mountain's
+# height was earth there), so its mountains are made that much taller,
+# the V of the valley theirs; fading out over 6 grid units outside it.
+SECTOR = (47.0, 70.0, 79.0, 101.0)
+SECTOR_UP = {"G": 1.4, "R": 1.3, "S": 1.4, "S+": 1.2}
+
+
+def in_sector(gx, gy):
+    x0, y0, x1, y1 = SECTOR
+    d = math.hypot(max(x0 - gx, 0, gx - x1), max(y0 - gy, 0, gy - y1))
+    return 1.0 - smooth(0.0, 6.0, d)
+
+
 def place(z, kind, gx, gy, rng, used, placed, tight):
     """One mountain of the class at the spot, or None (blocked, the sea)."""
     m = pick(kind, rng, used)
     x0, z0, x1, z1, hm = B[m]
     lo, hi = KINDS[kind][0]
-    h = rng.uniform(lo, hi)
+    h = rng.uniform(lo, hi) * (1.0 + (SECTOR_UP[kind] - 1.0) * in_sector(gx, gy))
     sc = min(max(h / hm, SCALE_LIM[0]), SCALE_LIM[1])
     h = hm * sc
     wd = rng.uniform(*WIDE[kind])

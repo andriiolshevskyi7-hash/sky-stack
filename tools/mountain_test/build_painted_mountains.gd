@@ -200,7 +200,7 @@ func _map_h(w: Vector2) -> float:
 	var hn := _hi.get_width()
 	var u := clampi(int((w.x / 80000.0 + 0.5) * hn), 0, hn - 1)
 	var v := clampi(int((w.y / 80000.0 + 0.5) * hn), 0, hn - 1)
-	return _hi.get_pixel(u, v).r
+	return _flatten(w, _hi.get_pixel(u, v).r)
 
 
 ## The foothills round one mountain: none now (the ring of hills round
@@ -318,46 +318,36 @@ func _lift(w: Vector2) -> float:
 		# from the valley, ~100 m under a 1000 m one, ~170 m under the snow)
 		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.13 - 30.0, 20.0, 200.0)
 		best = maxf(best, a * (1.0 - smoothstep(250.0, PM.PAD, d)))
-	var v := _valley(w)
-	if best <= 0.0 and v <= 0.0:
+	if best <= 0.0:
 		return 0.0
 	var n := 0.78 + 0.22 * sin(w.x * 0.0017 + sin(w.y * 0.0009) * 2.0) * cos(w.y * 0.0013 - w.x * 0.0006)
-	return maxf(best * n * _keep(w), v)
+	return best * n * _keep(w)
 
 
-## Sector 1, the airfield's valley: a V, not a plain. The flat floor only
-## along the runway (VALLEY_FLOOR each side of its axis), then the ground
-## climbs on both sides at VALLEY_SLOPE up into the mountains up to the mountains'
-## feet, which stand on it; spurs run down towards the runway; the passes
-## and the gap to the capital stay gorges; fading out over 2 km at the
-## sector's edges (grid x 47-79, y 70-101).
-const VALLEY_X := Vector2(-1920.0, 18560.0)
-const VALLEY_Z := Vector2(12800.0, 32640.0)
-const RUNWAY_Z := 21760.0 # grid y 84
-const VALLEY_RISE := 300.0 # the woods' scale: full woods from a quarter of it up
-const VALLEY_FLOOR := 900.0 # metres each side of the runway's axis left flat
-const VALLEY_SLOPE := 0.13 # the slopes' rise per metre (~7 deg)
-const VALLEY_MAX := 450.0 # the slopes' soft top (700 made a ridge the far ranges peeked over)
+## Sector 1, the airfield's valley (grid x 47-79, y 70-101): its ground
+## pressed down towards the river's level, the hills kept at a third of
+## their relief (the map rose ~600 m from the river to the south and half
+## a mountain's height was earth); the V is the mountains' to make, not
+## the ground's. Fading back to the map's own over SECTOR_FADE outside it.
+const SECTOR := Rect2(-1920.0, 12800.0, 20480.0, 19840.0)
+const SECTOR_FADE := 4000.0
+const FLAT_BASE := 120.0 # metres the pressed ground centres on
+const FLAT_KEEP := 0.3 # the share of the map's relief above it kept
 
 
-func _valley(w: Vector2) -> float:
-	var ex := minf(w.x - VALLEY_X.x, VALLEY_X.y - w.x)
-	var ez := minf(w.y - VALLEY_Z.x, VALLEY_Z.y - w.y)
-	var edge := smoothstep(0.0, 4000.0, minf(ex, ez)) # (over 2 km the slopes fell off in a bank)
-	if edge <= 0.0:
-		return 0.0
-	var spur := 0.5 + 0.5 * sin(w.x * 0.0024 + sin(w.y * 0.0013) * 1.8)
-	var d := absf(w.y - RUNWAY_Z) + 350.0 * (spur - 0.5)
-	# (one slope with no shelf: easing in from the floor's edge, then on
-	# at VALLEY_SLOPE all the way to the mountains, whose feet stand on it;
-	# a smoothstep to a fixed height left a flat terrace before them)
-	var x := maxf(d - VALLEY_FLOOR, 0.0)
-	var rise := VALLEY_SLOPE * x * x / (x + 700.0)
-	rise = VALLEY_MAX - log(1.0 + exp((VALLEY_MAX - rise) / 80.0)) * 80.0 # (soft cap)
-	# (the passes and the gap to the capital: a saddle, their floor rising
-	# too but lower, so the V goes on through them)
-	var saddle := lerpf(0.55, 1.0, _keep(w, [0, 1, 2, 3, 4], 1e9, true))
-	return maxf(rise, 0.0) * (0.85 + 0.15 * spur) * edge * saddle * _keep(w, [0, 5, 6, 7, 8], 1100.0)
+## 1 inside the sector, down to 0 at SECTOR_FADE outside it.
+func _sector(w: Vector2) -> float:
+	var dx := maxf(maxf(SECTOR.position.x - w.x, 0.0), w.x - SECTOR.end.x)
+	var dy := maxf(maxf(SECTOR.position.y - w.y, 0.0), w.y - SECTOR.end.y)
+	return 1.0 - smoothstep(0.0, SECTOR_FADE, Vector2(dx, dy).length())
+
+
+## The map's height at a world point, pressed down in the sector.
+func _flatten(w: Vector2, t: float) -> float:
+	var k := _sector(w)
+	if k <= 0.0 or t <= FLAT_BASE:
+		return t
+	return lerpf(t, FLAT_BASE + (t - FLAT_BASE) * FLAT_KEEP, k)
 
 
 ## Soft value noise 0..1 (cells of 700 and 260 m, smoothly blended), for
@@ -473,42 +463,73 @@ func _pads(pm) -> void:
 					continue
 				var k := Vector2i(tx, ty)
 				tiles[k] = (tiles[k] as Rect2).merge(c) if tiles.has(k) else c
-	var groups: Array = tiles.values()
+	# (the sectors being reworked: their tiles whole, so their valleys can
+	# be patched too, not only the ground round the mountains)
+	for ty in range(floori(SECTOR.position.y / TILE), floori(SECTOR.end.y / TILE) + 1):
+		for tx in range(floori(SECTOR.position.x / TILE), floori(SECTOR.end.x / TILE) + 1):
+			var c := SECTOR.grow(SECTOR_FADE).intersection(Rect2(tx * TILE, ty * TILE, TILE, TILE))
+			if c.has_area():
+				var k := Vector2i(tx, ty)
+				tiles[k] = (tiles[k] as Rect2).merge(c) if tiles.has(k) else c
 	var di: Image = load("res://assets/terrain/valdmark_detail.res")
 	var gi: Image = load("res://assets/terrain/valdmark_groves.res")
+	# --only=x0,z0,x1,z1 (world metres): only the tiles touching it are baked
+	# again, the others keep their files (named by tile, so they stay valid)
+	var only := Rect2()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			var v := a.substr(7).split(",")
+			only = Rect2(float(v[0]), float(v[1]), float(v[2]) - float(v[0]), float(v[3]) - float(v[1]))
+	var old := {}
+	for e in PM.read_meta().get("pads", []):
+		if e.has("name"):
+			old[e["name"]] = e
 	var pads := []
-	for gidx in groups.size():
-		var box: Rect2 = groups[gidx]
+	for k: Vector2i in tiles:
+		var box: Rect2 = tiles[k]
+		var name := "t%d_%d" % [k.x, k.y]
+		if only.has_area() and not only.intersects(box) and old.has(name):
+			pads.append(old[name])
+			continue
 		var near: Array = pm.peaks.filter(func(p): return _box[p.id].intersects(box))
 		var sub = PM.new()
 		sub.peaks.assign(near)
-		var at := {}
-		at["height"] = _pad_height(sub, box, hi, hs, hn, fmt, gidx)
-		at["detail"] = _pad_detail(sub, box, di, gidx)
-		at["groves"] = _pad_groves(sub, box, gi, gidx)
+		var at := {"name": name}
+		at["height"] = _pad_height(sub, box, hi, hs, hn, fmt, name)
+		at["detail"] = _pad_detail(sub, box, di, name)
+		at["groves"] = _pad_groves(sub, box, gi, name)
 		pads.append(at)
-		print("pad %d: %s .. %s, %d mountains" % [gidx, box.position, box.end, near.size()])
+		print("pad %s: %s .. %s, %d mountains" % [name, box.position, box.end, near.size()])
 		sub.peaks.clear()
 		sub.free()
 	_meta["pads"] = pads
 	_save_meta()
+	# (the files of tiles no longer baked, and the old numbered ones, gone)
+	var keep := {}
+	for e in pads:
+		keep[e["name"]] = true
+	for fn in DirAccess.get_files_at(DIR):
+		if fn.begins_with("pad_") and fn.ends_with(".res"):
+			var nm := fn.trim_suffix(".res").split("_", true, 2)[2]
+			if not keep.has(nm):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR + fn))
 
 
 # height (2560, 31.25 m)
-func _pad_height(pm, box: Rect2, hi: Image, hs: float, hn: int, fmt: int, gidx: int) -> Array:
+func _pad_height(pm, box: Rect2, hi: Image, hs: float, hn: int, fmt: int, gidx: String) -> Array:
 	var r := _texels(box.position, box.end, -hs * 0.5, hs / hn, hn)
 	var ph := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RF)
 	for y in r.size.y:
 		for x in r.size.x:
 			var w := Vector2(-hs * 0.5 + (r.position.x + x + 0.5) * hs / hn, -hs * 0.5 + (r.position.y + y + 0.5) * hs / hn)
-			ph.set_pixel(x, y, Color(_ground(pm, w, hi.get_pixel(r.position.x + x, r.position.y + y).r), 0, 0))
+			ph.set_pixel(x, y, Color(_ground(pm, w, _flatten(w, hi.get_pixel(r.position.x + x, r.position.y + y).r)), 0, 0))
 	ph.convert(fmt)
-	ResourceSaver.save(ph, DIR + "pad_height_%d.res" % gidx)
+	ResourceSaver.save(ph, DIR + "pad_height_%s.res" % gidx)
 	return [r.position.x, r.position.y]
 
 
 # detail (8192, 7.8 m over the 64 km battle area): the residual faded
-func _pad_detail(pm, box: Rect2, di: Image, gidx: int) -> Array:
+func _pad_detail(pm, box: Rect2, di: Image, gidx: String) -> Array:
 	var dn := di.get_width()
 	var ds := 64000.0
 	var r := _texels(box.position, box.end, -ds * 0.5, ds / dn, dn)
@@ -520,12 +541,12 @@ func _pad_detail(pm, box: Rect2, di: Image, gidx: int) -> Array:
 			var k := 1.0 if s.x > -999.0 else (1.0 - smoothstep(0.0, PM.PAD, s.y)) * (0.65 if s.y > 250.0 else 1.0)
 			var d := di.get_pixel(r.position.x + x, r.position.y + y).r * 255.0
 			pd.set_pixel(x, y, Color((128.0 + (d - 128.0) * (1.0 - k)) / 255.0, 0, 0))
-	ResourceSaver.save(pd, DIR + "pad_detail_%d.res" % gidx)
+	ResourceSaver.save(pd, DIR + "pad_detail_%s.res" % gidx)
 	return [r.position.x, r.position.y]
 
 
 # groves (4096, 15.6 m)
-func _pad_groves(pm, box: Rect2, gi: Image, gidx: int) -> Array:
+func _pad_groves(pm, box: Rect2, gi: Image, gidx: String) -> Array:
 	var gn := gi.get_width()
 	var ds := 64000.0
 	var r := _texels(box.position, box.end, -ds * 0.5, ds / gn, gn)
@@ -550,21 +571,24 @@ func _pad_groves(pm, box: Rect2, gi: Image, gidx: int) -> Array:
 				# read as a chequerboard on the ground)
 				var f := clampf(o * (0.15 + 0.85 * thin) * near, 0.0, 0.92)
 				gv = lerpf(o, f, zone)
-			# (sector 1, the airfield's valley: its slopes under fir woods
-			# right up to the rock, as on the references, with meadow
-			# clearings of the map's own woods and soft blobs; a narrow
-			# meadow at the rock's foot, the flat floor left as it was)
+			# (sector 1, the airfield's valley: fir woods as on the
+			# references, with meadow clearings of the map's own woods and
+			# soft blobs)
 			# (and up the mountains' own lower slopes, the trees standing on
 			# the model's surface: the woods climb into the rock, thinning out
 			# at ~a quarter of its height, so the lifted ground and the
 			# mountain read as one slope, not a mountain on a hill)
-			var vb := smoothstep(0.05, 0.25, _valley(w) / VALLEY_RISE)
+			var vb := _sector(w)
 			if vb > 0.0:
 				var wf := clampf(0.2 + 0.7 * o + 0.7 * _blobs(w), 0.0, 0.92)
 				if s.x > -999.0:
 					var hm: float = ns[1].scale * float(_hmax[ns[1].mesh])
 					wf *= 1.0 - smoothstep(0.16, 0.28, s.x / hm)
+				else:
+					# (round the mountains' feet only: the valley's floor
+					# keeps the map's own woods and meadows)
+					wf *= 1.0 - smoothstep(600.0, 1500.0, s.y)
 				gv = maxf(gv, wf * vb)
 			pg.set_pixel(x, y, Color(gv, 0, 0))
-	ResourceSaver.save(pg, DIR + "pad_groves_%d.res" % gidx)
+	ResourceSaver.save(pg, DIR + "pad_groves_%s.res" % gidx)
 	return [r.position.x, r.position.y]
