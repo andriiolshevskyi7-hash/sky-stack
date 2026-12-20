@@ -324,12 +324,13 @@ func _lift(w: Vector2) -> float:
 	return best * n * _keep(w)
 
 
-## Sector 1, the airfield's valley (grid x 47-79, y 70-101): its ground
+## The south mountains (grid x 29-101, y 62-101: the airfield's valley
+## first, then all of Valdmark's mountains): their ground
 ## pressed down towards the river's level, the hills kept at a third of
 ## their relief (the map rose ~600 m from the river to the south and half
 ## a mountain's height was earth); the V is the mountains' to make, not
 ## the ground's. Fading back to the map's own over SECTOR_FADE outside it.
-const SECTOR := Rect2(-1920.0, 12800.0, 20480.0, 19840.0)
+const SECTOR := Rect2(-13440.0, 7680.0, 46080.0, 24960.0)
 const SECTOR_FADE := 4000.0
 const FLAT_BASE := 120.0 # metres the pressed ground centres on
 const FLAT_KEEP := 0.3 # the share of the map's relief above it kept
@@ -571,7 +572,7 @@ func _pad_groves(pm, box: Rect2, gi: Image, gidx: String) -> Array:
 				# read as a chequerboard on the ground)
 				var f := clampf(o * (0.15 + 0.85 * thin) * near, 0.0, 0.92)
 				gv = lerpf(o, f, zone)
-			# (sector 1, the airfield's valley: fir woods as on the
+			# (the south mountains: fir woods as on the
 			# references, with meadow clearings of the map's own woods and
 			# soft blobs)
 			# (and up the mountains' own lower slopes, the trees standing on

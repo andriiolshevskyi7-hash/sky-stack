@@ -1228,8 +1228,8 @@ func _check_valdmark(mw: MountainWorld) -> void:
 		var g: Vector2 = ((spec["site"] as Vector2) + Vector2(32000, 32000)) / 640.0
 		zone_n[z] = int(zone_n.get(z, 0)) + 1
 		in_zone = in_zone and (z == "e" or absf(g.y - 50.0) > 7.5) and (z != "s" or g.y > 61.0) and (z != "n" or g.y < 43.0) and (z != "e" or g.x > 85.0)
-	# (fewer since they were widened 1.3-1.6 and the airfield sector's made taller: broader ones fill the ranges)
-	check(zone_n["s"] >= 55 and zone_n["n"] >= 70 and zone_n["e"] >= 12 and in_zone, "painted ranges: %d mountains in the south, %d in the north, %d on the eastern ridge, the valley clear" % [zone_n["s"], zone_n["n"], zone_n["e"]])
+	# (fewer since they were widened 1.3-1.6 and the south's made taller: broader ones fill the ranges)
+	check(zone_n["s"] >= 45 and zone_n["n"] >= 70 and zone_n["e"] >= 12 and in_zone, "painted ranges: %d mountains in the south, %d in the north, %d on the eastern ridge, the valley clear" % [zone_n["s"], zone_n["n"], zone_n["e"]])
 	# The high massifs must retain their smooth stamp profile. The carved
 	# joints are confined to the two cliff sites below.
 	var relief := 0.0

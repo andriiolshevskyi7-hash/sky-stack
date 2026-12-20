@@ -191,11 +191,12 @@ def pick(kind, rng, used):
     return rng.choices(ms, w)[0]
 
 
-# Sector 1, the airfield's valley (grid x 47-79, y 70-101): its ground is
+# The south mountains (grid x 29-101, y 62-101; the airfield's valley
+# first, then all of them): their ground is
 # pressed down towards the river's level in the bake (half a mountain's
 # height was earth there), so its mountains are made that much taller,
 # the V of the valley theirs; fading out over 6 grid units outside it.
-SECTOR = (47.0, 70.0, 79.0, 101.0)
+SECTOR = (29.0, 62.0, 101.0, 101.0)
 SECTOR_UP = {"G": 1.4, "R": 1.3, "S": 1.4, "S+": 1.2}
 
 
