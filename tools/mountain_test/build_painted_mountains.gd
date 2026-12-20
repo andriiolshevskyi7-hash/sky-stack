@@ -326,27 +326,38 @@ func _lift(w: Vector2) -> float:
 
 
 ## Sector 1, the airfield's valley: a V, not a plain. The flat floor only
-## along the runway (~900 m each side of its axis), then the ground climbs
-## VALLEY_RISE in the next 2.3 km on both sides up to the mountains'
+## along the runway (VALLEY_FLOOR each side of its axis), then the ground
+## climbs on both sides at VALLEY_SLOPE up into the mountains up to the mountains'
 ## feet, which stand on it; spurs run down towards the runway; the passes
 ## and the gap to the capital stay gorges; fading out over 2 km at the
 ## sector's edges (grid x 47-79, y 70-101).
 const VALLEY_X := Vector2(-1920.0, 18560.0)
 const VALLEY_Z := Vector2(12800.0, 32640.0)
 const RUNWAY_Z := 21760.0 # grid y 84
-const VALLEY_RISE := 300.0 # metres the slopes climb (was 520: the mountains stood on a hill)
+const VALLEY_RISE := 300.0 # the woods' scale: full woods from a quarter of it up
+const VALLEY_FLOOR := 900.0 # metres each side of the runway's axis left flat
+const VALLEY_SLOPE := 0.13 # the slopes' rise per metre (~7 deg)
+const VALLEY_MAX := 450.0 # the slopes' soft top (700 made a ridge the far ranges peeked over)
 
 
 func _valley(w: Vector2) -> float:
 	var ex := minf(w.x - VALLEY_X.x, VALLEY_X.y - w.x)
 	var ez := minf(w.y - VALLEY_Z.x, VALLEY_Z.y - w.y)
-	var edge := smoothstep(0.0, 2000.0, minf(ex, ez))
+	var edge := smoothstep(0.0, 4000.0, minf(ex, ez)) # (over 2 km the slopes fell off in a bank)
 	if edge <= 0.0:
 		return 0.0
 	var spur := 0.5 + 0.5 * sin(w.x * 0.0024 + sin(w.y * 0.0013) * 1.8)
 	var d := absf(w.y - RUNWAY_Z) + 350.0 * (spur - 0.5)
-	var up := smoothstep(900.0, 3200.0, d)
-	return VALLEY_RISE * up * (0.85 + 0.15 * spur) * edge * _keep(w, 0, 1100.0)
+	# (one slope with no shelf: easing in from the floor's edge, then on
+	# at VALLEY_SLOPE all the way to the mountains, whose feet stand on it;
+	# a smoothstep to a fixed height left a flat terrace before them)
+	var x := maxf(d - VALLEY_FLOOR, 0.0)
+	var rise := VALLEY_SLOPE * x * x / (x + 700.0)
+	rise = VALLEY_MAX - log(1.0 + exp((VALLEY_MAX - rise) / 80.0)) * 80.0 # (soft cap)
+	# (the passes and the gap to the capital: a saddle, their floor rising
+	# too but lower, so the V goes on through them)
+	var saddle := lerpf(0.55, 1.0, _keep(w, [0, 1, 2, 3, 4], 1e9, true))
+	return maxf(rise, 0.0) * (0.85 + 0.15 * spur) * edge * saddle * _keep(w, [0, 5, 6, 7, 8], 1100.0)
 
 
 ## Soft value noise 0..1 (cells of 700 and 260 m, smoothly blended), for
@@ -375,13 +386,14 @@ func _hash01(x: int, z: int, s: int) -> float:
 ## `skip`: that box left out (the runway's, for the valley: its own floor);
 ## `circle_r`: the places' circles this much at most (the valley's slopes
 ## come close to the airfield)
-func _keep(w: Vector2, skip := -1, circle_r := 1e9) -> float:
+func _keep(w: Vector2, skip := [], circle_r := 1e9, boxes_only := false) -> float:
 	var k := 1.0
-	for c: Vector3 in PM.KEEP_CIRCLES:
-		var r := minf(c.z, circle_r)
-		k = minf(k, smoothstep(r, r + 1500.0, w.distance_to(Vector2(c.x, c.y))))
+	if not boxes_only:
+		for c: Vector3 in PM.KEEP_CIRCLES:
+			var r := minf(c.z, circle_r)
+			k = minf(k, smoothstep(r, r + 1500.0, w.distance_to(Vector2(c.x, c.y))))
 	for i in PM.KEEP_BOXES.size():
-		if i == skip:
+		if i in skip:
 			continue
 		var r: Rect2 = PM.KEEP_BOXES[i]
 		var dx := maxf(maxf(r.position.x - w.x, 0.0), w.x - r.end.x)
