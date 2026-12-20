@@ -313,7 +313,10 @@ func _lift(w: Vector2) -> float:
 			continue
 		# (little under the low green ones next to the plains: their lift's
 		# edge stood as a long bank over the plain; most under the snow)
-		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.35 - 100.0, 40.0, 520.0)
+		# (a low plinth only: ~0.35 of the height read as a hill of earth
+		# with the mountain standing on top; now the rock rises nearly
+		# from the valley, ~100 m under a 1000 m one, ~170 m under the snow)
+		var a := clampf(p.scale * float(_hmax[p.mesh]) * 0.13 - 30.0, 20.0, 200.0)
 		best = maxf(best, a * (1.0 - smoothstep(250.0, PM.PAD, d)))
 	var v := _valley(w)
 	if best <= 0.0 and v <= 0.0:
@@ -324,13 +327,14 @@ func _lift(w: Vector2) -> float:
 
 ## Sector 1, the airfield's valley: a V, not a plain. The flat floor only
 ## along the runway (~900 m each side of its axis), then the ground climbs
-## ~520 m in the next 2.3 km on both sides (~13 deg) up to the mountains'
+## VALLEY_RISE in the next 2.3 km on both sides up to the mountains'
 ## feet, which stand on it; spurs run down towards the runway; the passes
 ## and the gap to the capital stay gorges; fading out over 2 km at the
 ## sector's edges (grid x 47-79, y 70-101).
 const VALLEY_X := Vector2(-1920.0, 18560.0)
 const VALLEY_Z := Vector2(12800.0, 32640.0)
 const RUNWAY_Z := 21760.0 # grid y 84
+const VALLEY_RISE := 300.0 # metres the slopes climb (was 520: the mountains stood on a hill)
 
 
 func _valley(w: Vector2) -> float:
@@ -342,7 +346,7 @@ func _valley(w: Vector2) -> float:
 	var spur := 0.5 + 0.5 * sin(w.x * 0.0024 + sin(w.y * 0.0013) * 1.8)
 	var d := absf(w.y - RUNWAY_Z) + 350.0 * (spur - 0.5)
 	var up := smoothstep(900.0, 3200.0, d)
-	return 520.0 * up * (0.85 + 0.15 * spur) * edge * _keep(w, 0, 1100.0)
+	return VALLEY_RISE * up * (0.85 + 0.15 * spur) * edge * _keep(w, 0, 1100.0)
 
 
 ## Soft value noise 0..1 (cells of 700 and 260 m, smoothly blended), for
@@ -542,7 +546,7 @@ func _pad_groves(pm, box: Rect2, gi: Image, gidx: int) -> Array:
 			# the model's surface: the woods climb into the rock, thinning out
 			# at ~a quarter of its height, so the lifted ground and the
 			# mountain read as one slope, not a mountain on a hill)
-			var vb := smoothstep(0.05, 0.25, _valley(w) / 520.0)
+			var vb := smoothstep(0.05, 0.25, _valley(w) / VALLEY_RISE)
 			if vb > 0.0:
 				var wf := clampf(0.2 + 0.7 * o + 0.7 * _blobs(w), 0.0, 0.92)
 				if s.x > -999.0:
