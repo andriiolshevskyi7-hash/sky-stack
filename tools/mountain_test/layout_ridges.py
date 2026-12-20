@@ -86,7 +86,7 @@ def field(seed):
     # the belt rises from the river out: none near the river, foothills,
     # then the high ranges at the edges (the south from 10 units, the north
     # from 7: it is narrower)
-    lo = np.where(south, 10.0, 7.0)
+    lo = np.where(south, 7.0, 5.0)
     span = np.where(south, 32.0, 34.0)
     prof = smooth(lo, lo + 6.0, d) * (0.45 + 0.55 * smooth(lo + 2.0, lo + span, d))
     v = r * prof
@@ -119,16 +119,73 @@ def footprint(p, k=0.8):
 
 
 def clear(p):
-    """The foot keeps off the places and the flight gaps (L.blocked only
-    checks the centre against a circle)."""
-    for gx, gy in footprint(p):
-        for cx, cy, r, _ in L.CIRCLES + L.LATE:
-            if math.hypot(gx - cx, gy - cy) < r:
-                return False
-        for x0, y0, x1, y1, n in L.BOXES:
-            if n != "river" and x0 - 0.3 < gx < x1 + 0.3 and y0 - 0.3 < gy < y1 + 0.3:
-                return False
+    """The foot (an ellipse 0.8 of the model's box) keeps off the places:
+    each place's points tested inside the ellipse, grown by their radius."""
+    x0, z0, x1, z1, _ = L.B[p["m"]]
+    sc = p["scale"] * p["wide"]
+    cx, cz, ax, az = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 * 0.8, (z1 - z0) / 2 * 0.8
+    c, s_ = math.cos(p["yaw"]), math.sin(p["yaw"])
+
+    def hit(gx, gy, r):
+        wx, wz = L.g2w(gx, gy)
+        dx, dz = wx - p["site"][0], wz - p["site"][1]
+        lx, lz = (dx * c - dz * s_) / sc, (dx * s_ + dz * c) / sc
+        if p["mirror"]:
+            lx = -lx
+        rl = r * 640.0 / sc
+        return ((lx - cx) / (ax + rl)) ** 2 + ((lz - cz) / (az + rl)) ** 2 < 1.0
+
+    for gx, gy, r, _ in L.CIRCLES + L.LATE:
+        if hit(gx, gy, r):
+            return False
+    for bx0, by0, bx1, by1, n in L.BOXES:
+        if n == "river":
+            continue
+        for gx in np.arange(bx0, bx1 + 0.01, 0.25):
+            for gy in np.arange(by0, by1 + 0.01, 0.25):
+                if hit(gx, gy, 0.3):
+                    return False
     return True
+
+
+# The keep-outs only the places themselves: the circles a fifth of their
+# first radii (L divided them by 1.5 already), the boxes a fifth across and
+# along, about their centres; the water (the river, the fjord) as it is.
+# No centre test (L.blocked): every mountain stands where the ridges put it,
+# then those whose foot lands on a place are made smaller or narrower to
+# fit, or taken away (clear, fit).
+SHRINK = 5.0
+WATER = ("river", "fjord")
+L.CIRCLES[:] = [(x, y, r * 1.5 / SHRINK, n) for x, y, r, n in L.CIRCLES]
+L.LATE[:] = [(x, y, r * 1.5 / SHRINK, n) for x, y, r, n in L.LATE]
+L.BOXES[:] = [b if b[4] in WATER else ((b[0] + b[2]) / 2 - (b[2] - b[0]) / 2 / SHRINK, (b[1] + b[3]) / 2 - (b[3] - b[1]) / 2 / SHRINK,
+                                       (b[0] + b[2]) / 2 + (b[2] - b[0]) / 2 / SHRINK, (b[1] + b[3]) / 2 + (b[3] - b[1]) / 2 / SHRINK, b[4]) for b in L.BOXES]
+L.blocked = lambda gx, gy, r: False
+
+
+def resize(p, f, wd):
+    """Mountain p f times its size, wd its width over height, on its spot."""
+    x0, z0, x1, z1, hm = L.B[p["m"]]
+    p["scale"] *= f
+    p["wide"] = wd
+    p["h"] = hm * p["scale"]
+    p["r"] = 0.42 * max(x1 - x0, z1 - z0) * p["scale"] * wd / 640.0
+    wx, wz = L.g2w(*p["g"])
+    ox, oz = L.to_world_dir(((x0 + x1) / 2 * p["scale"] * wd, (z0 + z1) / 2 * p["scale"] * wd), p["yaw"], p["mirror"])
+    p["site"] = (wx - ox, wz - oz)
+
+
+def fit(p):
+    """Smaller or narrower until the foot keeps off the places, or False."""
+    if clear(p):
+        return True
+    s0, w0 = p["scale"], p["wide"]
+    for f, wd in ((1.0, 1.15), (0.85, 1.2), (0.85, 1.0), (0.7, 1.1), (0.7, 1.0), (0.55, 1.0)):
+        p["scale"] = s0
+        resize(p, f, min(w0, wd))
+        if p["scale"] >= L.SCALE_LIM[0] and clear(p):
+            return True
+    return False
 
 
 # the field's value -> the class (the highest crests the snow peaks)
@@ -168,7 +225,7 @@ def layout(seed=7):
             if k is None:
                 break
             p = L.place(z, k, gx, gy, rng, used, placed, TIGHT_FLANK if flank else TIGHT)
-            if p and not clear(p):
+            if p and not fit(p):
                 placed.pop()
                 used[p["m"]] -= 1
                 p = None

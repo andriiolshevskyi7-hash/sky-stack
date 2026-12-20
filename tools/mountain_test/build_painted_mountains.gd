@@ -354,6 +354,21 @@ func _flatten(w: Vector2, t: float) -> float:
 	return lerpf(t, FLAT_BASE + (t - FLAT_BASE) * FLAT_KEEP, k)
 
 
+## 0 on the airfields (the runways, their ends and the aprons), 1 away:
+## the woods round the mountains' feet keep off them (the mountains came
+## close once the keep-outs shrank to the places themselves).
+func _open(w: Vector2) -> float:
+	var k := 1.0
+	# our airfield: the runway east-west, the transport one north-south
+	for r: Rect2 in [Rect2(4480.0, 21460.0, 6400.0, 600.0), Rect2(22740.0, 14080.0, 600.0, 6400.0)]:
+		var dx := maxf(maxf(r.position.x - w.x, 0.0), w.x - r.end.x)
+		var dy := maxf(maxf(r.position.y - w.y, 0.0), w.y - r.end.y)
+		k = minf(k, smoothstep(0.0, 250.0, Vector2(dx, dy).length()))
+	for c: Vector2 in [Vector2(7680.0, 21760.0), Vector2(23040.0, 16640.0)]:
+		k = minf(k, smoothstep(700.0, 1000.0, w.distance_to(c)))
+	return k
+
+
 ## Soft value noise 0..1 (cells of 700 and 260 m, smoothly blended), for
 ## the woods' clearings: blobs, not the stripes of a sine pattern.
 func _blobs(w: Vector2) -> float:
@@ -592,7 +607,7 @@ func _pad_groves(pm, box: Rect2, gi: Image, gidx: String) -> Array:
 					# (round the mountains' feet only: the valley's floor
 					# keeps the map's own woods and meadows)
 					wf *= 1.0 - smoothstep(600.0, 1500.0, s.y)
-				gv = maxf(gv, wf * vb)
+				gv = maxf(gv, wf * vb * _open(w))
 			pg.set_pixel(x, y, Color(gv, 0, 0))
 	ResourceSaver.save(pg, DIR + "pad_groves_%s.res" % gidx)
 	return [r.position.x, r.position.y]
