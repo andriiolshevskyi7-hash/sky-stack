@@ -558,6 +558,10 @@ func _pad_detail(pm, box: Rect2, di: Image, gidx: String) -> Array:
 			var w := Vector2(-ds * 0.5 + (r.position.x + x + 0.5) * ds / dn, -ds * 0.5 + (r.position.y + y + 0.5) * ds / dn)
 			var s: Vector2 = _nearest(pm, w)[0]
 			var k := 1.0 if s.x > -999.0 else (1.0 - smoothstep(0.0, PM.PAD, s.y)) * (0.65 if s.y > 250.0 else 1.0)
+			# (the places keep their own fine relief: Wolf Ravine's gully is
+			# only that, the mountains near since the keep-outs shrank)
+			if s.x <= -999.0:
+				k *= _keep(w)
 			var d := di.get_pixel(r.position.x + x, r.position.y + y).r * 255.0
 			pd.set_pixel(x, y, Color((128.0 + (d - 128.0) * (1.0 - k)) / 255.0, 0, 0))
 	ResourceSaver.save(pd, DIR + "pad_detail_%s.res" % gidx)

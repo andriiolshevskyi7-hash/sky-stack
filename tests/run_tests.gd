@@ -1227,8 +1227,9 @@ func _check_valdmark(mw: MountainWorld) -> void:
 		var z := str(spec["id"]).left(1)
 		var g: Vector2 = ((spec["site"] as Vector2) + Vector2(32000, 32000)) / 640.0
 		zone_n[z] = int(zone_n.get(z, 0)) + 1
-		in_zone = in_zone and (z == "e" or absf(g.y - 50.0) > 7.5) and (z != "s" or g.y > 61.0) and (z != "n" or g.y < 43.0) and (z != "e" or g.x > 85.0)
-	# (fewer since they were widened 1.3-1.6 and the south's made taller: broader ones fill the ranges)
+		in_zone = in_zone and (z == "e" or absf(g.y - 50.0) > 7.5) and (z != "s" or g.y > 60.0) and (z != "n" or g.y < 43.0) and (z != "e" or g.x > 85.0)
+	# (fewer since they were widened 1.3-1.6 and the south's made taller: broader ones fill the ranges;
+	# laid along ridges since, the foothills a little nearer the river)
 	check(zone_n["s"] >= 45 and zone_n["n"] >= 70 and zone_n["e"] >= 12 and in_zone, "painted ranges: %d mountains in the south, %d in the north, %d on the eastern ridge, the valley clear" % [zone_n["s"], zone_n["n"], zone_n["e"]])
 	# The high massifs must retain their smooth stamp profile. The carved
 	# joints are confined to the two cliff sites below.
@@ -1299,10 +1300,12 @@ func _check_valdmark(mw: MountainWorld) -> void:
 	# under both banks (only a few metres since the ranges were pressed
 	# into hills in mountains stage 2: to be dug again with the new story)
 	var wolf := true
+	var wolf_h := []
 	for p in [[84.2, 41.8], [83.6, 43.0]]:
 		var fl: float = H.call(p[0], p[1])
+		wolf_h.append([roundi(fl), roundi(H.call(p[0] + 0.45, p[1] + 0.22)), roundi(H.call(p[0] - 0.45, p[1] - 0.22))])
 		wolf = wolf and fl > 60.0 and fl < H.call(p[0] + 0.45, p[1] + 0.22) - 2.0 and fl < H.call(p[0] - 0.45, p[1] - 0.22) - 2.0
-	check(wolf, "Wolf Ravine is a dry gully, its floor under both banks")
+	check(wolf, "Wolf Ravine is a dry gully, its floor under both banks (floor, banks: %s)" % [wolf_h])
 	# no cracks: on every ring's outer edge each odd vertex is flagged to
 	# take its two neighbours' average (the shader), so it lies on the
 	# coarser ring's edge

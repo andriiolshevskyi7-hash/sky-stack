@@ -160,6 +160,14 @@ L.CIRCLES[:] = [(x, y, r * 1.5 / SHRINK, n) for x, y, r, n in L.CIRCLES]
 L.LATE[:] = [(x, y, r * 1.5 / SHRINK, n) for x, y, r, n in L.LATE]
 L.BOXES[:] = [b if b[4] in WATER else ((b[0] + b[2]) / 2 - (b[2] - b[0]) / 2 / SHRINK, (b[1] + b[3]) / 2 - (b[3] - b[1]) / 2 / SHRINK,
                                        (b[0] + b[2]) / 2 + (b[2] - b[0]) / 2 / SHRINK, (b[1] + b[3]) / 2 + (b[3] - b[1]) / 2 / SHRINK, b[4]) for b in L.BOXES]
+# ...but the places that need level ground round them (the runways' length,
+# the flat sites the story builds on) keep that much, and the objects the
+# first list missed get their own: the river's gorge through the east ridge
+# (its arch and truss), the viaduct's road over the pass, Wolf Ravine.
+MIN_R = {"airfield": 1.6, "transport airfield": 2.0, "capital": 1.6, "Krota": 2.0, "Vels": 2.0,
+         "Wolf Ravine": 3.0}  # (the ground kept as the map has it within 40 % of it: the gully's banks)
+L.CIRCLES[:] = [(x, y, max(r, MIN_R.get(n, 0.0)), n) for x, y, r, n in L.CIRCLES]
+L.BOXES += [(89.0, 50.4, 101.0, 52.6, "river gorge"), (60.5, 17.0, 63.5, 25.0, "viaduct")]
 L.blocked = lambda gx, gy, r: False
 
 
@@ -216,9 +224,12 @@ def layout(seed=7):
             # (the flanks, second: a class lower, filling in between)
             cands.append((0 if crest else 1, -val - rng.uniform(0, 0.03), G[j] + rng.uniform(-0.15, 0.15), G[i] + rng.uniform(-0.15, 0.15), zone[i, j]))
     cands.sort()
+    # the pass through Korven's range: its walls first, rocky, either side
+    # of the viaduct (a saddle, the road between)
+    cands[:0] = [(0, -1.0, 56.8, 21.0, "n"), (0, -1.0, 67.2, 21.0, "n")]
     for flank, val, gx, gy, z in cands:
         val = -val
-        kind = next(k for c, k in CUTS if val - 0.03 >= c or c == CUTS[-1][0])
+        kind = "R" if val > 0.99 else next(k for c, k in CUTS if val - 0.03 >= c or c == CUTS[-1][0])
         if flank:
             kind = L.LOWER[kind] or kind
         for k in (kind, L.LOWER[kind]):
