@@ -332,6 +332,7 @@ func _lift(w: Vector2) -> float:
 ## the ground's. Fading back to the map's own over SECTOR_FADE outside it.
 const SECTOR := Rect2(-13440.0, 7680.0, 46080.0, 24960.0)
 const SECTOR_FADE := 4000.0
+const HARBOUR_VILLAGE := Vector2(-9200.0, 4000.0)
 const FLAT_BASE := 120.0 # metres the pressed ground centres on
 const FLAT_KEEP := 0.3 # the share of the map's relief above it kept
 
@@ -340,7 +341,9 @@ const FLAT_KEEP := 0.3 # the share of the map's relief above it kept
 func _sector(w: Vector2) -> float:
 	var dx := maxf(maxf(SECTOR.position.x - w.x, 0.0), w.x - SECTOR.end.x)
 	var dy := maxf(maxf(SECTOR.position.y - w.y, 0.0), w.y - SECTOR.end.y)
-	return 1.0 - smoothstep(0.0, SECTOR_FADE, Vector2(dx, dy).length())
+	# (not the Cold Harbour village: its street and rail bed are graded to
+	# the map's own height)
+	return (1.0 - smoothstep(0.0, SECTOR_FADE, Vector2(dx, dy).length())) * smoothstep(1400.0, 2600.0, w.distance_to(HARBOUR_VILLAGE))
 
 
 ## The map's height at a world point, pressed down in the sector.

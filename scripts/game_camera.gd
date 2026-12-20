@@ -62,6 +62,29 @@ const CHASE_LOOK_MAX := 3.05
 const LOOK_FOLLOW := 10.0
 const LOOK_RETURN := 4.0
 const LOOK_MAX_RATE := 3.0 # rad/s
+## The cockpit alive (a wooden camera read as a fixed picture): the pilot's
+## head, moving the whole view (cockpit and world alike), and the airframe's
+## rattle, the cockpit alone trembling against the eye. Both 0 outside it.
+var head_basis := Basis.IDENTITY
+var rattle_basis := Basis.IDENTITY
+var _hr := Vector3.ZERO # the head's lag: pitch, yaw, roll (rad)
+var _hv := Vector3.ZERO
+var _vt := 0.0
+var _shots := -1
+var _kick := 0.0
+## head: nod per g over 1 (rad), lean per rad/s of roll, the spring's
+## stiffness and damping (a little overshoot: it sways back)
+const HEAD_G := 0.009
+const HEAD_ROLL := 0.045
+const HEAD_K := 55.0
+const HEAD_DAMP := 8.0
+## turbulence (rad): calm air at low speed .. fast; more under 300 m
+const TURB_LO := 0.0025
+const TURB_HI := 0.0065
+## the airframe's rattle (rad): idle .. full throttle, the afterburner on top
+const RATTLE_IDLE := 0.0010
+const RATTLE_FULL := 0.0030
+const RATTLE_AB := 0.0020
 
 
 func _ready() -> void:
@@ -304,11 +327,12 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	# inside the real-size plane, so the chase camera ~20 m behind never
 	# sees a ghost of the cockpit over the view)
 	cockpit_blend = 0.0 if override != null else clampf(1.0 - (_pos.distance_to(_target(Mode.COCKPIT, jet).origin) - COCKPIT_IN) / (COCKPIT_OUT - COCKPIT_IN), 0.0, 1.0)
+	_alive(delta, jet)
 	shake = maxf(0.0, shake - delta * 14.0)
-	var b := Basis(_rot)
+	var b := Basis(_rot) * head_basis
 	var off := Vector3.ZERO
 	if shake > 0.01:
-		off = b * Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0.0) * shake * 0.6
+		off = b * Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), 0.0) * shake * 0.6 * (1.0 - cockpit_blend)
 	global_transform = Transform3D(b, _pos + off)
 	fov = _fov
 	focus = jet.position
@@ -317,6 +341,55 @@ func update_cam(delta: float, jet: Node3D, speed_ratio: float) -> void:
 	cam_yaw = atan2(-fwd.x, -fwd.z)
 	RenderingServer.global_shader_parameter_set("cam_pos", global_position)
 	RenderingServer.global_shader_parameter_set("fog_far", _fog if _fog > 50.0 else 0.0)
+
+
+## Smooth noise -1..1 of three sines (incommensurate, no visible period).
+func _wave(f: float, ph: float) -> float:
+	return sin(_vt * f * TAU + ph) * 0.6 + sin(_vt * f * 2.37 * TAU + ph * 1.7) * 0.3 + sin(_vt * f * 5.1 * TAU + ph * 0.3) * 0.1
+
+
+## The head and the rattle in the cockpit (head_basis, rattle_basis).
+func _alive(delta: float, jet: Node3D) -> void:
+	var w := cockpit_blend
+	if w <= 0.001 or not (jet is Jet):
+		head_basis = Basis.IDENTITY
+		rattle_basis = Basis.IDENTITY
+		_hr = Vector3.ZERO
+		_hv = Vector3.ZERO
+		return
+	var j: Jet = jet
+	_vt += delta
+	var sr := clampf(j.speed / 250.0, 0.0, 1.5)
+	# the head: nods down under G, lags against the roll, a touch into the turn
+	var tgt := Vector3(clampf(-(j.g_load - 1.0) * HEAD_G, -0.06, 0.025),
+		clampf(-j.turn_rate * 0.02, -0.03, 0.03),
+		clampf(j._roll_rate * HEAD_ROLL, -0.06, 0.06))
+	_hv += (tgt - _hr) * HEAD_K * delta
+	_hv *= exp(-delta * HEAD_DAMP)
+	_hr += _hv * delta
+	# turbulence: slow, uneven bumps, faster and low down more
+	var agl: float = j.position.y - (Jet.ground.height(j.position.x, j.position.z) if Jet.ground != null else 0.0)
+	var turb := lerpf(TURB_LO, TURB_HI, minf(sr, 1.0)) * (1.6 if agl < 300.0 else (0.6 if agl > 1500.0 else 1.0))
+	var v := _hr + Vector3(_wave(0.45, 0.0), _wave(0.3, 3.1) * 0.6, _wave(0.55, 5.7) * 1.3) * turb
+	# buffet near the stall, the guns' kick, hits
+	var buffet := clampf((absf(j.aoa) - 0.2) / 0.12, 0.0, 1.0)
+	if j.stalling:
+		buffet = 1.0
+	if _shots >= 0 and j.shots_fired != _shots:
+		_kick = 1.0
+	_shots = j.shots_fired
+	_kick = maxf(0.0, _kick - delta * 10.0)
+	var jolt := 0.005 * buffet + 0.003 * _kick + 0.004 * minf(shake, 3.0)
+	v += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1) * 0.5, _rng.randf_range(-1, 1)) * jolt
+	v.x += 0.002 * _kick # (the recoil nods the nose up a hair)
+	head_basis = Basis.from_euler(v * w)
+	# the rattle: the engine through the airframe, the guns, the buffet
+	var eng := lerpf(RATTLE_IDLE, RATTLE_FULL, clampf(j.throttle / Jet.THR_MIL, 0.0, 1.0)) + (RATTLE_AB if j.throttle > Jet.THR_AB else 0.0)
+	var r := Vector3(sin(_vt * 71.0) * 0.6 + sin(_vt * 113.0) * 0.4,
+		sin(_vt * 83.0 + 1.0) * 0.6 + sin(_vt * 127.0) * 0.4,
+		sin(_vt * 97.0 + 2.0) * 0.5) * eng
+	r += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * (0.004 * _kick + 0.004 * buffet)
+	rattle_basis = Basis.from_euler(r * w)
 
 
 ## Point on the ground the camera is looking at (for streaming).

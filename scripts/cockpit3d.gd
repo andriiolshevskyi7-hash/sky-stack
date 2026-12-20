@@ -418,7 +418,9 @@ func update(delta: float, alpha: float) -> void:
 	_head_v *= exp(-delta * 16.0)
 	_head += _head_v * delta
 	var look: Vector2 = gc.look
-	cam.transform = Transform3D(Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, look.y), _head + Basis(Vector3.UP, look.x) * Vector3(0, 0, 0.02))
+	# (the head turns the cockpit with the world, GameCamera.head_basis; the
+	# rattle shakes the cockpit alone)
+	cam.transform = Transform3D(Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, look.y) * gc.head_basis * gc.rattle_basis, _head + Basis(Vector3.UP, look.x) * Vector3(0, 0, 0.02))
 	cam.fov = gc.fov
 	# stick and throttle follow the controls
 	var st: Vector2 = jet._stick()
